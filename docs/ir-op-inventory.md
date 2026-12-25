@@ -13,9 +13,9 @@ family have no textual `defun` anywhere).  The semantics of each op are its
 docstring in `cl/pcl-runtime.lisp`; the family RULES are `docs/ir-spec.md` §10
 and are quoted below per family.
 
-* names exported: **799**
+* names exported: **800**
 * families: **19** with an ir-spec §10 rule, **36** without one
-* with a machine-readable `Contract:` tail: **75** of 799
+* with a machine-readable `Contract:` tail: **74** of 800
 * UNCLASSIFIED (no family rule matches): **17**
 
 The contract columns come from a final `Contract:` paragraph of the op's own
@@ -126,7 +126,7 @@ ir-spec §10 row **compiled regex (qr)** — a Regexp OBJECT, not a string: it c
 | `p-qr-from-parts` | macro | `(&rest args)` | insensitive | str | none | no | no | no | ppcre |
 | `p-regex-from-parts` | macro | `(&rest args)` | insensitive | str | none | no | no | no | ppcre |
 
-## compound-assignment (38)
+## compound-assignment (37)
 
 ir-spec §10 row **compound assignment** — read-modify-write; boxed macros store back via box-set/setf per place shape, `-raw` twins are `(setf slot NEW)` with the identical NEW form; `&&=`/`||=`/`//=` short-circuit and store the RHS unchanged
 
@@ -161,7 +161,6 @@ ir-spec §10 row **compound assignment** — read-modify-write; boxed macros sto
 | `p-op=` | macro | `(place value vars new slow)` | — | — | — | — | — | — | — |
 | `p-op=-raw` | macro | `(var &rest %args)` | — | — | — | — | — | — | — |
 | `p-or-assign` | macro | `(place value)` | — | — | — | — | — | — | — |
-| `p-self-append` | macro | `(store)` | insensitive | str | none | yes | no | no | none |
 | `p-str-bit-and=` | macro | `(place value)` | — | — | — | — | — | — | — |
 | `p-str-bit-and=-raw` | macro | `(var value)` | — | — | — | — | — | — | — |
 | `p-str-bit-or=` | macro | `(place value)` | — | — | — | — | — | — | — |
@@ -489,7 +488,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-capture-write` | function | `(value)` | — | — | — | — | — | — | — |
 | `p-high-capture` | function | `(n)` | — | — | — | — | — | — | — |
 
-## control-flow (29)
+## control-flow (31)
 
 *No ir-spec §10 row.*  conditionals, loops, loop control, sub return — ir-spec §6
 
@@ -498,6 +497,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `%p-dyn-loop-exit` | function | `(kind)` | insensitive | none | none | yes | yes | no | none |
 | `%pcl-loop-tag` | function | `(prefix label)` | — | — | — | — | — | — | — |
 | `p-break` | function | `nil` | — | — | — | — | — | — | — |
+| `p-comma` | macro | `(kind &rest forms)` | — | — | — | — | — | — | — |
 | `p-continue` | function | `nil` | — | — | — | — | — | — | — |
 | `p-do` | function | `(filename-val)` | — | — | — | — | — | — | — |
 | `p-do-until` | macro | `(condition &body body)` | — | — | — | — | — | — | — |
@@ -516,6 +516,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-last` | macro | `(&optional label)` | — | — | — | — | — | — | — |
 | `p-last-dynamic` | function | `(label-name)` | — | — | — | — | — | — | — |
 | `p-next` | macro | `(&optional label)` | — | — | — | — | — | — | — |
+| `p-outline-exits` | macro | `(&body body)` | — | — | — | — | — | — | — |
 | `p-redo` | macro | `(&optional label)` | — | — | — | — | — | — | — |
 | `p-return` | macro | `(&rest values)` | — | — | — | — | — | — | — |
 | `p-return-empty` | macro | `(&optional (ctx (quote *wantarray*)))` | — | — | — | — | — | — | — |
