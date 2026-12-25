@@ -12648,21 +12648,50 @@ per element."
       (t nil)))
 
   (defun %p-element-read-form-p (form)
-    "True when FORM is an ELEMENT read: an element head over a variable or an
-     element chain, never over a value form -- a LIST SLICE `(lstat $p)[2,4]'
-     is emitted with the same head over (p-list-ctx ...) and a (vector ...)
-     index (Archive::Tar::File, the everyday row)."
-    (and (consp form) (= (length form) 3)
+    "True when FORM is an ELEMENT read: an element head over a variable, an
+     element chain or -- a deref head -- the reference some EXPRESSION answers
+     (`$o->m->{k}', `shift->[0]', `${ f() }{k}', #8200: the slot is as much a
+     place there as under `$r->{k}', and the box readers are functions, so the
+     container still runs once).  A deref read may carry its strict-refs
+     marker as a fourth item.  Never a LIST SLICE `(lstat $p)[2,4]', which is
+     emitted with the p-aref-deref head too: over a list container
+     (%p-list-slice-base-form-p), with a list index, or over a list operator's
+     own form (%p-deref-of-value-p tells it from a reference)."
+    (and (consp form) (<= 3 (length form) 4)
          (member (car form) '(p-aref p-gethash p-aref-deref p-gethash-deref))
+         (or (= (length form) 3)
+             (and (keywordp (fourth form))
+                  (member (car form) '(p-aref-deref p-gethash-deref))))
          (let ((c (second form)) (i (third form)))
            (and (or (symbolp c)
                     (and (consp c)
                          (member (car c) '(p-aref p-gethash p-aref-deref
                                            p-gethash-deref p-viv-container
-                                           p-viv-array-container))))
+                                           p-viv-array-container)))
+                    (%p-deref-of-value-p (car form) c i))
                 (not (and (consp i)
                           (member (car i) '(vector p-.. p-... p-flatten-args
                                             list))))))))
+
+  (defun %p-deref-of-value-p (head c i)
+    "True when the deref read HEAD of the container form C at I takes an
+     element of the REFERENCE C answers.  A hash element always does: perl has
+     no list slice with braces.  An ARRAY element does when C is in scalar
+     context by its form, or when I is one scalar by its form (a one-index
+     list slice is `p-lslice-1', another head); anything else may be a list
+     slice over a list operator, `(split ...)[@i]', and keeps the plain read."
+    (and (consp c)
+         (case head
+           (p-gethash-deref t)
+           (p-aref-deref
+            (and (not (%p-list-slice-base-form-p c))
+                 (or (member (car c) '(p-scalar-ctx p-shift p-pop p-cast-$ p-if
+                                       p-|| p-// p-&&))
+                     (and (eq (car c) 'p-insensitive-call) (null (second c)))
+                     (numberp i)
+                     (and i (symbolp i) (char= (char (symbol-name i) 0) #\$)))
+                 t))
+           (t nil))))
 
   (defun %p-scalar-alias-form (x)
     "X, the operand of a `p-scalar' read in an aliasing consumer, as the
@@ -19630,26 +19659,42 @@ which is one of #1140's escape spellings (probed)."
   (declare (ignore site))
   (setf (p-aref (p-ensure-arrayref ref) idx) value))
 
+(declaim (inline %p-box-deref-guard))
+(defun %p-box-deref-guard (kind ref site)
+  "The two fatals an element's BOX read owes perl before REF vivifies or names
+   a symbolic container: an undef that is a VALUE (a sub's return,
+   `for ($o->none->{k})') has no place to vivify into, at any strictness, and
+   at a :STRICT site a string or number is no reference.  A reference passes
+   on two type tests; a tied or magic REF is left to the resolver behind."
+  (let ((v (if (p-box-p ref) (p-box-value ref) ref)))
+    (cond ((or (p-box-p v) (hash-table-p v)) nil)
+          ((or (null v) (eq v *p-undef*))
+           (unless (p-box-p ref) (%p-deref-undef kind :strict)))
+          ((and (eq site :strict) (%p-symref-name v))
+           (%p-deref-strict-string kind v site)))))
+
 (defun p-gethash-deref-box (ref key &optional site)
   "Live BOX at $ref->{key} — for \\$ref->{k} refgen and l-value ops, so a
    reference to a hashref element tracks later writes to that slot (unlike
    p-gethash-deref, which returns a snapshot value).  Autovivifies the ref to a
    hashref if undef, then returns the live box at key (like p-gethash-box does
-   for a direct %hash element).  SITE (a strict-refs marker a READ form carried
-   before an lvalue rewrite swapped its head — #2103) is accepted and ignored:
-   the write path is not strict-checked (task #2403)."
-  (declare (ignore site))
+   for a direct %hash element).  SITE is the strict-refs marker the READ form
+   carried before an lvalue rewrite swapped its head (#2103): checked, as the
+   read checks it (%p-box-deref-guard, #8200)."
+  (%p-box-deref-guard "HASH" ref site)
   (p-gethash-box (p-ensure-hashref ref) key))
 
 (defun p-aref-deref-box (ref idx &optional site)
   "Live BOX at $ref->[idx] — the array-ref analogue of p-gethash-deref-box
-   (SITE likewise ignored).  A VECTOR idx is a LIST SLICE in an lvalue slot
+   (SITE likewise checked).  A VECTOR idx is a LIST SLICE in an lvalue slot
    (`[ (1,2,3)[0,1] ]'): it reads as p-aref-deref's slice, whose elements are
    already the slots' aliases (#4341) -- one index taken as its count read a
    single element."
   (if (and (vectorp idx) (not (stringp idx)))
       (p-aref-deref ref idx site)
-      (p-aref-box (p-ensure-arrayref ref) idx)))
+      (progn
+        (%p-box-deref-guard "ARRAY" ref site)
+        (p-aref-box (p-ensure-arrayref ref) idx))))
 
 (defun %p-lslice-aliases (list idx)
   "A LIST SLICE `(LIST)[IDX]' in an ALIASING consumer -- a foreach list, a
@@ -33900,7 +33945,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-24500"
+(defparameter *pcl-cache-generation* "v2-24450"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")

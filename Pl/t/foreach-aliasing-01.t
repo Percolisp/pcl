@@ -42,7 +42,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 30;
+plan tests => 34;
 
 sub run_cl {
     my ($code) = @_;
@@ -224,6 +224,37 @@ test_cl('@{[...]} still FLATTENS (#1954 inverse)',
     q{my $n=0; for (@{[10,20,30]}) { $n++ } print "$n\n";}, "3\n");
 test_cl('keys %{{...}} still flattens (#1954 inverse)',
     q{my $n=0; for (keys %{{p=>1,q=>2}}) { $n++ } print "$n\n";}, "2\n");
+
+# AN ELEMENT WHOSE CONTAINER IS A CALL (#8200), and any element read under
+# `use strict` inside a longer list, a map or a grep (the strict-refs marker hid
+# it from the rule): the slot is aliased, the container runs once.
+{
+  my $pre = q{our ($o, $n); $o = bless { m => { k => " x", a => { b => 1 } }, l => [" y", 2] }, "O"; $n = 0;
+    sub O::m { $n++; $_[0]{m} } sub O::l { $n++; $_[0]{l} } sub f { $n++; $o->{m} } sub none { undef } };
+  test_cl('foreach over an element of a call writes the element (#8200)', $pre . q{
+    for ($o->m->{k}) { s/^\s+// } print "1 $o->{m}{k} $n\n";
+    for ($o->l->[0]) { s/^\s+// } print "2 $o->{l}[0] $n\n";
+    $_ .= 2 for f()->{k}; print "3 $o->{m}{k} $n\n";
+    sub sh { for (shift->{k}) { $_ .= 3 } } sh($o->{m}); print "4 $o->{m}{k}\n";
+    for ((1 ? f() : 0)->{k}) { $_ .= 4 } for (do { f() }->{k}) { $_ .= 5 } print "5 $o->{m}{k}\n";
+    my @a = (1); for my $x (f()->{k}, $o->l->[1], @a) { $x .= "w" } print "6 $o->{m}{k} $o->{l}[1] @a\n";
+    my $i = 0; for ($o->l->[$i + 1]) { $_ = 9 } print "7 $o->{l}[1]\n";
+    for (f()->{new}) { } print "8 ", join(",", sort keys %{ $o->{m} }), "\n";},
+    "1 x 1\n2 y 2\n3 x2 3\n4 x23\n5 x2345\n6 x2345w 2w 1w\n7 9\n8 a,k,new\n");
+  test_cl('map and grep over an element of a call alias it too (#8200)', $pre . q{
+    my @x = map { s/ // } f()->{k}; print "1 $o->{m}{k}\n";
+    @x = grep { $_ .= "g" } $o->m->{k}, $o->l->[1]; print "2 $o->{m}{k} $o->{l}[1] $n\n";},
+    "1 x\n2 xg 2g 3\n");
+  test_cl('under strict: an element in a longer list, a map, a grep (#8200)', q{use strict;
+    my $r = { k => " a" }; my @l = (" b"); s/^ // for $r->{k}, @l; print "1 $r->{k}$l[0]\n";
+    map { $_ .= "m" } $r->{k}; grep { $_ .= "g" } $r->{k}; print "2 $r->{k}\n";
+    sub str { "name" } eval { for (str()->{k}) { } }; print "3 ", $@ =~ /^Can't use string \("name"\) as a HASH ref/ ? 1 : 0, "\n";},
+    "1 ab\n2 amg\n3 1\n");
+  test_cl('a call that answers undef dies as in perl; a list slice stays a copy (#8200)', $pre . q{
+    eval { for (none()->{k}) { } }; print "1 ", $@ =~ /^Can't use an undefined value as a HASH reference/ ? 1 : 0, "\n";
+    my @i = (1, 0); my $s = ""; for ((split /,/, "a,b,c")[@i]) { $s .= $_ } for ((sort qw(d c))[@i]) { $s .= $_ } print "2 $s\n";},
+    "1 1\n2 badc\n");
+}
 
 {
   local @INC = ($project_root, @INC);   # the compiler modules, not the shims
