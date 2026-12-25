@@ -1516,3 +1516,60 @@ second half: at ROUND-READY.
   dies since -178; a silent lost store before) -- for the next batch on assignment places, with #8209.
 - NEXT IN THE TRAIN as they report: s555k (24400), s555ac A (24450) + B, s555p (24500), s555v (24600),
   s555ae (24700), s555aa (24800), s555ad member 3.  s555j's and s555a's worktrees: archive now.
+
+## 23:10: CI RED ON THE -184 PUSH, green on -183 and -185: one flaky row, filed #8330
+
+- `Pl/t/signals-01.t` row 17 (a reaping CHLD handler): PCL printed "reaped by handler: no" on the runner.  -184's
+  changes do not touch signals; -185 is green on the same row.  My probe at load 16: fork + exit + wait 0.02 s,
+  a CHLD interrupts `sleep 5` after 0.026 s -- so a slow child would need a 50-fold slowdown; the other reading
+  is a LOST or LATE CHLD (the relay after `system`).  #8330 carries the discriminating measurement (2,000 runs
+  under load, with and without the `system` line).  I merged -185 and -186 BEFORE reading -184's run: the rule
+  (read CI before the next merge) was not kept; the train moved faster than the runner (about 12 min a run).
+- MAIN-READY-186 pushed; its CI run in progress.  NEXT FREE task ID: 8331.
+- s555j's worktree agent-a59ad444447b91394: scratch ARCHIVED, the worktree itself is LOCKED by its agent process (remove rc 128): retry at session end.  s555a's: see the line above in the log.
+
+## 23:56: gate 187 RUNNING = s555k (afternoon), `dabf04dc5` fast-forwarded (v2-24400); s555p TRAIN-READY `e652fc7ed` (v2-24500, on -186)
+
+- CI green on the -186 push (read before this merge).
+- MY PROBE `scratchpad/p187/k.pl`: a Moo class of 40 attributes with `isa` checks and defaults, a failing check,
+  a comma list as a sub's value in list and scalar context, a sub of 20 `eval {}` + a `local`: equals perl on the
+  merged tree (cold first run 45 s at load 12, peak 217 MB); THE TREE BEFORE dies after 55 s at 1,069 MB;
+  `PCL_OPT=-outline-exits` dies the same way = the switch gives the old code back.
+- s555k's report: lift = NAMED ENTRY `outline-exits` (kept under `none` through %NOT_OFF_BY_NONE: without it a
+  default-running program can exhaust the heap at compile); A/B on a 20-eval sub 8,355 vs 8,326 bytes; `p-comma`:
+  all 14 comma movers SHORTER.  Filed #7994 (silent, rare: `$x . g()` reads $x before g() changes it), #7990-#7992.
+- AT THE BUMP: close #6883 ONLY.  **#6642 STAYS OPEN until s555k's Beam-Emitter leg reports** (the round keys
+  CPAN-D2 `method-modifiers.t` on it: 1 heap death in 8 on -185; the leg compares peaks on tree / main / lift off).
+  CLAUDE.md line 227 + REFERENCE line 230: `outline-exits` joins "line-track and fh-scope-close stay"
+  (CLAUDE.md is at its size limit: shorten elsewhere).  FLAG #6883 to the owner as taken (already told twice).
+  Cost flag: none measured for ordinary code (0.82-1.00); the lift applies above 16 scopes; forced on, a bare
+  `local` 1.13x (about 5 ns).  Tell s555v + s555ac + s555ae + s555aa that main moved (24400).
+- s555p: closes #5564 #2385 #1848 #6978 #7241 #8080 at its merge; `re/regexp.t` 1,685 -> 1,701; one unexplained
+  ir-conform 336 / 1 on an older base (four reruns + the final tree 337 / 0).  NEXT after 187: rebase it over k
+  MYSELF if the conflicts are only the generation line / artifacts / records (regenerate the three artifacts at
+  24500), else ask it.  Then its #5063 follow-up.
+
+## 00:02: THE OWNER: NO NEW BATCHES FOR NOW (the quiet-window runs stay)
+
+- No new agent is launched until the owner says otherwise (a word for THIS session).  Running batches go on to
+  their merges; the quiet-window runs at the end stay (bench, soak, s555y's `version` timing, s555ab's table,
+  the companion `--all --quick` for s555ae).  HELD, not started: s555p's #5063 follow-up (tell it at its merge),
+  s555m's follow-up (#6742 / #8020), a batch for #7742 + #8209 (assignment places), #8330's measurement.
+- THE OWNER NARROWED THE SBCL RULE: the flag is for UGLY code emitted because of a TEMPORARY SBCL bug.  The
+  Moo lift is neither (the emission differs by one fact `:outline-exits t`, 29 bytes; the weakness is permanent):
+  I over-applied the rule; the switch stays by the project's own convention (every optimization is a named
+  entry).  REWRITE the DECIDED section and `feedback_sbcl_workarounds_reversible` after gate 187: only
+  `%p-drop-dx-constant-keys` (Launchpad 2190994, due 2.6.12) is of the rule's kind today.
+- s555ae RULED: NO fifth artifact; first Test::More run of an empty cache 8.2 s (main 1.4 s) -> a cost-flag line
+  at its merge; the installer warms the cache (its own commit); cold gate fine (65 files -j8 467 s vs 474 s).
+
+## 00:15 (12-26): MAIN-READY-187 = s555k (afternoon), `dabf04dc5` (v2-24400): gate 384 / 13,612 PASS, Rosetta 627 NEW 0, everyday 116 twice
+
+- Closed #6883 (FLAGGED to the owner as taken under the sign-off rule); **#6642 merged and OPEN** on the round's
+  Beam-Emitter row (leg `s555k-beam` running).  Cost flag written; `outline-exits` added to the always-on list
+  in CLAUDE.md + REFERENCE.  Triage 7 ordinary + 212 rare.
+- The SBCL rule REWRITTEN as the owner narrowed it (DECIDED top section, the memory note): ugly code for a
+  temporary SBCL bug; one device of that kind today.
+- **NO NEW BATCHES (the owner).**  IN FLIGHT: s555ac (A 24450, B), s555p (TRAIN-READY `e652fc7ed`, 24500: NEXT),
+  s555v (24600, waits for s555ac A), s555aa (24800), s555ae (24700), s555ad member 3, the round, s553q.
+- s555v: (d) needs no edit over s555k (scratch rebase onto `c670272cf`, 285 table rows: 2 differ, both on main).

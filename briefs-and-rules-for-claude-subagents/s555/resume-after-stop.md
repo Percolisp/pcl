@@ -6,7 +6,7 @@ runs, what to do with each piece.  If this file and the notes differ, the newer 
 
 ## Where main is
 
-- **MAIN-READY-186**, code `482c86715` (generation v2-23000; s555s merged 11:45), records on top; pushed; CI of -172 green, the CI run of
+- **MAIN-READY-187**, code `482c86715` (generation v2-23000; s555s merged 11:45), records on top; pushed; CI of -172 green, the CI run of
   the -173 push NOT YET READ (read it before the next merge: `cd /tmp && gh run list -R <the repo> --limit 3`).
 - Gate 384 files / 13,466 rows.  **Sweep of main: 18,845** (the round's step 0, clean; CLAUDE.md and STATUS still say
   18,847 -- the next status bump writes 18,845; the cause is in the notes).  Everyday 116 of 122, Rosetta 627 of 650.
