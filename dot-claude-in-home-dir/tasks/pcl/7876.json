@@ -2,7 +2,7 @@
    "blockedBy" : [],
    "blocks" : [],
    "created" : "2026-12-25",
-   "description" : "LABEL: silent wrong (rare)\n\n    sub app(&@) { my $c = shift; for (@_) { $c->() } return }\n    sub t { my $x = '  a'; app { s/^\\s+// } $x; print \"[$x]\\n\" } t();     # perl: [a]    PCL: [  a]\n\nThe same for `$c->() for @_`, map, grep, a named call, `&name`, a method, a string eval in the body, and a package variable as the loop variable (`for $g (@_) { f() }`).  A lexical loop variable is not visible to a callee.\n\nFOUND by the reviewing session (2026-12-25) on the base ee02e626f and on the s555y tree.\n\n=== DONE (s555y, 2026-12-25; v2-23200) ===\nTokenUtils::nodes_call_code: a topic loop whose body runs code the walk cannot read writes its list.  Not seen: code that runs behind a builtin or operator (#7879).  List::Util's reduce and reductions: #7878.  Guards: Pl/t/raw-slot-arg-01.t, the tp_ rows of the write-form table and the two #7876 rows.\n",
+   "description" : "LABEL: silent wrong (rare)\n\n    sub app(&@) { my $c = shift; for (@_) { $c->() } return }\n    sub t { my $x = '  a'; app { s/^\\s+// } $x; print \"[$x]\\n\" } t();     # perl: [a]    PCL: [  a]\n\nThe same for `$c->() for @_`, map, grep, a named call, `&name`, a method, a string eval in the body, and a package variable as the loop variable (`for $g (@_) { f() }`).  A lexical loop variable is not visible to a callee.\n\nFOUND by the reviewing session (2026-12-25) on the base ee02e626f and on the s555y tree.\n\n=== DONE (s555y, 2026-12-25; v2-23200) ===\nTokenUtils::nodes_call_code: a topic loop whose body runs code the walk cannot read writes its list.  Not seen: code that runs behind a builtin or operator (#7879).  List::Util's reduce and reductions: #7878.  Guards: Pl/t/raw-slot-arg-01.t, the tp_ rows of the write-form table and the two #7876 rows.\n\n\n=== CLOSED at MAIN-READY-179 (s555y, code `15e635fc4`, generation v2-23200; 2026-12-25) by the reviewing session: merge gate 384 files / 13,552 rows Result: PASS, Rosetta 627 of 650 NEW 0, everyday 116 of 122 twice; the batch's sweep 18,851, 0 new, 0 lost; gate-set scan 638 files, 0 movers; guard rows in `Pl/t/raw-slot-arg-01.t` 12-22, `decl-facts-01.t` 24-25, `loop-exit-01.t` 8, `use-base-phase-01.t` 18, `runtime-name-hygiene-01.t` 24-25, each failing on the base; the reviewing session's probe (twelve lines, perl / main / tree) equals perl on the tree. No baseline row is keyed on this task (the four WWW-Twilio-TwiML rows of #7527 left by edit). What is left is filed apart: #7870-#7875 #7877 #7879 #7880 (rare). ===",
    "fixed_by" : "s555y",
    "found_by" : "the reviewing session, reading the moved verdicts of s555y",
    "frequency" : "rare",
@@ -10,7 +10,7 @@
    "id" : 7876,
    "mechanism" : "raw-slot-verdict",
    "mechanism_reason" : "the callee fact asked only whether the loop body itself writes $_",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: a sub that walks `@_` with the global topic and calls code -- `sub app(&@) { my $c = shift; $c->() for @_ }`, `app { s/^\\s+// } $x` -- does not change the caller`s plain variable `$x` (an element is changed)",
    "triage" : "in",
    "triage_reason" : "plain Perl 5"

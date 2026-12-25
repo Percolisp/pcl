@@ -2,7 +2,7 @@
    "blockedBy" : [],
    "blocks" : [],
    "created" : "2026-12-25",
-   "description" : "FILED s555f (2026-12-25, Opus 5.6 agent): what WWW-Twilio-TwiML meets once #7004 is fixed.  perl 5.40.3 vs PCL.\n\n    package Foo; use Scalar::Util 'blessed'; sub new { my $c = shift; bless {a => [@_]}, $c }\n    sub k { my $me = shift; my $c = new blessed $me; $c }\n    package main; print ref(Foo->new->k), \"\\n\";\n    # perl: Foo     PCL: Can't call method \"new\" on an undefined value\n\nperl's rule (toke.c, S_intuit_method): WORD1 WORD2 is an indirect-object call only when WORD2 is NOT a declared sub (or is a package).  Here blessed is\nimported, so it is the plain call new(blessed($me)).  Where `new` is not declared as well (package main), perl refuses the line: a syntax error.\nSiblings: #381 #1479 #6636 #7428 (the same pre-pass, other shapes).  Rows keyed on it: baselines/cpanrc-causes.tsv, WWW-Twilio-TwiML (4).\n\n=== DONE (s555y, 2026-12-25; v2-23200) ===\nBoth indirect-object pre-passes ask PExpr::_head_word_calls_sub.  Guard: Pl/t/runtime-name-hygiene-01.t row 24 (47 programs).\n",
+   "description" : "FILED s555f (2026-12-25, Opus 5.6 agent): what WWW-Twilio-TwiML meets once #7004 is fixed.  perl 5.40.3 vs PCL.\n\n    package Foo; use Scalar::Util 'blessed'; sub new { my $c = shift; bless {a => [@_]}, $c }\n    sub k { my $me = shift; my $c = new blessed $me; $c }\n    package main; print ref(Foo->new->k), \"\\n\";\n    # perl: Foo     PCL: Can't call method \"new\" on an undefined value\n\nperl's rule (toke.c, S_intuit_method): WORD1 WORD2 is an indirect-object call only when WORD2 is NOT a declared sub (or is a package).  Here blessed is\nimported, so it is the plain call new(blessed($me)).  Where `new` is not declared as well (package main), perl refuses the line: a syntax error.\nSiblings: #381 #1479 #6636 #7428 (the same pre-pass, other shapes).  Rows keyed on it: baselines/cpanrc-causes.tsv, WWW-Twilio-TwiML (4).\n\n=== DONE (s555y, 2026-12-25; v2-23200) ===\nBoth indirect-object pre-passes ask PExpr::_head_word_calls_sub.  Guard: Pl/t/runtime-name-hygiene-01.t row 24 (47 programs).\n\n\n=== CLOSED at MAIN-READY-179 (s555y, code `15e635fc4`, generation v2-23200; 2026-12-25) by the reviewing session: merge gate 384 files / 13,552 rows Result: PASS, Rosetta 627 of 650 NEW 0, everyday 116 of 122 twice; the batch's sweep 18,851, 0 new, 0 lost; gate-set scan 638 files, 0 movers; guard rows in `Pl/t/raw-slot-arg-01.t` 12-22, `decl-facts-01.t` 24-25, `loop-exit-01.t` 8, `use-base-phase-01.t` 18, `runtime-name-hygiene-01.t` 24-25, each failing on the base; the reviewing session's probe (twelve lines, perl / main / tree) equals perl on the tree. No baseline row is keyed on this task (the four WWW-Twilio-TwiML rows of #7527 left by edit). What is left is filed apart: #7870-#7875 #7877 #7879 #7880 (rare). ===",
    "fixed_by" : "s555y",
    "found_by" : "s555f (a second cause behind #7004)",
    "frequency" : "ordinary",
@@ -10,7 +10,7 @@
    "id" : "7527",
    "mechanism" : "bareword-resolution",
    "mechanism_reason" : "the indirect-object pre-pass does not ask whether the SECOND word names a sub",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD: `new blessed $me` in a package whose own `sub new` is declared, with `blessed` imported, compiles as the method call method form and dies; perl: the function call new(blessed($me))",
    "triage" : "in",
    "triage_reason" : "valid perl; loud"

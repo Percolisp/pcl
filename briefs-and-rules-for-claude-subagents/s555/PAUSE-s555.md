@@ -1036,3 +1036,16 @@ second half: at ROUND-READY.
   plain string.  ASKED: a seeded random-edit guard with the window's observers (done: 2,500 steps, 0 differ),
   12 seeds of 6,000 steps, the memory table (100 MB cut to 10 bytes; 1,000 kept buffers), the cost table.
   Seven rows in `perf-levers-08.t` (3 mechanism, 2 answers, 2 timed relative to perl).  Member 3 waits for s555y.
+
+## 16:32: MAIN-READY-179 = s555y `15e635fc4` (v2-23200): gate 384 / 13,552 PASS, Rosetta 627 NEW 0, everyday 116 twice
+
+- THE ONE-ANSWERER TRAIN IS IN (s555w runtime, s555y compiler; the cheap five of #7810 all done).  Closed with
+  rows: #7303 #7812 #7818 #3720 #7876 #7878 #7527 #7651 #7857 #7810.  Triage: 2 ordinary silent wrongs (#7562
+  #7563, both the test layer = the owner's Test::More decision) + 184 rare.  Stay open, rare: #7870-#7875 #7877
+  #7879 #7880.
+- My probe `scratchpad/p177/y2.pl` (12 lines): main wrong on reduce-in-a-loop, the computed-glob replacement,
+  `keys %{ $h{sub} }` vivifying; tree = perl on all.
+- NOW THE QUIET WINDOW: s555y's `version` timing (5 min exclusive, on merged main), then THE SOAK (s553q, ~70
+  min exclusive) on this tip; then `tools/review-calendar.pl --done soak --session s555`, REMOVE the grace text,
+  the version number into the s555y cost flag, archive s555y's worktree and s553q's trees.
+- s555j TOLD: s555y is merged, member 3 may start.

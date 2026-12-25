@@ -2,7 +2,7 @@
    "blockedBy" : [],
    "blocks" : [],
    "created" : "2026-12-25",
-   "description" : "LABEL: silent wrong (rare)\n\n    use feature 'bitwise'; no warnings; sub db { $_[0] |.= \"  \"; return } my $x = \"AB\"; db($x); print \"$x\\n\";   # perl: ab   PCL: AB\n\nRIGHT ALREADY: the same operator on a lexical, also a captured one (the gate there reads TokenUtils::compound_assign_text_re).\nWHERE: Pl/Parser2.pm 15937 `$ASSIGN_OP_RE`, asked at four places; TokenUtils::is_assign_op is the one table (#140) and has the three operators.\nFIX: ask is_assign_op; delete the regex (#7810 member 1).\n\nFILED s555v (2026-12-25, Opus 5.6 agent) by the sweep for second implementations (docs/duplicate-implementations-s555.md, read at a424a2f23, v2-22800).  perl 5.40.3 vs PCL.\n\n=== DONE (s555y, 2026-12-25; v2-23200) ===\nThe private operator list is gone; is_assign_op is asked (inside TokenUtils::written_by).  Guard: the sband / sbor / sbxor rows of the table in Pl/t/raw-slot-arg-01.t.\n",
+   "description" : "LABEL: silent wrong (rare)\n\n    use feature 'bitwise'; no warnings; sub db { $_[0] |.= \"  \"; return } my $x = \"AB\"; db($x); print \"$x\\n\";   # perl: ab   PCL: AB\n\nRIGHT ALREADY: the same operator on a lexical, also a captured one (the gate there reads TokenUtils::compound_assign_text_re).\nWHERE: Pl/Parser2.pm 15937 `$ASSIGN_OP_RE`, asked at four places; TokenUtils::is_assign_op is the one table (#140) and has the three operators.\nFIX: ask is_assign_op; delete the regex (#7810 member 1).\n\nFILED s555v (2026-12-25, Opus 5.6 agent) by the sweep for second implementations (docs/duplicate-implementations-s555.md, read at a424a2f23, v2-22800).  perl 5.40.3 vs PCL.\n\n=== DONE (s555y, 2026-12-25; v2-23200) ===\nThe private operator list is gone; is_assign_op is asked (inside TokenUtils::written_by).  Guard: the sband / sbor / sbxor rows of the table in Pl/t/raw-slot-arg-01.t.\n\n\n=== CLOSED at MAIN-READY-179 (s555y, code `15e635fc4`, generation v2-23200; 2026-12-25) by the reviewing session: merge gate 384 files / 13,552 rows Result: PASS, Rosetta 627 of 650 NEW 0, everyday 116 of 122 twice; the batch's sweep 18,851, 0 new, 0 lost; gate-set scan 638 files, 0 movers; guard rows in `Pl/t/raw-slot-arg-01.t` 12-22, `decl-facts-01.t` 24-25, `loop-exit-01.t` 8, `use-base-phase-01.t` 18, `runtime-name-hygiene-01.t` 24-25, each failing on the base; the reviewing session's probe (twelve lines, perl / main / tree) equals perl on the tree. No baseline row is keyed on this task (the four WWW-Twilio-TwiML rows of #7527 left by edit). What is left is filed apart: #7870-#7875 #7877 #7879 #7880 (rare). ===",
    "fixed_by" : "s555y",
    "found_by" : "read, s555v",
    "frequency" : "rare",
@@ -10,7 +10,7 @@
    "id" : "7812",
    "mechanism" : "raw-slot-verdict",
    "mechanism_reason" : "the writes_args fact misses a write form, so the caller passes a raw slot",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare): `$_[0] |.= STR` / `&.=` / `^.=` (feature bitwise) leaves the caller's variable alone -- Parser2 keeps a private copy of the assignment operators ($ASSIGN_OP_RE) without the string bitwise ones",
    "triage" : "in",
    "triage_reason" : "plain Perl 5"
