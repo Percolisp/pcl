@@ -53,12 +53,13 @@ sub write_pl {
     return $file;
 }
 sub emitted { return PCLCore::transpile("$pl2cl " . write_pl($_[0])) }
-sub run_pl {
-    my $cl = emitted($_[0]);
+sub run_pl {                    # (program, more sbcl arguments)
+    my ($src, @more) = @_;
+    my $cl = emitted($src);
     my ($cfh, $cl_file) = tempfile(SUFFIX => '.lisp', UNLINK => 1);
     print $cfh $cl;
     close $cfh;
-    my $out = `sbcl @sbcl_rt --load $cl_file 2>&1`;
+    my $out = `sbcl @sbcl_rt @more --load $cl_file 2>&1`;
     $out =~ s/^;.*\n//gm;
     $out =~ s/^(?:caught |compilation unit|-->|==>|PCL Runtime loaded).*\n//gm;
     return $out;
@@ -301,5 +302,36 @@ PERL
     my $bound = 8 * $pt + 0.5;
     ok($gc == $pc && $gt < $bound, sprintf('#8110 timed: strings built in a loop and handed on within 8x perl + 0.5 s = %.2f s (took %s s)', $bound, $gt));
 }
+{
+    # The length at which a string becomes a buffer is a SPEED choice: with the
+    # bound at 0 every string is one from its first append, an empty one too.
+    my $src = <<'PERL';
+use strict; use warnings; no warnings;
+our $x = 4711; sub rnd { my ($n) = @_; $x = ($x * 1103 + 12345) % 1000003; return $n > 0 ? $x % $n : 0 }
+sub sig { my ($s) = @_; my $h = 7; for my $c (unpack 'W*', $s) { $h = ($h * 31 + $c) % 1000003 } return length($s) . ":$h" }
+sub empty { my $s = ''; for (1 .. 3) { $s .= 'a' } my $how = $_[0];
+  if ($how == 0) { substr($s, 0, 3, '') } elsif ($how == 1) { chop $s for 1 .. 3 } elsif ($how == 2) { substr($s, 0) = '' } else { $s =~ s/a//g; $s .= '' }
+  my $k = $s; my @r = (chop $s, chop $s, length $s); push @r, chomp($s), sig(substr($s, 0, 0, '')), sig($s);
+  my $t = $s; vec($t, 2, 8) = 65; push @r, sig($t); my $u = $s; $u .= 'z'; push @r, $u, chop $u, chop $u;
+  open my $f, '<', \'qwerty' or die; my $v = $s; read($f, $v, 3, 0); push @r, $v; my $w = $s; read($f, $w, 2, 4); push @r, sig($w);
+  $s = $s . 'n'; return join ' ', map { "[$_]" } @r, $s, $k, "$s" =~ /^(.*)$/ }
+print empty($_), "\n" for 0 .. 3;
+our $g = ''; my %o = (b => ''); my $lex = ''; my $r = \$lex;
+sub edit { my $k = rnd(12);
+  if ($k < 3) { $_[0] .= 'p' x rnd(9) } elsif ($k < 5) { my $c = substr($_[0], 0, rnd(12), ''); return sig($c) }
+  elsif ($k < 7) { my $c = ''; $c .= chop $_[0] for 1 .. rnd(9); return $c } elsif ($k == 7) { substr($_[0], rnd(1 + length $_[0]), rnd(9)) = 'xy' x rnd(3) }
+  elsif ($k == 8) { vec($_[0], rnd(5 + length $_[0]), 8) = 48 + rnd(40) } elsif ($k == 9) { $_[0] .= "\n" if rnd(2); return chomp $_[0] }
+  elsif ($k == 10) { open my $f, '<', \('z' x 20) or die; return read($f, $_[0], rnd(9), rnd(4 + length $_[0])) }
+  else { my $before = $_[0]; $_[0] = "$_[0]!"; return sig($before) . join '|', $_[0] =~ /(p+)(.?)/ } return '' }
+for my $i (1 .. 3000) { my $w = rnd(3); my $a = $w == 0 ? edit($g) : $w == 1 ? edit($o{b}) : edit($lex); print "$i $a ", join(' ', map { sig($_) } $g, $o{b}, $lex, $$r), "\n" }
+PERL
+    my $f = write_pl($src);
+    my $want = `$^X $f`;
+    my $got = run_pl($src, q{--eval '(setf pcl::**p-strbuf-min** 0)'});
+    ok($got eq $want && $got =~ /^3000 /m, 'every string a buffer, the empty one too: 3,000 random edits answer as perl')
+        or diag('first difference: ' . join ' / ', map { $_ // 'END' } _first_diff($want, $got));
+    is(run_pl($src), $want, '... and at the shipped bound');
+}
+sub _first_diff { my @l = map { [split /\n/] } @_; for my $i (0 .. 4000) { my ($a, $b) = ($l[0][$i], $l[1][$i]); return ($a, $b) if ($a // '') ne ($b // '') } return ('none', 'none') }
 
 done_testing();

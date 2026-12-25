@@ -9835,8 +9835,9 @@
      (let ((sb (%p-box-strbuf var)))
        (if sb                           ; a buffer: its end is cut off (#6780)
            (let* ((n (length (p-strbuf-buf sb)))
-                  (last (string (char (p-strbuf-buf sb) (1- n)))))
-             (%p-strbuf-splice sb (1- n) n "")
+                  (st (max 0 (1- n)))   ; an empty text has no last character
+                  (last (subseq (p-strbuf-buf sb) st n)))
+             (%p-strbuf-splice sb st n "")
              (%p-strbuf-written var sb)
              last)
            (let ((result (p-chop-single (%p-box-string-for-write var))))
@@ -15511,7 +15512,7 @@ per element."
 ;;; ── IN-PLACE `.=` ON THE GENERAL PATH (#2115 (c), s507p) ───────────────────
 ;;; `$h{k} .= X`, `our $g .= X`, `$self->{buf} .= $chunk` built a fresh string
 ;;; per append -- 200,000 appends 22 s where perl takes 0.00 s.  A string past
-;;; +p-strbuf-min+ characters now lives in a PRIVATE adjustable buffer that
+;;; **p-strbuf-min** characters now lives in a PRIVATE adjustable buffer that
 ;;; grows geometrically, behind a magic cell of kind :strbuf in the scalar's
 ;;; box -- M3's :memfh mechanism (#2111), whose reasoning is the same: the
 ;;; buffer is never handed out.  A READ answers a simple-string SNAPSHOT taken
@@ -15524,10 +15525,13 @@ per element."
 ;;; construction.  COST: the first read after an append copies the string --
 ;;; except for the readers that keep nothing (THE LIVE READ below, #2881).
 ;;; Short strings keep the plain concatenate (no buffer at all).
-(defconstant +p-strbuf-min+ 200
+(declaim (type (and fixnum unsigned-byte) **p-strbuf-min**))
+(sb-ext:defglobal **p-strbuf-min** 200
   "A `.=` whose result is at least this long moves the string into a :strbuf
    buffer; below it the append is the plain concatenate.  A write into PART of
-   a string (substr, vec, chop, read at an offset) uses the same bound.")
+   a string (substr, vec, chop, read at an offset) uses the same bound.  A SPEED
+   choice only: every value gives the same answers, 0 too, where a buffer may
+   be empty (Pl/t/loop-modifier-01.t sets it to 0).")
 
 (defstruct (p-strbuf (:constructor %make-p-strbuf (buf &optional (frozen 0) (narrow 0))))
   "BUF is a WINDOW (adjustable, fill-pointer, perhaps displaced) over a simple
@@ -15641,7 +15645,7 @@ per element."
         ;; a small rest does not pin a large vector: at most a quarter is live
         ;; after three quarters were cut away, so the copy is paid for.  No
         ;; spare room: the old vector is alive until this one is filled
-        (when (and (>= n2 +p-strbuf-min+) (> (length data) (* 4 n2)))
+        (when (and (>= n2 **p-strbuf-min**) (> (length data) (* 4 n2)))
           (%p-strbuf-rehome sb 0))))))
 
 (defun %p-strbuf-own (sb at)
@@ -15753,13 +15757,13 @@ per element."
   "Store NEW, the new string a partial write of BOX made, and mark a long one
    as edited (SV-OK, which every other store resets)."
   (box-set box new)
-  (when (and (>= (length (the string new)) +p-strbuf-min+) (eq (p-box-value box) new))
+  (when (and (>= (length (the string new)) **p-strbuf-min**) (eq (p-box-value box) new))
     (setf (p-box-sv-ok box) :edited)))
 
 (defun %p-strbuf-written (box sb)
   "The end of an in-place write to BOX through SB: pos() is reset, and a text
-   shorter than +p-strbuf-min+ goes back to being a plain string."
-  (if (< (length (p-strbuf-buf sb)) +p-strbuf-min+)
+   shorter than **p-strbuf-min** goes back to being a plain string."
+  (if (< (length (p-strbuf-buf sb)) **p-strbuf-min**)
       (box-set box (subseq (p-strbuf-buf sb) 0))
       (%p-clear-match-pos box)))
 
@@ -15847,7 +15851,7 @@ per element."
        box)
       ((simple-string-p cur)
        (let ((s (to-string value)))
-         (if (< (+ (length cur) (length s)) +p-strbuf-min+)
+         (if (< (+ (length cur) (length s)) **p-strbuf-min**)
              (box-set box (concatenate 'string cur s))
              (progn
                (%p-strbuf-push (%p-strbuf-install box cur) s)
@@ -15859,14 +15863,14 @@ per element."
 (defun %p-elem-append (cell-fn v store-fn value)
   "`.=` on an EXISTING element whose current content is V: a box appends
    through %p-append-box; a raw simple string either stays raw (STORE-FN gets
-   the concatenation) or, past +p-strbuf-min+, is promoted to its cell
+   the concatenation) or, past **p-strbuf-min**, is promoted to its cell
    (CELL-FN) and appended in place.  NIL = not this shape: the caller takes
    the ordinary path."
   (cond ((p-box-p v)
          (and (null (p-box-class v)) (%p-append-box v value)))
         ((simple-string-p v)
          (let ((s (to-string value)))
-           (if (< (+ (length v) (length s)) +p-strbuf-min+)
+           (if (< (+ (length v) (length s)) **p-strbuf-min**)
                (funcall store-fn (concatenate 'string v s))
                (%p-append-box (funcall cell-fn) s))))
         (t nil)))
@@ -16092,7 +16096,7 @@ per element."
             ;; takes %p-append-box, whose box-set answers the setter's copy:
             ;; the value is the box, the lvalue (#4644, see p-setf).
             (if (and ,s (simple-string-p ,c) (null (p-box-class ,b))
-                     (< (+ (length ,c) (length ,s)) +p-strbuf-min+))
+                     (< (+ (length ,c) (length ,s)) **p-strbuf-min**))
                 (%p-append-short ,b ,c ,s)
                 (let ((,c (%p-append-box ,b ,v)))
                   (if (p-box-p ,b) ,b ,c)))))))))
@@ -28320,11 +28324,11 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 
 (defun %p-text-slot-cell (slot promote)
   "The live box of an element SLOT that holds a LONG text -- a :strbuf cell,
-   or a plain string past +p-strbuf-min+, whose raw spelling PROMOTE turns
+   or a plain string past **p-strbuf-min**, whose raw spelling PROMOTE turns
    into the slot's box -- else NIL."
   (let ((v (if (p-box-p slot) (p-box-value slot) slot)))
     (and (or (%p-strbuf-of v)
-             (and (simple-string-p v) (>= (length v) +p-strbuf-min+)))
+             (and (simple-string-p v) (>= (length v) **p-strbuf-min**)))
          (if (p-box-p slot)
              (and (null (p-box-class slot)) slot)
              (funcall promote)))))
