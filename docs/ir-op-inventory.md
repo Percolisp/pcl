@@ -13,9 +13,9 @@ family have no textual `defun` anywhere).  The semantics of each op are its
 docstring in `cl/pcl-runtime.lisp`; the family RULES are `docs/ir-spec.md` §10
 and are quoted below per family.
 
-* names exported: **801**
+* names exported: **810**
 * families: **19** with an ir-spec §10 rule, **36** without one
-* with a machine-readable `Contract:` tail: **75** of 801
+* with a machine-readable `Contract:` tail: **75** of 810
 * UNCLASSIFIED (no family rule matches): **17**
 
 The contract columns come from a final `Contract:` paragraph of the op's own
@@ -33,7 +33,7 @@ standing check that they have not drifted apart again.
 
 # Families with an ir-spec §10 rule
 
-## aggregate-builtin (29)
+## aggregate-builtin (38)
 
 ir-spec §10 row **array/hash builtins** — Perl signatures; `p-sort` default is string order, comparator lambda gets `$a`/`$b`; `p-defined` returns `1`/`""`.  `%p-sort-classic` and `%p-push1` are sugar — rewrite them back and nothing is lost
 
@@ -50,11 +50,18 @@ ir-spec §10 row **array/hash builtins** — Perl signatures; `p-sort` default i
 | `p-flatten` | function | `(arr)` | — | — | — | — | — | — | — |
 | `p-flatten-args` | function | `(args)` | — | — | — | — | — | — | — |
 | `p-grep` | macro | `(fn &rest items)` | — | — | — | — | — | — | — |
+| `p-grep-count` | macro | `(fn &rest items)` | — | — | — | — | — | — | — |
+| `p-grep-tail` | macro | `(fn &rest items)` | — | — | — | — | — | — | — |
+| `p-grep-void` | macro | `(fn &rest items)` | — | — | — | — | — | — | — |
 | `p-hash` | function | `(&rest pairs)` | — | — | — | — | — | — | — |
 | `p-keys` | function | `(collection)` | — | — | — | — | — | — | — |
 | `p-keys-count` | function | `(collection)` | — | — | — | — | — | — | — |
+| `p-keys-tail` | function | `(collection)` | — | — | — | — | — | — | — |
 | `p-list-x` | function | `(list-val count)` | — | — | — | — | — | — | — |
 | `p-map` | macro | `(fn &rest items)` | — | — | — | — | — | — | — |
+| `p-map-count` | macro | `(fn &rest items)` | — | — | — | — | — | — | — |
+| `p-map-tail` | macro | `(fn &rest items)` | — | — | — | — | — | — | — |
+| `p-map-void` | macro | `(fn &rest items)` | — | — | — | — | — | — | — |
 | `p-pop` | function | `(arr)` | — | — | — | — | — | — | — |
 | `p-push` | macro | `(arr &rest items)` | — | — | — | — | — | — | — |
 | `p-scalar` | function | `(&rest args)` | — | — | — | — | — | — | — |
@@ -63,10 +70,12 @@ ir-spec §10 row **array/hash builtins** — Perl signatures; `p-sort` default i
 | `p-sort` | function | `(&rest args)` | — | — | — | — | — | — | — |
 | `p-sort-get-fn` | function | `(val)` | — | — | — | — | — | — | — |
 | `p-sort-named` | function | `(sym fn)` | — | — | — | — | — | — | — |
+| `p-sort-void` | function | `(&rest items)` | — | — | — | — | — | — | — |
 | `p-splice` | macro | `(arr &rest args)` | — | — | — | — | — | — | — |
 | `p-split` | function | `(pattern str &optional limit)` | — | — | — | — | — | — | — |
 | `p-unshift` | function | `(arr &rest items)` | — | — | — | — | — | — | — |
 | `p-values` | function | `(collection)` | — | — | — | — | — | — | — |
+| `p-values-tail` | function | `(collection)` | — | — | — | — | — | — | — |
 | `p-wantarray` | function | `nil` | — | — | — | — | — | — | — |
 
 ## assignment (11)

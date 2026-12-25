@@ -2,6 +2,14 @@
 
 Append new entries at the top. One section per session.
 
+## Session s555v, the fix batch (Opus 5.6 agent, 2026-12-25) -- a void `map` kept every value (#8114); generation v2-24600
+
+* **The finding**: `map { $s .= $_ } @l;` kept a copy of `$s` per element: 20,000 elements ended in a full heap (1.9 s, 831 MB); now 0.55 s and 54 MB, which is the start-up.  The compiler already knew the context of each node; nobody asked it.
+* **Asking it showed where it was wrong**: a slice's subscript, a second list argument, `map EXPR`'s EXPR, the operand of a unary `+` and an `eval` block all had the wrong context, harmless while every builder built its list.
+* **The largest of these was an old silent wrong**: `my @r = eval { return map {...} @l };` in a sub called in scalar context gave the count, not the list.
+* **Five commits, one per fix**, in the order they can be dropped; the last (a sub's value asks its caller) needs the one before (the eval block's context).
+* Measured and not taken: a string built from the back (#8113).  Corrected: the depth of a `goto &sub` chain (#8112).
+
 ## Session s555ac (Opus 5.6 agent, 2026-12-25) -- a reference assigned through a glob alias (#7993); foreach over an element of a call (#8200); generation v2-24550
 
 **Member 1.** A PCL glob is a name whose slots are four symbols, and `*A = *y` copied the containers: a write into a slot reached both names, a slot REPLACED by a reference reached one.  Now the names of an aliased glob are recorded as one body, and the glob-assignment stores put a replaced slot under each.  The bookkeeping is in the places where perl changes a GP: the copy, `undef *A`, `local *A` and its restore, a stash delete, the hand-over of a glob value.  Of the 112 probe lines (`scratch/s555ac/g1.pl`, `g2.pl`) three still differ from perl: `local $A` on an alias and a `sub` defined at run time under an alias (filed), and the kind of a stash value (as before).  A handle opened through an alias (`sub openit { local *F = shift; open(F, ...) }`) came with it.

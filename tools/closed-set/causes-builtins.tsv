@@ -13,7 +13,7 @@
 NS:ns-caller-fidelity	name=^caller$;shape=^s	OUT	16
 DECIDED:ref-address	name=^(bless|tie|tied)$;shape=^s09a$	NOTFINDING	3
 DECIDED:ref-address	name=^tied$;shape=^(s06b|s08a)$	NOTFINDING	2
-#5750	name=^(wantarray|reverse)$;shape=^(s01|s01d|s02|s05|s06a|s06c|s07|s08b|s09b|s10a|s10c|s10d|s10e|s11|s12a)$	CONTEXT	17
+#8142	name=^reverse$;shape=^(s01|s02)$	CONTEXT	2
 #5814	name=^(pipe|select)$;shape=^(s06a|s06b|s06c)$	HANDLE	2
 #5813	name=^(closedir|readdir|rewinddir|telldir)$;shape=^s06a$	RUNTIME	4
 #5400	shape=^s13d$	HANDLE	2
@@ -25,7 +25,7 @@ DECIDED:ref-address	name=^tied$;shape=^(s06b|s08a)$	NOTFINDING	2
 #5756	name=^lock$;shape=^s12a$	OVERRIDE	1
 #5758	name=^(close|tell)$;shape=^(s01|s02|s08b|s09b)$	RUNTIME	8
 #7110	name=^prototype$;shape=^(s01|s02)$	RUNTIME	2
-#5706	name=^sort$;shape=^(s03s|s07)$	CONTEXT	2
+#5706	name=^sort$;shape=^s03s$	CONTEXT	1
 #5759	name=^fileno$;shape=^s	RUNTIME	18
 #2802	name=^(getpwnam|getpwuid)$;shape=^s	RUNTIME	21
 #5760	name=^utime$;shape=^s	RUNTIME	6
@@ -35,7 +35,6 @@ DECIDED:ref-address	name=^tied$;shape=^(s06b|s08a)$	NOTFINDING	2
 # CONVENTION, the table is in docs/closed-set-reads-s543.md section s555e.
 NS:ns-builtins-ruled-out	name=^(chroot|ioctl|msgctl|msgget|msgrcv|msgsnd|semctl|semget|semop|shmctl|shmget|shmread|shmwrite|syscall)$;shape=^[fu]\d	OUT	62
 #1050	name=^(-[Bdflrtz]|close|defined|eof|exists|lstat|ref|seek|stat|wantarray)$;shape=^f\dn$	RUNTIME	23
-#5706	name=^sort$;shape=^(u1v|a1v)$	CONTEXT	2
 #2463	name=^tie$;shape=^(f1[vlen]|a1v)$	RUNTIME	5
 #2802	name=^getpwuid$;shape=^u1l$	RUNTIME	1
 NS:ns-socket-subset	name=^socketpair$;shape=^f1[vlen]$	OUT	4

@@ -11,6 +11,17 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s555v, the fix batch (2026-12-25, Opus agent) -- a list nobody reads is not built, and four contexts that were wrong (#8114 #6951 #5706 #5750 #5798 #8112); generation v2-24600
+
+- **`map` / `grep` / `sort` / `keys` / `values` whose value is discarded or is one scalar build no list** (#8114): ONE table, `ExprToCL::%LIST_BUILDER_IN`, picks the head by the node's annotated context -> ir-spec "A DISCARDED LIST IS NOT BUILT".  This replaces #2772's "the counting form is NOT built" (s510p).
+- **A sub's value (`return map {...}`, a valued tail) asks the caller's context once, at run time** (`p-map-tail`, `p-grep-tail`, `p-keys-tail`, `p-values-tail`; #6951).  It NEEDS the next rule: without it a `return map` inside a file-level `eval {}` is empty.
+- **An `eval { }` binds its own context for `return` and `wantarray`** (#5750 #5798), in the macro at the eval's SITE, not in the body's emission; `do { }` binds nothing -> ir-spec, "Reaching the frame".
+- **`sort` in scalar context is undef and calls no comparator** (pp_sort; #5706).  A tail `sort` keeps its list: its context is the caller's.
+- **Unary `+` is no operator**: its operand has the context of the `+` (`map +(f($_), 1), LIST` runs `f` in list context) -> `PExpr::child_context`.
+- **A slice's subscript and every list argument of map / grep / sort are LIST** whatever context the statement has -> the same place.
+- **A chain of `goto &sub` is about 7,640 hops deep**, measured, half of plain recursion (#8112) -> not-supported.md, ns-deep-recursion.
+- **A string built from the back is NOT TAKEN** (#8113): four fifths of its time is the fresh allocation of each result, the rest the copy; a buffer with room at the front belongs to the string buffers of s555j.
+
 ## s555ac (2026-12-25, Opus agent) -- a glob alias shares its body (#7993), an element of a call is aliased (#8200); generation v2-24550
 
 - **`*A = *B` makes A and B names of ONE glob body**: a slot replaced or a handle opened through either is the other's (Text::Template's `local *SYM = *{"P::n"}; *SYM = \$v`) -> `*p-glob-bodies*`, `%p-glob-share`, ir-spec 7.2.  NOT TAKEN: a compiler reading of the two statements (it cannot see a computed name, a `*A` passed to a sub, or an alias made elsewhere).
@@ -2521,7 +2532,7 @@ not-supported.md → only then probe.*
 
 ## s510p (2026-10-06, Opus) -- perf round 40: one typed string copy (#2770), grep walks a snapshot of one array (#2772), unshift on the raw-topic list (#2773), print walks a non-spreading list directly (#2771 B1)
 - #2770 string copy: `%pcl-str-blit` is THE typed short-string copy (1-char arm, `(simple-array character)` inline <= 16 / typed replace, simple-base-string loop, else generic); used by `p-.` (`%p-concat-2`), `p-string-concat`, `%p-join-strings`, `%p-strbuf-push`.  lcbytes: no measurable gain.  session-log s510p.
-- #2772 grep: the counting form is NOT built -- scalar context is known only at compile time, spread over every consumer; the 26 % was the INPUT collection, removed for one untied @array (`%p-grep-cells`, a snapshot).  Result preallocation was measured NOT to pin memory (review F1).
+- #2772 grep: the counting form is NOT built (BUILT since s555v, #8114) -- scalar context is known only at compile time, spread over every consumer; the 26 % was the INPUT collection, removed for one untied @array (`%p-grep-cells`, a snapshot).  Result preallocation was measured NOT to pin memory (review F1).
 - #2773 unshift: the per-number box was the LOOP's `$_` (unshift was missing from Parser2 `%TOPIC_RAW_WORD`); added beside push; gen v2-4480.
 - #2771 print: B1 (no-spread shortcut in `%p-write-list`, `%p-print-arg-plain-p`) RULED and built; B2 (print on the raw-topic list) = #813, declined; the N-scalar entry not built; #2771 stays OPEN for the handle cache.
 
