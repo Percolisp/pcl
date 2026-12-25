@@ -37,6 +37,7 @@
 # s555y (2026-12-25), one-file runs, confined: the four files of WWW-Twilio-TwiML equal perl (#7527), 4 rows LEFT by edit.
 # s555z (2026-12-25; THE WHOLE CPAN-R3 RUN of the round, bounded, confined, warmed, on 95230470d = MAIN-READY-179, v2-23200: 98 of 128, files 330 of 414):
 # 2 NEW in the run, both identical alone: DB-Handy 1012_in_index.t (TIMEOUT) and Acme-Shining pod.t (exit 141 = SIGPIPE, no output, once in seven runs): no row.  Devel-Confess sig.t line 2 -> 11.
+# s555aa (2026-12-25), one-file run, confined: Dir-Self t/Dir-Self.t equals perl (#5101, past #7404), 1 row LEFT by edit.
 cpanrc/Acme-Crap/t/warnings.t	DIFF	8	LOUD	NS:ns-bigint -- [listed; loud] overload::constant's q (string) handler is ignored, so the literals behind `!` are plain strings
 
 cpanrc/Acme-Magic-Pony/t/00-load.t	TIMEOUT	-	TIMEOUT	NS:ns-xs -- [listed; timeout] `use CPAN` loads Safe and so Opcode, which is XS; 56 s to that death alone, past the 60 s in the run
@@ -151,7 +152,6 @@ cpanrc/Devel-Confess/t/sig.t	DIFF	11	LOUD	#2610 -- [open-key; loud] `is capture 
 
 cpanrc/Devel-Constants/t/constants.t	DIFF	3	EXHAUSTED	#7413 -- [new; loud] the module replaces constant::import; `use constant` never asks it
 
-cpanrc/Dir-Self/t/Dir-Self.t	DIFF	4	MODULE-MISSING	#5101 -- [open-key; loud] `use lib __DIR__`: (caller)[1] is `-` inside a use (second cause; #7404 fixed s555f)
 
 
 cpanrc/Function-Override/t/core.t	DIFF	2	DROPPED	#7402 -- [new; dropped] "$ {else}if": white space between sigil and brace is not interpolated, and the generated sub does not compile

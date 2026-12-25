@@ -31,6 +31,7 @@
 # 10 files of Git-Repository; its 25-plugins.t re-keyed to #7602.  #7191 (3, Set-Equivalence): equal perl.
 # s555z (2026-12-25, MAIN-READY-179, v2-23200): 74 of 100; IIIF magick.t is NEW, a regression of MAIN-READY-178 (#7742).
 #   Date-Holidays-KR 02_korean_new_year.t: TIMEOUT in the run and alone, perl`s output in 40 s in a one-file run (some 14 s and more to load DateTime each time, #7743): keyed there.  Mojo-WebSocket-PubSub 20-plugin.t, DJabberd, Org-ReadTables: alone as listed or identical, no edits.
+# s555aa (2026-12-25), one-file run, confined: Profile-Log 02-profile-config.t row 1 equals perl (#5101); re-keyed to its next cause, #6502.
 cpanx/Async-Template/t/using.t	DIFF	2	LOUD	NS:ns-form-above-64k -- the generated grammar table is one form; origin listed; in-xs-twin no; own-code yes
 cpanx/Banal-Util-Mini/t/00-use.t	DIFF	1	LOUD	#6308 -- the test starts perl with PCL`s @INC, so perl loads PCL`s shims; origin open-key; in-xs-twin no; own-code no
 cpanx/Bio-ConnectDots/t/Dot.t	DIFF	1	LOUD	#7264 -- a qualified bareword in the `*` slot of a user sub is called (Hash::AutoHash::Args line 59; s553h: #6999 fixed); origin new; in-xs-twin yes; own-code yes
@@ -57,7 +58,7 @@ cpanx/Parallel-WorkUnit/t/07-Ordered-Basic.t	DIFF	57	LOUD	#984 -- a hole left by
 cpanx/Parallel-WorkUnit/t/10-Destruction.t	DIFF	3	LOUD	NS:ns-destroy-gc -- the test expects the DESTROY warning inside its block; origin listed; in-xs-twin no; own-code yes
 cpanx/Parallel-WorkUnit/t/14-Corinna-Class.t	DIFF	1	DROPPED	NS:ns-class-syntax -- the test declares classes with feature class; origin listed; in-xs-twin no; own-code yes
 cpanx/Parallel-WorkUnit/t/15-Procedural.t	DIFF	59	SILENT	#984 -- a gap copied out of an array stays a hole: `exists $results[0]` is false (s553h: #7000 fixed); origin open-key; in-xs-twin no; own-code yes
-cpanx/Profile-Log/t/02-profile-config.t	DIFF	2	SILENT	#5101 -- caller in an import called from a use line of the main program answers file "-", so the config of the program by its file name is not found (row 1; past #6621); row 2 is perl inlining a constant sub before it is redefined (#6502); origin open-key; in-xs-twin no; own-code yes
+cpanx/Profile-Log/t/02-profile-config.t	DIFF	3	SILENT	#6502 -- [open-key; silent] perl inlined a constant sub before it is redefined (row 2; row 1 was #5101, fixed s555aa); origin open-key; in-xs-twin no; own-code yes
 cpanx/Profile-Log/t/06-parse-syslog.t	DIFF	1	MODULE-MISSING	NS:ns-xs -- I18N::Langinfo is XS; origin listed; in-xs-twin no; own-code yes
 cpanx/Script-Nohup/t/00_compile.t	DIFF	1	LOUD	#2199 -- POSIX does not export setsid; origin open-key; in-xs-twin no; own-code yes
 cpanx/Script-Nohup/t/01_basic.t	DIFF	1	LOUD	#2199 -- POSIX does not export setsid (#6627, its first cause, is fixed; re-run s555t); origin open-key; in-xs-twin no; own-code yes
