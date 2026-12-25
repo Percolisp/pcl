@@ -570,3 +570,18 @@ second half: at ROUND-READY.
   string eval costs 1 ms = #2191), the last grep waits for the box.  s553q: three rounds done, control legs
   running, the spoiled block to re-run, then the per-merge leg and the one-hour soak (Firefox is open on the box
   since 08:22; told the owner).
+
+## 09:58: s555u MERGED (`942b6da0a` rebased; docs only) -- THE VERDICT ON #7671: shape B
+
+- perl's own Test::More is CORRECT under PCL with no fix (ten rows byte for byte; 9 of the 10 open tap-layer tasks
+  equal perl on that route, #7562 #7563 among them; the tenth keeps one row, `caller` without an eval frame), and
+  TOO SLOW TO BE THE DEFAULT: one `ok` 0.27 s against the layer's 0.04 s (45 files to load), ten rows 0.41 / 0.06 s,
+  110 / 49 MB, 89 s once per cache, 1.4 ms per `is` (a string eval per row = #2191).
+- Member 2: 467 of 5,124 test files ask the builder for more than new / ok / diag / level, but only 8 name a
+  method the layer lacks (todo_start / todo_end 5, no_ending + use_numbers 1, reset 1, carp + croak 1).
+  Member 3: no emission names a TAP function through `pcl:`; 18 perl-tests files hold `main::pl-is`-style names.
+- So B: real packages and a real import in front of the Lisp counter.  NOT APPROVED, NOT STARTED: asked the owner.
+- The side-by-side route is KEPT: `~/pcl-agent-scratch/s555/s555u-route/` (298 MB; `side.sh perl|layer|real FILE`).
+  Its worktree `agent-a0a5493dcc24db5e7` is still LOCKED by the agent's process: remove it at the session end.
+- MY CORRECTION 09:53: three agents idled on "no run while an exclusive leg holds or waits" (my launch text).  The
+  rule is: only a `bench` leg that HOLDS forbids light runs (`grep -q ' bench since ' HEAVY.holder`).
