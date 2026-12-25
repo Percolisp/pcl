@@ -780,7 +780,7 @@ unlike($cl, qr/\(\$r :str /,
 # block's value when no branch runs.  Rows 1-2 FAIL on 0365bb714; rows 3-4 are
 # the side that must NOT change.
 test_cl('#7421: a value passed through (LIST) x N keeps its type',
-        <<'PL', "HASH HASH|CODE CODE|U U|HASH HASH|HASHHASH|3 3 3\n");
+        <<'PL', "HASH HASH|CODE CODE|U U|HASH HASH|HASHHASH|3 3 3|HASH HASH\n");
 sub id { $_[0] } sub t { join " ", map { defined $_ ? ref($_) || $_ : "U" } @_ }
 sub a1 { my $h = {a => 1}; my @a = (($h) x 2); t(@a) }
 sub a2 { my $z = sub { 1 }; my @a = ($z) x 2; t(@a) }
@@ -788,7 +788,8 @@ sub a3 { my $u = undef; my @a = ($u) x 2; t(@a) }
 sub a4 { my $h = {}; return ($h) x 2 }
 sub a5 { my $h = {}; my $s = $h x 2; $s =~ s/\(0x[0-9a-f]+\)//g; $s }
 sub a6 { my $n = id(3); my @a = ($n) x $n; t(@a) }
-print join("|", a1(), a2(), a3(), t(a4()), a5(), a6()), "\n";
+sub a7 { my $h = {}; my @a = (+($h) x 2); t(@a) }   # seen through the unary + (#7401)
+print join("|", a1(), a2(), a3(), t(a4()), a5(), a6(), a7()), "\n";
 PL
 test_cl('#7421: the condition that ends a block is its value',
         <<'PL', "U U HASH HASH U|5\n");

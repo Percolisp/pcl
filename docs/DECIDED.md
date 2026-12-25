@@ -19,6 +19,11 @@ not-supported.md → only then probe.*
 - **`$fh->sync` = fsync(2) after writing the handle's buffer** (#7446, `builtin::fsync`); perl leaves the buffer -> not-supported ns-sync-flushes.  perl has no `datasync`.
 - **A typeglob value is callable and a glob assignment answers the glob** (#7440 #7004) without the glob redesign (#5802): the one sub resolver takes the glob.  `Sub::Util::set_subname` takes a glob too (Moo hands it Role::Tiny's `return *{...} = $sub`; found by everyday's moo-class) -> ir-spec 7.2.  Left: `*{EXPR}->(...)`, the compiler's (#7520) -> ns-glob-value-ops.
 - Filed: #7520 (ordinary, silent), #7527 (ordinary, loud: `new blessed $me`), #7528 (ordinary, silent: `local *g if COND` with a false condition still restores the glob), #7522 (accept on AF_UNIX; fixed by s555l, probed), #7521 #7523 #7524 #7525 #7526 (rare); #7427's cause found (sockaddr_un decides by count, perl by context).
+## s555k (2026-12-25, Opus 5.6 agent) -- the four ordinary silent wrongs of the CPAN-D2 census (#7420 #7421 #7422 #7423), v2-22500
+- **"Is this variable a raw slot here?" has ONE resolver, `Parser2::raw_slot_fact`** (#7420): an embedded block (eval / do / map / grep / sort / anon sub) is analysed as its own region, so the question goes on to the ENCLOSING region's verdicts; a call that may write `$_[N]` is copied back from there too, and a captured accumulator is no `str-buffer` -> `docs/ir-spec.md`.
+- **An operator that hands its operand on unchanged is no string / number / bool use** (#7421): the left side of a LIST `x`, and the condition of an else-less `if` / `unless` that ends its block (its value is the block's value); a scalar `x` stays a string use -> `docs/ir-spec.md`.
+- **`NAME { ... }` after a known sub is the anonymous hash, and the decision stays in `_brace_after_name_is_hash`** (#7422): the import merge reads every literal spelling of `@EXPORT`, and an unknown name with a COMMA behind the brace is read as a sub without a prototype (a default: an unseen `&` prototype is misread as before, and the #2610 detector announces it); a known `&` prototype keeps the block.
+- **`NAME->m` calls the sub NAME of the package the SITE is compiled in, never another's import and never the run-time `*package*`** (#7423): the per-package record, else the load-time `p-class-invocant` answer -> `docs/ir-spec.md`.
 
 ## s555j (2026-12-25, Opus agent) -- the regression #7191 and two loud / silent causes of the samples (#6979 #271); #6710 measured; generation v2-22400
 
@@ -56,12 +61,6 @@ not-supported.md → only then probe.*
 - Proposed: #2774, #5644 and #1454 are LOUD, not silent.
 - Proposed: a new subject for #381 (in its note); its filed crash is a silent wrong now.
 - Proposed: frequency `rare` for #2374 (a hang on a USR2 to oneself), #2109 (invalid Perl only) and #1011 (with the silent label).
-## s555k (2026-12-25, Opus 5.6 agent) -- the four ordinary silent wrongs of the CPAN-D2 census (#7420 #7421 #7422 #7423), v2-22500
-- **"Is this variable a raw slot here?" has ONE resolver, `Parser2::raw_slot_fact`** (#7420): an embedded block (eval / do / map / grep / sort / anon sub) is analysed as its own region, so the question goes on to the ENCLOSING region's verdicts; a call that may write `$_[N]` is copied back from there too, and a captured accumulator is no `str-buffer` -> `docs/ir-spec.md`.
-- **An operator that hands its operand on unchanged is no string / number / bool use** (#7421): the left side of a LIST `x`, and the condition of an else-less `if` / `unless` that ends its block (its value is the block's value); a scalar `x` stays a string use -> `docs/ir-spec.md`.
-- **`NAME { ... }` after a known sub is the anonymous hash, and the decision stays in `_brace_after_name_is_hash`** (#7422): the import merge reads every literal spelling of `@EXPORT`, and an unknown name with a COMMA behind the brace is read as a sub without a prototype (a default: an unseen `&` prototype is misread as before, and the #2610 detector announces it); a known `&` prototype keeps the block.
-- **`NAME->m` calls the sub NAME of the package the SITE is compiled in, never another's import and never the run-time `*package*`** (#7423): the per-package record, else the load-time `p-class-invocant` answer -> `docs/ir-spec.md`.
-
 ## s555p (2026-12-25, Opus agent) -- three design tasks for the flagged clusters: `operand-grammar` #7670, `tap-layer` #7671, `builtin-answers` #7672; docs and tasks only, no generation; NOTHING APPROVED
 - **Where a keyword's operand ends is settled (s543ag: `%KEYWORD_TOKE`, `word_class`, `_operand_extent`) and Option B has no phase left; the open part of `operand-grammar` is the postfix chain, the cast run, the block in term position and the indirect object** -> #7670, `docs/mechanism-clusters-s553.md` "The reading of s555".
 - **"The builtin class table" of the structural order WAS built (s543ag); it holds the parse class, not the answers.**  The return conventions are #5804 plus two columns of the `builtins` closed-set table -> #7672.
@@ -89,12 +88,6 @@ not-supported.md → only then probe.*
 - **The other platforms' File::Spec classes are perl's own files and LOAD** (Win32, Cygwin, OS2, Mac, Epoc, AmigaOS; VMS fails as under perl): no refusal is built, no not-supported entry -> `docs/shipped-modules.md`.
 - **`sockaddr_un` decides by CONTEXT, never by count** (one argument either way) (#7427) -> `lib/Socket.pm`.
 - **A socket address is packed for the SOCKET'S family by one function**, `%p-pack-sockaddr`; an unnamed local socket is the family alone (#7427 #7522) -> ir-spec "The socket numbers".
-## s555k (2026-12-25, Opus 5.6 agent) -- the four ordinary silent wrongs of the CPAN-D2 census (#7420 #7421 #7422 #7423), v2-22500
-- **"Is this variable a raw slot here?" has ONE resolver, `Parser2::raw_slot_fact`** (#7420): an embedded block (eval / do / map / grep / sort / anon sub) is analysed as its own region, so the question goes on to the ENCLOSING region's verdicts; a call that may write `$_[N]` is copied back from there too, and a captured accumulator is no `str-buffer` -> `docs/ir-spec.md`.
-- **An operator that hands its operand on unchanged is no string / number / bool use** (#7421): the left side of a LIST `x`, and the condition of an else-less `if` / `unless` that ends its block (its value is the block's value); a scalar `x` stays a string use -> `docs/ir-spec.md`.
-- **`NAME { ... }` after a known sub is the anonymous hash, and the decision stays in `_brace_after_name_is_hash`** (#7422): the import merge reads every literal spelling of `@EXPORT`, and an unknown name with a COMMA behind the brace is read as a sub without a prototype (a default: an unseen `&` prototype is misread as before, and the #2610 detector announces it); a known `&` prototype keeps the block.
-- **`NAME->m` calls the sub NAME of the package the SITE is compiled in, never another's import and never the run-time `*package*`** (#7423): the per-package record, else the load-time `p-class-invocant` answer -> `docs/ir-spec.md`.
-
 ## s555d (2026-12-25, Opus 5.6 agent) -- CPAN-D2, the fresh draw of kind 4: 55 of 93 distributions (59.1 %), files 233 of 364, on the code of MAIN-READY-166
 - **Kind 4's fixes CARRY**: 59.1 % on a first run against the worked sample's 59.6 % (its first run: 40.4 %); M 20 of 33, O 35 of 60; no fixed-key -> `docs/rosetta-plan.md` 10h.
 - **What is left of kind 4 is flat**: 38 failing = 18 listed, 15 new (15 causes), 5 open -> 10h; `baselines/cpandb-causes.tsv`.

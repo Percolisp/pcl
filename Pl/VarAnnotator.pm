@@ -2274,9 +2274,10 @@ sub _tw_walk {
     # value escapes to the consumer).  Everything else — `..` endpoints,
     # `& | ^`, `//` (a defined-test), `,` — stays opaque.
     if ($op eq 'x' && @$kids == 2) {
-      my $list = $ARR_TRANSPARENT{ $xo->is_internal_node_type($xo->get_a_node($kids->[0])) // q{} };
-      _tw_walk($ctx, $xo, $kids->[0], 0,
-               (!$list || ($uctx // '') eq 'str') ? 'str' : undef, 1);
+      # paren_list_node is the code generator's own test (`+(LIST) x N`, #7401).
+      my $list = $xo->paren_list_node($kids->[0]);
+      _tw_walk($ctx, $xo, $list // $kids->[0], 0,
+               (!defined $list || ($uctx // '') eq 'str') ? 'str' : undef, 1);
       _tw_walk($ctx, $xo, $kids->[1], 0, 'num', 1);
       return;
     }
