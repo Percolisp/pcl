@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "LABEL: loud (rare)\n\n    no warnings; sub f { last } my $n = 0; for my $i (1 .. 3) { my $s = \"@{[ $i == 2 ? f() : 1 ]}\"; $n += $i } print \"$n\\n\";     # perl: 1\n    package O; sub m { last } package main; my $o = bless [], 'O'; my $n = 0; for my $i (1 .. 3) { $o->${\\ 'm'} if $i == 2; $n += $i } print \"$n\\n\";   # perl: 1\n\nWHERE: Pl/PExpr/TokenUtils.pm `may_dyn_exit` does not read the code of an interpolation (interp_reads gives it), and `is_indirect_call_token` does not read the `$` Cast behind `->`.\nWhat `&f` was: #7857, fixed.\n",
+   "found_by" : "probe, s555y",
+   "frequency" : "rare",
+   "frequency_reason" : "a bare last / next in a called sub is rare by itself, and here the call is also in an interpolation or by a computed method name",
+   "id" : 7880,
+   "mechanism" : "statement-lowering",
+   "mechanism_reason" : "the walk that finds a called exit reads a Word only",
+   "status" : "pending",
+   "subject" : "LOUD: a bare `last` in a sub called from an INTERPOLATION (`\"@{[ f() ]}\"`) or as `$o->${\\ \"m\"}` dies \"Can`t \"last\" outside a loop block\"; perl leaves the loop",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}
