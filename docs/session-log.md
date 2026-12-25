@@ -55,6 +55,15 @@ the baseline is not edited here, no mover is this batch's.  Filed: #7560 to #756
 - **Result**: 134 live as filed, 9 narrowed, 15 gone, 2 duplicates, 3 skipped.  The ids and the proposals: DECIDED, s555t.
 - **Rows**: four guard rows (transpile-test-11.t 21-23, tap-assert-01.t 58); two Moo rows left the board baseline and one CPAN-X cause was re-keyed, all by edit after one-file runs.
 - **Not done**: #6585 has no reproducer and was judged by reading; most fixing merges are not named (no bisect was run); the guard rows were not run on an older tree, so that they fail there is not shown.
+## Session s555k (Opus 5.6 agent, 2026-12-25) -- the four ordinary silent wrongs of the CPAN-D2 census: #7420 #7421 #7422 #7423, v2-22500
+
+- **#7420**: every embedded block was annotated alone, so a call inside it did not know the outer variable was a raw slot and wrote to a copy.  One resolver (`Parser2::raw_slot_fact`) now answers from the enclosing regions; a captured accumulator is boxed.
+- **#7421**: the left side of a LIST `x` was a string use, and the tail condition of an `if` / `unless` a bool use; both hand the value on.  The audit of the other operators found no third.
+- **#7422**: the decision was right, the import facts were not: `@EXPORT` was read from `qw()` only, so `is_deeply { f() }, ...` and `our @EXPORT = 'f'` were unknown names.
+- **#7423**: a bareword before `->` was looked up among every package's subs and in the run-time `*package*`.  It now goes through the resolver known packages already used.
+- **Cause rows**: 13 of the 14 files keyed on the batch equal perl, the 14th is #5101.  Text-Nunjucks renders again and shows #7624 (a sub that names its own class recurses), on the base too.
+- **Traps**: a probe table at file level hid #7420 (many `my $o` in one region box the variable): one sub per row.  A comma behind an unknown name's brace does NOT prove a hash (`ok lives { ... }, 'n'`): it is a default.
+- Filed: #7620 #7621 (ordinary, silent), #7622 #7623 #7624 (rare).
 
 ## Session s555p (Opus 5.6 agent, 2026-12-25) -- a study: three design tasks for the clusters the calendar flagged (#7670 #7671 #7672); no code, no tool, no measurement
 

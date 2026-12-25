@@ -56,6 +56,11 @@ not-supported.md → only then probe.*
 - Proposed: #2774, #5644 and #1454 are LOUD, not silent.
 - Proposed: a new subject for #381 (in its note); its filed crash is a silent wrong now.
 - Proposed: frequency `rare` for #2374 (a hang on a USR2 to oneself), #2109 (invalid Perl only) and #1011 (with the silent label).
+## s555k (2026-12-25, Opus 5.6 agent) -- the four ordinary silent wrongs of the CPAN-D2 census (#7420 #7421 #7422 #7423), v2-22500
+- **"Is this variable a raw slot here?" has ONE resolver, `Parser2::raw_slot_fact`** (#7420): an embedded block (eval / do / map / grep / sort / anon sub) is analysed as its own region, so the question goes on to the ENCLOSING region's verdicts; a call that may write `$_[N]` is copied back from there too, and a captured accumulator is no `str-buffer` -> `docs/ir-spec.md`.
+- **An operator that hands its operand on unchanged is no string / number / bool use** (#7421): the left side of a LIST `x`, and the condition of an else-less `if` / `unless` that ends its block (its value is the block's value); a scalar `x` stays a string use -> `docs/ir-spec.md`.
+- **`NAME { ... }` after a known sub is the anonymous hash, and the decision stays in `_brace_after_name_is_hash`** (#7422): the import merge reads every literal spelling of `@EXPORT`, and an unknown name with a COMMA behind the brace is read as a sub without a prototype (a default: an unseen `&` prototype is misread as before, and the #2610 detector announces it); a known `&` prototype keeps the block.
+- **`NAME->m` calls the sub NAME of the package the SITE is compiled in, never another's import and never the run-time `*package*`** (#7423): the per-package record, else the load-time `p-class-invocant` answer -> `docs/ir-spec.md`.
 
 ## s555p (2026-12-25, Opus agent) -- three design tasks for the flagged clusters: `operand-grammar` #7670, `tap-layer` #7671, `builtin-answers` #7672; docs and tasks only, no generation; NOTHING APPROVED
 - **Where a keyword's operand ends is settled (s543ag: `%KEYWORD_TOKE`, `word_class`, `_operand_extent`) and Option B has no phase left; the open part of `operand-grammar` is the postfix chain, the cast run, the block in term position and the indirect object** -> #7670, `docs/mechanism-clusters-s553.md` "The reading of s555".
