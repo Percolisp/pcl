@@ -1311,3 +1311,25 @@ second half: at ROUND-READY.
   macros; every file-level table line run as text AND as fasl.  Memory: reference_cl_ppi_gotchas.md (new section).
 - The confined-cache-dir trap hit THREE batches today (a group-writable directory is refused): next session's
   brief frame says `mkdir -m 700`.
+
+## 20:46: the train's order and numbers; interim states
+
+- **ORDER AND GENERATIONS (each renumbers above main at its final rebase):** s555o v2-24310 (rebased, its follow-up
+  for #8056 on top, one short leg + the cost timing queued) -> s555ab member 2 **v2-24330** (`fab46a3f1` on
+  `s555ab-m2`; a slice assignment evaluates its container once, `$$r++` on a tied referent, #1542; sweep 18,851;
+  its timing table queued; rebases when s555o is on main) -> s555j members 3-4 v2-24350 (all bars re-running) ->
+  s555ac members 1-3 **v2-24450 final** (`e244f692c`; #7993 #8200 #8235 #8236) -> s555p **v2-24500** (sweep 18,851,
+  everyday 116; re/regexp.t on a scratch t/ without the 18 exponential lines; then rebase, no second sweep; then
+  #5063 as its own merge) -> s555ac member 4 (`e3f46180a` on `s555ac-m4`: `local` on a glob alias, the English
+  shim with glob aliases; provisional v2-24460: I NAME it) -> s555k (afternoon), s555m, s555v, s555aa as they come.
+- s555ac's census: 26 compiler macros in cl/pcl-runtime.lisp, 4 SEMANTIC (p-undef p-grep p-map p-refgen-list),
+  all behind `%p-define-rewritten-call`; guard `Pl/t/compiler-macro-class-01.t`.  The fault was wrong on EVERY run
+  in a string eval, `do FILE`, `pcl -e`; first run only at file level / a BEGIN body.  "Compile the file-level
+  forms" measured and REJECTED (1.2 ms a form).  #8230 re-rated ORDINARY (`local $EVAL_ERROR`): its member 4.
+  ORDINARY SILENT WRONGS OPEN: 7 (#7562 #7563 #7993 #8200 #8235 #8236 #8230).
+- s555v: FIVE commits (a) void / scalar heads [1,274 lines, 26 fixed] (b) scalar sort (c) unary + (d) the eval
+  block's context (e) heads that take a sub's caller context (needs d); its six map / grep heads are macros over
+  %-functions now; AT ITS REBASE over s555ac: `%p-map-tail` etc. call #'p-map / #'p-grep -> `%p-map-items` /
+  `%p-grep-items`, and its names must pass s555ac's compiler-macro guard.
+- s555z on -179 / -181: CPAN-R 110 (the #7740 row out again on -181), CPAN-R2 95 of 127, CPAN-R3 98 of 128 (last
+  94; 2 NEW re-run alone); CPAN-D2 and CPAN-X running, CPAN-X2 last.
