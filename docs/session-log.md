@@ -2,6 +2,18 @@
 
 Append new entries at the top. One section per session.
 
+## Session s555b (Opus 5.6 agent, 2026-12-25) -- what a builtin answers when it fails: the first fix batch cut from the read s555e (#7900 #7901 #7902 #5810, then #7903-#7911 #5812 #2941); runtime only, no generation
+
+**#7900, the ordinary one.**  `mkdir $d` asked for 0755 whatever the umask; it asks for 0777 now, as perl.  Equal under the umasks 022, 002, 077 and 0.
+
+**#7901, the harmful one.**  `kill NOSUCH => $pid` sent SIGTERM.  The name is resolved by perl's rule (one optional `-`, optional `SIG`, upper case) and an unknown one dies.  The same few lines hid three more: `-TERM` and a negative number did not reach the process group, a target that is no number was read as pid 0 (the caller's own group), and `kill @list` read the array as the signal.
+
+**#7902, #5810, #7903.**  Some thirty functions wrote their own failure: nil, "", undef, by habit.  Nil is an empty list to a list consumer, so `(ok => mkdir($d), k => 1)` lost a pair.  Each return site now names its kind through one helper, `%p-fail`.  The danger of such a sweep is an INTERNAL caller that tests the answer: `*p-undef*` is true in Lisp.  The callers of the changed functions were read for that; the retry macro of the opens was the one place that needed it.
+
+**#7904, #2941.**  An unusable handle says why in `$!`.  `seek` had a default arm that read any illegal whence as SEEK_SET (rule 12).
+
+**The rest** is one line each: ir-spec 7.6c and the tasks.  Left, each filed: `tell` on a pipe (#7930), an empty backtick command (#7931), a seek after a write to a dead pipe (#7932), one socket errno (#7933).
+
 ## Session s553q (Opus 5.6 agent, 2026-12-25) -- the tip bench of the s553 and s555 merge trains (no code); the one-hour soak is held until s555w is merged
 
 BASE `51f0cc23` (-155) against TIP `0862bb6c9` (-173): 79 rows, three exclusive rounds, 24 SLOWER / 5 FASTER / 50 SAME, geomean +2.5 to +3.3 %.  Separated by

@@ -7017,7 +7017,8 @@ running.  A host whose spawn primitive SIGNALS (SBCL's `run-program` with
 |---|---|
 | `system PROG, LIST` / `system BLOCK LIST` | returns **−1**, `$?` is **−1**, `$!` from the failed exec (ENOENT) |
 | `system EXPR` (one string) | the same −1/−1/ENOENT when perl execs directly; a string with shell metacharacters goes through `/bin/sh`, whose own exit status (`127 << 8`) is the answer |
-| `exec` | returns **undef** with `$!` set — the call that "never returns" does return here |
+| `exec` | returns **0** with `$!` set (`XPUSHi`; #5810) — the call that "never returns" does return here |
+| backticks / `qx` / `readpipe` | **undef** in scalar context, the empty list in list context, `$?` is **−1**, `$!` from the failed exec (#7909); a command with shell metacharacters goes through `/bin/sh` and has the shell's status |
 | a piped `open` (`"PROG |"`, `"| PROG"`, `"-|"` / `"|-"` with a command) | returns **undef** with `$!` the child's exec errno (ENOENT), the child reaped, no handle installed — perl's my_popen exec-status pipe (close-on-exec; EOF = the exec happened); a shell command execs `/bin/sh`, which succeeds, so it answers a pid and its close reports 127 (s536b, #4306) |
 
 The consequence is bigger than the value: PCL's whole top-level form died on
@@ -7027,7 +7028,7 @@ A translator that maps `system` onto a signalling primitive owes the same
 conversion.
 
 **Which program runs, and with which argv (normative, s501b, task #2082).**
-`system` and `exec` share ONE reading of their arguments (`%p-command-words`):
+`system`, `exec` and backticks share ONE reading of their arguments (`%p-command-words`):
 the argument list is FLATTENED first (`exec @_` is a LIST), and each word is
 the STRING of its value -- an object's `""` overload runs (perl's SvPV; s531d
 #3556), as it does for a pipe open's LIST form; a LIST of more
@@ -7229,6 +7230,39 @@ Two consequences a translator must implement or lose output:
   named `""`; ONE splitter `%p-split-symbolic-name` reads it for the sub
   resolver and the dynamic glob.  Example: `package Other; *{"::m"} = sub
   { 1 }; print main::m()` prints 1.
+
+### 7.6c The FAILURE VALUE of a builtin, and what `kill` accepts (normative, s555b, tasks #7902 #5810 #7903 #7904 #7901)
+
+A builtin that fails answers ONE value, of the kind its pp_ function pushes, in
+scalar and in list context alike; the host's own "nothing" is never that value,
+because a list consumer reads it as the empty list.  `%p-fail KIND [ERRNO]` is
+the one spelling; the kinds are data in `tools/closed-set/builtins-returns.tsv`
+(column `fail`):
+
+- `:zero`, the integer 0: mkdir rmdir rename chdir link symlink flock exec, a
+  refused `sleep`, `shutdown` whose system call fails;
+- `:undef`: open sysopen opendir binmode truncate getc read sysread syswrite
+  sysseek, the directory-handle family, a refused `alarm`, every socket builtin
+  (`shutdown` on a closed handle too) -- `recv`'s `""` is a SUCCESS;
+- `:no`, perl's false: seek (and close, which has its own constant);
+- the empty list in list context, undef in scalar: `gmtime` / `localtime` of a
+  time out of range (`%p-time-fail`), `readdir`.
+
+`$!` says why: EBADF for a handle that is not open or not open in that
+direction, ENOTSOCK for a file given to a socket builtin, ESPIPE for a seek on
+a pipe, EINVAL for a target before the start or an illegal WHENCE, and write(2)'s
+own errno for `syswrite`.  Example: `my %h = (ok => rename("/no", "x"), k => 1)`
+has the keys `ok` (0) and `k`.
+
+`mkdir` without a MODE asks for 0777; the umask applies to that as to an
+explicit mode (#7900).
+
+`kill LIST`: the flattened LIST's first element is the signal.  A text that
+begins with a letter, after one optional `-`, is a NAME (`SIG` in front
+optional, upper case only); an unknown one DIES (`Unrecognized signal name`) and
+nothing is sent.  Anything else is a number.  A `-` name or a negative number
+signals the process GROUP of each target.  A target that is no number DIES
+(`Can't kill a non-numeric process ID`): read as 0 it is the caller's own group.
 
 ### 7.7 I/O layers: a handle carries OCTETS unless told otherwise (normative, s470br, task #1115)
 

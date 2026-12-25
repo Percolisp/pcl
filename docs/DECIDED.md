@@ -11,6 +11,13 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s555b (2026-12-25, Opus 5.6 agent) -- what a builtin answers when it fails (#7900 #7901 #7902 #5810 #7903-#7911 #5812 #2941); runtime only, no generation
+
+- **A builtin's failure is ONE value of its own kind, never the host's nil** (a list consumer reads nil as the empty list, so a hash shifts): 0, undef or false by the builtin, spelled only by `%p-fail KIND [ERRNO]`; the kinds are read from perl in `tools/closed-set/builtins-returns.tsv` -> ir-spec 7.6c.  `%p-fail` is a helper called at each return site, not design #7672's wrapper (still the owner's).
+- **`mkdir` without a MODE is 0777 under the umask** (#7900; it was 0755 whatever the umask) -> ir-spec 7.6c.
+- **An unknown signal name in `kill` DIES and nothing is sent** (#7901; it was SIGTERM), and so does a target that is no number (it was pid 0, the caller's own group) -> ir-spec 7.6c.
+- The 20 cells keyed only on #1050 (perl's false is also the number 0) are untouched.
+
 ## s555s (2026-12-25, Opus agent) -- five ordinary silent wrongs outside the fix train (#7528 #7520 #7620 #7621 #7820, with #7811); generation v2-23000
 
 - **"Does this sub look at `@_`" is read from TOKENS** (#7820: `$#_` was -1 and a trailing `&name` passed nothing after `my ($x) = @_;`): `Parser2::_body_observes_args`, names by the binder's reading (`Binder::interp_names` for an interpolation), a nested sub skipped; "hands its live `@_` on" is ONE rule, `_passes_args_on`, shared with `writes_args` -> ir-spec "The licence for both body shapes' @_-free forms".
