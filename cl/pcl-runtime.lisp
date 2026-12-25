@@ -8317,6 +8317,18 @@
   (%p-die-error nil "Modification of non-creatable array value attempted, subscript ~D"
                 (truncate (to-number idx))))
 
+(declaim (inline %p-writable-array-index))
+(defun %p-writable-array-index (a idx)
+  "THE INDEX A SUBSCRIPT MEANS FOR A WRITE (s555w, #7817, #1306): %p-array-index's
+   answer, and perl's non-creatable fatal for a subscript before the start of
+   A.  Every writer that has A as a real array asks here -- the autovivifying
+   walkers, `p-array-set', `local' on an element, the slot alias, the deferred
+   argument alias at its first store -- so no writer can decide for itself
+   what -N-1 means (`local $a[-5]' localized element 0)."
+  (let ((i (%p-array-index a idx)))
+    (when (< i 0) (%p-non-creatable-index idx))
+    i))
+
 ;;; ============================================================
 ;;; String Operators
 ;;; ============================================================
@@ -13456,8 +13468,7 @@ per element."
     (unless (and (vectorp a) (not (stringp a)))
       (%p-die-error nil "Not an ARRAY reference"))
     (%p-tie-refuse a "refaliasing \\$a[i] = REF")
-    (let ((n (%p-array-index a idx)))
-      (when (< n 0) (%p-non-creatable-index idx))
+    (let ((n (%p-writable-array-index a idx)))
       (loop while (>= n (length a)) do (vector-push-extend nil a))
       (setf (aref a n) box))))
 
@@ -16899,7 +16910,8 @@ normal store rule applies.  Slots therefore never hold a still-magic
 defelem, only flattened views (@_, the foreach binding) do — p-exists-array
 checks %p-defelem-p for exactly that state.  If the array shrank under the
 loop and I is out of bounds (or was independently vivified), the write
-lands in the (now detached) box only."
+lands in the (now detached) box only.  A NEGATIVE I is a subscript before the
+start of VEC, as written: it reads undef, and the first write dies (#1306)."
   (let ((box (make-p-box nil)))
     (setf (p-box-value box)
           (make-p-magic-cell
@@ -16919,7 +16931,10 @@ lands in the (now detached) box only."
 
 (defun %p-defelem-vivify (box vec i new)
   "The first WRITE through an untied defelem alias BOX: de-magic it, store it
-   into VEC's slot I (extending an adjustable VEC), then assign NEW."
+   into VEC's slot I (extending an adjustable VEC), then assign NEW.  A
+   NEGATIVE I is resolved now, at the store, as perl's magic_setdefelem does:
+   before the start of the array it is the non-creatable fatal (#1306)."
+  (setf i (%p-writable-array-index vec i))
   (setf (p-box-value box) nil
         (p-box-nv-ok box) nil
         (p-box-sv-ok box) nil)
@@ -16959,7 +16974,10 @@ the state that still counts as an array hole for exists()."
       ((and (<= 0 actual-idx) (< actual-idx len) (aref a actual-idx))
        (%p-elem-cell a actual-idx))
       ((%p-tied a) (%p-ta-elem-box (%p-tied a) idx))
-      ((< actual-idx 0) (make-p-box *p-undef*))
+      ;; Before the start: undef to a reader (a slice, `values', a sub that only
+      ;; looks), perl's fatal at the first WRITE -- so the subscript travels in
+      ;; the alias as written (#1306).
+      ((< actual-idx 0) (%p-defelem-box a (truncate (to-number idx))))
       (t (%p-defelem-box a actual-idx)))))
 
 (defun p-aref-argbox (arr idx)
@@ -18515,8 +18533,7 @@ which is one of #1140's escape spellings (probed)."
          ;; against the length here exactly as it does on the read path, and
          ;; one before the start is perl's lvalue fatal (#1273).  This walker
          ;; is reached by `$a[-1]{k} .= "x"` and by `$a[-1]{k} = 1`.
-         (i (%p-array-index a idx)))
-    (when (< i 0) (%p-non-creatable-index idx))
+         (i (%p-writable-array-index a idx)))
     ;; READ FIRST (task #1241).  An in-bounds slot that ALREADY holds the
     ;; aggregate needs no write at all — and since a chain's intermediate
     ;; levels reach this on a READ, the container can be a READ-ONLY literal
@@ -18551,8 +18568,7 @@ which is one of #1140's escape spellings (probed)."
   (let* ((a (unbox arr))
          ;; See p-autoviv-aref-for-hash: the same negative-subscript rule
          ;; (#1273).  This walker is the one `$prgs[-1][0] .= $_` reaches.
-         (i (%p-array-index a idx)))
-    (when (< i 0) (%p-non-creatable-index idx))
+         (i (%p-writable-array-index a idx)))
     ;; READ FIRST — see p-autoviv-aref-for-hash (task #1241, read-only literal
     ;; list containers).
     (when (< i (length a))
@@ -18580,8 +18596,7 @@ which is one of #1140's escape spellings (probed)."
   "Set array element, extending array if needed.
    Stores values in boxes for l-value semantics."
   (let* ((a (unbox arr))
-         (i (%p-array-index a idx)))       ; negative subscripts rebase (#1273)
-    (when (< i 0) (%p-non-creatable-index idx))
+         (i (%p-writable-array-index a idx))) ; negative subscripts rebase (#1273)
     ;; Extend array if needed; nil = slot exists but not assigned (like delete)
     (%p-extend-to a i)
     ;; Get or create box at this index
@@ -18922,8 +18937,7 @@ which is one of #1140's escape spellings (probed)."
       (when (and (vectorp a) (not (stringp a)) (not (%p-tied a)))
         (dotimes (i (1- n))
           (let* ((idx (svref flat i))
-                 (ai (%p-array-index a idx)))
-            (when (< ai 0) (%p-non-creatable-index idx))
+                 (ai (%p-writable-array-index a idx)))
             (when (or (>= ai (length a)) (null (aref a ai)))
               (setf (p-aref a ai) *p-undef*))))))
     (svref flat (1- n))))
@@ -32893,7 +32907,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-23000"
+(defparameter *pcl-cache-generation* "v2-23100"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")
@@ -42990,7 +43004,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
              (let* ((,k (%p-ta-index ,r ,idx-form t))
                     (,s (%p-tie-local-save ,r ,k nil nil)))
                (unwind-protect (,bf) (%p-tie-local-restore ,r ,k ,s)))
-             (%p-local-array-elem-plain ,arr-var ,idx-form (,bf)))))))
+             (%p-local-array-elem-plain ,arr-var ,idx-form *p-undef* (,bf)))))))
 
 (defmacro p-local-array-elem-init (arr-var idx-form init-form &body body)
   "local($arr[N]) = EXPR: EXPR is evaluated BEFORE the element is saved.  A
@@ -43005,94 +43019,54 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                     (,s (%p-tie-local-save ,r ,k nil nil)))
                (%p-tie-call ,r "STORE" ,k ,iv)
                (unwind-protect (,bf) (%p-tie-local-restore ,r ,k ,s)))
-             (%p-local-array-elem-init-plain ,arr-var ,idx-form ,iv (,bf)))))))
+             (%p-local-array-elem-plain ,arr-var ,idx-form ,iv (,bf)))))))
 
-(defun %p-local-array-fresh (arr iv)
-  "Install the FRESH element of `local $arr[IV]` (#5331, s543l): a new box
-   holding perl's UNDEF (never raw NIL, the runtime's empty-list marker: the
-   element read handed a sub's list return NO element), the array extended
-   with holes up to IV when the element did not exist -- perl's `local $a[3]`
-   on a one-element array makes it four long, element 3 existing and undef.
-   The restore (the callers' unwind arm) puts the old box back, or clears the
-   slot and trims the trailing holes back to the old length."
-  (when (>= iv (length arr))
-    (dotimes (n (1+ (- iv (length arr))))
-      (vector-push-extend nil arr)))
-  (setf (aref arr iv) (make-p-box *p-undef*)))
+(defun %p-lae-save (arr iv init-val)
+  "Save element IV of the untied array ARR for `local', and install the FRESH
+   element: a new box holding INIT-VAL (perl's UNDEF, never raw NIL, when the
+   statement gives no value: NIL is the runtime's empty-list marker and the
+   element read handed a sub's list return NO element, #5331), the array
+   extended with holes up to IV when the element did not exist -- perl's
+   `local $a[3]' on a one-element array makes it four long, element 3
+   existing and undef.  The value goes THROUGH box-set, as the hash twin
+   %p-lhe-init does: a raw (make-p-box VAL) of a BOX (a foreach alias `$i')
+   wraps the box itself (#4441).  Returns the state %p-lae-restore takes."
+  (let* ((orig-len (length arr))
+         (old-ex (< iv orig-len))
+         (old-bx (when old-ex (aref arr iv)))
+         (fresh (make-p-box nil)))
+    (box-set fresh init-val)
+    (loop while (>= iv (length arr)) do (vector-push-extend nil arr))
+    (setf (aref arr iv) fresh)
+    (vector old-ex old-bx orig-len)))
 
-(defmacro %p-local-array-elem-plain (arr-var idx-form &body body)
-  "Save/restore one array element. Like Perl's local $arr[N].
-   The element becomes a fresh undef box (%p-local-array-fresh: it isolates
-   the body from the saved box; a non-existing element extends the array, as
-   perl's does).
-   On exit: restores existing element (re-extending if body shrank array via undef @arr),
-   or trims trailing nil slots if element was non-existent."
-  (let ((iv       (gensym "IDX"))
-        (orig-len (gensym "ORIG-LEN"))
-        (old-ex   (gensym "OLD-EXISTS"))
-        (old-bx   (gensym "OLD-BOX")))
-    `(let* ((,iv       (let ((i (truncate (to-number ,idx-form))))
-                         (if (< i 0) (max 0 (+ (length ,arr-var) i)) i)))
-            (,orig-len (length ,arr-var))
-            (,old-ex   (< ,iv ,orig-len))
-            (,old-bx   (when ,old-ex (aref ,arr-var ,iv))))
-       (%p-local-array-fresh ,arr-var ,iv)
-       (unwind-protect
-            (progn ,@body)
-         ;; Restore on any exit path
-         (if ,old-ex
-             ;; Element existed: restore original box.
-             ;; Re-extend with nil slots if body shrank the array (e.g. via undef @arr).
-             (progn
-               (when (>= ,iv (length ,arr-var))
-                 (dotimes (n (1+ (- ,iv (length ,arr-var))))
-                   (vector-push-extend nil ,arr-var)))
-               (setf (aref ,arr-var ,iv) ,old-bx))
-             ;; Element didn't exist: mark as nil if body created it, then trim
-             ;; trailing nil slots (preserves non-nil body-assigned elements).
-             (progn
-               (when (< ,iv (length ,arr-var))
-                 (setf (aref ,arr-var ,iv) nil))
-               (loop while (and (> (fill-pointer ,arr-var) ,orig-len)
-                                (null (aref ,arr-var (1- (fill-pointer ,arr-var)))))
-                     do (decf (fill-pointer ,arr-var)))))))))
+(defun %p-lae-restore (arr iv saved)
+  "Undo %p-lae-save: an element that existed comes back (the array re-extended
+   when the scope shrank it, `undef @a'); one that did not is a hole again and
+   the trailing holes are trimmed back to the old length, elements the scope
+   assigned beyond it kept."
+  (cond
+    ((svref saved 0)
+     (loop while (>= iv (length arr)) do (vector-push-extend nil arr))
+     (setf (aref arr iv) (svref saved 1)))
+    (t
+     (when (< iv (length arr))
+       (setf (aref arr iv) nil))
+     (loop while (and (> (fill-pointer arr) (svref saved 2))
+                      (null (aref arr (1- (fill-pointer arr)))))
+           do (decf (fill-pointer arr))))))
 
-(defmacro %p-local-array-elem-init-plain (arr-var idx-form init-form &body body)
-  "Like p-local-array-elem but evaluates init-form BEFORE installing fresh box.
-   Used for local($a[N]) = EXPR where EXPR might read the same element."
-  (let ((init-val (gensym "INIT"))
-        (iv       (gensym "IDX"))
-        (orig-len (gensym "ORIG-LEN"))
-        (old-ex   (gensym "OLD-EXISTS"))
-        (old-bx   (gensym "OLD-BOX")))
-    `(let* ((,init-val ,init-form)   ; evaluate RHS BEFORE any array changes
-            (,iv       (let ((i (truncate (to-number ,idx-form))))
-                         (if (< i 0) (max 0 (+ (length ,arr-var) i)) i)))
-            (,orig-len (length ,arr-var))
-            (,old-ex   (< ,iv ,orig-len))
-            (,old-bx   (when ,old-ex (aref ,arr-var ,iv))))
-       ;; Extend array if needed and install a fresh box set to init-val --
-       ;; THROUGH box-set, as the hash twin %p-lhe-init does: a raw
-       ;; (make-p-box VAL) of a BOX (a foreach alias `$i`) wraps the box itself,
-       ;; and the element read back as SCALAR(0x1) (task #4441).
-       (when (>= ,iv (length ,arr-var))
-         (dotimes (n (1+ (- ,iv (length ,arr-var))))
-           (vector-push-extend nil ,arr-var)))
-       (setf (aref ,arr-var ,iv) (let ((b (make-p-box nil))) (box-set b ,init-val) b))
-       (unwind-protect
-            (progn ,@body)
-         (if ,old-ex
-             (progn
-               (when (>= ,iv (length ,arr-var))
-                 (dotimes (n (1+ (- ,iv (length ,arr-var))))
-                   (vector-push-extend nil ,arr-var)))
-               (setf (aref ,arr-var ,iv) ,old-bx))
-             (progn
-               (when (< ,iv (length ,arr-var))
-                 (setf (aref ,arr-var ,iv) nil))
-               (loop while (and (> (fill-pointer ,arr-var) ,orig-len)
-                                (null (aref ,arr-var (1- (fill-pointer ,arr-var)))))
-                     do (decf (fill-pointer ,arr-var)))))))))
+(defmacro %p-local-array-elem-plain (arr-var idx-form init-val &body body)
+  "`local $arr[N]' (INIT-VAL is *p-undef*) and `local $arr[N] = EXPR'
+   (INIT-VAL the variable that already holds EXPR's value) on an untied array:
+   the hash twin's save / restore pair for an element, on any exit from BODY.
+   A subscript before the start of the array is perl's fatal, as for every
+   other write (%p-writable-array-index, #7817)."
+  (let ((iv (gensym "IDX")) (saved (gensym "SAVED")))
+    `(let* ((,iv (%p-writable-array-index ,arr-var ,idx-form))
+            (,saved (%p-lae-save ,arr-var ,iv ,init-val)))
+       (unwind-protect (progn ,@body)
+         (%p-lae-restore ,arr-var ,iv ,saved)))))
 
 (defmacro p-local-hash-elem-init (hash-var key-form init-form &body body)
   "Like p-local-hash-elem but evaluates init-form BEFORE installing fresh box.
@@ -43191,28 +43165,11 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                           (%p-tie-local-restore r k s))))))
   (if (>= pos (length vec))
       (funcall thunk)
-      (let* ((raw-idx (truncate (to-number (aref vec pos))))
-             (iv      (if (< raw-idx 0)
-                          (max 0 (+ (length arr) raw-idx))
-                          raw-idx))
-             (orig-len (length arr))
-             (old-ex  (< iv orig-len))
-             (old-bx  (when old-ex (aref arr iv))))
-        (%p-local-array-fresh arr iv)
+      (let* ((iv    (%p-writable-array-index arr (aref vec pos)))
+             (saved (%p-lae-save arr iv *p-undef*)))
         (unwind-protect
              (%p-local-array-slice-nested arr vec (1+ pos) thunk)
-          (if old-ex
-              (progn
-                (when (>= iv (length arr))
-                  (dotimes (n (1+ (- iv (length arr))))
-                    (vector-push-extend nil arr)))
-                (setf (aref arr iv) old-bx))
-              (progn
-                (when (< iv (length arr))
-                  (setf (aref arr iv) nil))
-                (loop while (and (> (fill-pointer arr) orig-len)
-                                 (null (aref arr (1- (fill-pointer arr)))))
-                      do (decf (fill-pointer arr)))))))))
+          (%p-lae-restore arr iv saved)))))
 
 (defmacro p-local-array-slice (arr-var idx-form &body body)
   "Localize array elements by index or range. idx-form may be a scalar index or

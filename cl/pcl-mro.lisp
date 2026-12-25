@@ -1,4 +1,4 @@
-;;; pcl: pipeline=v2 gen=v2-23000
+;;; pcl: pipeline=v2 gen=v2-23100
 ;;;; Copyright (c) 2025-2026 the PCL authors
 ;;;; This is free software; you can redistribute it and/or modify it under the
 ;;;; same terms as the Perl 5 programming language system itself.
@@ -301,7 +301,8 @@
   (&rest %_args)
   (:writes-args nil
     :needs (:nonlocal_exit.die :nonlocal_exit.loop_control :nonlocal_exit.return))
-  (p-args-body :copy (block nil
+  (p-args-body
+    (block nil
       (p-let (($class :box (make-p-box nil)) ($seen :box (make-p-box nil)))
         (p-scalar-ctx (p-list-= (vector $class $seen) @_))
         (p-file "lib/mro.pm")
@@ -423,7 +424,7 @@
 
 (p-sub pl-_nextcan
   (&rest %_args)
-  (:writes-args nil :needs (:nonlocal_exit.loop_control :nonlocal_exit.return))
+  (:writes-args t :needs (:nonlocal_exit.loop_control :nonlocal_exit.return))
   (p-raw-params (($self :scalar) ($throw_nomethod :scalar))
     (block nil
       (p-file "lib/mro.pm")

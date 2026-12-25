@@ -562,6 +562,14 @@ A port may store elements however it likes, but it must be able to answer
 raw storage off and restores an all-boxed world; both settings are correct and
 may be mixed over one container, because a boxed slot is always legal.
 
+**A subscript before the start of the array is an ERROR for every writer**
+(normative, s555w, tasks #7817 #1306): `$a[-N-1] = X`, `local $a[-N-1]` with
+or without a value, `\$a[-N-1]`, `push @{$a[-N-1]}`, a foreach / slice / map
+alias of it and an ARGUMENT the callee writes die `Modification of
+non-creatable array value attempted, subscript -N-1` and change nothing --
+one answerer, `%p-writable-array-index`.  An argument that is only read is
+undef: the die is at the first write (`%p-defelem-vivify`).
+
 Negative indices count from the end. Reading past the end yields `undef`
 without growing; **writing** past the end extends the vector, filling the gap
 with holes.  Growing an array by **assigning to `$#a`** (`p-set-array-length`,

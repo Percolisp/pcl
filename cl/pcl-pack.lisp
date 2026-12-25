@@ -1,4 +1,4 @@
-;;; pcl: pipeline=v2 gen=v2-23000
+;;; pcl: pipeline=v2 gen=v2-23100
 ;;;; Copyright (c) 2025-2026 the PCL authors
 ;;;; This is free software; you can redistribute it and/or modify it under the
 ;;;; same terms as the Perl 5 programming language system itself.
@@ -1689,7 +1689,8 @@
 (p-sub pl-_pack_str_one
   (&rest %_args)
   (:writes-args nil :needs ())
-  (p-args-body :copy (block nil
+  (p-args-body
+    (block nil
       (p-let
         (($ch :box (make-p-box nil))
           ($arg :box (make-p-box nil))
@@ -3185,7 +3186,8 @@
 (p-sub pl-_unpack_utf8_char
   (&rest %_args)
   (:wantarray-insensitive t :writes-args nil :needs (:nonlocal_exit.return))
-  (p-args-body :copy (block nil
+  (p-args-body
+    (block nil
       (p-let (($s :box (make-p-box nil)) ($si_ref :box (make-p-box nil)))
         (p-scalar-ctx (p-list-= (vector $s $si_ref) @_))
         (p-file "cl/pack-impl.pl")
@@ -3235,7 +3237,8 @@
   (&rest %_args)
   (:writes-args nil
     :needs (:nonlocal_exit.die :nonlocal_exit.loop_control :regex.subst :regex.native :match))
-  (p-args-body :copy (block nil
+  (p-args-body
+    (block nil
       (p-let
         (($ch :box (make-p-box nil))
           ($nrep :box (make-p-box nil))
@@ -3690,7 +3693,8 @@
     :needs (:nonlocal_exit.die :nonlocal_exit.loop_control
       :regex.literal :regex.subst
       :regex.native :match))
-  (p-args-body :copy (block nil
+  (p-args-body
+    (block nil
       (p-let
         (($tmpl :box (make-p-box nil))
           ($s :box (make-p-box nil))
@@ -4651,7 +4655,8 @@
 (p-sub pl-p_unpack
   (&rest %_args)
   (:writes-args nil :needs (:regex.literal :regex.split :regex.subst :regex.native :match))
-  (p-args-body :copy (block nil
+  (p-args-body
+    (block nil
       (p-let (($tmpl :box (make-p-box nil)) ($s :box (make-p-box nil)))
         (p-scalar-ctx (p-list-= (vector $tmpl $s) @_))
         (p-file "cl/pack-impl.pl")

@@ -30,7 +30,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 25;
+plan tests => 26;
 
 my $DIR = tempdir(CLEANUP => 1);
 
@@ -571,4 +571,38 @@ my @l = (0600, "t11a"); print chmod(@l), main::m("t11a"), "\n"; @l = (0640); pri
 $! = 0; print -x "t11a" ? "x" : "no", $! + 0, -x "no" ? "x" : "no", $! + 0, "\n"; unlink @f;
 $! = 0; print sleep(-1), " ", $! + 0, "\n"; alarm 100; $! = 0; my $r = alarm -1; print defined $r ? "[$r]" : "undef", " ", $! + 0, alarm(0) > 90 ? " still" : " gone", "\n";
 $! = 0; my $v = `/no/such/cmd`; print defined $v ? "[$v]" : "undef", " $? ", $! + 0; my @v = `/no/such/cmd`; print " ", scalar(@v), "\n"; $v = `echo a  b`; print "$v$?\n"; $v = `echo "a  b"; exit 3`; print "$v$?\n";
+PL
+
+# ---- s555w: a subscript before the start of the array, for every writer
+#      (#7817 `local', #1306 an argument the callee writes): one answerer,
+#      %p-writable-array-index ----------------------------------------------
+both_agree(<<'PL', '#7817 #1306 $a[-N-1]: every writer dies with the one message and changes nothing; a read, exists, delete and an unwritten argument live');
+our @a;
+sub w { $_[0] = 9 } sub look { my $x = $_[0]; defined $x ? "def" : "undef" } sub count { my @x = @_; scalar @x }
+sub t {
+  my ($n, $c) = @_;
+  @a = (1, 2, 3);
+  my $ok = eval { $c->(); 1 };
+  my $e = $ok ? "lived" : $@; $e =~ s/ at \S+ line \d+\.?\n//;
+  print "$n: $e | ", join(',', map { defined ? $_ : 'u' } @a), "\n";
+}
+t('=', sub { $a[-4] = 9 });
+t('local', sub { local $a[-4]; print "in @a\n" });
+t('local =', sub { local $a[-4] = 9; print "in @a\n" });
+t('local slice', sub { local @a[0, -4]; print "in\n" });
+t('local nested', sub { my $r = [[1, 2]]; local $r->[0][-3] = 1; print "in\n" });
+t('arg written', sub { w($a[-4]) });
+t('ref', sub { my $r = \$a[-4]; $$r = 5 });
+t('push', sub { push @{ $a[-4] }, 1 });
+t('hash', sub { $a[-4]{k} = 1 });
+t('.=', sub { $a[-4] .= 'x' });
+t('foreach', sub { for ($a[-4]) { $_ = 3 } });
+t('slice =', sub { @a[-4, 0] = (7, 8) });
+t('local ok', sub { local $a[-3] = 9; print "in @a\n" });
+t('local far', sub { local $a[5] = 9; print "in ", scalar(@a), "\n" });
+t('arg ok', sub { w($a[-1]) });
+t('arg read', sub { print look($a[-4]), "\n" });
+t('arg counted', sub { print count(1, $a[-9], 2), "\n" });
+t('read', sub { my @s = @a[-4, -1]; print scalar(@s), "\n" });
+t('exists', sub { print exists $a[-4] ? 1 : 0, defined $a[-4] ? 1 : 0, "\n" });
 PL

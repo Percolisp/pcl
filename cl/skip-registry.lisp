@@ -337,13 +337,9 @@ not-supported.md: 'Error compatibility for invalid Perl input'. (Scalar warn: va
                 ;; (#1273); the stale-detector flagged it in the very run that fixed it.
                 ;; Its REASON was wrong as well as stale — `$a[-1] = 0` on an empty array
                 ;; is VALID Perl that dies at RUN time, not invalid Perl for principle 9
-                ;; to wave past.  The @_-alias spelling of the same death stays below:
-                ;; the LAZY accessor p-aref-argbox still hands back a detached box (#1306).
-                ;; Writing through an @_ alias to a non-creatable negative index must
-                ;; die. (The 'reading alias ...' siblings legitimately pass.)
-                ("error when setting alias to (negative index past beginning|-1 elem of empty array)"
-                 :principle9
-                 "assigning through an @_ alias to a non-creatable negative index must die 'Modification of non-creatable array value attempted' — error detection. not-supported.md: 'Error compatibility for invalid Perl input'.")
+                ;; to wave past.
+                ;; ("error when setting alias to …") DROPPED s555w: the lazy @_
+                ;; alias carries the subscript and dies at the first write (#1306).
                 ;; ("exists returns true for &PL_sv_undef elem" …) DROPPED s457ai:
                 ;; passes since p-exists-array stopped reading "is a box" as
                 ;; "exists" — the hole marker is NIL, and `$a[0] = undef` leaves

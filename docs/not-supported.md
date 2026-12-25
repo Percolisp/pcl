@@ -4146,8 +4146,8 @@ left the registry in s471a because PCL now dies perl's `Modification of
 non-creatable array value attempted, subscript -N` on every lvalue use of a
 below-start subscript (#1273).  It was never "invalid Perl" either — it is valid
 Perl that dies at run time.  The `@_`-alias spelling of the same death (`error
-when setting alias to …`) IS still registered, because the lazy `@_` accessor
-`p-aref-argbox` hands back a detached box instead of the fatal (#1306).
+when setting alias to …`) left it in s555w: the alias carries the subscript and
+dies at the first write, as perl's does (#1306).
 
 **NOT covered here (still fix targets):** arylen magic (`\$#array`, freed-array length,
 `arylen_p`) and the `map +(LIST)` unary-plus parse bug — see `docs/sweep-bug-catalog.md`.
