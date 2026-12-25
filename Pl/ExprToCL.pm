@@ -240,9 +240,22 @@ my %WANTARRAY_SENSITIVE = map { $_ => 1 } qw(
   glob readline times
 );
 
-# The list builders whose SCALAR value is their container's key count
-# (p-keys-count: one runtime form for both, perl's Perl_do_kv).
-my %KEYS_COUNT_OF = map { $_ => 1 } qw(p-keys p-values);
+# THE LIST BUILDERS WHOSE LIST IS NOT ALWAYS READ: head => { the node's own
+# annotated context => the head that stands for it there }; a context that is
+# absent keeps the builder itself.  `scalar`: only the COUNT is read --
+# `keys` / `values` are their container's key count (p-keys-count: one runtime
+# form for both, perl's Perl_do_kv), map / grep count what their block hands
+# on.  `void`: the value is DISCARDED, so no list is built (#8114):
+# map / grep run their block for its effects, sort evaluates its list and
+# calls no comparator, keys / values reset the iterator.  A `return` / valued
+# tail (INHERIT), whose context only the RUN knows, keeps its list.
+my %LIST_BUILDER_IN = (
+  'p-map'    => { scalar => 'p-map-count',  void => 'p-map-void' },
+  'p-grep'   => { scalar => 'p-grep-count', void => 'p-grep-void' },
+  'p-sort'   => {                           void => 'p-sort-void' },
+  'p-keys'   => { scalar => 'p-keys-count', void => 'p-keys-count' },
+  'p-values' => { scalar => 'p-keys-count', void => 'p-keys-count' },
+);
 
 # Only exceptions that need different CL names than p-<perl-op>
 # If not listed here, the CL name is p-<perl-name> (runtime) or p-<perl-name> (user)
@@ -3640,7 +3653,8 @@ sub gen_funcall_form {
       # (#684; Pl::Parser2::_match_scoped's gate)
       $expr_form = ['p-match-scope', $expr_form]
         if Pl::Manifest::may_write_match_state($expr_form);
-      return [$cl_func, ['lambda', ['list', '$_'], $expr_form], @rest];
+      return $self->_list_builder_in_ctx(
+        [$cl_func, ['lambda', ['list', '$_'], $expr_form], @rest], $node_id);
     }
   }
 
@@ -4124,11 +4138,9 @@ sub gen_funcall_form {
   # annotation only: get_node_context answers SCALAR for a node nobody
   # annotated, and a list there would silently become its count.  A slot whose
   # context is the caller's (INHERIT) keeps the list; its consumer counts it.
-  if (!$user_call && $KEYS_COUNT_OF{ ref $call ? $call->[0] : '' }) {
-    my $raw = $self->expr_o->get_node_context_raw($node_id);
-    $call->[0] = 'p-keys-count' if defined $raw && $raw == SCALAR_CTX;
-    return $call;
-  }
+  # The same table names the form of a list builder whose value nobody reads.
+  return $self->_list_builder_in_ctx($call, $node_id)
+    if !$user_call && $LIST_BUILDER_IN{ ref $call ? $call->[0] : '' };
 
   # INHERIT_CTX or tail position: let the caller's *wantarray* flow through.
   return $call if $ctx == INHERIT_CTX;
@@ -4160,6 +4172,21 @@ sub gen_funcall_form {
   # A built-in outside %WANTARRAY_SENSITIVE never observes its context: it
   # is emitted bare in every slot (#2775).
   return $call;
+}
+
+# CALL, a list builder of %LIST_BUILDER_IN, with the head its node's context
+# asks for.  The answer to "is this value discarded?" is the ANNOTATION
+# (Pl::PExpr::child_context), read raw: get_node_context answers SCALAR for a
+# node nobody annotated, and such a one keeps its list.
+sub _list_builder_in_ctx {
+  my ($self, $call, $node_id) = @_;
+  my $raw = $self->expr_o->get_node_context_raw($node_id) // return $call;
+  my $name = $raw == SCALAR_CTX  ? 'scalar'
+           : $raw == VOID_CTX    ? 'void'
+           : $raw == LIST_CTX || $raw == INHERIT_CTX ? 'list'
+           : die "PCL internal: unknown context $raw for $call->[0]\n";
+  my $head = $LIST_BUILDER_IN{ $call->[0] }{$name} // return $call;
+  return [$head, @{$call}[1 .. $#$call]];
 }
 
 # The user-sub tail of gen_funcall_form (its ctx/insensitive wrap), shared

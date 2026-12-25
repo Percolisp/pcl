@@ -2922,13 +2922,37 @@ never is.
   operand, a condition, `scalar(...)`, a scalar argument slot, a subscript)
   the emission is `(p-keys-count C)`: it resets C's `each` iterator, as perl's
   `keys` does in every context, and answers the number of pairs (an array: its
-  length) without building the list.  A LIST slot keeps `(p-keys C)` /
+  length) without building the list.  A VOID statement `keys %h;` (the
+  iterator's reset) is the same form.  A LIST slot keeps `(p-keys C)` /
   `(p-values C)`, and so does a sub's tail or `return` (the CALLER's context
   decides at run time, and the caller counts).  A tied hash is walked by
   FIRSTKEY / NEXTKEY, a tied array asked FETCHSIZE, and a hash with a walk of
   its own (`%ENV`, `%INC`, a stash) counts what `p-keys` lists.  A backend may
   implement it as the length of `p-keys`.  Guard
   `Pl/t/list-scalar-context-01.t`.
+- **A DISCARDED LIST IS NOT BUILT (normative, s555v, task #8114).**  A list
+  builder's head is chosen by its node's annotated context, at one place
+  (`ExprToCL::_list_builder_in_ctx`, table `%LIST_BUILDER_IN`):
+
+  | context | `map` | `grep` | `sort` |
+  |---|---|---|---|
+  | LIST | `p-map` | `p-grep` | `p-sort` |
+  | SCALAR (`my $n = grep {...} @l;`, a condition, `scalar(...)`) | `p-map-count` | `p-grep-count` | `p-sort` |
+  | VOID (`map {...} @l;`, a modifier's or a void `and` / `?:` arm, a loop body) | `p-map-void` | `p-grep-void` | `p-sort-void` |
+  | the CALLER's (a sub's value, `return`, the value of a `do` / `eval` block) | `p-map` | `p-grep` | `p-sort` |
+
+  The -void and -count forms run the block once per element, in order, `$_` aliased to a
+  snapshot of the elements exactly as the builder does, and in the SAME
+  context (LIST for map, SCALAR for grep, whose value's truth is still
+  asked: an overloaded `bool` runs); they keep nothing; -void answers
+  the empty list, -count the NUMBER of elements the builder would hold.  `p-sort-void` evaluates its list and calls no comparator (perl's
+  pp_sort).  A backend may implement a -void
+  form as the builder and a -count form as the builder's length (only time and
+  memory differ), except that a void `sort` runs no comparator.  What makes the annotation safe: the list
+  arguments of map / grep / sort, `map EXPR`'s EXPR and the SUBSCRIPT LIST of
+  a slice (`delete @h{map {...} @l};`) are LIST whatever context the
+  statement has, `grep EXPR`'s EXPR is SCALAR (`Pl::PExpr::child_context`).
+  Guard `Pl/t/list-scalar-context-01.t`.
 - **Overload dispatch: ONE function, perl's `Perl_amagic_call` (normative,
   s543af; tasks #960 #1915 #3880 #1001 #5761 #961 #5762).**  Every
   overloadable operator -- arithmetic, string, bitwise, comparison, the

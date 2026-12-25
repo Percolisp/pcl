@@ -32,7 +32,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 39;
+plan tests => 44;
 
 sub run_cl {
     my ($code) = @_;
@@ -307,3 +307,63 @@ test_cl('#6785: the count of keys / values, its iterator reset, tied / special h
       my @x = keys %ENV; $n = keys %ENV; print $n == @x ? "env " : "ENV WRONG "; @x = keys %INC; $n = keys %INC; print $n == @x ? "inc " : "INC WRONG "; @x = keys %main::; $n = keys %main::; print $n == @x ? "stash\n" : "STASH WRONG\n";
       sub k { keys %h } $n = k(); my @l = k(); print "$n ", join(",", sort @l), "\n"; $n = \keys %h; print ref($n), "\n"; my @d = (1) x keys %h; my %inv = map { $_ => 1 } keys %h; print scalar(@d), scalar(%inv), "\n"; my $w = 0; while (keys %h) { delete $h{(sort keys %h)[0]}; $w++ } print "$w\n";},
     "3 3 3 2 F F 1 x3\nreset\n3\n3 FK=1,NK=3\n4 1\nenv inc stash\n3 a,b,c\nSCALAR\n33\n3\n");
+
+# ── #8114 (s555v): A LIST NOBODY READS IS NOT BUILT.  `map { $s .= $_ } @l;'
+#    kept a copy of $s per element (20,000 elements: the heap ran out).  The
+#    node's context names the form: VOID -> -void, one scalar -> -count, 
+#    every LIST slot and a sub's value -> the builder.
+#    The first row is the EMISSION (the base has none of the heads), the second
+#    the ANSWERS: effects in order, $_ aliased, the block's own context, the
+#    sub's value in each context, and the void statements whose list IS read
+#    (a slice's subscript, the arguments of a call, a second list argument).
+{
+    my ($fh, $pl_file) = tempfile(SUFFIX => '.pl', UNLINK => 1);
+    print $fh 'my @l = (1); my %h = (a => 1); my $s = ""; my $c = 1; map { $s .= $_ } @l; grep { $s .= $_ } @l; map $s .= $_, @l; '
+            . '$c and map { $s .= $_ } @l; map { $s .= $_ } @l if $c; $c ? map({ 1 } @l) : grep { 1 } @l; for my $i (@l) { map { 1 } @l } sort { $a <=> $b } @l; keys %h; '
+            . 'sub t { map { $_ } @l } sub u { return grep { $_ } @l } sub k { keys %h } sub v { return values %h } '
+            . 'my @r = map { $_ } @l; print map { $_ } @l; delete @h{map { $_ } @l}; push @r, map { $_ } @l; $s = join ",", grep { $_ } @l; map { 1 } @l, map { 2 } @l; my $n = grep { 1 } @l; $n++ if map { 1 } @l;';
+    close $fh;
+    my $cl = `$pl2cl $pl_file 2>/dev/null`;
+    my %n;
+    $n{$1}++ while $cl =~ /\((p-(?:map|grep|sort|keys|values)(?:-\w+)?)(?= )/g;
+    delete $n{'p-sort-cmp'};
+    is(join(' ', map { "$_=$n{$_}" } sort keys %n),
+       'p-grep=2 p-grep-count=1 p-grep-void=2 p-keys=1 p-keys-count=1 p-map=6 p-map-count=1 p-map-void=7 p-sort-void=1 p-values=1',
+       '#8114: a discarded map / grep / sort / keys builds no list, every list slot and a sub\'s value keep the builder');
+}
+test_cl('#8114: the effects, the order, the block\'s context and the sub\'s value of a map / grep whose list is not built',
+    q{my @l = (1, 2, 3); my ($s, @o, %h) = (""); sub w { push @o, wantarray ? "L" : defined(wantarray) ? "S" : "V"; 1 }
+      map { $s .= $_ } @l; grep { $s .= $_ } @l; map { $_ *= 2 } @l; print "$s @l\n"; map { w() } 1; grep { w() } 1; map w(), 1; grep w(), 1; map { w(); 1 } 1; print "@o\n"; @o = ();
+      sub t { map { push @o, $_; $_ + 1 } @l } sub g { return grep { push @o, $_; $_ > 2 } @l } t(); g(); my @t = t(); my $t = t(); my @g = g(); my $g = g(); my $z = "@{[t()]}"; print "@t $t @g $g $z ", scalar(@o), "\n"; @o = ();
+      sub r { map { return "got$_" if $_ == 4; push @o, $_ } @l; 1 } r(); print r(), " @o\n"; @o = (); sub e { my @x = eval { map { $_ } @l }; my $n = do { map { $_ } @l }; "@x $n" } e(); print e(), "\n"; my @f = eval { grep { $_ > 2 } @l }; print "@f\n";
+      %h = map { $_ => $_ } 1 .. 6; my %d = (6 => 1); delete @h{map { $_ } 1, 2}; delete @h{keys %d}; sub d { delete @h{grep { $_ > 4 } keys %h} } d(); print join(",", sort keys %h), "\n";
+      map { push @o, $_ } 1, map { $_ } 2, 3; map { push @o, $_ } @{[7]}, w(); my $n = map { 1 } 1, @l, w(); print "@o $n\n"; @o = (); sort { push @o, "cmp"; $a <=> $b } @l; print scalar(@o), "\n";
+      each %h; keys %h; $n = 0; while (my ($k) = each %h) { $n++ } sub k { keys %h } each %h; k(); while (my ($k) = each %h) { $n++ } my @k = sort(k()); print "$n @k ", scalar(k()), "\n";},
+    "123123 2 4 6\nL S L S V\n3 5 7 3 4 6 2 3 5 7 21\ngot4 2 2\n2 4 6 3\n4 6\n3,4\n1 2 3 L 7 1 L 5\n0\n4 3 4 2\n");
+
+test_cl('#8114: map / grep in scalar context ARE a count, also where the consumer does not count (an s///e, a hash key)',
+    q{my @l = (1, 2, 3); (my $s = "abc") =~ s/b/map { $_ } @l/e; my %h; $h{map { ($_, 1) } @l}++; print "$s @{[keys %h]}\n"; my %e = (a => 1); print scalar(map { %e } @l), scalar(map { () } @l), scalar(map { @l } @l), scalar(map { [@l] } @l), scalar(map { (@l, 1) } @l), scalar(map { ($_) x 2 } @l), scalar(grep { $_ & 1 } @l, 5), "\n";},
+    "a3c 6\n60931263\n");
+
+# The program's FIRST run is from text, where a top-level call of a FUNCTION
+# never meets its compiler macro (#8235): the heads are macros, so $_ aliases
+# the element there too.  With functions $h{k} stays 1.
+test_cl('#8114 #8235: $_ of a map / grep whose list is not built aliases an element and a slice at FILE level, from text',
+    q{our %h = (k => 1, j => 2); our @a = (1, 2, 3); map { $_++ } $h{k}; map { $_++ } @h{qw(k j)}; grep { $_ .= "g" } @a[0, 1]; our $n = map { $_++ } $a[2], $h{n}; $n += grep { $_++ } $h{j}; print join(",", map { "$_$h{$_}" } sort keys %h), " @a $n\n";},
+    "j4,k3,n1 1g 2g 4 3\n");
+
+# TIMED and the memory: 40,000 elements end the program on the base (heap).
+{
+    my $gen = 'use Time::HiRes qw(time); my @l = ("x") x 40000; my $s = ""; my $t0 = time; '
+            . 'map { $s .= $_ } @l; grep { $s .= $_ } @l; '
+            . 'printf "%d %.3f\n", length $s, time - $t0;';
+    my ($fh, $pl_file) = tempfile(SUFFIX => '.pl', UNLINK => 1);
+    print $fh $gen;
+    close $fh;
+    my ($perl_n, $perl_t) = split ' ', `perl $pl_file 2>&1`;
+    my ($pcl_n, $pcl_t)   = split ' ', run_cl($gen);
+    my $bound = 8 * $perl_t + 0.5;
+    ok(defined $pcl_n && $pcl_n eq $perl_n && defined $pcl_t && $pcl_t =~ /^[\d.]+$/ && $pcl_t <= $bound,
+       sprintf('#8114 timed: a void map that appends, 40,000 elements, within 8x perl + 0.5 s = %.2f s (took %s s, perl %.3f s)',
+               $bound, $pcl_t // 'NEVER', $perl_t));
+}

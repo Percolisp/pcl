@@ -319,7 +319,10 @@
    #:p-copy-array #:p-copy-hash
    #:p-pack #:p-unpack #:p-load-extension #:p-high-capture
    #:p-capture-write #:p-capture-fh #:p-call-target
-   #:p-grep #:p-map #:p-sort #:p-sort-get-fn #:p-sort-named #:p-reverse
+   #:p-grep #:p-map #:p-map-void #:p-map-count
+   #:p-grep-void #:p-grep-count
+   #:p-sort-void
+   #:p-sort #:p-sort-get-fn #:p-sort-named #:p-reverse
    ;; the classic-sort fast path (task #996 A5) — emitted, so exported
    #:%p-sort-classic
    #:p-join #:p-split #:p-funcall-ref #:p-bareword-value
@@ -37827,18 +37830,23 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                     (%p-elem-cell src j)))))
     out))
 
+(defun %p-walk-cells (items)
+  "What a grep (or a map nobody reads) walks: the cells of ITEMS as one vector.
+   ONE untied @array -- the common `grep {...} @a' -- is a simple-vector
+   snapshot of its cells (%p-grep-cells); everything else goes through
+   %p-collect-list."
+  (let ((one (car items)))
+    (if (and one (null (cdr items)) (%p-spread-vector-p one)
+             (not (%p-tied one)))
+        (%p-grep-cells one)
+        (apply #'%p-collect-list items))))
+
 (defun %p-grep-items (fn &rest items)
   "Perl grep - fn receives item as $_ parameter.
    Accepts (fn @array) or (fn elem1 elem2 ...) or mixed.
-   ONE untied @array -- the common `grep {...} @a' -- is walked through a
-   simple-vector snapshot of its cells (%p-grep-cells); everything else goes
-   through %p-collect-list.  The result is preallocated at the input length,
-   so the push never grows it (task #2772)."
-  (let* ((one (car items))
-         (arr (if (and one (null (cdr items)) (%p-spread-vector-p one)
-                       (not (%p-tied one)))
-                  (%p-grep-cells one)
-                  (apply #'%p-collect-list items)))
+   The items are walked through %p-walk-cells.  The result is preallocated at
+   the input length, so the push never grows it (task #2772)."
+  (let* ((arr (%p-walk-cells items))
          (result (make-array (length arr) :adjustable t :fill-pointer 0)))
     ;; $_ must be a stable box so \$_ aliases consistently within an iteration
     ;; ([perl #78194]). Array/ref elements are already boxes; a literal-scalar
@@ -37941,6 +37949,116 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 (%p-define-rewritten-call p-map (fn &rest items) %p-map-items
   "Perl map: FN receives each of ITEMS, aliased, as $_ (%p-map-items; the
    rewrites of the items and the block are p-map's compiler macro).")
+
+;;; A LIST BUILDER WHOSE LIST NOBODY READS BUILDS NONE (task #8114,
+;;; docs/ir-spec.md "A discarded list is not built").  perl's pp_mapwhile keeps
+;;; the block's values in LIST context only, pp_grepwhile likewise: `map { $s
+;;; .= $_ } @l;' is a loop, `my $n = map {...}' a count.  p-map kept a copy of
+;;; $s per element, which is quadratic memory.  The compiler names the form by
+;;; the node's context: -void where the value is discarded, -count where it is
+;;; one scalar.  The block runs in the SAME context as when the list is kept
+;;; (list for map, scalar for grep).
+(defun %p-map-value-count (r)
+  "How many elements p-map would keep of R, the value its block returned; a
+   CONS is the item list of a p-map-flat block."
+  (cond
+    ((consp r)
+     (let ((n 0))
+       (declare (type fixnum n))
+       (dolist (v r n)
+         (incf n (if (or (and (vectorp v) (not (stringp v)))
+                         (hash-table-p v) (%p-hash-marker-p v))
+                     (let ((out (make-array 8 :adjustable t :fill-pointer 0)))
+                       (%p-flatten-arg-into v out)
+                       (fill-pointer out))
+                     1)))))
+    ((and (vectorp r) (not (stringp r))) (length r))
+    ((null r) 0)
+    ((%p-raw-hash-p r) (length (%p-hash-keyval-list r)))
+    (t 1)))
+
+(defun %p-run-map (fn items counting)
+  "Run the map block FN over ITEMS and keep no value: the number of values
+   when COUNTING, else NIL, the empty list."
+  (let ((arr (%p-walk-cells items))
+        (n 0))
+    (declare (type fixnum n))
+    (dotimes (i (length arr) (and counting n))
+      (let ((item (aref arr i)))
+        (%p-sig-poll)
+        (let ((r (let ((*wantarray* t))
+                   (funcall fn (if (p-box-p item) item (make-p-box item))))))
+          (when counting (incf n (the fixnum (%p-map-value-count r)))))))))
+
+(defun %p-run-grep (fn items counting)
+  "Run the grep block FN over ITEMS and keep no element: the number of true
+   answers when COUNTING, else NIL.  The TRUTH of the answer is asked either
+   way: an object's `bool' handler is an effect."
+  (let ((arr (%p-walk-cells items))
+        (n 0))
+    (declare (type fixnum n))
+    (dotimes (i (length arr) (and counting n))
+      (let ((item (aref arr i)))
+        (%p-sig-poll)
+        (when (p-true-p (let ((*wantarray* nil))
+                          (funcall fn (if (p-box-p item) item (make-p-box item)))))
+          (incf n))))))
+
+(defun %p-map-void (fn &rest items)
+  "`map' in VOID context: FN run over ITEMS, nothing kept."
+  (%p-run-map fn items nil))
+
+(defun %p-map-count (fn &rest items)
+  "`map' in SCALAR context: how many values FN hands on over ITEMS."
+  (%p-run-map fn items t))
+
+(defun %p-grep-void (fn &rest items)
+  "`grep' in VOID context: FN run over ITEMS, nothing kept."
+  (%p-run-grep fn items nil))
+
+(defun %p-grep-count (fn &rest items)
+  "`grep' in SCALAR context: how many of ITEMS FN answers true for."
+  (%p-run-grep fn items t))
+
+(defun p-sort-void (&rest items)
+  "`sort' in VOID context: its list has been evaluated, no comparator runs."
+  (declare (ignore items))
+  nil)
+
+;;; The heads the compiler emits are MACROS over those functions, not functions
+;;; with a compiler macro: what is rewritten is the MEANING of a call (which
+;;; element or slice $_ aliases), and SBCL's EVAL applies a top-level function
+;;; call without asking its compiler macro, so a program's first run (from text)
+;;; and its second (the fasl) would differ (#8235).  The rewrites themselves are
+;;; those of p-map and p-grep, asked for, so the rules exist once.
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (defun %p-list-builder-call (form head function flat)
+    "FORM, a call of a -void / -count / -tail head, as a call of FUNCTION whose
+     arguments the compiler macro of the builder HEAD has rewritten; FLAT is the
+     function for a block that hands over its value list as a CL list, where
+     HEAD's rewrite names p-map-flat."
+    (let ((new (funcall (compiler-macro-function head) (cons head (cdr form)) nil)))
+      (cond ((eq (car new) head) (cons function (cdr new)))
+            ((eq (car new) 'p-map-flat) (cons flat (cdr new)))
+            (t (error "PCL internal: ~S rewrote to an unknown head ~S"
+                      head (car new)))))))
+
+(defmacro %p-define-list-builder-head (name head function doc &optional (flat function))
+  "Make NAME, called with (FN . ITEMS), the call of FUNCTION that
+   %p-list-builder-call answers for the builder HEAD.  DOC is its docstring."
+  `(defmacro ,name (&whole form fn &rest items)
+     ,doc
+     (declare (ignore fn items))
+     (%p-list-builder-call form ',head ',function ',flat)))
+
+(%p-define-list-builder-head p-map-void p-map %p-map-void
+  "`map' whose value is discarded (%p-map-void).")
+(%p-define-list-builder-head p-map-count p-map %p-map-count
+  "`map' in scalar context (%p-map-count).")
+(%p-define-list-builder-head p-grep-void p-grep %p-grep-void
+  "`grep' whose value is discarded (%p-grep-void).")
+(%p-define-list-builder-head p-grep-count p-grep %p-grep-count
+  "`grep' in scalar context (%p-grep-count).")
 
 (defun %p-glob-code (glob)
   "The CODE slot of typeglob GLOB, unboxed, or NIL."

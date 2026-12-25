@@ -5685,6 +5685,13 @@ sub child_context {
       && ($type eq 'a_acc' || $type eq 'h_acc'
           || $type eq 'a_ref_acc' || $type eq 'h_ref_acc');
 
+    # The SUBSCRIPT LIST of a slice -- `@h{LIST}`, `@a[LIST]`, `$r->@{LIST}`,
+    # `%h{LIST}` -- is a LIST whatever context the slice sits in (perl: `delete
+    # @h{keys %o};`, `my $x = @h{f()}` run keys / f in LIST context).  Left to
+    # inherit, `delete @h{map {...} @l};` handed its map the statement's VOID
+    # context, and a list builder whose value nobody reads builds none (#8114).
+    return LIST_CTX if $child_index >= 1 && $type =~ /^(?:kv_)?slice_/;
+
     # Assignment: RHS context depends on LHS, LHS ctxt depends on lvalue type
     if ($type eq '=') {
       my $children  = $self->get_node_children($parent_id);
@@ -5726,9 +5733,16 @@ sub child_context {
                   && $c1_node->{type} eq 'inline_lambda';
         }
 
-        # Standard: second parameter (index 2 in children) is the list
+        # The list: every argument after the block / EXPR (index 2 on), not
+        # the first one alone -- `map {...} @a, f()` runs f in LIST context.
         return LIST_CTX
-            if $child_index == 2;
+            if $child_index >= 2;
+
+        # `map EXPR, LIST` / `grep EXPR, LIST`: the EXPR is the block -- LIST
+        # context for map, one truth value for grep.  (A BLOCK is a lambda
+        # whose body took its context when it was lowered.)
+        return $func_name eq 'map' ? LIST_CTX : SCALAR_CTX
+            if $child_index == 1 && $func_name =~ /^(?:map|grep)$/;
       }
 
       # A CORE BUILTIN's argument context is a fact of its PROTOTYPE, and

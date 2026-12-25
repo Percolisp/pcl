@@ -3063,10 +3063,13 @@ A `goto LABEL` whose LABEL is also the name of a sub declared in the file
 as the computed form `goto bar()` and is announced as a computed label
 (above); perl takes the label.  The same on the base before s550f.
 
-**Depth note (s329):** `goto &sub` replaces the frame in perl, so an unbounded
+**Depth note (s329; the number measured s555v, #8112):** `goto &sub` replaces the frame in perl, so an unbounded
 goto CHAIN (a goto-based trampoline) runs at constant stack.  PCL's frame
-replacement is throw-based and still nests dynamic bindings, so a chain is
-BOUNDED — ~10^5 chained gotos exhaust SBCL's binding stack.  Every CPAN use
+replacement is throw-based and still nests dynamic bindings (a hop holds the
+leaving frame's and binds its own: about twice a plain call's), so a chain is
+BOUNDED: about 7,640 chained gotos exhaust SBCL's binding stack, half the
+depth of plain recursion, and the program dies in the one line of
+[ns-deep-recursion](#ns-deep-recursion).  Every CPAN use
 seen so far is a bounded chain (usually depth 1: `unshift @_, …; goto \&impl`),
 which is fully supported; a true trampoline loop is not.
 
@@ -5697,6 +5700,7 @@ it, in 2.5.2 or 2.6.0).  The deepest recursion that runs (measured s551d, SBCL
 |---|---|---|
 | a named sub, a method call, a `&$code` call, a sub defined by a string eval | 15,305 | 15,500 |
 | an anonymous recursive closure; a sub with a `local` | 10,045 | 10,240 |
+| a chain of `goto &sub` / `goto &$code` (perl: any length, one frame; s555v, SBCL as above) | 7,642 | 7,679 |
 | a sort block whose comparator recurses | 6,734 | 6,831 (perl itself dies by SIGSEGV between 2,000 and 4,000 here) |
 | a named sub whose recursive call is a proven-insensitive site (`return 1 + down($n - 1)`, ir-spec §4) | 12,188 | 12,383 -- and 10,045 / 10,240 once the program has replaced a proven sub (Memoize; the guard of #6560 then binds the context at the site), as with `PCL_OPT=-insensitive-call` |
 
