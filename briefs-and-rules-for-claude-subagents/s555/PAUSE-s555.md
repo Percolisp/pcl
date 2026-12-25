@@ -1049,3 +1049,26 @@ second half: at ROUND-READY.
   min exclusive) on this tip; then `tools/review-calendar.pl --done soak --session s555`, REMOVE the grace text,
   the version number into the s555y cost flag, archive s555y's worktree and s553q's trees.
 - s555j TOLD: s555y is merged, member 3 may start.
+
+## 16:37: THE OWNER (at the keyboard, 16:35): alone on the machine, fill it.  FIVE MORE AGENTS LAUNCHED; THE SOAK MOVES TO THE SESSION'S END
+
+- Picked by ROWS: over all `baselines/*-causes.tsv` the open causes that break the most sample programs
+  (script inline in the transcript; re-derive with a count of leading `#N` keys per distribution):
+  #6642 x29, #6630 x22, #2610 x16 (decision), #5564 x16, #7433 x10, #7442 x10, #6308 x9 (decision), #6636 x7,
+  #5101 x7, #6260 x6, #7405 x5, #6625 x5.  My probe `scratchpad/p177/live.pl`: #6625 #7442 #5564 #6636 live on main.
+- **s555k** `a70b7e46cc76a5b14` -- #6642 a Moo class of 15-20 checked attributes exhausts SBCL's heap at compile;
+  IDs 7990-8019, v2-23500.
+- **s555m** `a35a79d12dd331ff3` -- #6630 the transpile time of one sub is quadratic; emission must stay IDENTICAL;
+  IDs 8020-8049, v2-23600.
+- **s555o** `a38f0e693f5c57120` -- `use base` / `use parent` with a computed argument (#7442 #6625) and the
+  indirect-object call (#6636 #7870 #7871); IDs 8050-8079, v2-23700.
+- **s555p** `a20d1b7dbc52e7669` -- regex translation, branch reset #5564, then the cluster by rows, then perlre's
+  examples; IDs 8080-8109, v2-23800.
+- **s555a** `ae5dff903a694ded5` -- MEASUREMENT: multiplied input through PWC-IN / PWC-FED (the owner's "larger
+  data"); IDs 8110-8139; no code.
+- Briefs: `s555/s555{k,m,o,p,a}-prompt.md` (generator `scratchpad/briefs/mk-s555kmop.pl`).  NEXT FREE: IDs from
+  8140, generation v2-23900.
+- RUNNING: s555j (string buffers; told it may send members 1+2 as a first TRAIN-READY), the five above, the round
+  s555z.  s553q HOLDS THE SOAK for the session's END (its row is graced); s555y's `version` timing rides in
+  that window (`~/pcl-agent-scratch/s555/version-timing/benchrun4.pl`; s555y's worktree KEPT until then).
+- STILL FOR THE OWNER: the Test::More shape B (#7671) -- it holds the LAST TWO ordinary silent wrongs.
