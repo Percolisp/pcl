@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "Measured by s555j, CPU seconds, base = tree (not changed by #6780): `my $s = 'abcd' x N; $c++ while $s =~ s/^....//` N = 20,000 / 40,000: PCL 0.63 / 2.7, perl 0.02 / 0.08.  `my $s = 'abc;' x N; while ($s =~ /^([a-z]+);/) { substr($s, 0, 4, '') }`: PCL 0.30 / 1.26, perl 0.03 / 0.08.\n\nWHY.  (1) `s///` builds a new string and stores it.  (2) The cut itself is now O(1) (the :strbuf window), but do-regex-match's live arm moves a buffer whose front was cut to a vector of its own (`%p-strbuf-rehome sb 0`), because the match record's offsets count from the vector's start: one copy per match.\n\nDIRECTION.  Let the match record carry a base offset into the data vector (scan from OFF, subtract it in @-, @+, pos, the captures), then the front-cut arm needs no rehome; and let an `s///` without /g whose match is a prefix or a suffix go through `%p-box-splice`.  PROBE THE BREAKING CASE: `^`, `\\A`, `\\b` and a look-behind at the window's first character must not see the characters cut off.\n\nThis is what CPAN-R2's List-Prefixed_large.t (900,000 characters eaten by `s/^...//`) waits for; its cause row was keyed #6780.",
+   "found_by" : "s555j (its neighbour loops)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "the usual shape of a hand-written tokenizer, but slow only for texts of some 100,000 characters",
+   "id" : "7960",
+   "mechanism" : "speed",
+   "mechanism_reason" : "one copy of the text per step of a loop",
+   "status" : "pending",
+   "subject" : "SPEED (scaling): a text eaten from the FRONT by a regex is quadratic: `s/^....//` in a loop, and `while ($s =~ /^.../) { substr($s, 0, N, \"\") }`",
+   "triage" : "in",
+   "triage_reason" : "loud (time), never a wrong answer"
+}

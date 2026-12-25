@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "Measured by s555j: `my $s = ''; for my $i (1 .. N) { $s .= 'ab'; $c += vec($s, $i, 8) }` N = 20,000 / 40,000: PCL 0.38 / 1.39 s after #6591 (1.9 / 6.7 before), perl 0.00.  The emission is `(p-.=-raw $s \"ab\")`: the raw slot holds a plain string and every append concatenates.  `vec` is not in VarAnnotator's %STRBUF_USE, the list of reads a str-buffer slot accepts; p-vec reads such a buffer rightly (it keeps nothing of the text).\n\nDIRECTION: admit `vec` as a READ (its string argument) in %STRBUF_USE; `vec(...) = ` stays a write and withholds the licence.  Emission change: corpus-diff.",
+   "found_by" : "s555j (its neighbour loops)",
+   "frequency" : "rare",
+   "frequency_reason" : "a text both grown and read by vec in one scope",
+   "id" : "7961",
+   "mechanism" : "speed",
+   "mechanism_reason" : "one copy of the text per step of a loop",
+   "status" : "pending",
+   "subject" : "SPEED (scaling): `.=` on a `my` scalar that `vec` reads copies the text at every append (the str-buffer licence does not admit `vec`)",
+   "triage" : "in",
+   "triage_reason" : "loud (time), never a wrong answer"
+}
