@@ -4457,7 +4457,13 @@ frame does to the value on the way **out**.
 
 **Reaching the frame.**  `(p-return V…)` throws to the nearest `:p-return`
 catch — normally the sub frame, but `eval { }` installs its own (§6.3),
-matching Perl.  On the way out `p-return-value` adjusts the value:
+matching Perl.  **An `eval { }` is a frame with a context of its own
+(normative, s555v, #5750 #5798)**: `p-eval-block` binds
+`*pcl-caller-wantarray*` to the `*wantarray*` of its SITE, as a sub's entry
+does, so a `return`, `wantarray` and a valued tail inside the block read the
+context the EVAL's value is used in (`my @r = eval { return map {...} @l };`
+is the list in every sub, whatever context the sub was called in).  `do { }`
+is no frame and binds nothing.  On the way out `p-return-value` adjusts the value:
 - scalar box → unboxed value (blessed boxes stay boxed to keep the class),
   **except that a box holding `nil` yields `*p-undef*`, never raw `nil`** — a
   box is a SCALAR and a scalar contributes exactly one element to the returned

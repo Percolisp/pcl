@@ -32,7 +32,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 46;
+plan tests => 47;
 
 sub run_cl {
     my ($code) = @_;
@@ -351,6 +351,17 @@ test_cl('#8114: map / grep in scalar context ARE a count, also where the consume
 test_cl('#8114 #8235: $_ of a map / grep whose list is not built aliases an element and a slice at FILE level, from text',
     q{our %h = (k => 1, j => 2); our @a = (1, 2, 3); map { $_++ } $h{k}; map { $_++ } @h{qw(k j)}; grep { $_ .= "g" } @a[0, 1]; our $n = map { $_++ } $a[2], $h{n}; $n += grep { $_++ } $h{j}; print join(",", map { "$_$h{$_}" } sort keys %h), " @a $n\n";},
     "j4,k3,n1 1g 2g 4 3\n");
+
+# An eval BLOCK is a frame with a context of its OWN (#5750 at file level, #5798
+# inside a sub): `wantarray`, a `return` and a valued tail inside it read the
+# context the eval's value is used in, never the enclosing sub's.  Base: the
+# `return` took the SUB's context, so a list came back as its count.
+test_cl('#5798 #5750: wantarray, return and a tail inside an eval block take the EVAL\'s context',
+    q{sub w { $_[0] ? "L" : defined($_[0]) ? "S" : "V" } our @l = (1, 2, 3); my $c = 1; our @o;
+      sub f { my @q = eval { return map { $_ } @l }; my $q = eval { return map { $_ } @l }; my @a = eval { return @l }; my @i = eval { if ($c) { keys %{ { k => 1 } } } else { 1 } };
+        my @w = eval { w(wantarray) }; my $w = eval { w(wantarray) }; eval { push @o, w(wantarray) }; my @n = (eval { return }, 1); "@q $q @a @i @w$w@o " . @n . w(wantarray) }
+      my $x = f(); @o = (); my @x = f(); print "$x\n@x\n"; my @r = eval { w(wantarray) }; $x = eval { w(wantarray) }; my @m = eval { return map { $_ } @l }; print "@r $x @m\n";},
+    "1 2 3 3 1 2 3 k LSV 1S\n1 2 3 3 1 2 3 k LSV 1L\nL S 1 2 3\n");
 
 # `sort` in scalar context is undef and calls no comparator (pp_sort).  Base: an
 # array object, ARRAY(0x1), after a full sort (#5706, its scalar face).

@@ -23715,8 +23715,13 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
      A body that DIES yields perl's die_unwind value (#6920): the EMPTY LIST in
      list context, undef in scalar / void -- p-return-empty, the one reading of
      that question; the handler runs with the eval SITE's *wantarray* back in
-     force.  A bare nil there was one undef ELEMENT of `(1, eval { die })'."
-    (let ((run `(let ((|$^S| 1))
+     force.  A bare nil there was one undef ELEMENT of `(1, eval { die })'.
+     THE EVAL'S CONTEXT IS THE FRAME'S (s555v): what a `return', `wantarray' and
+     a tail inside BODY read is *pcl-caller-wantarray*, so it is the eval
+     SITE's *wantarray*, as at a sub's entry.  Without it `my @r = eval { return
+     map {...} @l }' in a sub called in scalar context was the list's count."
+    (let ((run `(let ((|$^S| 1)
+                      (*pcl-caller-wantarray* *wantarray*))
                   (box-set $@ "")
                   (catch :p-return ,@body))))
       ;; AN EVAL BLOCK IS A MATCH SCOPE (#684): its cleanup runs as a die
