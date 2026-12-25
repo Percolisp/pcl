@@ -31,7 +31,7 @@ use v5.30;
 use strict;
 use warnings;
 use Test::More;
-use File::Temp qw(tempfile);
+use File::Temp qw(tempfile tempdir);
 use FindBin qw($RealBin);
 use lib $RealBin;
 use lib "$RealBin/../..";
@@ -44,7 +44,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
-plan tests => 15;
+plan tests => 17;
 
 sub write_pl {
     my ($code) = @_;
@@ -123,6 +123,45 @@ print m1("see foo\@bar and x"), "\n";
 my $d = '[a-zA-Z]:';
 sub abs1 { my $f = shift; $f =~ m{^$d[\\/]} ? 2 : 0 }
 print abs1('C:\\x'), abs1('zz'), "\n";
+PL
+
+# ── 5c. #7641: the RENAME of such a lexical reaches the name inside the
+#    pattern too (Parser2::_name_reads: the scanner says what `$D[` reads).  In
+#    a module the promoted cell is `$D__file__N`; the fixer took `$D[\\/]` for
+#    an element of @D and left the old name, so the pattern interpolated EMPTY
+#    (File::Spec::Win32's rel2abs answered `\<cwd>\q\a`).  Both rows fail on
+#    the base d77a1f3d6.
+my $moddir = tempdir(CLEANUP => 1);
+{
+    open my $m, '>', "$moddir/PclClassy.pm" or die $!;
+    print $m <<'PM';
+package PclClassy; use strict;
+my $D = '[A-Za-z]:'; my @D = (7, 8); my %D = (k => 'kk');
+sub t {
+  my $o = '';
+  for my $s ('C:\\q', 'C:/q', 'C:xq', 'C::') {
+    $o .= join('', map { $_ ? 1 : 0 } !!($s =~ m{^$D[\\/]}), !!($s =~ m{^$D[/]}), !!($s =~ m{^$D[\\]}),
+                 !!($s =~ m{^$D[a-z]}), !!($s =~ m{^$D{2}}), !!($s =~ m{^${D}[\\/]})) . ' ';
+  }
+  (my $z = 'C:/q') =~ s{^$D[\\/]}{<$D[1]$D{k}>};
+  (my $e = 'Q') =~ s{Q}{ 'C:/' =~ m!^$D[\\/]! ? "y$D[0]" : 'n' }e;
+  my $q = qr/^$D[0]$/;
+  return "$o$z $e @{[ 'C:/' =~ m!^$D[\\/]! ? 'in' : 'out' ]} " . ('7' =~ $q ? 1 : 0) . "\n";
+}
+1;
+PM
+    close $m;
+}
+is(run_cl("use lib '$moddir'; require PclClassy; print PclClassy::t();\n" . <<'PL'),
+require File::Spec::Win32;
+print File::Spec::Win32->rel2abs('a', 'C:\\q'), "\n";
+PL
+   "101001 110001 000100 000010 <8kk>q y7 in 1\nC:\\q\\a\n",
+   '#7641: a module\'s file lexical before a character class or a quantifier is interpolated');
+is(run_cl(<<'PL'), "110\n", '#7641: ... and in a package block beside a package array of its name');
+{ package Foo; our @D = (1, 2); my $D = '[a-z]'; my $E = '[a-z]:';
+  sub t { ('cx' =~ /$D[xy]/ ? 1 : 0) . ('c:/' =~ m{^$E[\\/]} ? 1 : 0) . ('c:q' =~ m{^$E[\\/]} ? 1 : 0) } }
+print Foo::t(), "\n";
 PL
 
 # ── 6-10. THE STRING-EVAL FACT: a lexical that a string eval can see is read

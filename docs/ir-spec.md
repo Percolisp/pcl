@@ -203,7 +203,7 @@ itself carries no host-specific semantics beyond them.
   #6151).**  A region's candidates in a string, a regex or a heredoc are the
   binder's refs at the token (`Binder::use_canons`: the scanner's event canon,
   the code of `@{[ … ]}` included), and the rename of an aggregate never
-  reaches a deref's name (`Parser2::_deref_name_starts`): `"$$r{k}"`,
+  reaches a deref's name (`Parser2::_name_reads`): `"$$r{k}"`,
   `"$$r[0]"`, `"@$r[0,1]"`, `"@$r{…}"` and `"$#$r"` read the SCALAR `$r`,
   never `%r` / `@r`.  Example: `{ package C; my $s = {k => 1}; print
   "$$s{k}\n" }` prints 1 (it died at compile time, "the binder holds no record

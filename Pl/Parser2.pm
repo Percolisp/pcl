@@ -4939,14 +4939,17 @@ sub _enclosing_block {
 # text must follow a rename.  Backslash-parity guard (an escaped \$x is
 # literal text; \\$x interpolates).  Sigil-aware per canon:
 #   $x  → `$x` not followed by [ / { (those are @x/%x ELEMENT interpolations
-#         — different variables);
+#         — different variables), unless that bracket is PATTERN text: a
+#         character class or a quantifier (#7641, _name_reads);
 #   @a  → `@a` (join) and `@a[…]` (slice) but not `@a{…}` (%a slice);
 #         `$a[` (element — immediate `[`: `$a [` does not interpolate as an
 #         element, and `$a->[` is a deref of scalar $a); `$#a`;
 #   %h  → `$h{` (element) and `@h{` (slice); bare %h never interpolates.
 # The `${x}` deref-block form never reaches here (every caller's blocker
 # refuses it first — it is invisible to these regexes).
-# Returns a closure over ONE text argument; truthy result = text changed.
+# Returns a closure over (TEXT, TOKEN): the text is rewritten in place, the
+# token it came from says which part of it is a pattern; truthy result = text
+# changed.
 sub _interp_fixer {
   my ($canon, $newbare) = @_;
   my $sigil = substr($canon, 0, 1);
@@ -4982,60 +4985,111 @@ sub _interp_fixer {
   # without `use utf8` as a word character, so a rename never reached
   # "$x\x{C2}\x{B2}" -- which the scanner (= perl) reads as $x and two bytes.
   my $idc = Pl::InterpScan::ident_char_rx();
+  # WHICH variable `$x[` / `$x{` / `@x{` reads is Pl::InterpScan's answer
+  # (_name_reads, asked lazily: only when that spelling occurs): an element of
+  # the array or hash, or -- in a PATTERN -- the variable itself with a
+  # character class or a quantifier behind it (`m{^$D[\\/]}`, #7641), or a
+  # deref of the scalar $x (`$$x[0]`, #6151).  This arm runs FIRST: the
+  # answer's offsets are those of the text as the token holds it.
+  my $bracketed = sub {
+    my ($src, $t) = @_;
+    my ($reads, $n) = (undef, 0);
+    my $named = sub {
+      my ($sg, $at, $open) = @_;
+      $reads //= _name_reads($src, $t);
+      my $as = $reads->{$at} // ($open eq '[' ? '@' : '%') . $bare;
+      return "$sg$bare" if $as ne $canon;
+      $n++;
+      return "$sg$newbare";
+    };
+    $_[0] =~ s/(?<!\\)((?:\\\\)*)([\$\@])\Q$bare\E(?=([\[\{]))/$1 . $named->($2, $-[2] + 1, $3)/ge;
+    return $n;
+  };
   return
     $sigil eq '$' ? sub {
-      my $n = 0;
+      my $n = $bracketed->(@_);
       $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)([\$\@])\$\Q$bare\E(?!$idc)(?=[\[\{])/$1$2\$$newbare/g;
       $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)\$\Q$bare\E(?!$idc)(?![\[\{])(?!::)/$1\$$newbare/g;
       $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)\$\{\s*\Q$bare\E\s*\}/$1\${$newbare}/g;
       return $n;
     }
   : $sigil eq '@' ? sub {
-      my $n = 0;
+      my $n = $bracketed->(@_);
       $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)\@\Q$bare\E(?!$idc)(?!\{)(?!::)/$1\@$newbare/g;
-      # (#6151) `$$x[0]` / `@$x[0,1]` read the SCALAR $x: never @x's element.
-      my ($src, $dr, $k) = ($_[0], undef, 0);
-      $_[0] =~ s{(?<!\\)((?:\\\\)*)\$\Q$bare\E(?=\[)}{
-        my ($pre, $at) = ($1, $-[0] + length($1) + 1);
-        ($dr //= _deref_name_starts($src))->{$at} ? "$pre\$$bare" : do { $k++; "$pre\$$newbare" }
-      }ge;
-      $n += $k;
       $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)\$\#\Q$bare\E(?!$idc)(?!::)/$1\$#$newbare/g;
       $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)\@\{\s*\Q$bare\E\s*\}/$1\@{$newbare}/g;
       $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)\$\#\{\s*\Q$bare\E\s*\}/$1\$#{$newbare}/g;
       return $n;
     }
   : sub {
-      # (#6151) `$$x{k}` / `@$x{...}` read the SCALAR $x: never %x's element.
-      my ($src, $dr, $n) = ($_[0], undef, 0);
-      $_[0] =~ s{(?<!\\)((?:\\\\)*)([\$\@])\Q$bare\E(?=\{)}{
-        my ($pre, $sg, $at) = ($1, $2, $-[2] + 1);
-        ($dr //= _deref_name_starts($src))->{$at} ? "$pre$sg$bare" : do { $n++; "$pre$sg$newbare" }
-      }ge;
+      my $n = $bracketed->(@_);
       $n += _rename_hash_in_code($_[0], $bare, $newbare);        # #4822
       return $n;
     };
 }
 
-# (#6151) The offsets in $text where the NAME of a DEREF starts -- `$$x[0]`,
-# `@$x[0,1]`, `$$x{k}`, `@$x{...}` (and `$$$x[0]`) -- Pl::InterpScan's
-# reading: such a reference reads the SCALAR $x (its event canon), so the
-# aggregate arms of _interp_fixer above must not take its name for @x / %x.
-# The code of an interpolation (`@{[ $$x[0] ]}`, a subscript's guts) is read
-# span by span (Pl::InterpScan::code_spans), as the binder reads it.  Asked
-# lazily: only when an aggregate arm's spelling occurs in the text at all.
-sub _deref_name_starts {
-  my ($text, $off, $acc) = @_;
-  ($off, $acc) = (0, {}) unless $acc;
-  my $evs = eval { Pl::InterpScan::scan($text, postderef_qq => 1) } || [];
+# WHAT EACH NAME OF AN INTERPOLATING TEXT READS: offset of the name => the
+# canon Pl::InterpScan gives its reference (`$x[0]` => @x, `$x{k}` => %x,
+# `$$x[0]` => $x, #6151).  $t, the token the text is the content of, says which
+# part is a PATTERN: there a bracket behind a name may be a character class or
+# a quantifier (perl's intuit_more) and the reference is the variable itself
+# (`$D[\\/]` => $D, #7641) -- the binder's reading (_interp_texts) and the
+# pattern lowering's (_pattern_events).  The CODE of an interpolation
+# (`@{[ $$x[0] ]}`, a subscript's guts) and of an s///e replacement is read
+# span by span (Pl::InterpScan::code_spans), a pattern inside it as a pattern.
+sub _name_reads {
+  my ($text, $t) = @_;
+  my %acc;
+  my $pat = ($t->isa('PPI::Token::Regexp::Match')
+          || $t->isa('PPI::Token::Regexp::Substitute')
+          || $t->isa('PPI::Token::QuoteLike::Regexp')) ? ($t->{sections} || [])->[0] : undef;
+  if (!$pat) {
+    _name_reads_in(\%acc, $text, 0);
+    return \%acc;
+  }
+  my ($from, $to) = ($pat->{position}, $pat->{position} + $pat->{size});
+  _name_reads_in(\%acc, substr($text, $from, $to - $from), $from,
+                 in_regex => 1, x => ($t->get_modifiers || {})->{x} ? 1 : 0);
+  my $rest = substr($text, $to);                            # (a replacement)
+  _name_reads_in(\%acc, $rest, $to);
+  if (my $rep = $t->isa('PPI::Token::Regexp::Substitute')
+      && ($t->get_modifiers || {})->{e} && $t->{sections}[1]) {
+    _name_reads_patterns(\%acc, substr($text, $rep->{position}, $rep->{size}), $rep->{position});
+  }
+  return \%acc;
+}
+
+sub _name_reads_in {
+  my ($acc, $text, $off, %mode) = @_;
+  my $evs = eval { Pl::InterpScan::scan($text, postderef_qq => 1, %mode) } || [];
   for my $ev (@$evs) {
-    $acc->{ $off + $ev->{name_span}[0] } = 1
-      if ($ev->{form} // '') eq 'deref' && $ev->{name_span};
+    $acc->{ $off + $ev->{name_span}[0] } = $ev->{canon}
+      if $ev->{name_span} && defined $ev->{canon};
     for my $sp (Pl::InterpScan::code_spans($ev)) {
-      _deref_name_starts(substr($text, $sp->[0], $sp->[1] - $sp->[0]), $off + $sp->[0], $acc);
+      my $code = substr($text, $sp->[0], $sp->[1] - $sp->[0]);
+      _name_reads_in($acc, $code, $off + $sp->[0]);
+      _name_reads_patterns($acc, $code, $off + $sp->[0]);
     }
   }
-  return $acc;
+  return;
+}
+
+# The patterns inside CODE: the code is read as a fragment, as the binder reads
+# it (_code_refs_doc), and each pattern token's names are read as a pattern's.
+sub _name_reads_patterns {
+  my ($acc, $code, $off) = @_;
+  return if $code !~ m{=~|!~|\bqr\b|/};
+  my $frag = eval { Pl::Parser::fragment_doc($code) } or return;
+  my @toks = $frag->tokens;
+  return if join('', map { $_->content } @toks) ne $code;
+  for my $t (@toks) {
+    if ($t->isa('PPI::Token::Regexp') || $t->isa('PPI::Token::QuoteLike::Regexp')) {
+      my $in = _name_reads($t->content, $t);
+      $acc->{ $off + $_ } = $in->{$_} for keys %$in;
+    }
+    $off += length $t->content;
+  }
+  return;
 }
 
 # #4822: a WHOLE hash `%h` interpolates nowhere -- "100%h" is text -- but the
@@ -5125,7 +5179,7 @@ sub _fix_interp_token {
     my $lines = $t->{_heredoc} || [];
     my @new = @$lines;                       # rewrite a copy, so $skip can veto
     my $hit = 0;
-    $hit += ($fix->($_) || 0) for @new;
+    $hit += ($fix->($_, $t) || 0) for @new;
     return unless $hit;
     return if $skip && $skip->($t);
     @$lines = @new;
@@ -5138,7 +5192,7 @@ sub _fix_interp_token {
         || $t->isa('PPI::Token::Regexp::Match')
         || $t->isa('PPI::Token::Regexp::Substitute')) {
     my $c = $t->content;
-    return unless $fix->($c);
+    return unless $fix->($c, $t);
     return if $skip && $skip->($t);
     $t->set_content($c);
     # Rule 12: the section record feeds a VALUE the program then consumes (the
@@ -6843,7 +6897,7 @@ sub _rename_binding_use {
   my @text = $t->isa('PPI::Token::HereDoc') ? $t->heredoc : ($t->content);
   my $was = join '', @text;
   my $n = 0;
-  $n += ($r->{fix}->($_) || 0) for @text;               # (rewrites the copies)
+  $n += ($r->{fix}->($_, $t) || 0) for @text;               # (rewrites the copies)
   return ('interp', $n ? 1 : 0) if $dry || !$n;
   _fix_interp_token($t, $r->{fix});
   my $now = join '', ($t->isa('PPI::Token::HereDoc') ? $t->heredoc : ($t->content));

@@ -191,10 +191,14 @@ guard rows), then the rename machinery, then StringInterpolation:
    **Status (s548d, #6151): `_interp_canon` is DELETED** -- the block-package
    requalifier's candidates in interpolating text are the binder's refs at the
    token (`Binder::use_canons`, the event `canon`), and `_interp_fixer`'s `@`
-   element and `%` arms skip a deref's name by the scanner's events
-   (`Parser2::_deref_name_starts`, event `form` `deref` + `name_span`, code
-   spans included); its private regex had named `%r` for `"$$r{k}"`.  The
-   other substitution regexes and `_interp_names` stay; still open.
+   element and `%` arms skip a deref's name by the scanner's events; its
+   private regex had named `%r` for `"$$r{k}"`.  **(s555r, #7641): what a name
+   before a `[` or `{` READS is the scanner's canon, in every arm**
+   (`Parser2::_name_reads`, offset of the name => canon; a pattern's section
+   scanned `in_regex`, code spans and an s///e replacement included): in a
+   PATTERN `$D[\\/]` / `$D{2}` read the scalar, so the rename of `$D` rewrites
+   them and that of `@D` / `%D` does not.  The other substitution regexes and
+   `_interp_names` stay; still open.
 3. **StringInterpolation — DONE s426.**  `parse_interpolated_variable` is a
    `scan_one` dispatcher over (sigil, form, chain); the node BUILDING and the
    case-mod/literal outer loop stayed.  Four shapes are built as leaf tokens
