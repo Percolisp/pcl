@@ -128,7 +128,6 @@ cpanr/Lexical-Hints/t/global_hints.t	DIFF	3	LOUD	NS:ns-compile-hints -- %^H lexi
 cpanr/Lexical-Hints/t/rename.t	DIFF	4	LOUD	NS:ns-compile-hints -- %^H lexical hints
 cpanr/Lexical-Hints/t/run_time_set_hints.t	DIFF	3	LOUD	NS:ns-compile-hints -- %^H lexical hints
 cpanr/Lexical-Hints/t/scope_nesting.t	DIFF	3	LOUD	NS:ns-compile-hints -- %^H lexical hints
-cpanr/List-Gen/t/06-load.t	DIFF	2	LOUD	NS:ns-glob-value-ops -- as 04-load.t: `use List::Gen 0.1` reaches List::Gen->VERSION(0.1), whose `goto &{ ... : *UNIVERSAL::VERSION }` calls a typeglob value as code; the die is a Lisp backtrace (listed there) [row owed since s552, given by s553r]
 cpanr/List-Gen/t/listgen.t	DIFF	2	DROPPED	NS:ns-operator-named-subs -- &\(1 .. 3), the sub List::Gen names \
 cpanr/List-Gen/t/listgen_builtins.t	DIFF	2	LOUD	#2610 -- List::Gen::Lazy does not load: its glob-tag re-export of the block-form gen is unknown to the static parse
 cpanr/List-Gen/t/listgen_lazy.t	DIFF	2	DROPPED	#2610 -- gen {...} LIST re-exported by `use List::Gen::Lazy '*'` is not a block form to the static parse (dropped)

@@ -16,13 +16,10 @@ cpandb/Beam-Emitter/t/listeners.t	DIFF	1	LOUD	#5101 -- [open-key; loud] an impor
 cpandb/CPAN-Changes-Group-Dependencies-Stats/t/attach.t	DIFF	1	LOUD	#7011 -- [open-key; loud] with Test::More loaded a Moo class cannot have an attribute named note
 cpandb/CPAN-Changes-Group-Dependencies-Stats/t/basic.t	DIFF	2	LOUD	#7011 -- [open-key; loud] with Test::More loaded a Moo class cannot have an attribute named note
 cpandb/CPAN-Changes-Group-Dependencies-Stats/t/complex.t	DIFF	2	LOUD	#7011 -- [open-key; loud] with Test::More loaded a Moo class cannot have an attribute named note
-cpandb/Cn-Util/t/00-load.t	DIFF	1	LOUD	#7440 -- [new; loud] `*name = eval "sub {...}" or die`: the value of a glob assignment is an empty string, so Devel::Confess dies at load
-cpandb/Cn-Util/t/dir.t	DIFF	1	LOUD	#7440 -- [new; loud] `*name = eval "sub {...}" or die`: the value of a glob assignment is an empty string, so Devel::Confess dies at load
-cpandb/Cn-Util/t/execute.t	DIFF	1	LOUD	#7440 -- [new; loud] `*name = eval "sub {...}" or die`: the value of a glob assignment is an empty string, so Devel::Confess dies at load
-cpandb/Cn-Util/t/file2string.t	DIFF	1	LOUD	#7440 -- [new; loud] `*name = eval "sub {...}" or die`: the value of a glob assignment is an empty string, so Devel::Confess dies at load
-cpandb/Cn-Util/t/format_commas.t	DIFF	1	LOUD	#7440 -- [new; loud] `*name = eval "sub {...}" or die`: the value of a glob assignment is an empty string, so Devel::Confess dies at load
-cpandb/Cn-Util/t/json.t	DIFF	1	LOUD	#7440 -- [new; loud] `*name = eval "sub {...}" or die`: the value of a glob assignment is an empty string, so Devel::Confess dies at load
-cpandb/Cn-Util/t/structure.t	DIFF	1	LOUD	#7440 -- [new; loud] `*name = eval "sub {...}" or die`: the value of a glob assignment is an empty string, so Devel::Confess dies at load
+cpandb/Cn-Util/t/00-load.t	DIFF	18	LOUD	#7528 -- [new; loud] `local *{...} if COND` with a false condition undoes the import made inside the scope (second cause; #7440 fixed s555f)
+cpandb/Cn-Util/t/dir.t	DIFF	29	SILENT	NS:ns-begin-installed-parse -- [listed; silent] autodie comes in through another module's import, so opendir was parsed as the built-in and the probe of a locked directory lives (second cause; #7440 fixed s555f)
+cpandb/Cn-Util/t/execute.t	DIFF	1	LOUD	NS:ns-posix -- [listed; loud] POSIX::close is one of the absent descriptor calls (second cause; #7440 fixed s555f)
+cpandb/Cn-Util/t/json.t	DIFF	7	LOUD	NS:ns-regex-control-verbs -- [listed; loud] a pattern with (*SKIP) (second cause; #7440 fixed s555f)
 cpandb/Config-Registry/t/inheritance.t	DIFF	1	LOUD	#7423 -- [new; loud] a module's `warnings->import` calls the sub `warnings` that Test2::V0 exported into main
 cpandb/Config-Registry/t/merge.t	DIFF	1	LOUD	#7423 -- [new; loud] a module's `warnings->import` calls the sub `warnings` that Test2::V0 exported into main
 cpandb/Crypt-Passphrase-PBKDF2/t/basic.t	DIFF	1	LOUD	#7429 -- [new; loud] Crypt::SysRandom is refused: a handle opened in an `elsif` condition and used by a named sub of the arm
