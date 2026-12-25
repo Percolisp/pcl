@@ -27319,14 +27319,15 @@ would consume, so it dies naming the stream (rule 12)."
    behind from its isatty probe and a sloppy probe reads that instead.
 
    A handle open for WRITING only is EBADF (#7904), which SBCL reports without
-   an errno.
+   an errno.  A CLOSED one is not an input stream either, and there perl's
+   do_readline leaves $! alone (read, sysread and getc have their own exit).
 
    Always returns NIL, so a caller can end with `(%p-read-fail s)`."
   (let* ((fd (and stream (%p-fd-of-stream stream)))
          (st (and fd (ignore-errors (sb-posix:fstat fd)))))
     (cond ((and st (sb-posix:s-isdir (sb-posix:stat-mode st)))
            (%p-set-errno sb-posix:eisdir))
-          ((and stream (not (input-stream-p stream)))
+          ((and stream (open-stream-p stream) (not (input-stream-p stream)))
            (%p-set-errno sb-posix:ebadf))
           (t (let ((os (and condition (%p-condition-errno condition))))
                (when os (%p-set-errno os))))))

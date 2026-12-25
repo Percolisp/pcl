@@ -1030,7 +1030,7 @@ my $f = "/tmp/pcl_fail_errno_$$"; open my $out, ">", $f or die; open my $in, "<"
 opendir my $cd, "/" or die; closedir $cd; my $b; $SIG{PIPE} = "IGNORE"; $SIG{__WARN__} = sub { };
 sub row { my ($l, $c) = @_; $! = 0; my $r = $c->(); print "$l ", defined $r ? "[$r]" : "undef", " ", $! + 0, "\n" }
 row(syswrite => sub { syswrite $in, "x" }); row(sysread => sub { sysread $out, $b, 2 }); row(read => sub { read $out, $b, 2 });
-row(readline => sub { scalar <$out> }); row(tell => sub { tell $c }); row(getc => sub { getc $c }); row(sysseek => sub { sysseek $c, 0, 0 });
+row(readline => sub { scalar <$out> }); row(rlclosed => sub { scalar <$c> }); row(tell => sub { tell $c }); row(getc => sub { getc $c }); row(sysseek => sub { sysseek $c, 0, 0 });
 row(sysseek2 => sub { sysseek $in, -5, 0 }); row(readdir => sub { scalar readdir $cd }); row(rewinddir => sub { rewinddir $cd });
 row("whence $_" => do { my $n = $_; sub { seek $in, 0, $n } }), row("syswhence $_" => do { my $n = $_; sub { sysseek $in, 0, $n } }) for 9, -1, "2", undef; # 9 -1: #2941
 pipe my $r, my $w; row(seek => sub { seek $r, 0, 0 }); row(seekcur => sub { seek $r, 1, 1 }); row(sysseek3 => sub { sysseek $r, 0, 0 });
