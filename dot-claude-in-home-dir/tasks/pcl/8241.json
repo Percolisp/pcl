@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "    for my $i (1 .. $n) { *{\"T::x\"} = *Pk::v; delete $T::{x}; *Pk::v = \\$i }\n\nMeasured 2026-12-25 (s555ac, after the fix of the same growth in `local *S = *v`): 0.35 ms a round, 0.024 ms on the base eb0cd5693; bounded (4,000 rounds 1.2 s, 16,000 rounds 5.7 s), because %p-glob-detached-sweep releases the names once a collection found their values dead.  Until then each detached name is a member of Pk::v's body and gets every replaced slot.  The one hidden name of %p-local-glob-handoff (%p-gb-kept) cannot simply be used: the address of a glob value is keyed on its internal name (object-address), so two detached globs would compare equal.  scratch/s555ac/sp.pl section `stash'.\n",
+   "found_by" : "s555ac (the timing leg)",
+   "frequency" : "rare",
+   "frequency_reason" : "needs an alias, a stash delete and a slot replacement in one hot loop",
+   "id" : "8241",
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "the names of a shared glob body",
+   "status" : "pending",
+   "subject" : "SLOW: a loop that aliases a stash name to a glob and deletes the name (`*{\"T::x\"} = *v; delete $T::{x}; *v = REF`) pays for the detached names until the next collection",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5; right answer, slow"
+}

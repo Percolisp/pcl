@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555v (2026-12-25, claude-opus-5-6), the same on the base ecfbfc30a and on the batch's tree, from text and from the fasl.\n\nREPRODUCER, %h = (k => 1, j => 2), @a = (1, 2, 3), $c = 1:\n    map { $_++ } $c ? $h{k} : $h{j}; map { $_++ } ($h{k}, $h{j})[0, 1]; map { s/^/x/ } $h{n} = 'cab'; grep { $_++ } $c ? $a[0] : 0;\n      perl: j3,k3,nxcab / 2 2 3      PCL: j2,k1,ncab / 1 2 3\n    then $_++ for $c ? $h{k} : $h{j}; $_++ for ($h{k}, $h{j})[0, 1]; s/^/x/ for $h{n} = 'cab';\n      perl: every one lands          PCL: only the ternary lands\nBeside #8234 (a logical assign as a foreach list) and #8200 (an element whose container is a call): one question, which item forms are a place.  NOT TAKEN: a neighbour.",
+   "found_by" : "s555v (alias table p11 rows 79 80 85-87)",
+   "frequency" : "rare",
+   "frequency_reason" : "it needs a write to $_ in the block AND one of three unusual item shapes",
+   "id" : "8141",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "the aliasing rewrite of a map / grep / foreach item knows elements and slices, not these three shapes",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): $_ of a map / grep / foreach is no alias of an item written as a list SLICE `($h{k}, $h{j})[0, 1]` or an ASSIGNMENT `$h{n} = \"x\"`, and of a map / grep item written as a ternary",
+   "triage" : "in",
+   "triage_reason" : "perl hands the block the element itself"
+}

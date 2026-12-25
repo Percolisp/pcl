@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555v (2026-12-25, claude-opus-5-6), split off #5750: these two cells are no question of the eval block.\n\n    $_ = 'abc'; my @r = eval { reverse }; print scalar(@r), \"\\n\";     perl 0      PCL 1\n\nThe emission is `(p-reverse $_)` in every context: `@r = reverse;`, `(1, reverse)` and a sub's tail are emitted the same (read, the plain forms not run).  The default belongs to the scalar form; a tail needs the caller's context.\nCELLS (2, tools/closed-set/causes-builtins.tsv): reverse:s01 reverse:s02.",
+   "found_by" : "s555v (split off #5750)",
+   "frequency" : "rare",
+   "frequency_reason" : "a bare `reverse` in list context is almost always a mistake",
+   "id" : "8142",
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "the $_ default is filled in by the compiler whatever the context",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `reverse` with no operand in LIST context answers $_ -- perl answers the empty list ($_ is the default of the SCALAR reverse alone)",
+   "triage" : "in",
+   "triage_reason" : "a wrong value"
+}
