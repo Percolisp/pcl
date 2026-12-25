@@ -65,9 +65,9 @@ Not an entry, met on the way: a call `main::note(...)` from another package abov
 
 #5844 (a reference copied out of an array element) looks like #7570: each of its reproducers prints inside a string, and the same copies read right in code.
 
-## Proposed edits
+## The edits
 
-For the reviewing session: none is applied.  The probe behind each is in its row of the table.
+Approved by the reviewing session and applied in a910ab21f ("s555n: the audit's edits of the published list ...").  The probe behind each is in its row of the table.
 
 ### GONE: 11 entries
 
@@ -111,7 +111,7 @@ nothing to change.  For the other six, put this under the heading and keep the i
 
 - **ns-reset**: the reason says one-time matches were removed in perl 5.38.  `m?pat?` is still in perl; only the form without `m` is gone.
 - **ns-xs**: "POSIX and other XS modules must be stubbed in `lib/` by hand": POSIX has a shim.
-- **ns-format-write**: as written, `write` answers 1 and prints nothing, without an announcement: a silent loss of output that the text admits (rule 12 would ask for the announcement).
+- **ns-format-write**: `write` answers 1 and prints nothing, without an announcement: a silent loss of output.  The entry says so now; the missing announcement (rule 12) is the open task #5962.
 
 ## Entries nothing cites
 
@@ -210,14 +210,14 @@ One program per form; all nine still differ as listed: `TRUE`.
 | ns-perlio-layers | TRUE | `3 (exit 0)` | `2 (exit 0)` | first differing line |
 | ns-defer | TRUE | `body (exit 0)` | `died: PCL: defer blocks are not supported, at ns-defer.pl line 1 (exit 0)` | first differing line |
 | ns-hex-float | **GONE** | `identical` | `identical` | 4 programs identical (.pl .v1 .v2 .v3) |
-| ns-xs | TRUE | `loaded (exit 0)` | `died: Can't locate Compress/Raw/Bzip2.pm in @INC (the module is XS and has no PCL build...` | one sentence is stale (POSIX has a shim); see the proposed edits |
+| ns-xs | TRUE | `loaded (exit 0)` | `died: Can't locate Compress/Raw/Bzip2.pm in @INC (the module is XS and has no PCL build...` | one sentence is stale (POSIX has a shim); see "The edits" |
 | ns-begin-installed-parse | TRUE | `one(a) b (exit 0)` | `one(a b) (exit 0)` | first differing line |
 | ns-source-filters | TRUE | `loaded (exit 0)` | `died: Can't locate Filter/Util/Call.pm in @INC (the module is XS and has no PCL build -...` | first differing line |
 | ns-fork | **GONE** | `identical` | `identical` | 3 programs identical (.pl .v1 .v2); the text already says SUPPORTED. Its caveat (a fork after threads) cannot be written in Perl under PCL and was not probed |
 | ns-sig | **WIDER** | `-1 (exit 0)` | `512 (exit 0)` | says a signal without a handler kills as in perl; `kill 'USR2', $$` hangs the process: open task #2374 (LOUD, a hang; it carries no frequency) |
 | ns-regex-charset-modifiers | TRUE | `0 (exit 0)` | `1 (exit 0)` | first differing line |
 | ns-regex-n-modifier | TRUE | `undef (exit 0)` | `[hello] (exit 0)` | first differing line |
-| ns-reset | TRUE | `cleared (exit 0)` | `still set (exit 0)` | the reason given is stale: `m?pat?` is still in perl; see the proposed edits |
+| ns-reset | TRUE | `cleared (exit 0)` | `still set (exit 0)` | the reason given is stale: `m?pat?` is still in perl; see "The edits" |
 | ns-current-sub | TRUE | `__SUB__ (exit 0)` | `CODE (exit 0)` | first differing line |
 | ns-scalar-copy-identity | **GONE** | `identical` | `identical` | 4 programs identical (.pl .v1 .v2, statid) |
 | ns-computed-goto | **WIDER** | `b (exit 0)` | `skipped (exit 255)` | says announced, then falls through; `goto ("A", "B")[1]` dies `Undefined subroutine &main::goto` (#7575, LOUD, rare) |
