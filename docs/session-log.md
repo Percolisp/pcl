@@ -2,6 +2,14 @@
 
 Append new entries at the top. One section per session.
 
+## Session s555ad (Opus 5.6 agent, 2026-12-25) -- wrapping an entry of a dispatch table recursed without end: a parameter shared its argument's cell when that held a reference (#7741 #2575); runtime only
+
+**The bug.**  The raw-parameter path copied numbers and strings and bound the caller's own box for a reference, to save one allocation per method call (s501q).  Since MAIN-READY-176 a sub whose closure reads `@_` takes that path, so `$h{a} = wrap($h{a})` stored into the box the closure had kept.  Of 82 table rows main missed 34, the commit before the regression 12, the tree none.
+
+**The fix.**  Every parameter is a copy; about +20 ns for each reference or object parameter (5 rounds of 5,000,000 calls on a shared box, CPU ns a call, median, main -> tree, perl beside): `$self->{v} + 1` 133 -> 154 (perl 138), an accessor through `$self` 127 -> 146 (164), `$o->m($x)` 116 -> 135 (138), a sub given an array reference 48 -> 71 (100), a tree walk 67 -> 79 (147).  Strings and `$_[0]{name}` did not move.  Copying only a captured parameter would have been cheaper and leaves #2575 wrong; cutting the cost is a follow-up (member 3).
+
+**Why nothing caught it.**  `ELEM = NAME(... ELEM ...)` with a callee that closes over its parameter stands 0 times in the gate's 415 files, the sweep's 174, `lib/`'s 65, the everyday battery's 122 and Rosetta's 652 (a textual scan, callee in the same file).  One CPAN test file of a sample found it.  #8260 asks for the closed-set line.
+
 ## Session s555o (Opus 5.6 agent, 2026-12-25) -- `use base` / `use parent` with a computed argument list (#7442 #6625), the indirect-object call with an ALL-CAPS word, a `Class::` or a class only `require`d (#6636 #7870 #7871); generation v2-24310
 
 **The computed parent.**  The compiler reads a `use base` line and lowers it itself; an argument it could not read was dropped or taken as text.  Of 45 programs, 41 were wrong on the base, some with written lists too (`(("A"), (("B")))`, `('A', 'B')[1]`).  The lowering now needs a list of literals, and any other list goes the way a computed `use constant` already went: the module's own import on the evaluated list.  Nothing static is lost: no reader used the recorded parents.

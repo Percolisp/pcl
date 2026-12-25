@@ -3932,16 +3932,16 @@ spread into the list included.  The arity half is #1577's.
 my @st = (1, 2); &CORE::push(\@st, 3);   # 3, @st is (1, 2, 3)
 ```
 
-**A parameter is a COPY taken at the call (normative, s501q, #2570).**
-`p-raw-params` binds each parameter to the argument's VALUE: a plain number
-or string raw; undef, a dualvar or a magic scalar (`$1`) as a fresh box
-(`p-copy-scalar-arg`; a dualvar keeps BOTH halves, so `$!` passed in still
-numifies to its errno).  So a later write to the caller's variable is not seen
-through the parameter — `my $g = 7; sub h { my ($x) = @_; $g = 8; $x } h($g)`
-is 7.  ONE kind is shared, by measured choice: a box holding a REFERENCE or an
-OBJECT is bound as it came (copying it is an allocation per method call's
-`$self`, methret +15..18 %); the residual is a caller variable REASSIGNED
-during the call and read through the parameter afterwards (#2575).  Its argument list
+**A parameter never shares a cell with its argument (normative, s501q #2570,
+s555ad #7741 #2575).**  `p-raw-params` binds each parameter to the argument's
+VALUE (`%p-param-copy`): a plain number or string raw; everything else as a
+FRESH box -- undef, a dualvar (BOTH halves, so `$!` passed in still numifies to
+its errno), a magic scalar (`$1`), and a REFERENCE, an object or code, whose
+new box holds the same referent.  So a later write to the caller's variable or
+element is not seen through the parameter: `my $g = 7; sub h { my ($x) = @_;
+$g = 8; $x } h($g)` is 7, and after `$h{a} = wrap($h{a})` the closure that
+`wrap` made still calls the old sub.  Only `@_` itself aliases (`$_[N]`,
+below).  The argument list
 is built from VALUES too (`%p-flatten-arg-values`): no element slot of an
 array passed whole is promoted to a cell, since the body cannot observe `@_`.
 A TIED container passed whole spreads through its view (§2.4a) on this path

@@ -15,6 +15,12 @@ not-supported.md → only then probe.*
 
 - **`use Test::More` / `Test::Builder` load REAL FILES** (`lib/Test/More.pm`, `lib/Test/Builder.pm`: real subs, prototypes, `@EXPORT`, `import`) **over an unexported Lisp kernel; the test names leave the runtime package `:pcl`** (APPROVED by the owner as a reasonable interim construction; batch s555ae, brief `briefs-and-rules-for-claude-subagents/s555/s555ae-prompt.md`).  Shape A (perl`s own Test::More over the Test2 stack) is a measured NO for now by its cost alone -- warm start 0.41 s against 0.06 s, 10,000 `is` 14 s against 0.015 s (`docs/tap-assertion-audit.md` "The measurement of s555u") -- and that slowness is a problem OF ITS OWN (the owner): the load of 45 files and the price of a string eval (#2191), not a reason against the real modules.  The Test2 join of the counter (#7563) rides on the same batch as a bug fix.
 
+## s555ad (2026-12-25, Opus 5.6 agent) -- a parameter never shares a cell with its argument, a reference included (#7741, a regression since MAIN-READY-176; #2575); runtime only, no generation
+
+- **`my $x = shift` / `my ($x) = @_` COPY, always: `%p-param-copy` binds a fresh box for a reference, an object or code** (#7741 #2575); s501q's measured exception (share the caller's box to save an allocation per call) is withdrawn -> ir-spec 5.2.
+- Why it became ordinary: #7820 (s555s) rightly lets a sub whose CLOSURE reads `@_` take the raw-parameter path, and a wrapper is that sub.  Copying only a `:captured` parameter was the other candidate; it leaves #2575 wrong.
+- No generation bump: no emission and no macro expansion changed, and a module's fasl is named by the runtime's content (docs/caching.md Appendix A).
+
 ## s555o (2026-12-25, Opus 5.6 agent) -- `use base` / `use parent` with a computed argument list; the ALL-CAPS and `Class::` indirect-object calls (#7442 #6625 #6636 #7870 #7871); generation v2-24310
 
 - **A `use base` / `use parent` line is lowered by the compiler only when every argument is a LITERAL; any other list takes the general `use MODULE LIST` road** (#7442 #6625): perl's own import, in BEGIN, on the evaluated list, its failures included -> ir-spec 7.3.  The one reader is `Parser::_literal_import_list`.  Not done: `use overload` #8050, `use vars` #8052.
