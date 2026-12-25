@@ -4252,6 +4252,52 @@ sub _pure_form {
   _pure_form($_) or return 0 for @{$f}[1 .. $#$f];
   return 1;
 }
+
+# THE SELF-APPEND of a box (`self-append`, #6950): is $form the store of
+# PLACE's own value with more text behind it -- `$s = "${s}ab"`, `$o{k} = $o{k}
+# . $x . "c"`?  Then the store is wrapped, (p-self-append STORE), and the macro
+# appends in place where nobody can tell.  Asked of the LOWERED statement, so
+# precedence and interpolation are already decided.  Two shapes stay ordinary:
+#   * an ELEMENT whose container or subscript is not a plain variable or a
+#     constant: perl evaluates it twice (`$h{f()} = "$h{f()}x"` calls f twice);
+#   * an ELEMENT with a piece that can run code: it may delete or create the
+#     element, and perl still holds the old one.
+# (The raw lexical's twin is VarAnnotator::append_rest, which must answer
+# before anything is lowered: it decides the slot.)
+my %SELF_APPEND_ELEM = map { $_ => 1 } qw(p-gethash p-gethash-deref p-aref p-aref-deref);
+sub self_append_form {
+  my ($form) = @_;
+  return $form if !(ref $form eq 'ARRAY' && @$form == 3 && !ref $form->[0]
+                    && $form->[0] =~ /^(?:p-scalar-=|p-my-=|p-setf|setf)\z/);
+  my ($op, $place, $rhs) = @$form;
+  my $elem = ref $place eq 'ARRAY';
+  if ($elem) {
+    return $form if !_plain_elem_form($place);
+  } else {
+    # (`setf` / `p-setf` of a name is a raw slot or a magic variable)
+    return $form if $op !~ /^p-(?:scalar|my)-=\z/ || $place !~ /^(?:\w+::)*\$\w+\z/;
+  }
+  my $own = Pl::CLForm::to_flat($place);
+  my @pieces;
+  while (1) {
+    return $form if !(ref $rhs eq 'ARRAY' && @$rhs > 2 && !ref $rhs->[0]
+                      && ($rhs->[0] eq 'p-.' || $rhs->[0] eq 'p-string-concat'));
+    push @pieces, @$rhs[2 .. $#$rhs];
+    last if Pl::CLForm::to_flat($rhs->[1]) eq $own;
+    return $form if $rhs->[0] ne 'p-.';
+    $rhs = $rhs->[1];
+  }
+  return $form if $elem && grep { !_pure_form($_) && !_plain_elem_form($_) && $_->[0] ne 'p-esc' } @pieces;
+  return Pl::Passes::enabled('self-append') ? ['p-self-append', $form] : $form;
+}
+
+# An element read or place of a plain variable by a constant or a plain variable.
+sub _plain_elem_form {
+  my ($f) = @_;
+  return ref $f eq 'ARRAY' && @$f >= 3 && !ref $f->[0] && $SELF_APPEND_ELEM{ $f->[0] }
+      && !grep({ ref $_ } @$f[1 .. $#$f]) ? 1 : 0;
+}
+
 sub _elem_setf_ok {
   my ($self, $left) = @_;
   # THE FACT ONLY -- the Kind-A switch is asked at the SITE, so `--facts` can

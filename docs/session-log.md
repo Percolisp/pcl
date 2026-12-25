@@ -2,6 +2,11 @@
 
 Append new entries at the top. One section per session.
 
+## Session s555j member 3 (Opus 5.6 agent, 2026-12-25) -- `$s = "${s}ab"` on an `our` scalar or an element appends in place (#6950); generation v2-23900
+
+* The statement keeps its ordinary store and gets a wrapper; the runtime decides per call whether anybody could tell.  So overloads, ties and read order stay the ordinary store's, and turning the pass off is the old code.
+* The guard asks perl for every answer, at 2 and at 300 characters.
+
 ## Session s555ad (Opus 5.6 agent, 2026-12-25) -- wrapping an entry of a dispatch table recursed without end: a parameter shared its argument's cell when that held a reference (#7741 #2575); runtime only
 
 **The bug.**  The raw-parameter path copied numbers and strings and bound the caller's own box for a reference, to save one allocation per method call (s501q).  Since MAIN-READY-176 a sub whose closure reads `@_` takes that path, so `$h{a} = wrap($h{a})` stored into the box the closure had kept.  Of 82 table rows main missed 34, the commit before the regression 12, the tree none.

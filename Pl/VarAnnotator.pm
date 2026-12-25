@@ -593,6 +593,7 @@ sub _analyze_tree {
     arr_write      => {},   # '@a' => { loop-body refaddr => 1 }
     arr_alias_by   => {},   # '@a' => { '$v' => 1 } — foreach loop vars over it
     region         => [],   # open loop-body refaddrs, innermost last
+    loop_depth     => 0,    # loops open around the statement being walked
   };
   for my $p (@{ $extra_params // [] }) {
     $ctx->{decl_count}{$p} = 1;
@@ -683,6 +684,8 @@ sub _analyze_tree {
     # table, and a captured one is not seen.  Boxed, its `.=' stays linear.
     push @reasons, 'strbuf-captured'
       if !@reasons && $ctx->{nested_sub}{$name} && _strbuf_licensed($ctx, $name);
+    # ... and so is the `.=' of one that leaves by VALUE (#8110).
+    push @reasons, 'strbuf-escape' if _strbuf_wants_box($ctx, $name);
     my $only_liftable
       = !grep { $_ ne 'write-shape' && $_ ne 'write-incdec-root' } @reasons;
     my $in_fallback = grep { /\Q$name\E(?!\w)/ } @{ $ctx->{fallback_texts} };
@@ -1004,6 +1007,20 @@ sub _strbuf_licensed {
     return 0;
   }
   return 1;
+}
+
+# A STRING BUILT IN A LOOP THAT THEN LEAVES (#8110, s555j): `my $s = ''; $s .= X
+# for LIST; return $s`.  The use is outside %STRBUF_USE, so there is no buffer,
+# and the raw slot's `.=` copies the whole string per append: quadratic.  A BOX
+# appends in place (the runtime's :strbuf cell) and hands every reader that
+# keeps the value -- return, push, `my $t = $s`, a hash key, an argument, vec --
+# a snapshot; an alias (`\$s`, a writing callee, a topic) boxes the name already.
+# Only for an append in a loop the declaration is OUTSIDE of: a straight-line
+# `$s .= "b"` copies once, and its raw slot is faster than a box.
+sub _strbuf_wants_box {
+  my ($ctx, $name) = @_;
+  return 0 if !$ctx->{append_in_loop}{$name} || !Pl::Passes::enabled('str-buffer');
+  return _strbuf_licensed($ctx, $name) ? 0 : 1;
 }
 
 # Is $root (the parse root of a statement) a bare `my $x` declaration -- the
@@ -1551,6 +1568,8 @@ sub _tw_stmt {
           || $k->isa('PPI::Structure::Block')) {
         my $open = defined $loop_rid && $k->isa('PPI::Structure::Block');
         push @{ $ctx->{region} }, $loop_rid if $open;
+        local $ctx->{loop_depth} = $ctx->{loop_depth} + 1
+          if $kw && $kw->content =~ /^(?:for(?:each)?|while|until)$/ && $k->isa('PPI::Structure::Block');
         _tw_stmts($ctx, [$k->schildren], undef,
                   !$k->isa(q{PPI::Structure::Block}));   # a loop head is the construct
         pop @{ $ctx->{region} } if $open;
@@ -1864,6 +1883,13 @@ sub _tw_stmt_expr {
   _tw_expr_parse($ctx, \@parts, $native_root, $uctx, $cfor_cond);
 }
 
+# An append to $name: is it inside a loop its declaration is outside of?
+sub _append_seen {
+  my ($ctx, $name) = @_;
+  $ctx->{append_in_loop}{$name} = 1
+    if $ctx->{loop_depth} > ($ctx->{decl_loop}{$name} // 0);
+}
+
 # An anonymous sub's body: past a prototype, a signature or attributes too
 # (`sub (&) {...}`, `sub :lvalue {...}`; #3368 R9 -- the one reading, Binder's).
 sub _anon_sub_body {
@@ -1935,7 +1961,7 @@ sub _tw_expr_parse {
         next;
       }
       next unless $var =~ /^\$\w+$/;
-      if    ($d->{type} eq 'my')    { $ctx->{decl_count}{$var}++ }
+      if    ($d->{type} eq 'my')    { $ctx->{decl_count}{$var}++; $ctx->{decl_loop}{$var} = $ctx->{loop_depth} }
       elsif ($d->{type} eq 'local') { _ev($ctx, $var, 'local') }
       # our/state: package/persistent cells — never raw-let candidates here
     }
@@ -2288,9 +2314,10 @@ sub _tw_walk {
         # exactly the value this licence promises can never be in the slot.
         $ctx->{numlit_bad}{$name} = 1 unless _tw_num_literal($xo, $kids->[1]);
         # `$s = $s . REST` at the statement root IS an append (append_rest).
-        $ctx->{write_ops}{$name}{'.='}++
-          if $root_native && defined $ctx->{append_root}
-          && $ctx->{append_root} eq $name;
+        if ($root_native && defined $ctx->{append_root} && $ctx->{append_root} eq $name) {
+          $ctx->{write_ops}{$name}{'.='}++;
+          _append_seen($ctx, $name);
+        }
       }
       else {
         # Everything else — a container element ($h{$k} = …), a deref chain,
@@ -2319,6 +2346,7 @@ sub _tw_walk {
       if ($raw_ok) {
         $ctx->{write_fam}{$l->content}{ $NUM_COMPOUND{$op} ? 'num' : 'str' }++;
         $ctx->{write_ops}{$l->content}{$op}++;   # str-buffer verdict input
+        _append_seen($ctx, $l->content) if $op eq '.=';
         _fh_bad($ctx, $l->content, q{compound});   # the handle licence
         # `numonly' (task #1183): a NUMERIC compound op with a compile-time
         # NUMBER on the right takes a number to a number.  Any other delta —

@@ -185,4 +185,56 @@ for my $i (0 .. $#cases) {
     is($got{$i}, $want, $desc);
 }
 
+# #6950 (s555j): the self-append of a BOX -- an `our' scalar, a boxed lexical,
+# a plain element -- keeps its ordinary store, wrapped in p-self-append.  Not
+# wrapped: an element whose subscript is evaluated twice in perl, or with a
+# rest that can run code.
+{
+    my $h = 'our $s; my (%o, @a, $k, $r); my $i = 1; ';
+    my %want = ('$s = "${s}ab"' => 1, '$s = $s . $k . "c"' => 1, '$s = $s . f()' => 1, '$o{buf} = "$o{buf}ab"' => 1, '$o{$k} = $o{$k} . "ab"' => 1,
+                '$a[-1] = $a[-1] . $i' => 1, '$r->{b} = "$r->{b}$o{x}\n"' => 1, '$s = "$s"' => 0, '$s = $k . $s' => 0, '$s = "$k$s"' => 0,
+                '$o{f()} = "$o{+f()}x"' => 0, '$o{b} = $o{b} . f()' => 0, '$o{b} = "$o{c}x"' => 0, '$a[$i++] = $a[$i++] . "x"' => 0, '$r->{a}{b} = $r->{a}{b} . "x"' => 0);
+    my @st = sort keys %want;
+    my $cl = emitted($h . 'sub f { "k" } ' . join(' ', map { "print 'ROW$_'; $st[$_];" } 0 .. $#st));
+    my @part = split /ROW\d+/, $cl;
+    is_deeply({ map { $st[$_] => $part[$_ + 1] =~ /\(p-self-append\s/ ? 1 : 0 } 0 .. $#st }, \%want, '#6950: which statements are the self-append of a box');
+}
+# perl is asked: FETCH / STORE counts, which overload runs, how often a
+# subscript is evaluated, a rest that changes the target, aliases and copies.
+{
+    my $src = <<'PERL';
+no warnings; our @log; sub out { print join(' ', splice(@_, 0, 1), join(',', @log), @_), "\n"; @log = () }
+package TS; sub TIESCALAR { my $v = $_[1]; bless \$v } sub FETCH { push @main::log, 'F'; ${$_[0]} } sub STORE { push @main::log, 'S' . length $_[1]; ${$_[0]} = $_[1] }
+package TH; sub TIEHASH { bless { %{$_[1]} } } sub FETCH { push @main::log, "F$_[1]"; $_[0]{$_[1]} } sub STORE { push @main::log, "S$_[1]" . length $_[2]; $_[0]{$_[1]} = $_[2] }
+package OC; use overload '.' => sub { push @main::log, 'cat' . ($_[2] ? 'R' : ''); OC->new($_[2] ? "$_[1]$_[0]{v}" : $_[0]{v} . (ref $_[1] ? $_[1]{v} : $_[1])) }, '""' => sub { push @main::log, 'str'; $_[0]{v} }; sub new { bless { v => $_[1] } }
+package OA; use overload '.' => sub { push @main::log, 'cat'; $_[2] ? "$_[1]$_[0]{v}" : $_[0]{v} . $_[1] }, '.=' => sub { push @main::log, 'cateq'; $_[0]{v} .= $_[1]; $_[0] }, '""' => sub { push @main::log, 'str'; $_[0]{v} }; sub new { bless { v => $_[1] } }
+package OS; use overload '""' => sub { push @main::log, 'str'; $_[0]{v} }; sub new { bless { v => $_[1] } }
+package main; our $s; my %h; my @a; my ($k, $i, $n) = ('k', 1, 0); sub f { push @log, 'f' . ++$n; 'k' }
+for my $long ('ab', 'L' x 300) {
+  tie $s, 'TS', $long; $s = "${s}x"; $s = $s . 'y'; $s = "$s-$k-"; $s = $s . $k . 'z'; $s = $s . $s; out('tied'); untie $s;
+  my %t; tie %t, 'TH', { k => $long }; $t{k} = "$t{k}x"; $t{$k} = $t{$k} . 'y'; $t{new} = "$t{new}x"; $t{f()} = $t{f()} . 'x'; out('tiedhash');
+  my %e; tie $e{k}, 'TS', $long; $e{k} = "$e{k}x"; tie my $p, 'TS', 'P'; $h{k} = $long; $h{k} = "$h{k}$p"; tie my $tk, 'TS', 'k'; $h{$tk} = $h{$tk} . 'x'; out('tiedelem', length $h{k});
+  for my $c (qw(OC OA OS)) { our $o = $c->new($long); $o = "${o}x"; out($c, 1, ref $o); $h{k} = $c->new($long); my $keep = $h{k}; $h{k} = $h{k} . 'y'; out($c, 2, ref $h{k}, length $keep->{v}); $a[1] = $c->new($long); $a[$i] = $a[$i] . 'y' . $k; out($c, 3, ref $a[1]);
+    our $pl = $long; my $ob = $c->new('obj'); $pl = "$pl$ob"; out($c, 4, ref $pl); $h{k} = $long; $h{k} = "$h{k}$ob!"; out($c, 5, ref $h{k}); $pl = $long; $pl = $pl . $k . $ob . $k; out($c, 6, ref $pl); }
+  %h = (k => $long); $h{f()} = $h{f()} . 'x'; out('sub', length $h{k}); our $w = $long; sub ch { $w .= 'C'; 'r' } $w = $w . ch(); $w = "${w}@{[ch()]}"; $w = $w . $w; out('order', length $w, substr($w, -4)); $w = $w . chop($w); out('chop', length $w);
+  our $v = $long; my $c = $v; my $rf = \$v; $v = $v . 'x'; $$rf = $$rf . 'y'; out('alias', length $c, length $v); for my $e ($h{k}, $v) { $e = $e . 'e'; $e = "${e}e" } out('each', length $h{k}, length $v); undef $v; $v = $v . 'x'; my %u; $u{a} = $u{a} . 'x'; out('undef', $v, $u{a}); $v = 5; $v = $v . 6; $v++; out('num', $v);
+  $v = $long; (my $t = ($v = $v . 'v')) .= 'T'; ($v = $v . 'w') .= 'W'; out('value', length $t, length $v); pos($v) = 1; $v = $v . 'x'; out('pos', pos($v) // 'u'); $v =~ /(.)$/; $v = "$v$1$&"; { local $v = $v . 'loc'; $v = $v . 'l' } out('local', length $v); sub ar { $_[0] = $_[0] . 'e' } ar($v); ar($h{k}); out('args', length $v, length $h{k});
+}
+PERL
+    my $f = write_pl($src);
+    is(run_pl($src), scalar(`$^X $f`), '#6950 answers: tie and overload counts, subscripts, order, aliases are perl\'s');
+}
+{
+    my $src = <<'PERL';
+my @t0 = times; my $n = 60000; our $s = ''; my %o = (b => ''); my @a = ('');
+$s = "${s}ab" for 1 .. $n; for my $i (1 .. $n) { $o{b} = $o{b} . 'ab'; $a[-1] = "$a[-1]a$i" }
+my @t1 = times; print length($s) + length($o{b}) + length($a[0]), "\n"; print 'T ', $t1[0] + $t1[1] - $t0[0] - $t0[1], "\n";
+PERL
+    my $f = write_pl($src);
+    my ($pc, $pt) = `$^X $f` =~ /^(\d+)\nT (\S+)$/;
+    my ($gc, $gt) = run_pl($src) =~ /^(\d+)\nT (\S+)$/;
+    my $bound = 8 * $pt + 0.5;
+    ok($gc == $pc && $gt < $bound, sprintf('#6950 timed: three self-append loops within 8x perl + 0.5 s = %.2f s (took %s s)', $bound, $gt));
+}
+
 done_testing();

@@ -182,7 +182,7 @@
    #:p-pre++ #:p-post++ #:p-pre-- #:p-post--
    ;; Compound assignment
    #:p-*= #:p-/= #:p-%= #:p-**=
-   #:p-.= #:p-str-x=
+   #:p-.= #:p-self-append #:p-str-x=
    #:p-bit-and= #:p-bit-or= #:p-bit-xor= #:p-<<= #:p->>=
    #:p-str-bit-and= #:p-str-bit-or= #:p-str-bit-xor=
    #:p-and-assign #:p-or-assign #:p-//=
@@ -4182,8 +4182,8 @@
     (setf (svref memo at) (cons (sb-ext:make-weak-pointer s) known)
           (svref memo 0) at)))
 
-(defun %p-as-octets (s)
-  "S as `use bytes' and vec read it: S itself when it holds no character above
+(defun %p-long-octets (s)
+  "%p-as-octets of a string of 64 characters or more: S as `use bytes' and vec read it: S itself when it holds no character above
    255, else its UTF-8 octets (%p-utf8-octets).  perl reads a flag bit; the
    scan here is made ONCE for a long simple string -- it is a value, never
    written in place -- and remembered, so a loop of byte reads over a string
@@ -4192,22 +4192,34 @@
    the count of characters found to be bytes stays true and only the new ones
    are scanned.  The text of a :strbuf cell is edited in place and answers by
    itself (%p-strbuf-wide-p); its buffer never comes here."
-  (if (< (length s) 64)
-      (if (%p-wide-char-p s) (%p-utf8-octets s) s)
-      (let* ((memo **p-octet-memo**)
-             (entry (loop for i from 1 to 8
-                          for e = (svref memo i)
-                          when (and (consp e) (eq (sb-ext:weak-pointer-value (car e)) s))
-                            return e)))
-        (cond
-          ((and entry (simple-string-p s)) (or (cdr entry) s))
-          ((simple-string-p s)
-           (let ((octets (and (%p-wide-char-p s) (%p-utf8-octets s))))
-             (%p-octet-memo-add s octets)
-             (or octets s)))
-          ((%p-wide-char-p s (if entry (cdr entry) 0)) (%p-utf8-octets s))
-          (entry (setf (cdr entry) (length s)) s)
-          (t (%p-octet-memo-add s (length s)) s)))))
+  (let* ((memo **p-octet-memo**)
+         (entry (loop for i from 1 to 8
+                      for e = (svref memo i)
+                      when (and (consp e) (eq (sb-ext:weak-pointer-value (car e)) s))
+                        return e)))
+    (cond
+      ((and entry (simple-string-p s)) (or (cdr entry) s))
+      ((simple-string-p s)
+       (let ((octets (and (%p-wide-char-p s) (%p-utf8-octets s))))
+         (%p-octet-memo-add s octets)
+         (or octets s)))
+      ((%p-wide-char-p s (if entry (cdr entry) 0)) (%p-utf8-octets s))
+      (entry (setf (cdr entry) (length s)) s)
+      (t (%p-octet-memo-add s (length s)) s))))
+
+(defun %p-as-octets (s)
+  "S as `use bytes' and vec read it: S itself when it holds no character above
+   255, else its UTF-8 octets.  A short string is scanned per call, here; a
+   long one is %p-long-octets'."
+  (declare (type string s) (optimize (speed 3)))
+  (cond ((and (typep s '(simple-array character (*))) (< (length s) 64))
+         (if (loop for i of-type fixnum from 0 below (length s)
+                   thereis (> (char-code (schar s i)) 255))
+             (%p-utf8-octets s)
+             s))
+        ((typep s 'simple-base-string) s)
+        ((< (length s) 64) (if (%p-wide-char-p s) (%p-utf8-octets s) s))
+        (t (%p-long-octets s))))
 
 (defun %p-byte-length (s)
   "S's length under `use bytes` (task #5642): a string holding a character
@@ -15858,8 +15870,10 @@ per element."
 
 (defun %p-array-append (cont idx value)
   "`$a[IDX] .= VALUE`, %p-hash-append's array twin: a plain array and an
-   in-range non-negative integer index holding a value; NIL otherwise."
+   in-range integer index holding a value; NIL otherwise."
   (let ((a (unbox cont)))
+    (when (and (typep idx 'fixnum) (minusp idx) (vectorp a))
+      (incf idx (length a)))            ; `$a[-1]'; still < 0: NIL
     (when (and (vectorp a) (not (stringp a)) (not (%p-tied a))
                (typep idx 'fixnum) (< -1 idx (length a))
                (not (and *p-any-overload-registered*
@@ -15907,6 +15921,97 @@ per element."
         ((and (null (p-box-class x)) (not (p-box-is-ref x)) (not (%pcl-dualvar-p x)))
          (unbox x))
         (t (p-copy-scalar-arg x))))
+
+;;; THE SELF-APPEND OF A BOX (#6950, s555j): `$s = "${s}ab"', `$o{k} = $o{k} . X'.
+;;; perl's concat reuses the target's buffer when the target is its own left
+;;; operand; here the ordinary store built a new string per statement.  The
+;;; compiler wraps the ORDINARY store (ExprToCL::self_append_form) and this
+;;; macro tries `.='s in-place append first.  It is an append only when nobody
+;;; can tell: plain text in the target, plain values in every piece.  An
+;;; overloaded, tied or magic operand takes the ordinary store -- the `.'
+;;; overload and an assignment, never `.=' -- with the pieces already read.
+(defun %p-self-append-plain-p (v)
+  "Is V a plain string, number or undef (or a box holding one), whose read runs
+   no code?"
+  (if (p-box-p v)
+      (let ((u (p-box-value v)))
+        (and (null (p-box-class v)) (not (p-box-is-ref v))
+             (or (stringp u) (numberp u) (eq u *p-undef*) (and (%p-strbuf-of u) t))))
+      (or (stringp v) (numberp v))))
+
+(defun %p-self-append-text (pieces)
+  "The text of PIECES, or NIL when one of them is not a plain value."
+  (cond ((not (every #'%p-self-append-plain-p pieces)) nil)
+        ((null (cdr pieces)) (to-string (car pieces)))
+        (t (%p-join-strings "" (mapcar #'to-string pieces)))))
+
+(defun %p-self-append-scalar (box &rest pieces)
+  "Append PIECES to the scalar BOX in place; NIL (nothing done) when the
+   ordinary store has to run."
+  (declare (dynamic-extent pieces))
+  (let ((text (and (p-box-p box) (null (p-box-class box))
+                   (or (simple-string-p (p-box-value box))
+                       (%p-strbuf-of (p-box-value box)))
+                   (%p-self-append-text pieces))))
+    (and text (%p-append-box box text))))
+
+(defun %p-self-append-elem (append container key &rest pieces)
+  "%p-self-append-scalar for an existing element, through APPEND
+   (%p-hash-append / %p-array-append).  A tied, magic or `%{}' / `@{}'
+   overloaded container and a key that is not a plain value take the ordinary
+   store, which reads each of them twice, as perl does."
+  (declare (dynamic-extent pieces))
+  (let ((text (and (%p-self-append-plain-p key)
+                   (not (and (p-box-p container)
+                             (or (p-tie-proxy-p (p-box-value container))
+                                 (p-magic-cell-p (p-box-value container))
+                                 (and *p-any-overload-registered*
+                                      (or (p-find-overload container "%{}")
+                                          (p-find-overload container "@{}"))))))
+                   (%p-self-append-text pieces))))
+    (and text (funcall (the function append) container (unbox key) text))))
+
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (defun %p-self-append-split (place rhs)
+    "The pieces RHS appends to PLACE's own value, or NIL: (p-. PLACE X),
+     (p-string-concat PLACE X...) and a left-leaning chain of them."
+    (cond ((not (and (consp rhs) (member (car rhs) '(p-. p-string-concat)))) nil)
+          ((equal (cadr rhs) place) (cddr rhs))
+          ((eq (car rhs) 'p-.)
+           (let ((front (%p-self-append-split place (cadr rhs))))
+             (and front (append front (cddr rhs)))))
+          (t nil)))
+
+  (defun %p-self-append-rejoin (place rhs vars)
+    "RHS with its pieces replaced by VARS, which hold their values."
+    (if (equal (cadr rhs) place)
+        (list* (car rhs) place vars)
+        (list (car rhs)
+              (%p-self-append-rejoin place (cadr rhs) (butlast vars))
+              (car (last vars))))))
+
+(defmacro p-self-append (store)
+  "STORE is the ordinary (OP PLACE RHS), RHS PLACE's own value followed by
+   more text.  Append in place when that cannot be told apart, else do STORE.
+   Contract: ctx=insensitive coerce=str magic=none dies=yes dynamic=no phase=no host=none"
+  (destructuring-bind (op place rhs) store
+    (let* ((pieces (%p-self-append-split place rhs))
+           (vars (mapcar (lambda (p) (declare (ignore p)) (gensym "V")) pieces))
+           (ordinary (and pieces
+                          (list op place (%p-self-append-rejoin place rhs vars)))))
+      (cond
+        ((null pieces) (error "PCL internal: p-self-append of ~S" store))
+        ((symbolp place)
+         `(let* ,(mapcar #'list vars pieces)
+            (or (%p-self-append-scalar ,place ,@vars) ,ordinary)))
+        (t
+         `(let* ,(mapcar #'list vars pieces)
+            (or (%p-self-append-elem
+                 ,(ecase (car place)
+                    ((p-gethash p-gethash-deref) '#'%p-hash-append)
+                    ((p-aref p-aref-deref) '#'%p-array-append))
+                 ,(cadr place) ,(caddr place) ,@vars)
+                ,ordinary)))))))
 
 (defmacro p-.= (place value)
   "Perl .= (concat-assign).  A scalar box, a hash / array ELEMENT or a deref
@@ -33677,7 +33782,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-24335"
+(defparameter *pcl-cache-generation* "v2-24350"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")

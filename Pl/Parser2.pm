@@ -13762,7 +13762,8 @@ sub _lower_expr_stmt {
               _wrap_freeze($vi->{$name}, $name, $self->_lower_expr($rhs, $stmt, undef, 1))];
     }
     if ($self->{_let_bound_vars}{$name}) {
-      return ['p-my-=', cl_sym($name), $self->_lower_expr($rhs, $stmt, undef, 1)];
+      return Pl::ExprToCL::self_append_form(
+        ['p-my-=', cl_sym($name), $self->_lower_expr($rhs, $stmt, undef, 1)]);
     }
   }
 
@@ -13864,8 +13865,8 @@ sub _lower_expr_stmt {
   # macro knows, whose container is a plain variable and a holder the clear's
   # flush would read too (_drop_store_form_p: a promoted, `our' or qualified
   # aggregate included, the s543m review's F1).
-  $form = ['p-flush-dropped-store', $form]
-    if $x->{drop_store} && $drop_ok && _drop_store_form_p($form);
+  $form = $x->{drop_store} && $drop_ok && _drop_store_form_p($form)
+    ? ['p-flush-dropped-store', $form] : Pl::ExprToCL::self_append_form($form);
   # A BAREWORD ALONE AS A STATEMENT is perl's STRING CONSTANT, not a call
   # (task #1249(7)) — rewritten IN the lowered form, so every context wrap the
   # ordinary lowering put around the call is preserved exactly.

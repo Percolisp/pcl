@@ -11,6 +11,13 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s555j member 3 (2026-12-25, Opus agent) -- the self-append of a box (#6950); generation v2-23900
+
+- **`our $s; $s = "${s}ab"`, `$o{k} = $o{k} . X`, `$a[-1] = "$a[-1]X"` append in place**: the compiler wraps the ORDINARY store, `(p-self-append STORE)`; the runtime appends only when target and pieces are plain, else runs STORE -> ir-spec 10, compound assignment.
+- **It is asked of the LOWERED statement** (`ExprToCL::self_append_form`), not of tokens: precedence and interpolation are decided by then.  `VarAnnotator::append_rest` stays for a raw lexical, whose slot must be chosen before anything is lowered.
+- **Left ordinary, still quadratic**: an element with a computed container or subscript (`$h{f()}`, `$r->{a}{b}`, `$$r`; perl evaluates the subscript twice), an element with a call in the rest, a store whose value is used.
+- An element read before a call in the rest that writes it is an older, rare silent wrong: #7962.
+
 ## s555 (2026-12-25, the owner) -- Test::More is SHAPE B of design #7671: a real module over the Lisp kernel
 
 - **`use Test::More` / `Test::Builder` load REAL FILES** (`lib/Test/More.pm`, `lib/Test/Builder.pm`: real subs, prototypes, `@EXPORT`, `import`) **over an unexported Lisp kernel; the test names leave the runtime package `:pcl`** (APPROVED by the owner as a reasonable interim construction; batch s555ae, brief `briefs-and-rules-for-claude-subagents/s555/s555ae-prompt.md`).  Shape A (perl`s own Test::More over the Test2 stack) is a measured NO for now by its cost alone -- warm start 0.41 s against 0.06 s, 10,000 `is` 14 s against 0.015 s (`docs/tap-assertion-audit.md` "The measurement of s555u") -- and that slowness is a problem OF ITS OWN (the owner): the load of 45 files and the price of a string eval (#2191), not a reason against the real modules.  The Test2 join of the counter (#7563) rides on the same batch as a bug fix.

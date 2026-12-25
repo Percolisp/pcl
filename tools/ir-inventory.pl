@@ -207,6 +207,7 @@ my %FAMILY;
                       p-array-fill p-hash-fill p-box-init p-hash-deref-=
                       p-array-deref-=)],
   'compound-assignment' => [qw(p-incf p-decf p-*= p-/= p-%= p-**= p-.= p-str-x=
+                               p-self-append
                                p-bit-and= p-bit-or= p-bit-xor= p-<<= p->>=
                                p-str-bit-and= p-str-bit-or= p-str-bit-xor=
                                p-and-assign p-or-assign p-//=
@@ -398,7 +399,7 @@ my @SPEC10_CITED = qw(
   p-str-eq p-str-ne p-str-lt p-str-gt p-str-le p-str-ge p-str-cmp
   p-&& p-|| p-// p-! p-not
   p-my-= p-scalar-= p-array-= p-hash-= p-list-=
-  p-incf p-decf p-*= p-/= p-%= p-**= p-.= p-str-x= p-bit-and= p-bit-or=
+  p-incf p-decf p-*= p-/= p-%= p-**= p-.= p-str-x= p-self-append p-bit-and= p-bit-or=
   p-bit-xor= p-<<= p->>= p-str-bit-and= p-str-bit-or= p-str-bit-xor=
   p-and-assign p-or-assign p-//= p-op=
   p-pre++ p-pre-- p-post++ p-post-- p-incf-raw p-decf-raw
