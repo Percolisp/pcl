@@ -98,12 +98,12 @@
 #   the record's `require B` now loads (the core B shim) and B::svref_2object($_)->GV->NAME prints __ANON__ (sweep scratch/s518e/sweep.log).
 # s553i (2026-12-24, #6974 FIXED): method.t "check if UNIVERSAL::AUTOLOAD works" (three rows, 63-65) and ref.t
 #   "UNIVERSAL::AUTOLOAD called when freeing qr//" LEFT BY EDIT -- the AUTOLOAD search ends with UNIVERSAL (sweep: TOTAL 18843 -> 18847).
+# s555j (2026-12-25, Opus 5.6, EDITED BY HAND -- the sweep of #6979): aassign.t rows 19 20 (`(f12()) = LIST` on an :lvalue sub, silent) LEAVE because they are no longer
+#   PRODUCED: the assignment dies at top level and takes its block with it (planned 189 -> 187, done_testing counts what ran).  dor.t 25 ENTERS: it had passed on a lost store.
 aassign.t	180	RT #130132 scalar derefffed 1	'3'	'2'	#1452 (a) (LHS lvalues must be resolved before the assignment)
 aassign.t	181	RT #130132 scalar derefffed 2	'1'	'3'	#1452 (a) (LHS lvalues must be resolved before the assignment)
 aassign.t	182	RT #130132 scalar undef 1	undef	'2'	#1452 (a) (LHS lvalues must be resolved before the assignment)
 aassign.t	183	RT #130132 scalar undef 2	'1'	undef	#1452 (a) (LHS lvalues must be resolved before the assignment)
-aassign.t	19	lvalue sub on RHS returns array	''	'1 2 3'	NS:Lvalue subroutines + #930
-aassign.t	20	lvalue sub on RHS returns scalars	':'	'1:2'	NS:Lvalue subroutines + #930
 aassign.t	176	undef as lvalue	'21:10:20'	'21:11:20'	#1452 (b) (`undef` on the LHS must make the RHS element the lvalue)
 anonsub.t	4				#1771 (the collapsed unnamed key: rows 4, 6 and 7, the three failing run_multiple_progs records -- 4 fails only on the child's SBCL compiler noise (#1773), 6 and 7 on absent warnings-gated diagnostics (owner #221))
 args.t	23	delete $_[0] : outside block			NS:`DESTROY` called by garbage collector CATALOG args.t "test 23"
@@ -214,6 +214,7 @@ do.t	70	RT 124248	'0'	'1'	NS:`DESTROY` called by garbage collector CATALOG do.t 
 do.t	65	do subname() called			NS:Error compatibility for invalid Perl input (principle 9) CATALOG do.t "63-68 do subname(arg)"
 do.t	63	do subname(arg) called			NS:Error compatibility for invalid Perl input (principle 9) CATALOG do.t "63-68 do subname(arg)"
 dor.t	23	-f // ... compiles	'PCL: statement dropped at (eval) line 1: -f // 0 -- Bug. Fell through. Missing case: [ at (eval 3) line 1. '	''	#1459 item 2 (a filetest followed by // does not parse: a census-visible #138 drop)
+dor.t	25	'/=' correctly parsed as assignment operator	'Can't modify non-lvalue subroutine call of &main::f (PCL: a user :lvalue sub is not supported) at (eval 12) line 1. '	''	NS:Lvalue subroutines + #930 (s555j: `f $x /= 2` with `sub f($):lvalue`; the row passed on nothing until #6979 -- the store was lost in silence, it dies now)
 eval.t	99		'2'	'3'	#1460 (the collapsed unnamed key: eval EXPR gets LIST context; the DB-package eval scope rule; NS:Context propagation into string eval)
 eval.t	156	No segfault inside sort: my @x= sort { BEGIN     { eval "]" } print q"A-"; } 1,2;	'The variable main::@x is unbound.'	'A-ok'	#174 (UNITCHECK inside a string eval never runs)
 eval.t	150	No segfault inside sort: my @x= sort { CHECK     { eval "]" } print q"A-"; } 1,2;	' The variable main::@x is unbound.'	'A-ok'	#174 (UNITCHECK inside a string eval never runs)

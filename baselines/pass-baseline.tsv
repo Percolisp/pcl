@@ -467,7 +467,8 @@
 #   `bop.t 144 <no description>` key and sweep-diff correctly reads 0/0.
 #   REBASED over main 5eb87b01: the sweep TOTAL is 18681 -> 18686 there (this
 #   +5 on top of s484d's anonsub.t +5 (merged as s486c)), re-measured GATE clean, +0.
-aassign.t	OK	182	7	189
+# s555j (2026-12-25, Opus 5.6, EDITED BY HAND): dor.t 31/1 -> 30/2 (row 25 passed on a lost store, #6979); aassign.t fail 7 -> 5, planned 189 -> 187 (its two ns-lvalue-subs rows die before they are produced).
+aassign.t	OK	182	5	187
 anonsub.t	OK	7	3	10
 append.t	OK	13	0	13
 args.t	OK	22	1	23
@@ -504,7 +505,7 @@ die_exit.t	OK	17	0	17
 do.t	OK	65	3	73
 # s445/s446k (#479): the readline-in-ternary cascade repair makes <FOO> // and <$foo> // compile —
 # dor.t rows 21+22 left fail-baseline.tsv by EDIT (row 23, -f //, still fails: filed residue).
-dor.t	OK	31	1	34
+dor.t	OK	30	2	34
 each.t	OK	51	0	65
 each_array.t	OK	65	0	65
 errno_test.t	OK	2	0	2
