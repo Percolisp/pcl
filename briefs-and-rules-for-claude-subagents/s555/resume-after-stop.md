@@ -6,7 +6,7 @@ runs, what to do with each piece.  If this file and the notes differ, the newer 
 
 ## Where main is
 
-- **MAIN-READY-175**, code `929b0a31d` (generation v2-22900; s555m merged 09:29; the night`s train -167 .. -175 is in), records on top; pushed; CI of -172 green, the CI run of
+- **MAIN-READY-176**, code `482c86715` (generation v2-23000; s555s merged 11:45), records on top; pushed; CI of -172 green, the CI run of
   the -173 push NOT YET READ (read it before the next merge: `cd /tmp && gh run list -R <the repo> --limit 3`).
 - Gate 384 files / 13,466 rows.  **Sweep of main: 18,845** (the round's step 0, clean; CLAUDE.md and STATUS still say
   18,847 -- the next status bump writes 18,845; the cause is in the notes).  Everyday 116 of 122, Rosetta 627 of 650.
@@ -21,7 +21,6 @@ runs, what to do with each piece.  If this file and the notes differ, the newer 
 |---|---|---|---|---|
 | s555z | `agent-a47a474b86e8cedde` | THE ROUND on `0862bb6c9` (`s555z-start.md`; IDs 7740-7779; `~/pcl-agent-scratch/s555/round10/`) | sweep done; companion quick queued; then companion full, board, closed sets, ten samples | merge its baselines; numbers to CLAUDE.md / STATUS; its `--done` lines; clear the s555 graces in `baselines/review-calendar.tsv` |
 | s553q | `agent-a99931ed0e3fb3ee6` | the tip bench (BASE `51f0cc23` vs `0862bb6c9`) and the ONE-HOUR soak (`s553/s553q-prompt.md` + its launch message in the notes; IDs 7480-7489; `~/pcl-agent-scratch/s555/s553q/`) | trees built; the noise round runs | paste its measured cost-flag lines into REFERENCE "The cost flags"; `--done soak` with its commit; file what it calls SLOWER in three rounds |
-| s555s | `agent-a22c930c227834cfb` | #7528 #7520 #7620 #7621 (the four unassigned ordinary silent wrongs); v2-23000; IDs 7780-7799; brief `s555s-prompt.md` | launched 08:07; s555m merges before it | as s555r: read the diff, the COST table of members 2 and 3, merge gate, bump, close with rows |
 | s555w | `agent-ab41c00e09d3bebfc` | ONE ANSWERER IN THE RUNTIME: #7070 (box-set), the number in a string, the writable array index, the ancestors of a class (#7810); v2-23100; IDs 7850-7869; brief `s555w-prompt.md` | launched 09:31; s555s merges before it | read member 0`s COUNT table and member 3`s speed table; merge gate; bump; close with rows |
 | s555e | `agent-acbce0edf3abe02a3` | THE CLOSED-SET READ #5804, table half (what each builtin answers on failure / empty input / an array argument); no code; IDs 7900-7929; brief `s555e-prompt.md` | launched 10:50 | read its convention table; merge the table and the two columns (docs + tools/closed-set); cut the fix batches |
 | s555y | `agent-a58677af50023fe80` | ONE ANSWERER IN THE COMPILER (#7303 #7812 #7527 #7651); v2-23200; IDs 7870-7899; brief `s555y-prompt.md` | launched 10:57 on `ee02e626f` | read its moved-verdict table line by line; member 3`s table before code; merge gate; bump |

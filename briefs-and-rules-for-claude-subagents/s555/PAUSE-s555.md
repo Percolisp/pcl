@@ -700,3 +700,15 @@ second half: at ROUND-READY.
   (perl dies) -- rare, destructive; a failing mkdir / rmdir / rename / chdir / open / opendir / seek answers nil =
   the EMPTY LIST in a list (shifts pairs); undef or "" for perl's 0 (#5810's group); "" for perl's undef (the
   socket family).  #1050's own cells: 20.
+
+## 11:38: MAIN-READY-176 = s555s (`482c86715`, v2-23000) -- RECORDED
+
+- My merge gate: 384 files / 13,511 rows with ONE failure (the stale `argv-01.t` row 10; fixed test-only in
+  `482c86715`, the file is 19 rows now -> 13,514), Rosetta 627 NEW 0, everyday 116 / 116 twice.  The gate log
+  ends rc=1 for that row alone; `prove Pl/t/argv-01.t` PASS on the merged tree.
+- Closed: #7528 #7520 #7620 #7621 #7820 #7811.  **OPEN ORDINARY SILENT WRONGS: 4** = #7303 (s555y), #7562 #7563
+  (the test layer; the owner's word on shape B), #7900 (NEW from s555e: `mkdir DIR` without a mode ignores the
+  umask); rare 196.
+- Cost flag added in REFERENCE (#7620 #7621; the exact rows owed by s553q).
+- LESSON: "skip your full gate, mine runs it" is fine ONLY when I then read my gate before anything is built on
+  the merge; s555y was launched on `ee02e626f` -- no harm (a test-only fix), but the order was luck.

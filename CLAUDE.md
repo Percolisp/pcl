@@ -406,14 +406,14 @@ from the review rounds".
 
 ## Test Status -- CURRENT NUMBERS
 
-**s555, 2026-12-25: main = MAIN-READY-175 `929b0a31d` (generation v2-22900; s543 .. s555 merged -99 .. -175; -175 = s555m).**  Gate
-**384 files / 13,502 rows `Result: PASS`**; full
+**s555, 2026-12-25: main = MAIN-READY-176 `482c86715` (generation v2-23000; s543 .. s555 merged -99 .. -176; -176 = s555s).**  Gate
+**384 files / 13,514 rows `Result: PASS`**; full
 sweep **TOTAL passing 18,846**, GATE clean; corpus-diff population 111
 files; ir-conform 337 / 0; ir-host-leak 31; **EVERYDAY 116 of 122
-(95.1 %)**; **ROSETTA 627 of 650 (96.5 %; held out)**; **PWC-A 460 of 472 (97.5 %)** (`docs/rosetta-plan.md` 7); **PWC-IN 237 of 242 (97.9 %)** (KIND 2; 8); **PWC-FED 290 of 298 (97.3 %)** (its FRESH DRAW; 8j); **CPAN-R 110 of 135 distributions (81.5 %; files 368 of 426)** (KIND 3; 9); **CPAN-R2 93 of 127 (73.2 %)** and **CPAN-R3 94 of 128 (73.4 %)** (its FRESH DRAWS; 9l, 9m); **CPAN-D 56 of 94 distributions (59.6 %; files 259 of 372)** (KIND 4; 10); **CPAN-D2 55 of 93 (59.1 %)** (its FRESH DRAW; 10h); **CPAN-X 73 of 100 (36 of the 59 whose tests load their own code)** (KIND 5; 11); **CPAN-X2 76 of 100 (37 of 59)** (its FRESH DRAW; 11g); **9 live IN silent wrongs of ORDINARY code (6 fixed in s555s) + 184 rare** (`tools/task-triage.pl`; exit criterion 1 counts the FIRST); **SOAK: criterion 3 MET (s551c; `docs/soak-test.md`)**;
+(95.1 %)**; **ROSETTA 627 of 650 (96.5 %; held out)**; **PWC-A 460 of 472 (97.5 %)** (`docs/rosetta-plan.md` 7); **PWC-IN 237 of 242 (97.9 %)** (KIND 2; 8); **PWC-FED 290 of 298 (97.3 %)** (its FRESH DRAW; 8j); **CPAN-R 110 of 135 distributions (81.5 %; files 368 of 426)** (KIND 3; 9); **CPAN-R2 93 of 127 (73.2 %)** and **CPAN-R3 94 of 128 (73.4 %)** (its FRESH DRAWS; 9l, 9m); **CPAN-D 56 of 94 distributions (59.6 %; files 259 of 372)** (KIND 4; 10); **CPAN-D2 55 of 93 (59.1 %)** (its FRESH DRAW; 10h); **CPAN-X 73 of 100 (36 of the 59 whose tests load their own code)** (KIND 5; 11); **CPAN-X2 76 of 100 (37 of 59)** (its FRESH DRAW; 11g); **4 live IN silent wrongs of ORDINARY code + 196 rare** (`tools/task-triage.pl`; exit criterion 1 counts the FIRST); **SOAK: criterion 3 MET (s551c; `docs/soak-test.md`)**;
 CPAN board (round s553r, on -162; loads with RECOVERY, 89 `*ABORT*` files): **701 PASS / 183 PARTIAL / 20 FAIL / 63 SKIP of 967 files, 94,361 ok / 1,182 not ok** (the fall is #6711 alone, fixed in -166; the rest rose 686 -> 698 PASS); the companion (round s553r, on -162): `--all --quick` 145 OK / 93 XDIFF / 234 DIFF of 528, the full run 146 OK / 93 XDIFF / 238 DIFF; PPI `pcl` =
 `d4630fb3` (163 commits over upstream; the PPI program is CLOSED: `docs/ppi-fix-at-source-s527.md` 11).
-**IN FLIGHT (s555): s555s; the round s555z, the bench s553q; notes `briefs-and-rules-for-claude-subagents/s555/PAUSE-s555.md`.**  Known default-build limits
+**IN FLIGHT (s555): s555w s555y s555e; the round s555z, the bench s553q**  Known default-build limits
 flagged to the USER (each in `docs/not-supported.md`): `DESTROY` runs at program exit only; 8,192 thread-local slots, then ONE tidy die (ns-tls-slots); recursion ends about 15,000 calls deep (ns-deep-recursion); a filehandle that leaves its opening block is written out at the triggers of ns-escaping-filehandle or at exit, never at the block's end (#5407 #5412); `caller`, `croak` and a runtime die name perl's file and line, except from a BEGIN / END / `use` body (#5101).  **Cost flags** (the s536 rule: correctness over a fix's speed cost; each flagged to the USER): THE LIST is `docs/claude-md/REFERENCE.md` "Standing rules from the review rounds" -> "The cost flags"; a merge adds its line THERE.
 
 **REPLACED IN PLACE at every merge (one paragraph); the previous paragraph
