@@ -1247,3 +1247,40 @@ second half: at ROUND-READY.
   eval-block one LAST and rebased over s555k's lifted eval bodies.
 - **s555z** on -179: CPAN-R 109 of 135 (the one new row = #7740), CPAN-R2 95 of 127 (last 93), 0 NEW; #6983's
   reproducer equals perl: closes with #7267 #7268 at ROUND-READY.  Running CPAN-R3, CPAN-D2; left CPAN-X, CPAN-X2.
+
+## 19:48: s555ab member 1 on LOCAL main (`8e5214bf0`, v2-24300), gate 181 runs; s555o TRAIN-READY, rebasing; THE GENERATION RULE
+
+- **THE GENERATION RULE I GOT WRONG ONCE (COMMON.md line 9): at its FINAL REBASE a batch renumbers ABOVE main's
+  current string if main moved past its reserved one.**  Main is v2-24300 (s555ab took the highest reserved number
+  and merged first).  Now: s555o = **v2-24310** (I first told it to keep v2-23700: corrected), s555j members 3+4 =
+  **v2-24350**, s555ab member 2 = v2-24400.  Every later batch (s555p 23800, s555k 23500, s555v 24100, s555aa
+  24200 reserved) renumbers above main's string AT ITS REBASE: I name the number then (next: 24450, 24500, ...).
+- s555ab member 1: `%p-elem-place-form` is the ONE place form of `||= &&= //=`, every `OP=`, `++ / --`; table
+  2,888 lines; guard `Pl/t/autoviv-02.t` 19-21; sweep 18,851 = main; my probes `scratchpad/p180/ro.pl ro2.pl`
+  equal perl except #1542 (member 2); my quick timing `p180/t.pl`: nothing slower, several faster.  Filed by it:
+  #8200 #8203 #8206 #8207 #8210 (tied assign value: silent, rare) #8211.  AT THE BUMP: close #7740 #1351
+  (`scratchpad/briefs/close181.pl`), cost flag = "none measured slower" + member 2's 5-round table.
+- s555o `bdfa058cd` (pre-rebase): #7442 #6625 #6636 #7870 #7871 fixed; 15 rows out, 7 re-keyed; sweep 18,851;
+  emission identical in both comparisons.  My probe `scratchpad/p181/o.pl`: six computed parents = perl (main
+  fails all); ONE loud leftover = an ALL-CAPITALS method word + a class never named in a literal require / use
+  (#8056 filed; a follow-up commit if the condition protects nothing).
+- s555j members 3+4: the 100 x 2 row = a constant ~15 ns per boxed append (1.04-1.20 at 60-200 characters);
+  the T = 0 `chop` death FIXED (the bound is the runtime global `**p-strbuf-min**`; two guard rows in
+  loop-modifier-01.t); rebased on `8e5214bf0`; ALL bars running again (its earlier sweep was stopped).
+- s555aa: members 1 + 3 committed (`cb613abec`): probe 15 -> 67 of 74 lines; also #1360 #4942 #2109(e) #7700;
+  filed #8170 (a die in END exits 0) #8171 #8172; bars queued.
+
+## 20:00: MAIN-READY-181 = s555ab member 1, code `8e5214bf0` (v2-24300): gate 384 / 13,563 PASS, Rosetta 627 NEW 0, everyday 116 twice; s555a MERGED (docs)
+
+- Closed: #7740 #1351.  Triage: **4 ordinary silent wrongs** (#7562 #7563; NEW #7993 -- a reference assigned to a
+  glob that is an ALIAS of another reaches the alias only, filed by the afternoon s555k; NEW #8200 -- `for
+  (OBJ->m->{k}) { $_ = ... }` aliases a copy, filed by s555ab) + 201 rare.  BOTH NEED A FIXER: #8200 -> s555ab
+  member 2 if it is the same place; #7993 -> the afternoon s555k after its report, or a new batch.
+- s555a `25036d7d3` cherry-picked (docs/scaling-review-s552.md section 7 = Part 4, DECIDED, session log); its
+  description added to REFERENCE "Semantic Deep-Dives" (CLAUDE.md's line is NOT changed: the file is at its limit).
+  Its worktree `agent-ae5dff903a694ded5` STAYS until s555j has read its reduced programs (then archive).
+  FOLLOW-UPS FROM IT: #5063 (an interpolated s/// pattern re-translated per call) -> s555p after its report;
+  #6742 / #5891 (a long operator run reduced in O(N^2)) -> s555m after its report; #5518 (the fixed 1 GB heap: 3 of
+  the 7 unfinished programs) = AN OWNER DECISION, I recommend sizing from the machine; ns-integers-unbounded is in
+  all four lists, ns-number-flag met by three authors: both LISTED, now with a measured frequency (the owner's).
+  The instrument: once per fresh kind-2 draw (section 7.5) -> a calendar row to PROPOSE at the session end.
