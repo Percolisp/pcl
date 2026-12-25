@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FOUND s555b (probe m3, the row `seek pipe`; the base does the same).  `$SIG{PIPE}='IGNORE'; pipe my $r, my $w; close $r; print $w 'x'` / a failing syswrite, then `seek $w, 0, 0`: perl false with ESPIPE, PCL ends the program with sb-int:broken-pipe.  ir-spec 7 (signals) says a write that fails DISCARDS its unwritten buffer; the flush inside %p-seek-impl does not.  Fix: the flush of %p-seek-impl goes through the one place that catches EPIPE and discards.",
+   "found_by" : "s555b (probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "an edge no sample program has shown (s555b, found by its own probes)",
+   "id" : "7932",
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "one builtin answers another value than perl",
+   "status" : "pending",
+   "subject" : "after a syswrite or print on a pipe with no reader failed, the bytes stay in the Lisp stream: a later seek dies with an unhandled broken-pipe condition",
+   "triage" : "in",
+   "triage_reason" : "the return value or $! of a supported builtin"
+}

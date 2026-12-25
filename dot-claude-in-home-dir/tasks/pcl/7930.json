@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FOUND s555b (probe m6).  `pipe my $r, my $w; print tell $r;` perl 0, after reading 4 bytes 4; PCL -1 and $! = 29 (before s555b: undef and a Lisp type error in `seek $r, 0, 1`).  perl's PerlIOBuf keeps b->posn itself and never asks lseek for tell.  Where: p-tell / %p-stream-position (cl/pcl-runtime.lisp).  Fix: a byte count on the handle's stream when file-position is nil.  Probe: tell before / after read, getc, <$r>, print on the write end.",
+   "found_by" : "s555b (probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "an edge no sample program has shown (s555b, found by its own probes)",
+   "id" : "7930",
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "one builtin answers another value than perl",
+   "status" : "pending",
+   "subject" : "`tell` on a pipe answers -1 with ESPIPE; perl counts the bytes read or written (0, 4, ...)",
+   "triage" : "in",
+   "triage_reason" : "the return value or $! of a supported builtin"
+}

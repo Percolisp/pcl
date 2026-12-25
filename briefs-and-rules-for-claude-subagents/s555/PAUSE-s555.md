@@ -738,3 +738,21 @@ second half: at ROUND-READY.
   the acceptance leg, merged main beside the tree, equal or better in every file.
 - NOTE: it will edit companion baselines row by row; THE ROUND s555z edits the same files on its branch -- at the
   second merge of the two, expect a conflict in `baselines/perl-suite-fails.tsv` and resolve it row by row.
+
+## 12:06: MY RULING on s555y member 3: (a) -- sites 1 and 2 share one function; the other four ask other questions
+
+- Its table: of the six "indirect object" sites only TWO ask perl's `S_intuit_method` question (the general
+  METHOD CLASS pre-pass and the `new CLASS` pre-pass); print / say (a handle?), sort (a comparator?), system /
+  exec (a program block?), `import PACKAGE` (an importable package?) ask their own.  52 programs perl vs base:
+  36 agree, 5 perl refuses, 5 scalar / block invocant (ns-indirect-object-scalar: block form unchecked), 2 the
+  `new` rows (#7527, `new low 5`), 4 other real (`print FOO "x"` with `sub FOO` declared = SILENT; `METH Foo
+  1, 2`; `meth Foo:: 1` dropped; `meth Foo->name`).
+- RULED (a): site 2 asks what site 1 asks.  Conditions: the breaking case first (`new Foo` with a class the
+  compiler has not seen stays a method call), the table as the guard row, emission bars with every moved file
+  explained, the four differences filed, the table into #7670 and the sweep doc's row 11 corrected.
+- Members 1, 2 (first leg): the write-form table 49 cells wrong on base, 13 on tree; literal_value 90 cases: 27
+  differ on base, 10 on tree (5 = `require` through `use lib` in BEGIN, old; 2 its own probes; 3 known).
+  THE MOVED-VERDICT TABLE is not available yet (its instrument was broken; rerun queued).
+- s555b: all members committed (`5a2f4fb84`, seven commits), NOTHING verified by a leg yet; #7930-#7933 filed.
+  `kill 0, undef` read undef as pid 0 on the base (the caller's own group).
+- CI green on the -176 push.

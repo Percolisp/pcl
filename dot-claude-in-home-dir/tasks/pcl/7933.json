@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FOUND s555b (probe m4).  PCL refuses the type itself, before the system call, and names the errno by the manual; Linux answers EINVAL for a type above SOCK_MAX.  Where: %p-socket-impl.  Fix: hand the numbers to socket(2) and keep its errno.",
+   "found_by" : "s555b (probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "an edge no sample program has shown (s555b, found by its own probes)",
+   "id" : "7933",
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "one builtin answers another value than perl",
+   "status" : "pending",
+   "subject" : "socket(FH, PF_INET, 77, 0): $! is ESOCKTNOSUPPORT (94), perl EINVAL (22)",
+   "triage" : "in",
+   "triage_reason" : "the return value or $! of a supported builtin"
+}

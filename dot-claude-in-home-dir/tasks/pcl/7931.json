@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FOUND s555b (probe m9).  `my $v = ``; print $?` and `` ` ` ``: perl 5.40 256 (the child exits 1 when there is nothing to exec), PCL 0 (sh -c '').  Same before s555b.  Where: p-backtick / %p-command-words.",
+   "found_by" : "s555b (probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "an edge no sample program has shown (s555b, found by its own probes)",
+   "id" : "7931",
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "one builtin answers another value than perl",
+   "status" : "pending",
+   "subject" : "backticks of an EMPTY or blank command: perl sets $? = 256, PCL 0",
+   "triage" : "in",
+   "triage_reason" : "the return value or $! of a supported builtin"
+}
