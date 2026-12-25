@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "my $o = ''; open my $a, '>>', \\$o; open my $b, '>>', \\$o; print $a \"one\\n\"; print $b \"two\\n\"; print $a \"three\\n\"; print $b \"four\\n\"; print $o;\nperl: one two three four.  PCL (base ad1f49361 and tree): two four and an empty line.\nPerl's PerlIO::scalar in append mode writes at the END of the scalar at each write; PCL's in-memory stream writes at its own position.  Found through Test::Builder's output(\\$s) with failure_output(\\$s) on the same scalar.\nDIRECTION: the append flag of the in-memory stream takes the scalar's current length at each write.",
+   "found_by" : "s555ae",
+   "frequency" : "rare",
+   "frequency_reason" : "needs two append handles on the same scalar",
+   "id" : "8290",
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "the in-memory stream keeps a position where append has none",
+   "status" : "pending",
+   "subject" : "SILENT WRONG, rare: two append handles open on ONE in-memory scalar overwrite each other (each keeps its own write position)",
+   "triage" : "in",
+   "triage_reason" : "core I/O semantics"
+}

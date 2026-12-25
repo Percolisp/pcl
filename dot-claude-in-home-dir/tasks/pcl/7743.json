@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FOUND s555z (THE ROUND, 2026-12-25) from CPAN-X Date-Holidays-KR t/02_korean_new_year.t: TIMEOUT (60 s) in the recorded run on MAIN-READY-179 and in the re-run alone, perl 0.6 s; perl's output in 40 s of wall time in a one-file run at load 15.  LABEL: loud (time).\n\nMEASURED (load 15 - 18, so read the ratios, not the seconds): the warm-up of the round loads DateTime in 14.0 s cold and 13.8 s warm; the round s553r on MAIN-READY-166: 14.0 and 13.2 s: NOT a regression.  One-file loads, warm: Params::ValidationCompiler 1.0, Specio::Library::Builtins 4.4, DateTime::Locale 5.2, DateTime::TimeZone 6.3, DateTime 26.7.  The work after the load is under a second (72 tests, local time zone).\n\nCAUSE (from the code, not profiled): DateTime builds its checkers with `validation_for(...)` at file level, each one a generated source passed to a string eval.  COUNT under perl (round10/probes/kr/cnt.pl): 57 string evals, 88,198 characters, in one `use DateTime`: some 0.2 s each here.  NOT TRIED: the eval cache across processes, the cheap compile policy for such a source.  Related: docs/cpan-runtime-comparison-s541.md (29 % of the board's run phase is compiling at run time).",
+   "found_by" : "bar",
+   "frequency" : "ordinary",
+   "frequency_reason" : "DateTime is the usual date class of CPAN; every program that loads it pays this at each start",
+   "id" : "7743",
+   "mechanism" : "speed",
+   "mechanism_reason" : "the compile of string evals at run time",
+   "status" : "pending",
+   "subject" : "LOUD (time): `use DateTime` takes some 14 s of every program with a WARM module cache (perl 0.2 s) -- its parameter checkers are generated and string-evaled at load (Params::ValidationCompiler, Specio), and PCL compiles them each time",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5; the result is right, the time is the difference"
+}

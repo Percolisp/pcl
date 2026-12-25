@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555 (2026-12-25, the reviewing session).  CI run 51842398429 (the push of MAIN-READY-184, v2-24335: s555m`s rename index + s555o`s ALL-CAPS method word -- neither touches signals) failed ONE row: Pl/t/signals-01.t row 17, \"a reaping CHLD handler runs and keeps system()`s status, as in perl\".  perl: `exit 0 / system=3 / reaped by handler: yes`; PCL on the runner: `... reaped by handler: no`.  The pushes before (-183) and after (-185) are green on the same row; the local gate has never shown it (five merge gates today).\n\nThe program:\n    $| = 1; my $n = 0;\n    $SIG{CHLD} = sub { while ((my $k = waitpid(-1, 1)) > 0) { $n++ } };\n    my $rc = system(\"sh\", \"-c\", \"exit 3\"); print \"system=\", $rc >> 8, \"\\n\";\n    my $pid = fork; if (!$pid) { exit 9 } sleep 1; print \"reaped by handler: \", ($n > 0 ? \"yes\" : \"no\"), \"\\n\";\n\nMEASURED here at load 16 (scratch probe): fork + exit + waitpid of such a child takes 0.018-0.023 s under PCL (perl 0.003-0.005 s), and a CHLD does interrupt `sleep 5` after 0.026 s with n=1.  So \"the child was slower than one second\" would need a 50-fold slowdown on the runner; the other reading is that the CHLD was LOST or delivered late: (a) the SIGCHLD of the forked child arrives while the relay still holds the state of the `system` call just before it (SBCL reaps a run-program child itself; the chaining of s494g), (b) the signal lands on a thread that has it blocked and the relay thread misses it, (c) the handler is queued and the safe point after `sleep` is not reached before the print.\n\nTHE CHEAP DISCRIMINATING MEASUREMENT, not taken (it needs a leg): the program above with the last line changed to print the elapsed time of the `sleep` and `$n`, run 2,000 times under `stress`-like load (the box during a sweep is enough), counting \"no\" and the sleep times of those runs: sleep = 1.0 s with n = 0 means the signal was lost or late (a, b, c); sleep < 1 s with n = 0 means the sleep was interrupted and the handler had not run yet (c).  Then the same without the `system` line (kills a).\n\nLABEL: loud when it happens (a wrong line of output), RARE in time; frequency unknown until measured.  mechanism: signals.  Related history: DECIDED \"Rows 9-10 = a RACE\" (s494g, a handler inside SBCL`s stream flush under CPU load), #2374.  Do NOT lengthen the test`s sleep to make it pass (rule 5); the row is right.",
+   "found_by" : "s555 (the CI run of the MAIN-READY-184 push)",
+   "frequency" : "rare",
+   "frequency_reason" : "seen once in CI, never in a local gate; the measurement in the task decides",
+   "id" : "8330",
+   "mechanism" : "signals-processes",
+   "mechanism_reason" : "a CHLD of a forked child reached no Perl handler within one second",
+   "status" : "pending",
+   "subject" : "FLAKY (CI, once): a CHLD handler did not run within `sleep 1` after a forked child exited -- Pl/t/signals-01.t row 17 answered \"reaped by handler: no\" on the MAIN-READY-184 push and passed on -183, -185",
+   "triage" : "in",
+   "triage_reason" : "a `$SIG{CHLD}` reaping handler beside `fork` is ordinary process code; the answer was wrong once"
+}
