@@ -994,3 +994,18 @@ second half: at ROUND-READY.
   warning reads "at unknown line 0").  It rides in my gate 178 with s555w.  THE STATUS PARAGRAPH STILL SAYS
   `da0d924ab` / 13,521: corrected at -178.
 - s555w TOLD to rebase onto it again.  s555b's worktree archived (the batch is done).
+
+## 15:21: MAIN-READY-178 = s555w `d1668c191` (v2-23100): gate 384 / 13,535, Rosetta 627 NEW 0, everyday 116 twice
+
+- The gate's ONE failing row was `review-calendar-01.t` row 4: the SOAK row went past twice its threshold (9,960
+  of 4,000 runtime lines) with this merge.  GRACED for s555 with the reason; THE SOAK RUNS AFTER s555y's MERGE on
+  the session's final tip (s553q, exclusive, ~70 min) -- THE GRACE IS A DEBT OF THIS SESSION, not a waiver.
+- Closed with rows (none keyed): #7070 #7855 #7856 #7816 #7819 #7817 #1306 #4522 #3631 #581 #7822.  #4523 stays
+  (its second half), #7810 the umbrella stays until s555y.  Triage: 4 ordinary (#7303 #7878 = s555y; #7562 #7563
+  = the test layer) + 187 rare.  Cost flag: REFERENCE "The cost flags", the s555w line.
+- My probe `scratchpad/p177/w2.pl` (perl / main / tree): main wrong on `for (1..3) { &f }`, `for ($n += 6)`,
+  an `@ISA` cycle; tree = perl on all lines.
+- s555b's follow-up (`64de92035`) is below this merge and was covered by this gate.
+- s555y rebased (`0809e68ce`, v2-23200), its final bars run (sweep since 15:15); it also fixed #7857 and made
+  the loop licence ask `nodes_call_code`.  AT ITS MERGE: gate 179; close #7303 #7878 #7876 #7651 #7527 #7812
+  #3720 #7857 #7810 as its report confirms; ONE cost-flag line; THEN THE SOAK, then `--done soak`.

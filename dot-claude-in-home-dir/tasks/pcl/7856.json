@@ -2,7 +2,7 @@
    "blockedBy" : [],
    "blocks" : [],
    "created" : "2026-12-25",
-   "description" : "LABEL: silent wrong (dies since #7070 on the s555w branch, before this fix)\n\n    sub f { $_ = 'x' } for (1..3) { &f; print \"<$_>\" }       # perl: <x><x><x>   PCL (main ee02e626f): <1><2><3>\n\nWHY: the raw-topic licence (Pl/Parser2.pm `_topic_raw_tokens_ok`) refuses an `&` Cast (`&$c`, `&{...}`) and a Word, but PPI reads `&f` as ONE Symbol token.  docs/not-supported.md ns-raw-topic-for-range said `&name` was covered (s552b); it was not.\nFOUND BY: the reviewing session's question about named subs, on #7070's die.\n\nDONE s555w (2026-12-25, branch, not merged yet; v2-23100): the Symbol arm.  Guard: passes-01.t, rows F of the #6641 pair.\n",
+   "description" : "LABEL: silent wrong (dies since #7070 on the s555w branch, before this fix)\n\n    sub f { $_ = 'x' } for (1..3) { &f; print \"<$_>\" }       # perl: <x><x><x>   PCL (main ee02e626f): <1><2><3>\n\nWHY: the raw-topic licence (Pl/Parser2.pm `_topic_raw_tokens_ok`) refuses an `&` Cast (`&$c`, `&{...}`) and a Word, but PPI reads `&f` as ONE Symbol token.  docs/not-supported.md ns-raw-topic-for-range said `&name` was covered (s552b); it was not.\nFOUND BY: the reviewing session's question about named subs, on #7070's die.\n\nDONE s555w (2026-12-25, branch, not merged yet; v2-23100): the Symbol arm.  Guard: passes-01.t, rows F of the #6641 pair.\n\n\n=== CLOSED at MAIN-READY-178 (s555w, code `d1668c191`, generation v2-23100; 2026-12-25) by the reviewing session: merge gate 384 files / 13,535 rows (every code row passing; the one failing row was the calendar's soak row, graced), Rosetta 627 of 650 NEW 0, everyday 116 of 122 twice; the batch's sweep 18,844 -> 18,851, 0 new, 3 fixed; 83 companion files, none with fewer passing rows (27 mro files now equal perl); guard rows in `Pl/t/transpile-test-11.t` 26-36, `raw-verdict-01.t` 73-74, `passes-01.t` 30-31, each failing on the base; the reviewing session's probe (perl / main / tree) equals perl on the tree. No baseline row is keyed on this task. ===",
    "fixed_by" : "s555w",
    "found_by" : "s555w",
    "frequency" : "ordinary",
@@ -10,7 +10,7 @@
    "id" : "7856",
    "mechanism" : "raw-slot-verdict",
    "mechanism_reason" : "a call spelling missing from the licence walk",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: `for (1..3) { &f; print $_ }` with a named sub that assigns the global $_ does not see the write (perl does); `f()` in the same place is right",
    "triage" : "in",
    "triage_reason" : "plain Perl 5"
