@@ -680,3 +680,23 @@ second half: at ROUND-READY.
 - TO CHECK at the bump: how the "0 of 53 read-only loops lose the form to #7620" was counted (a loop handing its
   variable to a method is an everyday shape); a follow-up task: keep the raw form when the callee is known not
   to write.
+
+## 11:31: gate 176 -- ONE stale row (argv-01.t 10), fixed test-only; s555w's op/method.t loss was ITS OWN; s555e run 1
+
+- **Gate 176 (still running):** `Pl/t/argv-01.t` row 10 failed -- a stale expectation (since #7820 a nested named
+  sub no longer vetoes the outer sub's raw parameters; my instruction to skip the batch's full gate let it
+  through).  s555s's agent, resumed: test-only commit, rebased `cef5086e1` (row 10 rewritten, rows 11-13 new:
+  the outer that reads `@_` again keeps the explicit form; run-time answers = perl).  MERGE IT WHEN THE GATE
+  ENDS, then `prove Pl/t/argv-01.t`, then the bump.
+- **s555w:** `op/method.t` stopped after 55 rows on its tip `82332ed0e` -- ITS OWN BUG (my reading of the
+  baseline: row 57 fails at line 179 and the file goes on): after a stash alias its SUPER:: search gave the
+  current class's package to every ancestor; one call recursed to the stack's end.  Fixed in a try tree (68 ok =
+  merged main).  TOLD: a guard row for that shape; per unified walk the one input that differs (stash alias,
+  `local @ISA`, glob-assigned `@ISA`, `mro::set_mro` after the first call, a class made at run time) with its
+  probe row; `mro/*.t` + `op/method.t` row counts base against tree = the blocking bar.
+- **s555e run 1:** 4,058 cells (2,829 old, unchanged; +1,229): 767 same, 61 stderr only, 401 differ unkeyed (324
+  silent, 77 loud) -- 115 of them one mis-measured tail line (re-running).  REAL so far: `mkdir DIR` without a
+  mode makes 0755 whatever the umask (perl 0777 & ~umask) -- silent, ORDINARY; `kill "NOSIG", $$` SENDS SIGTERM
+  (perl dies) -- rare, destructive; a failing mkdir / rmdir / rename / chdir / open / opendir / seek answers nil =
+  the EMPTY LIST in a list (shifts pairs); undef or "" for perl's 0 (#5810's group); "" for perl's undef (the
+  socket family).  #1050's own cells: 20.
