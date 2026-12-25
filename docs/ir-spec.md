@@ -3517,6 +3517,11 @@ Three sites read that same rule, and each was a silent wrong before it:
   `$$r--` is the referent's OLD value** by the same rule as a plain scalar's:
   undef is 0 for `++` and undef for `--`, a string is handed back unchanged,
   a tied referent is asked one FETCH and one STORE.
+* **`&&=` CREATES a missing element although it stores nothing** (normative,
+  s555ab, #1542): the element is fetched as an lvalue, so after `$h{x} &&= 1`
+  the key exists (undef), `$a[2] &&= 1` grows the array to 3, and
+  `$r->{k} &&= 1` vivifies `$r` and the key.  The value answered is the
+  element's old one.  A tied container is asked one FETCH and no STORE.
 
 ## 5. Calling convention
 

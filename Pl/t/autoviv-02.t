@@ -44,7 +44,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 23;
+plan tests => 24;
 
 sub run_cl {
     my ($code) = @_;
@@ -622,4 +622,14 @@ package T; sub TIESCALAR { my $x = $_[1]; bless \$x } sub FETCH { $main::F++; ${
 package main; our ($F, $S) = (0, 0); tie my $t, 'T', 3; $r = \$t;
 $v = $$r++; print "$v $F $S $t\n"; $F = $S = 0; $v = $$r--; print "$v $F $S $t\n";
 sub z { my $q; $q-- } my @l = z(); print scalar(@l), "\n";
+PL
+
+# ── 16. #1542: `&&=` fetches its element as an lvalue, so a missing one is there
+# afterwards; a tied hash is not stored into.
+is(run_cl(<<'PL'), "x 3 HASH k ARRAY 2 c,d 0 [0] 1 0\n", '#1542 `&&=` on a missing element creates it');
+my (%h, @a, $r, $s, %n); $h{x} &&= 1; $a[2] &&= 1; $r->{k} &&= 1; $s->[1] &&= 1; $n{c}{d} &&= 1;
+print join(" ", keys %h, scalar(@a), ref($r), keys %$r, ref($s), scalar(@$s), join(",", keys %n, keys %{ $n{c} }));
+my %z = (q => 0); my $v = $z{q} &&= 5; print " $v [$z{q}]";
+package T; sub TIEHASH { bless {} } sub FETCH { $main::F++; $_[0]{$_[1]} } sub STORE { $main::S++ }
+package main; our ($F, $S) = (0, 0); tie my %t, 'T'; $t{a} &&= 1; print " $F $S\n";
 PL

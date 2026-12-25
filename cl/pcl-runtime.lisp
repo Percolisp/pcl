@@ -16072,14 +16072,21 @@ per element."
 ;;; probed.  A DEREF element or `$$r' place binds its argument forms the same
 ;;; way (#7740: `shift->{k} ||= V' ran `shift' twice and stored into nothing).
 (defmacro p-and-assign (place value)
-  "Perl &&= (and-assign) - assigns value only if place is true."
+  "Perl &&= (and-assign) - assigns value only if place is true.  perl fetches
+   the element as an LVALUE, so a missing one EXISTS afterwards (undef) although
+   nothing is stored: `$h{x} &&= 1', `$a[2] &&= 1' (#1542).  `||=' and `//='
+   store whenever the element is missing."
   (%p-elem-place-form place
                       (lambda (p)
                         (let ((cur (gensym "CUR")))
                           `(let ((,cur ,p))
                              (if (p-true-p ,cur)
                                  (p-setf ,p ,value)
-                                 ,cur))))))
+                                 ,(if (and (consp p)
+                                           (member (car p) '(p-gethash p-aref p-gethash-deref
+                                                             p-aref-deref)))
+                                      `(progn (,(%p-elem-box-head (car p)) ,@(cdr p)) ,cur)
+                                      cur)))))))
 
 (defmacro p-or-assign (place value)
   "Perl ||= (or-assign) - assigns value only if place is false."
