@@ -17,8 +17,7 @@
 # s555h (2026-12-25; one-file, confined): 1 row LEFT by edit -- #7445 (note / diag write `undef`: Test-Kantan 02_expect).
 #
 # area/Name/t/file	verdict	first-diff-line	class	cause
-cpanxb/App-GitHooks-Plugin-PgBouncerAuthSyntax/t/01-git_version.t	DIFF	3	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
-cpanxb/App-GitHooks-Plugin-RequireTicketID/t/01-git_version.t	DIFF	3	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
+# s555j (2026-12-25, v2-22400, one-file confined): the 2 rows keyed #271 left (fixed); the Number-Phone-JP rows keep their key, the store DIES now (#6979).
 cpanxb/Bash-Completion-Plugin-Test/t/01-basic.t	DIFF	2	LOUD	#6260 -- perl`s own Test::Tester over PCL`s Test::Builder; origin open-key; in-xs-twin no; own-code yes
 cpanxb/CXC-Data-Visitor/t/sort.t	DIFF	2	NOT-SUPPORTED	NS:ns-defer -- the visitor module uses a defer block; origin listed; in-xs-twin no; own-code yes
 cpanxb/CXC-Data-Visitor/t/visit.t	DIFF	2	NOT-SUPPORTED	NS:ns-defer -- the visitor module uses a defer block; origin listed; in-xs-twin no; own-code yes
@@ -52,24 +51,24 @@ cpanxb/IO-Event/t/getline2.t	DIFF	2	NOT-SUPPORTED	#2610 -- any`s block prototype
 cpanxb/Net-AMQP-PP/t/basic.t	DIFF	1	LOUD	#7440 -- Class::Data::Inheritable calls the glob its accessor maker returns; origin new; in-xs-twin no; own-code yes
 cpanxb/Net-Amazon-Signature-V4/t/00-load.t	DIFF	2	MODULE-MISSING	NS:ns-xs -- Time::Piece (core, XS); origin listed; in-xs-twin no; own-code yes
 cpanxb/Number-Phone-JP/t/00_compile.t	DIFF	4	LOUD	#6636 -- the default import calls import on a class in the indirect-object form; origin open-key; in-xs-twin no; own-code yes
-cpanxb/Number-Phone-JP/t/class1.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- the number is stored through an lvalue method; the store is lost (#6979); origin listed; in-xs-twin no; own-code yes
-cpanxb/Number-Phone-JP/t/class2.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- the number is stored through an lvalue method; the store is lost (#6979); origin listed; in-xs-twin no; own-code yes
-cpanxb/Number-Phone-JP/t/fmc.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- the number is stored through an lvalue method; the store is lost (#6979); origin listed; in-xs-twin no; own-code yes
-cpanxb/Number-Phone-JP/t/freedial.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- the number is stored through an lvalue method; the store is lost (#6979); origin listed; in-xs-twin no; own-code yes
+cpanxb/Number-Phone-JP/t/class1.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- the number is stored through an lvalue method; the store dies there since s555j (#6979; until then it was lost); origin listed; in-xs-twin no; own-code yes
+cpanxb/Number-Phone-JP/t/class2.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- the number is stored through an lvalue method; the store dies there since s555j (#6979; until then it was lost); origin listed; in-xs-twin no; own-code yes
+cpanxb/Number-Phone-JP/t/fmc.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- the number is stored through an lvalue method; the store dies there since s555j (#6979; until then it was lost); origin listed; in-xs-twin no; own-code yes
+cpanxb/Number-Phone-JP/t/freedial.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- the number is stored through an lvalue method; the store dies there since s555j (#6979; until then it was lost); origin listed; in-xs-twin no; own-code yes
 cpanxb/Number-Phone-JP/t/home.t	TIMEOUT	-	TIMEOUT	NS:ns-lvalue-subs -- 42,692 rows, one statement each, pass the 60 s limit (alone too); at 400 s it differs like its siblings, the store through an lvalue method is lost (#6979); origin listed; in-xs-twin no; own-code yes
-cpanxb/Number-Phone-JP/t/ipphone.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- the number is stored through an lvalue method; the store is lost (#6979); origin listed; in-xs-twin no; own-code yes
+cpanxb/Number-Phone-JP/t/ipphone.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- the number is stored through an lvalue method; the store dies there since s555j (#6979; until then it was lost); origin listed; in-xs-twin no; own-code yes
 cpanxb/Number-Phone-JP/t/is_ipphone.t	DIFF	2	LOUD	#6636 -- the default import calls import on a class in the indirect-object form; origin open-key; in-xs-twin no; own-code yes
 cpanxb/Number-Phone-JP/t/is_mobile.t	DIFF	2	LOUD	#6636 -- the default import calls import on a class in the indirect-object form; origin open-key; in-xs-twin no; own-code yes
 cpanxb/Number-Phone-JP/t/is_pager.t	DIFF	2	LOUD	#6636 -- the default import calls import on a class in the indirect-object form; origin open-key; in-xs-twin no; own-code yes
 cpanxb/Number-Phone-JP/t/is_specialrate.t	DIFF	2	LOUD	#6636 -- the default import calls import on a class in the indirect-object form; origin open-key; in-xs-twin no; own-code yes
 cpanxb/Number-Phone-JP/t/is_tollfree.t	DIFF	2	LOUD	#6636 -- the default import calls import on a class in the indirect-object form; origin open-key; in-xs-twin no; own-code yes
-cpanxb/Number-Phone-JP/t/m2m.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- the number is stored through an lvalue method; the store is lost (#6979); origin listed; in-xs-twin no; own-code yes
-cpanxb/Number-Phone-JP/t/mobile.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- the number is stored through an lvalue method; the store is lost (#6979); origin listed; in-xs-twin no; own-code yes
-cpanxb/Number-Phone-JP/t/pager.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- the number is stored through an lvalue method; the store is lost (#6979); origin listed; in-xs-twin no; own-code yes
-cpanxb/Number-Phone-JP/t/phs.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- the number is stored through an lvalue method; the store is lost (#6979); origin listed; in-xs-twin no; own-code yes
-cpanxb/Number-Phone-JP/t/q2.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- the number is stored through an lvalue method; the store is lost (#6979); origin listed; in-xs-twin no; own-code yes
-cpanxb/Number-Phone-JP/t/united.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- the number is stored through an lvalue method; the store is lost (#6979); origin listed; in-xs-twin no; own-code yes
-cpanxb/Number-Phone-JP/t/use-pager-and-m2m.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- the number is stored through an lvalue method; the store is lost (#6979); origin listed; in-xs-twin no; own-code yes
+cpanxb/Number-Phone-JP/t/m2m.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- the number is stored through an lvalue method; the store dies there since s555j (#6979; until then it was lost); origin listed; in-xs-twin no; own-code yes
+cpanxb/Number-Phone-JP/t/mobile.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- the number is stored through an lvalue method; the store dies there since s555j (#6979; until then it was lost); origin listed; in-xs-twin no; own-code yes
+cpanxb/Number-Phone-JP/t/pager.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- the number is stored through an lvalue method; the store dies there since s555j (#6979; until then it was lost); origin listed; in-xs-twin no; own-code yes
+cpanxb/Number-Phone-JP/t/phs.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- the number is stored through an lvalue method; the store dies there since s555j (#6979; until then it was lost); origin listed; in-xs-twin no; own-code yes
+cpanxb/Number-Phone-JP/t/q2.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- the number is stored through an lvalue method; the store dies there since s555j (#6979; until then it was lost); origin listed; in-xs-twin no; own-code yes
+cpanxb/Number-Phone-JP/t/united.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- the number is stored through an lvalue method; the store dies there since s555j (#6979; until then it was lost); origin listed; in-xs-twin no; own-code yes
+cpanxb/Number-Phone-JP/t/use-pager-and-m2m.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- the number is stored through an lvalue method; the store dies there since s555j (#6979; until then it was lost); origin listed; in-xs-twin no; own-code yes
 cpanxb/Object-Boolean/t/02-test-yesno.t	DIFF	2	LOUD	#7440 -- Class::Data::Inheritable calls the glob its accessor maker returns; origin new; in-xs-twin no; own-code yes
 cpanxb/Object-Boolean/t/03-other.t	DIFF	2	LOUD	#7440 -- Class::Data::Inheritable calls the glob its accessor maker returns; origin new; in-xs-twin no; own-code yes
 cpanxb/PHP-Include/t/000.load.t	DIFF	2	LOUD	NS:ns-source-filters -- Filter::Simple; origin listed; in-xs-twin no; own-code yes

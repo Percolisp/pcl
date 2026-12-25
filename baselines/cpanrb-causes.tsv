@@ -38,6 +38,7 @@
 # Attribute-Cached re-keyed to its next cause, #7266.
 # s553r (2026-12-25, the round on MAIN-READY-166 747c1a652, by edit): 1 LEFT -- Doit t/exception_doit.t (ns-caller-fidelity) = s552h, MAIN-READY-159 (#6709: an anonymous sub that calls through a code reference is a frame; one-file confined -158 3 ok / 9 not ok, -159 and -166 12 / 0).
 #   KEPT though the run read it identical: Dir-Flock t/82-multi.t (a race at one second, HARNESS #5440).  AI-Anthropic t/01-basic.t TIMEOUT under load 14, identical alone: no row.
+# s555j (2026-12-25, v2-22400): Math-EMA re-keyed #6979 -> NS:ns-lvalue-subs: the store through an :lvalue method dies now, as listed.
 cpanrb/Acme-Boom/t/01.boom.t	DIFF	1	LOUD	NS:ns-sig -- [listed; loud] the program installs a SEGV handler; the signal is the Lisp runtime's own
 
 cpanrb/Attribute-Cached/t/01_cacheset.t	DIFF	3	SILENT	#7266 -- [new; silent] `local *__ANON__ = "Cached(name)"` does not name the closure for caller, so the test`s getCache finds no name (s553h: #7243 fixed)
@@ -99,7 +100,7 @@ cpanrb/MRO-Compat/t/15pkg_gen.t	DIFF	2	LOUD	NS:ns-mro -- [listed; loud] the dept
 
 cpanrb/MRO-Compat/t/20mros.t	DIFF	3	LOUD	NS:ns-mro -- [listed; loud] the depth-first default order and the mro API
 
-cpanrb/Math-EMA/t/001.t	DIFF	5	LOUD	#6979 -- [new; silent] an assignment to an :lvalue sub called as a method is lost without a word
+cpanrb/Math-EMA/t/001.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- [new; silent] an :lvalue sub called as a METHOD is assigned to; the store dies there since s555j (#6979; until then it was lost)
 
 cpanrb/Perl-CodeMap/t/40-ppi.t	DIFF	1	SILENT	NS:ns-xs -- [listed; silent] the installed PPI needs Params::Util (XS), so the file skips itself where perl runs it
 

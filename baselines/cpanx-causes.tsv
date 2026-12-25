@@ -27,7 +27,8 @@
 # s553r (2026-12-25, the round's whole run on MAIN-READY-166 747c1a652, 73 of 100 distributions, 201 of 253 files; by edit): 15 rows LEFT, 3 came (#7191), 1 re-keyed.
 #   Left: #6621 (3), #6623 (3), #6624 (5) = s553e, MAIN-READY-160; #6485 (4) = the Mojo reactor probe, s552h MAIN-READY-159: Mojo-WebSocket-PubSub 10-syntax and 30-client identical in the run, 20-plugin and MojoX-Validate-Util 00.versions TIMEOUT in the run (load ~10) and identical when run alone.
 #   Alone also: Alien-libnewrelic 00_diag TIMEOUT -> identical (no row), Data-Couplet 000 identical, Async-Template using.t DIFF 2 as blessed.  Marlin 00start identical in the run; the HARNESS #6666 rows stay (a cold cache brings them back).
-cpanx/App-GitHooks-Plugin-PerlCompile/t/01-git_version.t	DIFF	3	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
+# s555j (2026-12-25; the files keyed #271 re-run one-file confined, v2-22400): `pipe my (LIST)` fixed: App-GitHooks-Plugin-PerlCompile equals perl and
+# 10 files of Git-Repository; its 25-plugins.t re-keyed to #7602.  #7191 (3, Set-Equivalence): equal perl.
 cpanx/Async-Template/t/using.t	DIFF	2	LOUD	NS:ns-form-above-64k -- the generated grammar table is one form; origin listed; in-xs-twin no; own-code yes
 cpanx/Banal-Util-Mini/t/00-use.t	DIFF	1	LOUD	#6308 -- the test starts perl with PCL`s @INC, so perl loads PCL`s shims; origin open-key; in-xs-twin no; own-code no
 cpanx/Bio-ConnectDots/t/Dot.t	DIFF	1	LOUD	#7264 -- a qualified bareword in the `*` slot of a user sub is called (Hash::AutoHash::Args line 59; s553h: #6999 fixed); origin new; in-xs-twin yes; own-code yes
@@ -40,17 +41,7 @@ cpanx/Devel-Unplug/t/oo.t	DIFF	2	SILENT	#2054 -- Devel::TraceLoad::Hook replaces
 cpanx/Devel-Unplug/t/unplug.t	DIFF	2	SILENT	#2054 -- Devel::TraceLoad::Hook replaces *CORE::GLOBAL::require; `use` / `require` do not ask it (behind #6993, fixed s553f); origin new; in-xs-twin no; own-code yes
 cpanx/Devel-Unplug/t/wildcard.t	DIFF	2	SILENT	#2054 -- Devel::TraceLoad::Hook replaces *CORE::GLOBAL::require; `use` / `require` do not ask it (behind #6993, fixed s553f); origin new; in-xs-twin no; own-code yes
 cpanx/Finance-PaycheckRecords-Fetcher/t/00-all_prereqs.t	DIFF	18	NOTICE	HARNESS #7005 -- perl records a failed load of a module that PCL`s Clone shim makes load; origin harness; in-xs-twin no; own-code no
-cpanx/Git-Repository/t/06-version.t	DIFF	1	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
-cpanx/Git-Repository/t/07-version.t	DIFF	1	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
-cpanx/Git-Repository/t/10-new_fail.t	DIFF	7	LOUD	#271 -- System::Command calls pipe with a my-list (s553i: #6995 before it fixed); origin open-key; in-xs-twin no; own-code yes
-cpanx/Git-Repository/t/11-create.t	DIFF	1	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
-cpanx/Git-Repository/t/12-create.t	DIFF	1	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
-cpanx/Git-Repository/t/13-sudo.t	DIFF	2	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
-cpanx/Git-Repository/t/20-simple.t	DIFF	1	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
-cpanx/Git-Repository/t/21-submodule.t	DIFF	1	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
-cpanx/Git-Repository/t/22-backward.t	DIFF	1	LOUD	#271 -- System::Command calls pipe with a my-list (s553i: #6995 before it fixed); origin open-key; in-xs-twin no; own-code yes
-cpanx/Git-Repository/t/25-plugins.t	DIFF	2	LOUD	#271 -- System::Command calls pipe with a my-list (s553i: #6995 before it fixed); origin open-key; in-xs-twin no; own-code yes
-cpanx/Git-Repository/t/30-test_repository.t	DIFF	1	LOUD	#271 -- System::Command calls pipe with a my-list (s553i: #6995 before it fixed); origin open-key; in-xs-twin no; own-code yes
+cpanx/Git-Repository/t/25-plugins.t	DIFF	10	LOUD	#7602 -- use_ok(M, [LIST]) flattens the array ref of the import list (behind #271, fixed s555j); origin new; in-xs-twin no; own-code yes
 cpanx/HTTP-Server-Simple-Recorder/t/01.live.t	TIMEOUT	-	TIMEOUT	#2199 -- POSIX::setsid: the test server cannot go to the background, the test waits for it; origin open-key; in-xs-twin no; own-code yes
 cpanx/Marlin-X-Clone/t/00start.t	TIMEOUT	-	TIMEOUT	HARNESS #6666 -- a cold module of the closure inside the test`s 60 s; origin harness; in-xs-twin no; own-code no
 cpanx/Math-Symbolic-Custom-ToTallString/t/00-load.t	TIMEOUT	-	TIMEOUT	HARNESS #6666 -- a cold module of the closure inside the test`s 60 s; origin harness; in-xs-twin no; own-code yes
@@ -66,9 +57,6 @@ cpanx/Profile-Log/t/02-profile-config.t	DIFF	2	SILENT	#5101 -- caller in an impo
 cpanx/Profile-Log/t/06-parse-syslog.t	DIFF	1	MODULE-MISSING	NS:ns-xs -- I18N::Langinfo is XS; origin listed; in-xs-twin no; own-code yes
 cpanx/Script-Nohup/t/00_compile.t	DIFF	1	LOUD	#2199 -- POSIX does not export setsid; origin open-key; in-xs-twin no; own-code yes
 cpanx/Script-Nohup/t/01_basic.t	DIFF	1	LOUD	#2199 -- POSIX does not export setsid (#6627, its first cause, is fixed; re-run s555t); origin open-key; in-xs-twin no; own-code yes
-cpanx/Set-Equivalence/t/05mutators.t	DIFF	9	LOUD	#7191 -- the qualified block call List::MoreUtils::part { ... } LIST is a dropped statement since -163 (s553g, 0eb3f98ed); identical to perl on -155 and before; origin regression; in-xs-twin no; own-code yes
-cpanx/Set-Equivalence/t/07arithmetic.t	DIFF	7	LOUD	#7191 -- the qualified block call List::MoreUtils::part { ... } LIST is a dropped statement since -163 (s553g, 0eb3f98ed); identical to perl on -155 and before; origin regression; in-xs-twin no; own-code yes
-cpanx/Set-Equivalence/t/60overload.t	DIFF	5	LOUD	#7191 -- the qualified block call List::MoreUtils::part { ... } LIST is a dropped statement since -163 (s553g, 0eb3f98ed); identical to perl on -155 and before; origin regression; in-xs-twin no; own-code yes
 cpanx/Shebangml/t/hbml_handlers.t	DIFF	2	LOUD	#5121 -- a re-opened handle is not seen through its copy; origin open-key; in-xs-twin no; own-code yes
 cpanx/Template-Plugin-Dumper-Perltidy/t/00-load.t	TIMEOUT	-	TIMEOUT	#6630 -- the first load of Perl::Tidy; origin open-key; in-xs-twin no; own-code yes
 cpanx/Test-Crontab-Format/t/01_format_check_file.t	DIFF	2	MODULE-MISSING	#6260 -- perl`s own Test::Tester over PCL`s Test::Builder; origin open-key; in-xs-twin no; own-code yes
