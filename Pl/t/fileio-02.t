@@ -1005,3 +1005,21 @@ for my $u (022, 002, 077, 0) {
 }
 umask $old; rmdir $_ for glob("$d/*"); print rmdir($d), "\n";
 PERL
+
+# #7902 #5810 (s555b): a builtin's FAILURE is one value -- 0, undef or perl's
+# false by the builtin (closed-set/builtins-returns.tsv) -- in list context too.
+test_io('#7902 #5810: a failing file builtin answers its own ONE value, in scalar and list context', <<'PERL');
+use Fcntl; my $d = "/tmp/pcl_fail_value_$$"; mkdir $d or die; chdir $d or die; $SIG{__WARN__} = sub { };
+{ open my $o, ">", "f"; print $o "ab"; } open my $c, "<", "f"; close $c; open my $in, "<", "f"; my $n;
+sub row { my ($l, $c) = @_; $! = 0; my $r = $c->(); my $e = $! + 0; my @r = $c->(); my %h = (k => $c->(), z => 1);
+  print "$l ", defined $r ? "[$r]" : "undef", " $e ", scalar(@r), $h{z} // "U", "\n" }
+row(mkdir => sub { mkdir "f" }); row(mkdir2 => sub { mkdir "no/x" }); row(rmdir => sub { rmdir "no" }); row(rename => sub { rename "no", "x" });
+row(chdir => sub { chdir "no" }); { delete local @ENV{qw(HOME LOGDIR)}; row(chdir0 => sub { chdir }) } row(link => sub { link "no", "x" });
+row(symlink => sub { symlink "a", "no/x" }); row(open => sub { open $n, "<", "no" }); row(open2 => sub { open $n, "no" });
+row(layer => sub { open $n, "<:nosuch", "f" }); row(dup => sub { open $n, "<&", $c }); row(dupfd => sub { open $n, "<&=77" });
+row(pipe => sub { open $n, "-|", "" }); row(mem => sub { open $n, "<:nosuch", \"x" }); row(sysopen => sub { sysopen $n, "no", O_RDONLY });
+row(opendir => sub { opendir $n, "f" }); row(binmode => sub { binmode $c }); row(binmode2 => sub { binmode $in, ":nosuch" });
+row(seek => sub { seek $c, 0, 0 }); row(seek2 => sub { seek $in, -5, 0 }); row(truncate => sub { truncate $c, 0 }); row(getc => sub { getc $c });
+row(syswrite => sub { syswrite $c, "x" }); row(flock => sub { flock $c, 2 }); row(exec => sub { exec "/no/such" });
+unlink "f"; chdir "/"; print rmdir($d), "\n";
+PERL

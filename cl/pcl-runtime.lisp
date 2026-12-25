@@ -24746,7 +24746,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
   (multiple-value-bind (mode-str layers ef bad spelling)
       (%p-split-open-mode (to-string mode))
     (when bad
-      (return-from %p-open-memory (%p-io-errno-fail 2)))
+      (return-from %p-open-memory (%p-fail :undef 2)))
     (let* ((box (if (p-box-p target-box) target-box (make-p-box target-box)))
            (cur (%psos-scalar-text box)))
       (labels ((layered (s)
@@ -24782,7 +24782,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
           ((string= mode-str "<")
            (%p-install-fh fh (layered (make-instance 'p-string-input-stream :target box)))
            t)
-          (t (warn "Unsupported in-memory open mode: ~A" mode-str) nil))))))
+          (t (warn "Unsupported in-memory open mode: ~A" mode-str) (%p-fail :undef)))))))
 
 ;;; --- Fork-pipe opens: open FH, "|-" / "-|" [, CMD] (#70) -------------------
 ;;; (*p-pipe-pids* is declared up with the standard-handle helpers, which have
@@ -25983,8 +25983,8 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
       ;; into one), and perl reports EINVAL for a name it cannot find.  EBADF
       ;; is the descriptor-shaped failure the three-argument form falls through
       ;; to: a closed lexical handle, a designator that is not a name at all.
-      (setf *p-stored-errno* (if three-arg-p 9 22))   ; EBADF / EINVAL
-      (return-from %p-open-dup nil))
+      (return-from %p-open-dup
+        (%p-fail :undef (if three-arg-p 9 22))))      ; EBADF / EINVAL
     ;; A raw fd NUMBER must be OPEN.  perl's dup/fdopen fails EBADF on a closed
     ;; descriptor (probed: `open($t,"<&=37")` and `"<&37"` and `">&=37"` all
     ;; fail with "Bad file descriptor"), but SBCL's make-fd-stream does not
@@ -25995,13 +25995,12 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
     (when (and fd-num
                (handler-case (progn (sb-posix:fcntl fd-num sb-posix:f-getfd) nil)
                  (error () t)))
-      (setf *p-stored-errno* 9)          ; EBADF
-      (return-from %p-open-dup nil))
+      (return-from %p-open-dup (%p-fail :undef 9)))     ; EBADF
     ;; Perl flushes the source's layer before duping its descriptor, and the two
     ;; disagree in both directions until it does — see %p-sync-fd-position.
     (when (streamp src) (%p-sync-fd-position src))
     (let ((std (%p-std-slot fh)))
-      (%p-child-host-error (progn (%pcl-save-errno) nil)
+      (%p-child-host-error (%p-fail :undef :os)
           (if std
               ;; The standard handles ARE descriptors 0/1/2: dup ONTO the
               ;; descriptor so in-process prints AND exec'd children both see
@@ -26214,7 +26213,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
             ;; A layer name no layer answers to fails the OPEN in perl, before
             ;; the file is touched: `open($fh,'<:nosuch',$f)` is false with
             ;; $! = ENOENT even when $f exists (probed 5.40.3).  #1224.
-            (bad-layer (return-from %p-open-impl (%p-io-errno-fail 2)))
+            (bad-layer (return-from %p-open-impl (%p-fail :undef 2)))
             (anon-dir (%p-open-anon-temp anon-dir ef
                                          (member mode-str '(">>" "+>>")
                                                  :test #'string=)))
@@ -26282,8 +26281,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
                ;; So is the 2-arg pipe string with no command, `"|    "` (#4502):
                ;; the bare fork there made the child run the program on.
                (when (or no-command-p (and three-arg-p (null cmd)))
-                 (setf *p-stored-errno* 32)   ; EPIPE, which is what perl sets
-                 (return-from %p-open-impl nil))
+                 (return-from %p-open-impl (%p-fail :undef 32))) ; EPIPE, as perl
                (return-from %p-open-impl
                  (%p-open-fork-pipe fh mode-str cmd))))
             ((member mode-str +p-open-dup-modes+ :test #'string=)
@@ -26313,7 +26311,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
         (progn
           (%pcl-save-errno)          ; C errno (ENOENT etc.) before SBCL overwrites it
           (%p-autoviv-failed-handle fh)))
-    (if stream t nil)))
+    (if stream t (%p-fail :undef))))
 
 (defun %p-open-spread-args (filename more)
   "open's LIST after MODE (#2082): when FILENAME or any of MORE is a raw list
@@ -26397,7 +26395,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
 
 (defun %p-sysopen-impl (fh path flags &optional perms)
   "Perl sysopen: open(2) with an O_* bitmask, install the handle, return 1 on
-   success.  On failure perl returns FALSE and sets $! — so does this, from the
+   success.  On failure perl returns UNDEF and sets $! — so does this, from the
    syscall's own errno rather than a later reading of the C global."
   (let* ((path-str (to-string path))
          (flag-word (truncate (to-number flags)))
@@ -26414,7 +26412,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
                                    (setf *p-stored-errno* (sb-posix:syscall-errno e))
                                    nil)))))
     (when (null fd)
-      (return-from %p-sysopen-impl nil))
+      (return-from %p-sysopen-impl (%p-fail :undef)))
     (let ((stream (sb-sys:make-fd-stream
                    fd
                    :input  (member dir '(:input :io))
@@ -26938,23 +26936,22 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
     ;; seek FH makes FH the current handle for $. (Perl sets PL_last_in_gv).
     (when stream (setf *p-last-read-handle* stream))
     ;; A handle that is not open: false with $! = EBADF, as perl (#2922).
-    (unless stream (%p-io-errno-fail 9))
-    (when stream
-      (let ((new-pos
-             (cond
-               ((= w 0) position)                              ; SEEK_SET
-               ((= w 1) (+ (file-position stream) position))   ; SEEK_CUR
-               ((= w 2) (+ (%p-stream-length stream) position)); SEEK_END
-               (t position))))
-        ;; A negative resulting offset is an error in Perl: seek() returns
-        ;; false and leaves the position unchanged (rather than faulting),
-        ;; with $! = EINVAL (#2922).
-        (if (and (integerp new-pos) (minusp new-pos))
-            (%p-io-errno-fail 22)
-            (and (file-position stream new-pos)
-                 (progn (when (plusp (hash-table-count *p-eof-seen*))
-                          (remhash (%p-stream-target stream) *p-eof-seen*))
-                        1)))))))
+    (unless stream (return-from %p-seek-impl (%p-fail :no 9)))
+    (let ((new-pos
+           (cond
+             ((= w 0) position)                              ; SEEK_SET
+             ((= w 1) (+ (file-position stream) position))   ; SEEK_CUR
+             ((= w 2) (+ (%p-stream-length stream) position)); SEEK_END
+             (t position))))
+      ;; A negative resulting offset is an error in Perl: seek() returns
+      ;; false and leaves the position unchanged (rather than faulting),
+      ;; with $! = EINVAL (#2922).
+      (cond ((and (integerp new-pos) (minusp new-pos)) (%p-fail :no 22))
+            ((file-position stream new-pos)
+             (when (plusp (hash-table-count *p-eof-seen*))
+               (remhash (%p-stream-target stream) *p-eof-seen*))
+             1)
+            (t (%p-fail :no))))))
 
 (defun %p-stream-length (stream)
   "Total length of STREAM for SEEK_END.  In-memory output streams expose their
@@ -27189,7 +27186,7 @@ would consume, so it dies naming the stream (rule 12)."
         (apply #'%p-tied-call-value r "BINMODE" (and layer (list layer))))))
   (let ((stream (%p-live-stream fh)))
     (if (null stream)
-        (%p-io-errno-fail 9)                                      ; EBADF (Linux)
+        (%p-fail :undef 9)                                        ; EBADF
         (let ((text (if (or (null layer) (eq layer *p-undef*))
                         ":raw"
                         (to-string (unbox layer))))
@@ -27209,7 +27206,7 @@ would consume, so it dies naming the stream (rule 12)."
                       (t (%p-layer-ef text +p-byte-external-format+ nil
                                       (%p-layer-pops target0)))))
             (if bad
-                (%p-io-errno-fail 2)                              ; ENOENT
+                (%p-fail :undef 2)                                ; ENOENT
                 (let ((target target0))
                   (prog1
                       (cond
@@ -27610,7 +27607,7 @@ would consume, so it dies naming the stream (rule 12)."
   "Perl syswrite FH, SCALAR [, LEN [, OFFSET]] - write data to filehandle.
    Unbuffered (flushes immediately) so a readline on the other end of a pipe
    sees the data.  Writes LEN chars of SCALAR starting at OFFSET (negative
-   offset counts from the end).  Returns nil on stream/encode error; perl-
+   offset counts from the end).  Returns undef on stream/encode error; perl-
    semantic errors (negative length, offset outside string) die."
   (let ((r (%p-fh-tie fh)))
     (when r
@@ -27640,25 +27637,26 @@ would consume, so it dies naming the stream (rule 12)."
       ;; undef with $! = EBADF and writes nothing, before any wide-character
       ;; test (probed 5.40.3, #6240).
       (when (and stream (%p-memory-stream-p (%p-stream-target stream)))
-        (return-from %p-syswrite-impl (%p-io-errno-fail 9)))
+        (return-from %p-syswrite-impl (%p-fail :undef 9)))
       (when (and stream (%p-byte-stream-p stream) (%p-wide-char-p str))
         (p-die "Wide character in syswrite")))
-    (%p-child-host-error nil
+    (%p-child-host-error (%p-fail :undef)
         (let ((stream (%p-live-stream fh)))
           (if (null stream)
               ;; A handle that is not open is EBADF, as it is for read/print
               ;; (#1033's family; probed 5.40.3 — errno 9).  It answered undef
               ;; with $! untouched.
-              (%p-io-errno-fail 9)
+              (%p-fail :undef 9)
               (let ((out (if n
                              (subseq str off (min (+ off n) (length str)))
                              str)))
-                ;; the wait for room was left: false, $! says why (#7352)
-                (unless (%p-wait-fd (%p-fd-of-stream stream) 4)
-                  (%p-with-signals-held (stream)
-                    (write-string out stream)
-                    (finish-output stream))
-                  (length out))))))))
+                (cond
+                  ;; the wait for room was left: undef, $! says why (#7352)
+                  ((%p-wait-fd (%p-fd-of-stream stream) 4) (%p-fail :undef))
+                  (t (%p-with-signals-held (stream)
+                       (write-string out stream)
+                       (finish-output stream))
+                     (length out)))))))))
 
 (defmacro p-syswrite (fh &rest args)
   "Perl syswrite — bareword filehandle is auto-quoted."
@@ -27700,7 +27698,7 @@ would consume, so it dies naming the stream (rule 12)."
           ;; is a KEYWORD, so it would otherwise pass the symbol test.
           ((or (and (symbolp v) v (not (eq v *p-undef*)))
                (streamp v) (%p-socket-p v) (p-typeglob-p v))
-           (%p-io-errno-fail 9))
+           (%p-fail :undef 9))
           (t (sb-posix:truncate (%p-path-string fh-or-file) len) 1))
       ;; perl's truncate is TRUE on success and UNDEF on error (probed 5.40.3
       ;; over five failing shapes) — never the empty string this handed back.
@@ -29358,7 +29356,7 @@ would consume, so it dies naming the stream (rule 12)."
   (fd sb-alien:int) (operation sb-alien:int))
 
 (defun %p-flock-impl (fh op)
-  "Perl flock(FH, OPERATION): 1 on success, \"\" with $! set on failure.
+  "Perl flock(FH, OPERATION): 1 on success, 0 with $! set on failure.
    The handle's buffered output is flushed FIRST, as perl does — a lock that
    another process can see while our bytes are still in a buffer is exactly
    the race the lock is being taken against."
@@ -29367,16 +29365,15 @@ would consume, so it dies naming the stream (rule 12)."
     (cond
       ((null fd)
        ;; A closed or never-opened handle is EBADF and FALSE — never a silent
-       ;; success (rule 12).  %p-io-errno-fail is the one spelling of that pair.
-       (%p-io-errno-fail 9)
-       "")
+       ;; success (rule 12).
+       (%p-fail :zero 9))
       (t
        (ignore-errors (force-output stream))
        (let ((o (truncate (to-number op))))
          (multiple-value-bind (rc errno) (%p-flock-op fd o)
            (if (zerop rc)
                (progn (%p-flock-note fd o) 1)
-               (progn (setf *p-stored-errno* errno) ""))))))))
+               (%p-fail :zero errno))))))))
 
 ;;; A LOCK THE PROGRAM HOLDS THROUGH A HANDLE IT DROPPED (task #2006 PART 2).
 ;;; flock(2) locks belong to the open file DESCRIPTION, so a second open of the
@@ -29582,22 +29579,23 @@ would consume, so it dies naming the stream (rule 12)."
   (let ((r (%p-fh-tie (or fh *standard-input*))))
     (when r (return-from %p-getc-impl (%p-tied-call-value r "GETC"))))
   (let ((stream (if fh (%p-live-stream fh) *standard-input*)))
-    (when stream
-      (handler-case
-          (let ((ch (%p-with-input-decoding
-                     (%p-blocking (:restart) (read-char stream nil nil)))))
-            ;; getc AT END OF FILE is EBADF: pp_getc's `do_eof(gv)` exit sets
-            ;; SETERRNO(EBADF) for every handle (probed 5.40.3, task #4284's
-            ;; family; a getc that returns a character leaves $! alone).
-            (if ch (string ch) (%p-io-errno-fail 9)))
-        ;; A perl-level die passing through (a tied handle, an overload) is
-        ;; the caller's, not a read failure — %p-read-impl re-raises it the
-        ;; same way (rule 11).
-        ((or p-exception p-die-error) (e) (error e))  ; a perl die (#2062 #5380)
-        ;; A FAILING read is EBADF too, whatever read(2) said: the same
-        ;; do_eof exit (a directory, #1237; a refused socket's ECONNREFUSED,
-        ;; probed 5.40.3 for #6146) -- so getc does not ask %p-read-fail.
-        (error () (%p-io-errno-fail sb-posix:ebadf))))))
+    ;; A handle that is not open takes the same exit (#7902 #7904).
+    (unless stream (return-from %p-getc-impl (%p-fail :undef sb-posix:ebadf)))
+    (handler-case
+        (let ((ch (%p-with-input-decoding
+                   (%p-blocking (:restart) (read-char stream nil nil)))))
+          ;; getc AT END OF FILE is EBADF: pp_getc's `do_eof(gv)` exit sets
+          ;; SETERRNO(EBADF) for every handle (probed 5.40.3, task #4284's
+          ;; family; a getc that returns a character leaves $! alone).
+          (if ch (string ch) (%p-fail :undef sb-posix:ebadf)))
+      ;; A perl-level die passing through (a tied handle, an overload) is
+      ;; the caller's, not a read failure — %p-read-impl re-raises it the
+      ;; same way (rule 11).
+      ((or p-exception p-die-error) (e) (error e))  ; a perl die (#2062 #5380)
+      ;; A FAILING read is EBADF too, whatever read(2) said: the same
+      ;; do_eof exit (a directory, #1237; a refused socket's ECONNREFUSED,
+      ;; probed 5.40.3 for #6146) -- so getc does not ask %p-read-fail.
+      (error () (%p-fail :undef sb-posix:ebadf)))))
 
 (defmacro p-getc (&rest args)
   "Perl getc — bareword filehandle is auto-quoted."
@@ -30105,18 +30103,19 @@ would consume, so it dies naming the stream (rule 12)."
                   (sb-posix:syscall-error (e)
                     (%p-io-errno-fail (sb-posix:syscall-errno e))
                     :fail))))
-    (unless (eq names :fail)
-      ;; The DIRECTORY rides on the handle: `-d DIR` / `stat DIR` fstat the
-      ;; dirfd in perl, and the one stat operand resolver answers from this
-      ;; path instead (task #1048).
-      (let ((handle (%make-p-dirhandle (coerce names 'simple-vector) dir-str)))
-        (let ((key (%p-dh-key dh)))
-          (if key
-              (setf (gethash key *p-dirhandles*) handle)
-              (when (p-box-p dh)
-                (%p-note-handle-name dh handle)
-                (setf (p-box-value dh) handle))))
-        t))))
+    (when (eq names :fail)
+      (return-from %p-opendir-impl (%p-fail :undef)))
+    ;; The DIRECTORY rides on the handle: `-d DIR` / `stat DIR` fstat the
+    ;; dirfd in perl, and the one stat operand resolver answers from this
+    ;; path instead (task #1048).
+    (let ((handle (%make-p-dirhandle (coerce names 'simple-vector) dir-str))
+          (key (%p-dh-key dh)))
+      (if key
+          (setf (gethash key *p-dirhandles*) handle)
+          (when (p-box-p dh)
+            (%p-note-handle-name dh handle)
+            (setf (p-box-value dh) handle)))
+      t)))
 
 (defun %p-handle-perl-name (designator)
   "The NAME perl gives the glob of a handle DESIGNATOR in a diagnostic
@@ -30650,7 +30649,7 @@ would consume, so it dies naming the stream (rule 12)."
 ;;; ============================================================
 
 (defun p-chdir (&optional dir)
-  "Perl chdir - change current directory. Returns true on success.
+  "Perl chdir - change current directory.  True, or 0 with $! set.
    Also updates *default-pathname-defaults* for Lisp path resolution."
   (let ((path
          (if (null dir)
@@ -30662,10 +30661,7 @@ would consume, so it dies naming the stream (rule 12)."
                      (if logdir
                          logdir
                          ;; No HOME or LOGDIR: set EINVAL and fail
-                         (progn
-                           (setf *p-stored-errno* 22)
-                           (setf (sb-alien:extern-alien "errno" sb-alien:int) 22)
-                           (return-from p-chdir nil))))))
+                         (return-from p-chdir (%p-fail :zero 22))))))
              ;; Argument provided: check for filehandle/dirhandle
              (let ((raw (if (p-box-p dir) (p-box-value dir) dir)))
                ;; A DIRHANDLE is its p-dirhandle record, open or closed (task
@@ -30681,12 +30677,8 @@ would consume, so it dies naming the stream (rule 12)."
           (setf *default-pathname-defaults*
                 (truename (%p-literal-path path t)))
           t)
-      (sb-posix:syscall-error (e)
-        (setf *p-stored-errno* (sb-posix:syscall-errno e))
-        nil)
-      (error ()
-        (%pcl-save-errno)
-        nil))))
+      (sb-posix:syscall-error (e) (%p-fail :zero (sb-posix:syscall-errno e)))
+      (error () (%p-fail :zero :os)))))
 
 (defun p-set_up_inc (&rest dirs)
   "Perl test.pl set_up_inc - modifies @INC for tests. No-op in PCL since
@@ -30706,13 +30698,11 @@ would consume, so it dies naming the stream (rule 12)."
       (error () (%p-fail :zero)))))
 
 (defun p-rmdir (dir)
-  "Perl rmdir - remove empty directory. Returns true on success, sets $! on failure."
+  "Perl rmdir - remove empty directory.  1, or 0 with $! set."
   (handler-case
-      (progn (sb-posix:rmdir (%p-path-string dir)) t)
-    (sb-posix:syscall-error (e)
-      (setf *p-stored-errno* (sb-posix:syscall-errno e))
-      nil)
-    (error () nil)))
+      (progn (sb-posix:rmdir (%p-path-string dir)) 1)
+    (sb-posix:syscall-error (e) (%p-fail :zero (sb-posix:syscall-errno e)))
+    (error () (%p-fail :zero))))
 
 (defun p-getcwd ()
   "Perl getcwd/cwd - get current working directory."
@@ -30729,10 +30719,8 @@ would consume, so it dies naming the stream (rule 12)."
    existing NEW is replaced, and $! reports a failure."
   (handler-case
       (progn (sb-posix:rename (%p-path-string old) (%p-path-string new)) 1)
-    (sb-posix:syscall-error (e)
-      (setf *p-stored-errno* (sb-posix:syscall-errno e))
-      nil)
-    (error () (%pcl-save-errno) nil)))
+    (sb-posix:syscall-error (e) (%p-fail :zero (sb-posix:syscall-errno e)))
+    (error () (%p-fail :zero :os))))
 
 (defun p-chmod (&optional (mode nil mode-p) &rest files)
   "Perl chmod LIST — change permissions; the MODE is the LIST's first element.
@@ -30768,9 +30756,9 @@ would consume, so it dies naming the stream (rule 12)."
         cur)))
 
 (defun p-link (old new)
-  "Perl link OLD, NEW — create a hard link. Returns 1 on success, '' on failure."
+  "Perl link OLD, NEW — create a hard link. Returns 1 on success, 0 on failure."
   (handler-case (progn (sb-posix:link (%p-path-string old) (%p-path-string new)) 1)
-    (error () (%pcl-save-errno) "")))
+    (error () (%p-fail :zero :os))))
 
 (defun p-symlink (old new)
   "Perl symlink OLD, NEW — create a symbolic link. Returns 1 on success, 0 on failure."
@@ -32599,15 +32587,13 @@ would consume, so it dies naming the stream (rule 12)."
   (%p-sig-poll)
   (multiple-value-bind (prog argv shell-cmd) (%p-command-words args)
     (when (not (or prog shell-cmd))
-      (setf *p-stored-errno* 2) (return-from p-exec *p-undef*))  ; ENOENT
+      (return-from p-exec (%p-fail :zero 2)))  ; ENOENT
     (%p-flush-all-output)
     (let ((proc (handler-case
                     (if shell-cmd
                         (%p-exec-spawn "/bin/sh" (list "-c" shell-cmd) nil)
                         (%p-exec-spawn prog argv t))
-                  (error ()
-                    (%pcl-save-errno)
-                    (return-from p-exec *p-undef*)))))
+                  (error () (return-from p-exec (%p-fail :zero :os))))))
       (%p-exec-become proc))))
 
 (defun %p-exec-inherited-fds ()
