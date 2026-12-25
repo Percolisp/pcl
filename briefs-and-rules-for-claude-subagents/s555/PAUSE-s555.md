@@ -1284,3 +1284,12 @@ second half: at ROUND-READY.
   the 7 unfinished programs) = AN OWNER DECISION, I recommend sizing from the machine; ns-integers-unbounded is in
   all four lists, ns-number-flag met by three authors: both LISTED, now with a measured frequency (the owner's).
   The instrument: once per fresh kind-2 draw (section 7.5) -> a calendar row to PROPOSE at the session end.
+
+## 20:02: MAIN-READY-181 PUSHED (`89efe2d80`); s555ac LAUNCHED (the two new ordinary silent wrongs)
+
+- **s555ac** (agent `ae3a94013d4527551`, brief `s555/s555ac-prompt.md`, generator `scratchpad/briefs/mk-s555ac.pl`;
+  IDs 8230-8259; generation v2-24450 until I name the final number at its rebase): member 1 #7993 (a reference
+  assigned through a glob ALIAS; Text::Template's `_install_hash`), member 2 #8200 (foreach over an element of a
+  call aliases a copy; `Pl::Parser::_foreach_alias_rewrite`'s guard).  NEXT FREE: IDs 8260.
+- Running: s555j (3-4) s555k(afternoon) s555m s555o (NEXT, v2-24310) s555p s555v s555aa s555ab (member 2) s555ac,
+  the round s555z, s553q.  s555a is DONE and merged (its worktree stays for s555j's reads).
