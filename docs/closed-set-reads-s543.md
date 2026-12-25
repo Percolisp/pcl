@@ -399,7 +399,7 @@ the rest values of the C library.  Now 0.
 answer (defined, `eq ""`, `== 0`, the value), `l` the list, `e` whether `$!`, `$?`, `$@` are set, `n` whether the value carries a number
 (`$r | "abc"`, the question of #1050).
 
-**The numbers** (`tools/closed-set/run-all builtins`, gen v2-22900, tree of MAIN-READY-175; the table alone):
+**The numbers** (`tools/closed-set/run-all builtins`, gen v2-22900, tree of MAIN-READY-175; the same on v2-23000; the table alone):
 
 | | cells perl accepts | identical | differing, all keyed |
 |---|---|---|---|
