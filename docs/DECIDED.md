@@ -11,6 +11,13 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s555r (2026-12-25, Opus agent) -- three ordinary compiler bugs the fix train filed (#7641 #7540 #7564); generation v2-22800
+
+- **What a name before a `[` or `{` reads in an interpolating text is InterpScan's canon, in EVERY arm of the rename fixer** (#7641): in a pattern `$D[\\/]` / `$D{2}` is the scalar with a class / a quantifier; `Parser2::_name_reads` replaces `_deref_name_starts` -> docs/interp-scan.md, wiring plan 2.
+- **A signature default ends at a comma OPERATOR** (#7540): ONE split, `Pl::Parser::signature_parts`, read by the tokenizer; the two character scans are deleted -> ir-spec "Where a default ends".
+- **A phase block that holds its own `return` has a sub's frame** (`p-sub-frame`, #7564); one without keeps its statements top-level forms -> ir-spec 9.0 "A phase block is a sub".
+- `caller` inside a phase block sees no frame of the block (perl: `main::BEGIN`) -> #7700, rare, filed.
+
 ## s555f (2026-12-25, Opus agent) -- the runtime and shim half of the fresh draws' ordinary causes (#7400 #7404 #7407 #7446 #7440, #7004); no generation
 
 - **#7400 was not `recv`: a socket's stream had SBCL's default UTF-8**, so print / syswrite / send put two octets on the wire for each above 0x7F and the reads DECODED what came; PCL on both ends hid it.  A socket is a byte handle (`+p-byte-external-format+`) -> ir-spec 7.7.  Rule for a socket probe: the peer is REAL perl.

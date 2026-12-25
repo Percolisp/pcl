@@ -2,6 +2,14 @@
 
 Append new entries at the top. One section per session.
 
+## Session s555r (Opus 5.6 agent, 2026-12-25) -- three ordinary compiler bugs: a lexical before a character class (#7641, silent), a signature default that quotes a comma (#7540), `return` in a phase block (#7564); generation v2-22800
+
+**#7641.**  Measured first: the module's emission named `$D__file__N` everywhere but inside the pattern.  Not the module as such: any RENAMED scalar lost it (a second `my $D` in the script, a package section, an eval text); a script's sole file lexical keeps its name.  The binder and the pattern lowering both asked InterpScan; the rename fixer (`_interp_fixer`) took every `$x[` / `$x{` for an element by its spelling.  It now asks the same scanner (`_name_reads`: offset of the name => canon, the pattern section in regex mode, the code of `@{[ ]}` and of an s///e replacement included), so the array's and the hash's arms leave such a name alone too.  A refusal went with it: `{ package Foo; our @D; my $D; /$D[xy]/ }` died with "the binder holds no record of @D".  Still refused, as before and loudly: a CONTAINER that spans a package section in a file that spells `${D}` (`_span_rename_container`).
+
+**#7540.**  Two character scans split a signature, both blind to quotes.  One reader replaces them: the head of a parameter as text (PPI reads the placeholder `$,` as a variable), the default's end from the tokens.  Three neighbours were the same lines: a default with a newline in it was skipped (the parameter read empty), a comment's blank normalisation collapsed the blanks inside a quoted default, and a comment between two parameters hid the second from the scope passes.
+
+**#7564.**  The thunk or `p-BEGIN` had no `:p-return` catch.  A block that holds a `return` of its own is lowered inside `p-sub-frame`; the package switch and the `local`s of the block come back on that exit.  A block without one is emitted as before: its statements stay top-level forms, which `use`-like code in a BEGIN relies on.
+
 ## Session s555f (Opus 5.6 agent, 2026-12-25) -- the runtime and shim half of the fresh draws' ordinary causes: #7400 #7404 #7407 #7446 #7440, with #7004 (no generation: no emitted text moved)
 
 **A socket is a byte handle (#7400).**  The task blamed `recv`; the receiver was right.  The socket's stream had SBCL's default UTF-8 and `send` encoded the same way, so an octet above 0x7F left as two, and PCL on both ends hid it.  The guard's peer is real perl.
