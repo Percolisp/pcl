@@ -3,7 +3,7 @@
 Where do the parser, the code generator and the runtime take time or memory
 that grows FASTER than their input?  Three reviews, one instrument, this one
 document: **Part 1 the parser (s552p, task #6588)**, **Part 2 the code
-generator (s552q, #6589)**, **Part 3 the runtime (s552s, #6590)**.  A REVIEW: it measures,
+generator (s552q, #6589)**, **Part 3 the runtime (s552s, #6590)**.  **Part 4 (s555a, section 7)** multiplies the input of real programs.  A REVIEW: it measures,
 names, reads and proposes; no line under `Pl/`, `cl/` or `lib/` changed.  The
 brief: `briefs-and-rules-for-claude-subagents/s552/s552-scaling-review-prompt.md`.
 
@@ -1846,3 +1846,173 @@ with `server-client.pl` sending `/u<id>/...?a=1&b=2` and a growing `<id>`.
 Under perl the floor stays flat; under PCL today the hour fails criterion 3
 by about three orders of magnitude, and it passes once #6786 and #6791 are
 fixed -- so the shape is the soak-level bar for both.
+
+## 7. Part 4: real programs with multiplied input (s555a)
+
+Base `2291c6ac0` (generation v2-23200), 2026-12-25.  A measurement, no fix.
+Parts 1 to 3 grow ONE axis of a program written for it.  This part takes
+other people's programs that read input (PWC-IN 242, PWC-FED 298) and
+multiplies the INPUT: which causes does ordinary code meet by itself?
+
+### 7.1 The method
+
+1. A program is given its own input times k by a mechanical rule: a list of
+   arguments or lines repeated, or repeated with counted values; a long
+   argument repeated; a number multiplied.  A program with no such input has
+   ONE literal list, string or number of its text multiplied (the factor
+   comes from the environment, so the text is compiled once).
+2. The rules are chosen on PERL's runs alone: a rule counts when perl
+   succeeds at three sizes or more and its time or its output changes.
+3. Sizes 1, 8, 64, 512, and 4096 where cheap (2 to 32 for programs whose
+   work is exponential); then 8 and 64 times the top for rows still small.
+4. perl and PCL run in the confinement of the corpus runner, perl under 1.5
+   GB, PCL with its 1 GB heap; the clock is 60 s for perl, 120 s for PCL.
+5. CPU seconds, best of 3 (perl) and of 2 (PCL, warm), NET of the same
+   program's run at size 1; the exponent is `tools/scaling-probe.pl`'s.
+6. (a) = PCL's exponent over perl's by more than 0.3 at the last step;
+   (b) = PCL more than 20 times perl at the largest size, without (a);
+   (c) = the output is right at size 1 and differs at a larger size;
+   (d) = PCL does not finish where perl does.
+7. The box was shared: load 5.7 to 23.3 (median 8.3) over the measuring
+   legs.  Seconds are descriptive; the lists were taken again (7.4).
+
+### 7.2 What was measured
+
+| | programs / pairs |
+|---|---|
+| rows of the two samples (some programs are in both: 367 distinct) | 540 |
+| already different from perl at size 1, not measured | 13 |
+| no rule scales them | 163 |
+| scalable: rows / distinct programs | 364 / 300 |
+| (program, rule) pairs measured | 512 |
+| of these, PCL's net time grows past 0.04 s at the largest size | 168 |
+| pairs taken 8 and 64 times further (still small, output equal) | 238 |
+
+Over the 170 pairs of the main run with a ratio: 32 at or under perl's time,
+105 up to 5 times, 13 up to 10, 8 up to 20, 12 above 20 (8 of them in list
+(b), the others in (a)).  Most programs of
+these samples do little work per input item, so 339 of 512 pairs are flat
+even at the largest size: they say nothing about scaling.
+
+### 7.3 The lists
+
+**(d) not finished, 7 programs.**
+
+| program, rule | at | perl | cause |
+|---|---|---|---|
+| PWC-FED 00639 number | x512, heap | 0.22 s | exact integers: ns-integers-unbounded |
+| PWC-FED 01011 number | x512, heap | 1.9 s | the same |
+| PWC-FED 06185 repeat-count | x512, heap | 0.93 s, 811 MB | the 1 GB heap: #5518 |
+| PWC-FED 02963 repeat-count | x262144, heap | 3.2 s, 1.4 GB | `split //` of the whole input: #5518 |
+| PWC-FED 01546 number | x262144, heap | 1.5 s, 112 MB | a string built by `.=` and returned, 4 bytes a character: #5518, with #8110 |
+| PWC-IN 07466 string1 | x4096, heap | 0.04 s | a void `map` keeps its values: **#8114** |
+| PWC-IN 02942 string1 | x512, over 120 s | 0.01 s | a string eval of one long expression: #5891, #6742 |
+
+**(a) worse exponent, 5 pairs; 3 are findings of growth.**
+
+| program, rule | exponent PCL / perl | at the top | cause |
+|---|---|---|---|
+| PWC-FED 00504 number | 3.6 / 2.4 | 50.6 s / 2.1 s | ns-integers-unbounded |
+| PWC-FED 00533 repeat-count | 2.6 / 0.4 | 6.3 s / 0.02 s | the same (`use integer`) |
+| PWC-FED 02512 lines-count | 1.7 / 1.1 | 3.1 s / 0.05 s | `.=` into a string that leaves its sub: **#8110** |
+| PWC-FED 04421 repeat-count | 2.0 / too small | 5.4 s / 0.25 s | all pairs through `unpack "%64b*"`: #74, a constant (50 us a call, perl 0.25) |
+| PWC-FED 00470 number | -- | 2.0 s / 0.4 s | exponential work, three sizes only: no finding |
+
+One more at the larger sizes, PWC-FED 00290 (1.5 / 1.1), where PCL takes half
+of perl's time: no finding.
+
+**(b) above 20 times perl, 9 programs.**
+
+| program, rule | ratio | cause |
+|---|---|---|
+| PWC-FED 07423, 00928 number | 23 to 32 | a string built from the BACK: **#8113** (quadratic in perl too; 07423 at x262144: 85 s / 2.7 s) |
+| PWC-FED 04252 repeat | 21 | ns-integers-unbounded |
+| PWC-IN 06257 list2-repeat | 24 | Data::Dumper on thousands of small lists: perl's is XS, PCL's is the Perl half |
+| 00475 repeat, list1-count (in both samples) | 22 | an `s///` whose pattern is interpolated is translated at every call: #5063 (by a reduction, not by a profile: about 42 us, a literal pattern 3.5 us, perl 1.4); then Data::Dumper |
+| PWC-FED 01845 number | 74 (0.35 s / 0.005 s) | `'0' x N` with N in the millions: 4 bytes a character; linear |
+| PWC-IN 00220 number3, 01226 number2, 00360 list2-count | -- | under the floor of the clock, or a lost reading at size 1: no finding |
+
+The groups of two or more programs in (b): #8113, by two authors on the same
+challenge, and Data::Dumper (10 to 14 times perl's XS over five shapes of
+data, 40,000 items 1.2 to 1.9 s; no task: `docs/speed-low-hanging-review-s540.md`
+names it as one of its two exceptions).
+
+**(c) the output differs only at a larger size: 26 pairs, 18 programs.**
+Every pair was read to its cause.
+
+| cause | pairs | programs | key |
+|---|---|---|---|
+| an exact integer where perl has gone over to a double (or wraps, under `use integer`) | 13 | 00504 00533 00639 01011 (in both samples) 01325 01910 04005 04252 08697 | ns-integers-unbounded |
+| `&` between two digit STRINGS (`@ARGV`) is numeric | 5 | 03260 03488 09632 | ns-number-flag |
+| a regex with `(?{ })` / `(??{ })` | 4 | 00467 01932 | ns-regex-code-blocks |
+| recursion past about 15,000 calls | 2 | 00243 04569 | ns-deep-recursion |
+| List::Util `product` / `sum` / `sum0` of numeric STRINGS: perl adds up in doubles, PCL exactly | 1 | 01156 | **#8111** (new, silent) |
+| a chain of `goto &sub` past about 7,660 hops | 1 | 01662 | **#8112** (listed; the depth in the list is wrong) |
+
+How the first row was checked: at x8 and x64 all 576 of perl's answers of
+00533 are PCL's exact product wrapped to 64 bits and divided; in 08697 rows
+0 to 120 are exact in PCL and 69 of them are inexact in perl; in the others
+every differing number is perl's 15-digit rounding of PCL's integer, or
+`Inf` where the integer is past a double.  ns-number-flag is worth a second
+look by the owner: three authors each summed `$x & $y` over pairs of `@ARGV`,
+and from two-digit arguments on perl gives them its STRING operator.
+
+**The causes, new and old.**
+
+- **#8110** (ordinary by size): `.=` in a loop is quadratic once the finished
+  string leaves as a value (`return $s`, `push @o, $s`, `f($s)`, ...):
+  160,000 appends 20.5 s, perl 0.02.  2 programs (02512, 01546).
+- **#6950, wider than its text**: `$s = $s . X` and `$s = "${s}X"` at file
+  level are quadratic as soon as the program holds ONE other use of `$s` (a
+  later match, a reset, `\$s`): 40,000 appends 2.0 to 3.2 s, alone 0.1 s.
+  Found by a reduction; 1 of the 540 programs writes the shape.
+- **#8114** (ordinary by size): `map { $s .= $_ } @l;` in void context keeps
+  every value: 20,000 elements exhaust the heap.  1 program.
+- **#8113** (rare), **#8111** (rare, silent), **#8112** (rare): above.
+- Known and met again: ns-integers-unbounded 9 programs, #5518 3, #74 1,
+  #5891 / #6742 1, #5063 1.
+
+### 7.4 The repeat, and what the numbers cannot carry
+
+**The repeat.**  The fifteen rows of the lists of the main run were taken a
+second time (load 11.9 to 19.2).  The same five did not finish and the
+exponents held (3.2, 2.3, 1.8, 2.2 in the order of the table).  The ratios
+move by a third: 17 to 32 for the two rows of #8113, 14 for 04252, 17 for
+04421 and for 06257, 60 for 02512; "20" is a line drawn in noise, the
+causes are not.
+
+**A flaw found by the repeat, and repaired.**  PWC-IN 02468 stood in list (a)
+and no reduction showed its cause.  The warm-up had run in another work
+directory than the measured runs, and PCL's script cache depends on it: the
+first measured run of a pair was a compile.  The best of two hid that, except
+where the compile took more than 1.5 s.  45 pairs were measured again; 02468
+left the list and PWC-FED / PWC-IN 00475 came in (its growth had been
+subtracted away).
+
+**What the numbers cannot carry.**
+
+- **Not covered**: 163 rows that no rule scales (81 have no input and no
+  literal to multiply, 72 give the same work whatever the input, 22 ran in
+  perl at under three sizes, 6 other; a row can have two reasons); the 13 that
+  already differ; programs that read files or a data structure of their own.
+- **Not covered by the rules**: repetition keeps the number of DISTINCT items
+  small in the `repeat` rules, so a cost per distinct hash key or per
+  distinct regex shows only under the `-count` rules.
+- A string eval's transpile runs in a process the CPU clock does not count.
+  No finished pair over a second had a wall time above 3 times its CPU time;
+  the one timeout above is such a program.
+- The first run of a text (transpile, compile) is not in any number here.
+- The size at which a program dies is known only to a factor of 8.
+
+### 7.5 Worth keeping as an instrument?
+
+Yes, as a rare one: once per fresh draw of a kind-2 sample, not per round.
+Five tasks came from 300 programs, two of them ordinary shapes that the 129
+single-axis cells of Part 3 had not met, because there each buffer stays
+where it was built.  Most of the time went into the pairs that are flat.  It
+would take: the input rules and the size ladder moved into
+`tools/rosetta-corpus` as a verb (`scale`), beside its confined runner; the
+chosen rule per program kept in a baseline, so that a run measures only the
+168 pairs that grow (all 512 took 48 minutes); the 26 known differences
+keyed like the board's rows.  The reading of the lists stays by hand: no
+exponent tells `ns-integers-unbounded` from a defect.  NOT BUILT.

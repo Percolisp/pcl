@@ -11,6 +11,14 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s555a (2026-12-25, Opus agent) -- the input of the PWC-IN / PWC-FED programs multiplied by 8, 64, 512 (a measurement, no code)
+
+- **What ordinary programs meet when their input grows**: 512 (program, rule) pairs of 300 programs; 7 not finished, 5 worse exponents, 9 programs above 20 times perl, 26 outputs that differ only at size -> `docs/scaling-review-s552.md` section 7.
+- **All 26 differing outputs have a cause**: 24 are listed (ns-integers-unbounded 13, ns-number-flag 5, ns-regex-code-blocks 4, ns-deep-recursion 2), 1 is a wrong depth in the list (#8112: a `goto &sub` chain ends at about 7,660 hops, not 10^5), 1 is new (#8111: List::Util sums numeric strings in doubles).
+- **New scaling causes**: `.=` into a string that leaves as a value (#8110), a void `map` keeps its values (#8114), a string built from the back (#8113, a constant factor, quadratic in perl too).
+- **PCL's script cache depends on the WORK DIRECTORY as well as the program's path**: a warm-up run is taken in the directory of the measured runs, or the first measured run is a compile -> section 7.4.
+- **The multiplied input is worth a run per fresh kind-2 draw, not per round**; the tool is not built -> section 7.5.
+
 ## s555ab (2026-12-25, Opus agent) -- the place of an assigning operator is evaluated once (#7740 #1351); generation v2-24300
 
 - **The place of `||=` `&&=` `//=`, of every `OP=` and of `++` / `--` is evaluated EXACTLY ONCE, whatever its kind** (deref element, `${ EXPR }`, box accessor, ternary, assignment): one answerer, `%p-elem-place-form` -> ir-spec section 4.

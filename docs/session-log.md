@@ -2,6 +2,16 @@
 
 Append new entries at the top. One section per session.
 
+## Session s555a (Opus 5.6 agent, 2026-12-25) -- the input of the sample programs multiplied (a measurement; no code); tasks #8110-#8114
+
+364 of the 540 programs of PWC-IN and PWC-FED have an input or a literal that a mechanical rule can multiply; perl alone chose the rules.  Most do little work per item: 339 of 512 pairs stay flat to the largest size.  The rest gave five tasks: two ordinary shapes the single-axis maps had not met (#8110 a built string that is returned, #8114 `map` in void context), and three rare ones (#8111 silent, #8112, #8113).
+
+The 26 outputs that differ only at a larger size were each read to a cause: 24 are listed differences, most of them exact integers past 2**64.
+
+One row of the worse-exponent list could not be reduced.  It was the instrument: the warm-up ran in another directory, so the first measured run was a compile.  45 pairs were measured again; the row left and another came in.
+
+The tables, what was not covered and what an instrument would take: `docs/scaling-review-s552.md` section 7.
+
 ## Session s555ab (Opus 5.6 agent, 2026-12-25) -- the lazy accessor `shift->{k} ||= V` (#7740, a regression that was loud since MAIN-READY-178) and the key run twice (#1351); generation v2-24300
 
 **Member 1.** `p-or-assign` / `p-and-assign` / `p-//=` wrote a deref place (`p-gethash-deref`, `p-aref-deref`, `p-cast-$`) twice into their expansion, so `shift` ran for the read and again for the store.  Until s555w the store reached nothing in silence; #7070 made it die.  The arithmetic compound family evaluated the same places twice too (`shift->{k} += 1` as well as #1351's key), except `.=`, which has its own arm.  A second spelling had the same hole: `@{ f()->{l} ||= [] }` lowers its operand to a BOX accessor, and a ternary or an assignment as the place was evaluated twice as well.  `%p-elem-place-form` now answers for every kind of place and the two helpers beside it are gone.  The table (38 places x 19 operators x 4 initial values = 2,888 lines, value + stored structure + evaluation counts): differing lines on the base 167 of 456 (logical), 330 of 760 (`+= .= x= **= <<=`); on the tree only the known `&&=` on an absent element (#1542), a parse gap (`f()->$* *= V`) and the undef value of `$$r++` / `$$r--`.
