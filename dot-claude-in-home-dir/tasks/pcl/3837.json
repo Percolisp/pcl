@@ -1,12 +1,13 @@
 {
    "blockedBy" : [],
    "blocks" : [],
+   "closed" : "2026-12-25 s555: closed with its rows at the round s553r (no baseline row is keyed on it any more; the round re-measured board, companion and samples)",
    "created" : "2026-10-24",
    "description" : "FOUND (s526w1, Data-Dumper census): Data::Dumper's PP _dump writes a main-package glob as `*::foo` and reads its slots through `*{\"::foo\"}{$k}`.\nProbe (scratch p-gl3.pl / p-gl4.pl):\n  no strict; print \\*{\"::xy\"} == \\*{\"xy\"} ? \"same\" : \"diff\";                       # perl same, PCL diff\n  our $foo = 5; print refaddr(*{\"::foo\"}{SCALAR}) == refaddr(\\$foo), ${*{\"::foo\"}{SCALAR}};   # perl same 5, PCL diff undef\n  eval(q{\\*{\"::\\400\"}}) == \\*{chr 256}                                                # perl same, PCL diff\nRows: Data-Dumper dumper.t 31, 33, 34, 36, 37, 39, 40, 42 and 178, 180, 181, 183 (Purity: the glob's SCALAR slot is not the variable, so `b => \\$foo` is not \"seen\" and prints \\5 for do{my $o}) and bugs.t 12, 13 (the eval of the dumped glob is another glob).  Layer: runtime symbolic-name resolution (perl: a leading \"::\" is \"main::\").\n\n=== s553r (the round on MAIN-READY-162, 2026-12-24) ===\nData-Dumper dumper.t 31 33 34 36 37 39 40 42 178 180 181 183 pass since MAIN-READY-152 (s552c; one-file -151 222/30, -152 234/18) and left the board baseline.  Read this task's own reproducer again: it may be fixed.\n\n=== s553r: READY TO CLOSE === the three-line reproducer of this task prints what perl prints on MAIN-READY-162 (round9/probes/p3837.pl); no baseline row is keyed on it any more unless the grep `#3837` in baselines/ says so.\n",
    "id" : "3837",
    "mechanism" : "glob-stash-model",
    "mechanism_reason" : "leading :: in a symbolic name",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "A symbolic glob / stash name with a LEADING \"::\" is not main:: -- `\\*{\"::foo\"} == \\*{\"foo\"}` is false in PCL, `*{\"::foo\"}{SCALAR}` is a fresh empty scalar (perl: the same glob, $main::foo); Data::Dumper names every main glob *{\"::foo\"}",
    "triage" : "in",
    "triage_reason" : "rare: a symbolic glob name with a leading `::`"

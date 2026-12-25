@@ -62,7 +62,7 @@ the start: records tip `f922cae28`, code MAIN-READY-166 `91ea2e504`, generation 
 
 | batch | worktree | IDs | state |
 |---|---|---|---|
-| s553r the round | `agent-ad9edf8c9ea52fc1a` (R = `~/pcl-agent-scratch/s553/round9`) | 7190-7229 | resumed 21:34 |
+| s553r the round | removed (R = `~/pcl-agent-scratch/s553/round9` kept) | 7190-7229 | MERGED 04:05 (`f3fc00604`) |
 | s554f #6903 | removed | 7355-7369 | MERGED as MAIN-READY-167 `aa698badb` (v2-22000), pushed 03:35 |
 | s555i instruments | removed | 7380-7399 | MERGED `888f5b36f` (records; nothing moved) |
 | s555c CPAN-R3 | removed | 7400-7419 | MERGED `9a9b694f0` (94 of 128) |
@@ -76,7 +76,7 @@ the start: records tip `f922cae28`, code MAIN-READY-166 `91ea2e504`, generation 
 | s555k the kind-4 silent wrongs (#7420 #7421 #7422 #7423) | `agent-a5edf39b2eb46fab2` | 7620-7639 | launched 01:34; v2-22500 |
 | s555l shipped modules (#7424 #7427) | `agent-af7bc1593247a4a49` | 7640-7649 | launched 01:34; v2-22600 reserved |
 | s555m compiler (#7570 silent; #7425 #7426 #7428 #7431) | `agent-af07d5a92fe66c091` | 7650-7669 | launched 02:08 (the box idle behind the exclusive leg); v2-22700 |
-| s555p three cluster DESIGN tasks (study) | `agent-ab9a5437f5ba1c87d` | 7670-7679 | launched 03:28 (no heavy leg) |
+| s555p three cluster DESIGN tasks (study) | removed | 7670-7679 | MERGED 04:00 (`b480b467a`) |
 
 The reviewing session's own IDs: 7460-7479.  NOT LAUNCHED: **s553q** (tip bench + one-hour soak; IDs 7480-7489):
 after the round's samples and, if s554f reaches MERGE-READY in time, on the tip that holds it.  The task sweep's
@@ -291,3 +291,23 @@ second half: at ROUND-READY.
 - STATUS.md carries no sample numbers (the owner's s495 line on user-facing sentences): the agents' proposed STATUS
   sentences for the fresh draws are NOT applied; they are in each batch's archived report.
 - Worktree `agent-abc8f2c6095c2cdcf` archived and removed.
+
+## THE ROUND s553r and the study s555p MERGED (04:05; docs, baselines and tasks only; guards PASS)
+
+- **s555p** (`b480b467a`): design tasks #7670 operand-grammar (structural in its small half: the indirect object decided
+  in six places, the block in term position; Option B has no phase left), #7671 tap-layer (structural: 10 of 17 exist
+  only because Test::More is Lisp functions of the runtime's package; three shapes; ONE measurement not taken -- the
+  warm load time and the cost of one `ok` with perl's own Test::More over Test2), #7672 builtin-answers (a pile, 16 of
+  35 single cells; next step #5804 + two columns of the `builtins` closed-set table).  Nothing approved.  Its list of
+  tasks to close or re-probe, NOT probed by it: #3522 #3323 #4563 #6627 #488 #830 #147 #389 #1454; #1440 = #1011 --
+  the task sweep's second half takes them.
+- **The round** (`f3fc00604`, rebased by me from `709bf517b`; its gate 384 / 13,415 PASS on that tip): board
+  701 / 183 / 20 / 63 (the fall is #6711 alone, fixed in -166), closed sets 8,636 of 9,567 NEW 0, companion quick
+  145 / 93 / 234, full 146 / 93 / 238 -- ALL OF -162.  Samples of -166: CPAN-R 110, CPAN-R2 93, CPAN-X 73 (36 of 59),
+  PWC-A 460, PWC-IN 237, PWC-FED 290.  NOT VERIFIED by it: UTF2 `318_foldcase.t` / `402_regexp_xx.t` (TIMEOUT three
+  times, never on a quiet box); several companion movers have a cause but no isolated merge.
+- Records by me: CLAUDE.md + STATUS.md numbers; `--done` round-board / round-companion-quick / round-companion-full
+  (`a73a4de95`); five sample graces cleared.  CLOSED with rows gone: #6485 #2596 #3837 #6621 #6623 #6624.
+  **Ordinary silent wrongs open: 16** (+ 187 rare).
+- **THE BOARD AND COMPANION ROWS ARE DUE AGAIN AT ONCE** (5 merges since -162): the NEXT ROUND runs on the tip after
+  the fix train, beside s553q (both need the box alone: one after the other).  OWED, not launched.

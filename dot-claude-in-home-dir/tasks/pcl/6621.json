@@ -1,6 +1,7 @@
 {
    "blockedBy" : [],
    "blocks" : [],
+   "closed" : "2026-12-25 s555: closed with its rows at the round s553r (no baseline row is keyed on it any more; the round re-measured board, companion and samples)",
    "created" : "2026-12-19",
    "description" : "FILED s551f (the CPAN-D census, s552, 2026-12-19; Opus 5.5 agent, worktree agent-afb14bb7312b78be7) from THE ONE RUN of the fourth kind's sample (scratch/s551f/run1 on a1f74087, generation v2-20400; baselines/cpand-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud (ordinary)\n\n    package Foo;\n    require Exporter;\n    @ISA = (Exporter);\n    @EXPORT_OK = qw(hello);\n    sub hello { 'hi' }\n    package main;\n    print \"@Foo::ISA\\n\";       # perl: Exporter    PCL: Undefined subroutine &Foo::Exporter called at - line 5.\n    use strict;\n\n    my $M = 'Foo::';\n    *{$M.Object::new} = sub { my $c = shift; return bless {@_}, $c };\n    my $o = Foo::Object::new('Thing', a => 1);\n    print ref($o), \" \", $o->{a}, \" \", Some::Name, \"\\n\";   # perl: Thing 1 Some::Name   PCL: Undefined subroutine &Object::new\n    use strict;\n\nWithout the trailing `use strict;` PCL agrees with perl (both probes).  perl's strict is LEXICAL: it starts at the\n`use strict` statement; PCL's bareword rule reads strict for the whole file (or the whole statement list) -- the\nregion machinery should be the strict-refs one s497b built (strict_refs_regions_of), which is positional.  Compare\n#6623 (strict ON at the site, a sub declared LATER is still called): both are \"the bareword rule does not read\nsource position\"; probe both after a fix.\n\nFOUND IN: YAML (YAML::Mo's fifth line is Mo::Inline's one-line class builder, which ends with the two pragmas: 2 files\ndirect; YAML's other 18 files fail first on Test::YAML's source filter), SVN-ACL (uses YAML), BioUtil (2 files:\na bareword Exporter in the @ISA list, the strict pragma 25 lines below).\n\n\n=== DONE (s553e, 2026-12-22, claude-opus-5-6) ===\n`strict subs` is read by source position: Pl::Parser::strict_subs_regions_of (one builder with strict refs), PExpr::_strict_subs_here; the file-level pragma and its three setters are deleted.  `use VERSION` keeps the non-strict reading (the image is asked).  Guard: bareword-call-01.t rows 68, 69.\nAlso (row 71): `*{$M.import} = sub ...` -- a bareword joined on by `.` names the glob assigned at run time (Parser::_glob_block_tail_name), so a second such line stays the string; YAML 1.321 loads, dumps and loads back.\n",
    "fixed_by" : "s553e",
@@ -8,7 +9,7 @@
    "id" : "6621",
    "mechanism" : "bareword-resolution",
    "mechanism_reason" : "strict further down decides a bareword above it",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD: a `use strict` further DOWN the file makes a non-strict BAREWORD above it a sub call -- `@ISA = (Exporter);` then `use strict;` later dies \"Undefined subroutine &Foo::Exporter\"; Mo::Inline's `*{$M.Object::new}=sub{...};use strict;` (YAML::Mo, so YAML itself) dies \"Undefined subroutine &Object::new\"",
    "triage" : "in",
    "triage_reason" : "valid perl; YAML.pm (a top-100 module) cannot load"
