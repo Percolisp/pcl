@@ -1,0 +1,50 @@
+# s555 -- RESUME AFTER A STOP (the reviewing session; written 2026-12-25 06:50, kept current until the session ends)
+
+Read `session-start.md` (one directory up) first, then this file, then the LAST sections of `PAUSE-s555.md` (the
+running notes: every merge of the night, every ruling, every slip).  This file is the short form: what is merged, what
+runs, what to do with each piece.  If this file and the notes differ, the newer text wins (the notes are appended to).
+
+## Where main is
+
+- **MAIN-READY-173**, code `98c53e8ae` (generation v2-22500), records on top; pushed; CI of -172 green, the CI run of
+  the -173 push NOT YET READ (read it before the next merge: `cd /tmp && gh run list -R <the repo> --limit 3`).
+- Gate 384 files / 13,466 rows.  **Sweep of main: 18,845** (the round's step 0, clean; CLAUDE.md and STATUS still say
+  18,847 -- the next status bump writes 18,845; the cause is in the notes).  Everyday 116 of 122, Rosetta 627 of 650.
+- Merged this session: -167 s554f, -168 s555g, -169 s555h, -170 s555l, -171 s555j, -172 s555f, -173 s555k; and without
+  a number: s555i, s555x, s555c, s555d, s555n, s553r (the round on -162 / -166), s555p, s555t.
+- **9 ordinary silent wrongs open**: #7520 #7528 #7620 #7621 (unassigned -- THE NEXT FIX BATCH), #7570 (s555m),
+  #7641 (s555r), #7640 (fixed by -173, its guard row owed by s555m), #7562 #7563 (the test layer; design #7671).
+
+## What was running at 06:50 (four agents; each keeps `scratch/<label>/STOP.md` in its worktree)
+
+| batch | worktree under `.claude/worktrees/` | what | state | at its report |
+|---|---|---|---|---|
+| s555r | `agent-ad5a08002f1d038ee` | #7641 (silent), #7540, #7564; v2-22800; IDs 7700-7719 | fixes committed, its final gate + sweep queued | read the diff; rebase (it regenerates artifacts if `Pl/` conflicts); my merge gate; bump as -174 with sweep 18,845; close its tasks with rows; push; read CI; archive |
+| s555m | `agent-a85f2fff080f15a11` | #7570 (silent) FIRST, #7425 #7426 #7428 #7431; one guard row for #7640; v2-22700; IDs 7650-7669 | on member 0; HUNG TWICE on a Bash call that never ran (the notes, 06:36) -- CHECK ITS TRANSCRIPT TIME | as s555r; then close #7640; decide the `ns-triple-deref` text and #5844 = #7570 |
+| s555z | `agent-a47a474b86e8cedde` | THE ROUND on `0862bb6c9` (`s555z-start.md`; IDs 7740-7779; `~/pcl-agent-scratch/s555/round10/`) | sweep done; companion quick queued; then companion full, board, closed sets, ten samples | merge its baselines; numbers to CLAUDE.md / STATUS; its `--done` lines; clear the s555 graces in `baselines/review-calendar.tsv` |
+| s553q | `agent-a99931ed0e3fb3ee6` | the tip bench (BASE `51f0cc23` vs `0862bb6c9`) and the ONE-HOUR soak (`s553/s553q-prompt.md` + its launch message in the notes; IDs 7480-7489; `~/pcl-agent-scratch/s555/s553q/`) | trees built; the noise round runs | paste its measured cost-flag lines into REFERENCE "The cost flags"; `--done soak` with its commit; file what it calls SLOWER in three rounds |
+
+**If the session ended and they stopped:** each is resumed IN PLACE by a NEW Opus agent (`model: "opus"`), launch
+message = the frame of `resume-launches.md` + "your STOP file is `<worktree>/scratch/<label>/STOP.md`, your brief is
+`s555/<label>-prompt.md` (s555z: `s555z-start.md`; s553q: `s553/s553q-prompt.md`), and the corrections of your
+first launch are in `PAUSE-s555.md`".  The round and the bench keep THEIR sha (`0862bb6c9`).
+
+## Rules learnt tonight (also in memory)
+
+- **A silent agent is checked on disk** (transcript time, last record) at every report and hourly; a hung one is
+  stopped and then messaged -- it resumes from its transcript.  Memory: `feedback_check_silent_agent_liveness`.
+- A status bump is run only AFTER the gate's `Files= / Tests=` line is read; a clock time is written from `date`.
+- The merge gate (`~/pcl-agent-scratch/s555/review/merge-gate.sh N`, front priority, never under nohup) runs the
+  full gate, Rosetta and everyday; a batch's final rebase needs targeted files only.
+- THE CALENDAR at the next merge: the `sample-*` rows reach twice their threshold at -174.  The round is running
+  them; give them a dated s555 grace naming the round, or the guard goes red.
+
+## Session-end duties still open
+
+1. The reviewing session's own `## Session s555` section in `docs/session-log.md` (the agents' sections are there).
+2. `tools/review-calendar.pl --done worktree-cleanup --session s555` after the last merged worktree is archived.
+3. The memory STATE line (`MEMORY.md`, updated 06:35) and this file, once more at the end.
+4. For the owner, nothing approved -- the list is the last "For the owner" block of the notes plus: #6710 (a
+   module's `use` lines run twice on a first run; the fix costs 25-40 % first-run CPU), #4523 (cache inherited
+   methods: it now costs File::Spec and filehandle method calls), the 25 LISTED re-label proposals of s555t, #7461
+   and #7670 #7671 #7672 (designs), #930 (assign-through design note).
