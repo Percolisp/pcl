@@ -664,3 +664,19 @@ second half: at ROUND-READY.
 - s555e: member 1 done (204 operators; failure KIND: UNDEF 92, IV 0 24, PL_sv_no 12, IV -1 10, DIE 6); 1,229 new
   cells generated; the first PCL run is queued.  s555w: rebased on `ee02e626f`, four members committed
   (`82332ed0e`), three legs queued (timing, final bars, companion + MRO-Compat + Moo).
+
+## 11:20: s555w member 3 MEASURED (quiet leg 11:14-11:16; ns per operation, perl / base / tree); gate 176 running since 11:16
+
+- inherited call three deep 45 / 698 / 135; `can` 70 / 1964 / 347; inherited `""` 100 / 454 / 137; SUPER:: 98 /
+  775 / 200; `isa` 62 / 1727 / 412; AUTOLOAD 123 / 1879 / 1204.  SLOWER: own-class call 45 / 55.4 / 58.9 (+6 %),
+  push + call + pop on `@ISA` 1216 / 551 / 651 (+18 %), 1,500 pushes onto one `@ISA` 134 ms / 0.8 / 17.7 ms.
+- THE COST FLAG of s555l / s555f rewritten by it: canonpath 82 / 2342 / 1897, catfile 421 / 3424 / 2079,
+  `$fh->fileno` 91 / 529 / 155.
+- A second version (the own symbol kept and tested inline; only the changed `@ISA` names re-read) is queued as
+  `s555w-isa2`; QUESTION if a row is still slower.  No single generation read is possible: `@ISA` is a bare
+  vector many paths write.
+- s555s's timing (noisy): #7620's loop 34 -> 86 ms best, 1.24x median; #7621 0.9 -> 1.8 ms.  The exact rows are
+  in s553q's next exclusive leg (base `929b0a31d`, tree `ee02e626f`).  s555s's agent has FINISHED.
+- TO CHECK at the bump: how the "0 of 53 read-only loops lose the form to #7620" was counted (a loop handing its
+  variable to a method is an everyday shape); a follow-up task: keep the raw form when the callee is known not
+  to write.
