@@ -3295,15 +3295,7 @@ sub handle_subcalls {
       # IO::WrapTie::Master LIST` is the method call though the file declares
       # `sub PRELOAD` (#7428, toke.c S_intuit_method).
       my $class_known = $self->_is_known_class_word($e, $i + 1);
-      my $callable    = $self->_is_known_callable($method_name, 1);
       next if $self->_head_word_calls_sub($e, $i);
-
-      # Skip all-uppercase words: they are filehandles (STDIN/STDOUT/STDERR)
-      # or constants, never method names in indirect-object syntax.  The shape
-      # is the Unicode one (#820) — skipping one more word is conservative
-      # here, and indirect object is the reading PCL guesses LAST.
-      # (A declared sub's name is no handle: it passed the class test above.)
-      next if !$callable && Pl::Environment::all_caps_shape($method_name);
 
       # Skip if preceded by -> (this is a method name, not an invocant position)
       if ($i > 0 && $self->is_arrow_op($e->[$i-1])) {
@@ -3312,7 +3304,7 @@ sub handle_subcalls {
 
       # Determine invocant: next token must be uppercase-starting Word (class name)
       # or a Symbol ($var) as object reference
-      my $invocant = $next;
+      my $invocant = _class_slot_word($next) // $next;
       my $invocant_is_class = 0;
       # `import PACKAGE LIST` (task #1506): perl's own spelling of
       # PACKAGE->import(LIST), and pragma packages are LOWER-case (`import
@@ -3463,13 +3455,11 @@ sub handle_subcalls {
     my $now  = $e->[$i];
     my $next = $e->[$i+1];
     next unless $self->is_word($now) && $now->content() eq 'new';
-    next unless ref($next) eq 'PPI::Token::Word';
+    my $class_word = _class_slot_word($next) // next;
     next if $self->is_token_operator($next);
     # This package's own `sub new' before a sub's name: `new blessed $me' is
     # new(blessed($me)) (#7527).
     next if $self->_head_word_calls_sub($e, $i, 1);
-
-    my $class_word = $next;
 
     # Find end of args.
     # Explicit parens — `new Foo(ARGS)` — the args are exactly the single
@@ -5308,8 +5298,20 @@ sub _stringify_trailing_colon_package {
     my $prev = $i > 0 ? $e->[$i - 1] : undef;
     next if defined $prev && ref($prev) eq 'PPI::Token::Word'
          && $prev->content =~ /^(?:sub|package)$/;
-    splice @$e, $i, 1, PPI::Token::Quote::Single->new("'$name'");
+    my $str = PPI::Token::Quote::Single->new("'$name'");
+    $str->{_colon_class} = $name;     # `meth Foo:: LIST' (_class_slot_word)
+    splice @$e, $i, 1, $str;
   }
+}
+
+# The Word that names the class in the slot after a method word: the token
+# itself, or the name of a `Foo::' that _stringify_trailing_colon_package made
+# a string; undef for anything else.
+sub _class_slot_word {
+  my ($tok) = @_;
+  return $tok if ref($tok) eq 'PPI::Token::Word';
+  return undef if ref($tok) ne 'PPI::Token::Quote::Single' || !defined $tok->{_colon_class};
+  return PPI::Token::Word->new($tok->{_colon_class});
 }
 
 # `@{+}` / `${!}` / `%{+}` — perl's BRACE spelling of a PUNCTUATION variable.
@@ -6308,24 +6310,41 @@ sub _is_known_callable {
 # Is $e->[$k] the NAME OF A PACKAGE perl knows where it stands, and no sub
 # (toke.c S_intuit_method's test of the word after a method word: not a
 # keyword, not a sub, a stash that exists)?  A `package` statement above, a
-# loaded module's package, or a qualified `sub PKG::name` above makes the
-# stash.  A package the compiler does not see answers 0, the call's reading.
+# loaded module's package, a qualified `sub PKG::name` or a `use` / `require`
+# of the name above makes the stash; `NAME::` is a class without one.  A
+# package the compiler does not see answers 0, the call's reading.
 sub _is_known_class_word {
   my ($self, $e, $k) = @_;
   my $tok = $e->[$k];
-  return 0 if ref($tok) ne 'PPI::Token::Word' || !$self->has_environment;
+  return 0 if !$self->has_environment;
+  return 1 if ref($tok) ne 'PPI::Token::Word' && _class_slot_word($tok);   # `Foo::' is a class, whatever is known
+  return 0 if ref($tok) ne 'PPI::Token::Word';
   my $name = $tok->content;
   return 0 if $self->is_token_operator($tok)
            || Pl::PExpr::Config::is_core_keyword($name)
            || exists $self->known_no_of_params->{$name};
+  return 0 if $self->_bareword_callable_here($name, $tok) eq 'yes';
   my $env = $self->environment;
-  if (!$env->is_package($name)) {
-    my $site = Pl::PExpr::TokenUtils::decl_site($tok);
-    return 0 if !grep { ($_->{package} // '') eq $name
-                        && (Pl::PExpr::TokenUtils::site_precedes($_, $site) // 1) }
-                     @{ $env->get_declared_subs || [] };
+  return 1 if $env->is_package($name);
+  my $site = Pl::PExpr::TokenUtils::decl_site($tok);
+  return 1 if grep { ($_->{package} // '') eq $name
+                     && (Pl::PExpr::TokenUtils::site_precedes($_, $site) // 1) }
+                   @{ $env->get_declared_subs || [] };
+  return _included_above($name, $tok, $site);
+}
+
+# Does a `use NAME' / `require NAME' stand above the token TOK in its document?
+# perl makes the stash as it READS that line (toke.c yyl_require: gv_stashpvn
+# with GV_ADD), whatever the file holds and whether the line has run.
+sub _included_above {
+  my ($name, $tok, $site) = @_;
+  my $doc = $site ? $tok->top : undef;
+  return 0 if !$doc || !$doc->isa('PPI::Document');
+  for my $inc (@{ $doc->find('PPI::Statement::Include') || [] }) {
+    next if ($inc->module // '') ne $name;
+    return Pl::PExpr::TokenUtils::site_precedes(Pl::PExpr::TokenUtils::decl_site($inc), $site) ? 1 : 0;
   }
-  return $self->_bareword_callable_here($name, $tok) eq 'yes' ? 0 : 1;
+  return 0;
 }
 
 # THE question of both indirect-object pre-passes, asked of WORD1 WORD2 at
@@ -6333,12 +6352,22 @@ sub _is_known_class_word {
 # argument, and no method of a class WORD2?  UNSEEN_IS_CLASS: a second word the
 # compiler knows nothing about is a class loaded where it cannot see it -- so
 # `new' reads it, and only a word that IS callable here makes the call.
+# A WORD1 that is no sub here is a method, but an ALL-CAPS one is the call's
+# reading (a handle, a constant the compiler did not see) unless a class perl
+# knows stands behind it and no handle has the name (#6636 #7870: `PRELOAD
+# IO::WrapTie::Master LIST'; `print LOG Foo->name' keeps its handle).
 sub _head_word_calls_sub {
   my ($self, $e, $i, $unseen_is_class) = @_;
-  my $name = $e->[$i]->content;
-  return 0 if !$self->_is_known_callable($name, 1);
-  return 0 if $self->_is_known_class_word($e, $i + 1)
-           && $self->_sub_yields_to_class($name, $e, $i + 1);
+  my $name     = $e->[$i]->content;
+  my $is_sub   = $self->_is_known_callable($name, 1);
+  my $is_class = $self->_is_known_class_word($e, $i + 1)
+              && $self->_sub_yields_to_class($name, $e, $i + 1);
+  if (!$is_sub) {
+    return 0 if !Pl::Environment::all_caps_shape($name);
+    return 1 if !$is_class;
+    return $self->environment->is_filehandle($name) ? 1 : 0;
+  }
+  return 0 if $is_class;
   return 1 if !$unseen_is_class;
   my $second = $e->[$i + 1]->content;
   return Pl::PExpr::Config::is_core_keyword($second)

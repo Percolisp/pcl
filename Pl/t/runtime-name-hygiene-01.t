@@ -492,6 +492,89 @@ no strict; no warnings;
   package K46; sub new { "own(@_)" } my $x = new lc 'ABC'; print "$x\n"; my $y = new ref []; print "$y\n"; }
 { package M47; print '47 ';   # own_new_imported
   package K47; use Scalar::Util qw(blessed reftype); sub new { "own(" . join(',', map { $_ // 'u' } @_) . ")" } my $x = new blessed(bless [], 'Z'); print "$x\n"; my $y = new reftype [], 2; print "$y\n"; }
+# s555o (#6636 #7870 #7871): an ALL-CAPS method word, `Foo::', a class only `require'd, and the readings that stay
+sub t(&) { my $c = shift; my $r = eval { $c->(); 1 }; print 'DIED ', $@ =~ s/ at .*//sr, "\n" if !$r }
+{ package N48; print '48 '; package Foo48; sub METH { "m(@_)" } package N48; main::t { my $r = METH Foo48 1, 2; print "$r\n" }; }
+{ package N49; print '49 '; package Foo49; sub meth { "m(@_)" } package N49; main::t { my $r = meth Foo49:: 1; print "$r\n" }; }
+{ package N50; print '50 '; package Plain50::Master; sub PRELOAD { my $c = shift; "preload $c @_" } package Plain50; sub PRELOAD { my $c = shift; "p $c @_" } package N50;
+  main::t { my $r = PRELOAD Plain50::Master qw(a b); print "$r\n" }; }
+{ package N51; print '51 '; main::t { my $r = PRELOAD Plain50::Master 'e'; print "$r\n" }; }
+{ package N52; print '52 '; main::t { my $r = PRELOAD Plain50 'h'; print "$r\n" }; }
+{ package N53; print '53 '; main::t { my $r = PRELOAD Plain50; print "$r\n" }; }
+{ package N54; print '54 '; main::t { my @r = (PRELOAD Plain50, 'x'); print "@r\n" }; }
+{ package N55; print '55 '; main::t { my @r = (PRELOAD Plain50('y'), 'x'); print "@r\n" }; }
+{ package N56; print '56 '; main::t { my $r = PRELOAD Plain50::Master('y') . '!'; print "$r\n" }; }
+{ package N57; print '57 '; main::t { my $r = METH Foo48:: 1, 2; print "$r\n" }; }
+{ package N58; print '58 '; main::t { my $r = meth Foo49::; print "$r\n" }; }
+{ package N59; print '59 '; main::t { my @r = (meth Foo49::(1), 2); print "@r\n" }; }
+{ package N60; print '60 '; package Foo60; sub new { my $c = shift; "new(@_)" } package N60; main::t { my $r = new Foo60:: 1; print "$r\n" }; }
+{ package N61; print '61 '; main::t { my $r = new Foo60::(1, 2) ; print "$r\n" }; }
+{ package N62; print '62 '; sub chk { "chk(@_)" } main::t { my $r = chk Foo60::, 1; print "$r\n" }; }
+{ package N63; print '63 '; sub chk { "chk(@_)" } main::t { my $r = chk Unseen::Pkg, 1; print "$r\n" }; }
+{ package N64; print '64 '; sub chk { "chk(@_)" } main::t { my $r = chk 'Foo60', 1; print "$r\n" }; }
+{ package N65; print '65 '; main::t { print STDOUT Foo60->new(3), "\n" }; }
+{ package N66; print '66 '; open(LOG66, '>&', \*STDOUT); main::t { print LOG66 Foo60->new(4), "\n" }; close LOG66; }
+{ package N67; print '67 '; sub Foo67 { "sub(@_)" } main::t { print STDOUT Foo67 "x"; print "\n" }; }
+{ package N68; print '68 '; use constant DEBUG => 7; main::t { my @r = (DEBUG, Foo60->new(5)); print "@r\n" }; }
+{ package N69; print '69 '; package P69; sub mk { return Foo60->new(6) } package N69; main::t { print P69::mk(), "\n" }; }
+{ package N70; print '70 '; package Srt70; sub cmp { $_[0] } sub num { $::a <=> $::b } package main; main::t { my @r = sort Srt70::num 3, 1, 2; print "@r\n" }; }
+{ package N71; print '71 '; main::t { my $i = 0; LINE: for my $x (1, 2, 3) { $i++; next LINE if $x < 3 } print "$i\n" }; }
+{ package N72; print '72 '; main::t { my %h = (METH => Foo48, k => 1); print join(',', map { "$_$h{$_}" } sort keys %h), "\n" }; }
+{ package N74; print '74 '; main::t { my $r = do { METH Foo48 5 }; print "$r\n" }; }
+{ package N75; print '75 '; sub ret { return METH Foo48 6 } main::t { print ret(), "\n" }; }
+{ package N76; print '76 '; main::t { print METH Foo48 7; print "\n" }; }
+{ package N77; print '77 '; main::t { print PRELOAD Plain50; print "\n" }; }
+{ package N78; print '78 '; main::t { my $x = 1 && METH Foo48 8; print "$x\n" }; }
+{ package N79; print '79 '; main::t { my $x = METH Foo48 9 or die; print "$x\n" }; }
+{ package N80; print '80 '; main::t { if (METH Foo48 1) { print "yes\n" } }; }
+{ package N81; print '81 '; sub PRELOAD { "own(@_)" } main::t { my $r = PRELOAD Plain50 'h'; print "$r\n" }; }
+{ package N82; print '82 '; sub HND(*;@) { "own(@_)" } main::t { my $r = HND Plain50, 'h'; print "$r\n" }; }
+{ package N85; print '85 '; package # hide from pause
+    Hid85::Master;
+  sub PRE { my $c = shift; "pre $c @_" } package N85; main::t { my $r = PRE Hid85::Master qw(open close); print "$r\n" }; }
+{ package N86; print '86 '; package Low86; sub import { shift; print "imp(@_)\n" } package N86; main::t { import Low86 qw(a b); }; }
+{ package N87; print '87 '; main::t { import Low86; }; }
+{ package N88; print '88 '; main::t { import Low86 (1, 2); }; }
+{ package N89; print '89 '; main::t { import Low86:: 5; }; }
+{ package N91; print '91 '; opendir DIR91, '.'; main::t { my @f = readdir DIR91; print @f ? "f\n" : "none\n" }; closedir DIR91; }
+{ package N92; print '92 '; main::t { my @l = (1, METH Foo48 2, 3); print scalar(@l), "@l\n" }; }
+{ package N93; print '93 '; main::t { my $r = METH Foo48 map { $_ + 1 } 1, 2; print "$r\n" }; }
+{ package N94; print '94 '; main::t { my $h = { a => METH Foo48 1 }; print "$h->{a}\n" }; }
+{ package N95; print '95 '; main::t { PRELOAD Plain50::Master 'st'; print "st\n" }; }
+{ package N96; print '96 '; main::t { meth Foo49:: 1; print "st\n" }; }
+{ package N97; print '97 '; main::t { my $r = lc METH Foo48 1; print "$r\n" }; }
+{ package N98; print '98 '; main::t { print {*STDOUT} METH Foo48 1; print "\n" }; }
+package Foo99; sub new { my $c = shift; "new($c @_)" } sub METH { "m(@_)" } sub check { "cm(@_)" } sub name { "name(@_)" } package main;
+{ package N99; print '99 '; sub check { "own(@_)" } main::t { print check('Foo99', 1), "\n" }; }
+{ package N100; print '100 '; sub check { "own(@_)" } main::t { print check(Foo99->new), "\n" }; }
+{ package N101; print '101 '; sub check { "own(@_)" } main::t { my $r = check Unseen::Pkg, 1; print "$r\n" }; }
+{ package N102; print '102 '; sub check { "own(@_)" } main::t { my $r = check Foo99, 1; print "$r\n" }; }
+{ package N103; print '103 '; sub check { "own(@_)" } main::t { my $r = check Foo99 => 1; print "$r\n" }; }
+{ package N104; print '104 '; open(OUT, '>&', \*STDOUT); main::t { print OUT Foo99->new(1), "\n" }; main::t { print OUT Foo99::new('x'), "\n" }; close OUT; }
+{ package N105; print '105 '; sub op { open(LATE, '>&', \*STDOUT) } sub wr { print LATE Foo99->name, "\n"; close LATE } main::t { op(); wr() }; }
+{ package N106; print '106 '; main::t { print STDOUT Foo99->name . "\n" }; }
+{ package N107; print '107 '; main::t { my $r = sub { return Foo99->new(2) }->(); print "$r\n" }; }
+{ package N108; print '108 '; use constant VERBOSE => 0; main::t { my @r = (VERBOSE ? Foo99->new : Foo99->name); print "@r\n" }; }
+{ package N109; print '109 '; use constant LST => qw(a b); main::t { my @r = (LST, Foo99::); print "@r\n" }; }
+{ package N110; print '110 '; main::t { my $x = bless [], Foo99::; print ref $x, "\n" }; }
+{ package N111; print '111 '; main::t { my $x = bless [], Foo99; print ref $x, "\n" }; }
+{ package N112; print '112 '; main::t { my %h = (Foo99:: => 1, a => 2); print join(',', sort keys %h), "\n" }; }
+{ package N113; print '113 '; main::t { my $r = Foo99::->new(3); print "$r\n" }; }
+{ package N114; print '114 '; main::t { my $r = ref Foo99::; print "[$r]\n" }; }
+{ package N115; print '115 '; main::t { my $r = lc Foo99::; print "[$r]\n" }; }
+{ package N116; print '116 '; main::t { print Foo99::, "\n" }; }
+{ package N117; print '117 '; sub wa { "wa(@_)" } main::t { my $r = wa 'a', Foo99::; print "$r\n" }; }
+{ package N118; print '118 '; sub wa(*) { "wa(@_)" } main::t { my $r = wa Foo99::; print "$r\n" }; }
+{ package N119; print '119 '; package P21; sub TIESCALAR { my $x = 5; bless \$x } sub FETCH { ${$_[0]} } package N119; main::t { tie my $s, P21::; print "$s\n" }; }
+{ package N120; print '120 '; use Scalar::Util 'reftype'; main::t { my $r = reftype bless {}, Foo99; print "$r\n" }; }
+{ package N121; print '121 '; my @l = sort { $a <=> $b } 3, 1; OUTER: for (@l) { next OUTER if $_ == 1; print "$_\n" } }
+{ package N122; print '122 '; main::t { my @r = map { METH Foo99 $_ } 1, 2; print "@r\n" }; }
+{ package N123; print '123 '; main::t { my $r = METH Foo99 1 if 1; print "$r\n" }; }
+{ package N124; print '124 '; main::t { my $r = (METH Foo99) . 'z'; print "$r\n" }; }
+{ package N125; print '125 '; main::t { my $r = new Foo99::; print "$r\n" }; }
+{ package N126; print '126 '; main::t { printf STDOUT Foo99->new("%s") . "\n", 1 }; }
+{ package N127; print '127 '; sub ONE () { 1 } main::t { my $r = ONE + 1; print "$r\n" }; }
+{ package N130; print '130 '; sub can { 'own' } main::t { require Text::Tabs; my $r = can Text::Tabs 'expand'; print ref($r) || $r, "\n" }; }
 P
 
 # #7651: the infix `isa' behind print's first operand and before a parenthesis.
