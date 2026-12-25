@@ -2220,7 +2220,7 @@ spellings use the topic variable):
 |---|---|---|---|
 | #758 | `raw-block-eval` | an `eval` Word whose next sibling is a `Structure::Block` is not a boxing event; a STRING eval (incl. one nested inside a block eval) still is | — |
 | #759 | `raw-op-family` | under an `%ARITH_OP` root the family comes from the OPERATOR; the `_tw_operand_ok` walk stays for the NO-operator case, which is the aliasing hazard it was written for | `intloop=` 4.83x → **3.01x** |
-| #760 | `raw-closure-capture` | capture alone is not an event; the veto is capture + a `_text_gate_tags` hit on the closure BODY | — |
+| #760 | `raw-closure-capture` | capture alone is not an event; the veto is capture + a write or an alias in the closure BODY (`TokenUtils::placed_names`; a text gate until s555y) | — |
 | #761 | `raw-topic` | `for (A..B)` binds `$_` to the RAW counter when `_topic_raw_ok` passes | `intloop+=` 2.02x → **0.28x**, `intloop=` → **0.29x**, `arrhash` 2.17x → **1.45x** |
 
 Four separate Kind-A names rather than one, because `-raw-slot` can only turn

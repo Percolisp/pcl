@@ -1517,6 +1517,11 @@ Probes for the four: ~/pcl-agent-scratch/s513/review/p517b/cb1.pl rows t7 (same 
 
 What still COPIES (beyond the copy-back's reach):
 
+- a write to `$_` by code that runs BEHIND a builtin or an operator inside
+  `for (@_)` / `map` / `grep` over `@_`: a tied handle's `PRINT`, a tied
+  scalar's `FETCH`, an overload handler, a `__WARN__` hook.  `sub f { for (@_) { print $tied "x" } }`
+  with a `PRINT` that does `$_ = 'T'`: after `f($x)` perl's `$x` is `T`, PCL's
+  is unchanged (s555y, task #7879; a CALL written in the body is seen, #7876).
 - calls the scan cannot see the callee of — **coderef calls (`$c->(…)`),
   method dispatch, and cross-file callees** (the fact is same-file today).
   The runtime's "Cannot modify non-boxed value" warning is the loud backstop

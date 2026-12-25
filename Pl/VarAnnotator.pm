@@ -18,9 +18,9 @@ package Pl::VarAnnotator;
 # "no $host" — until #303/s393 measured BOTH at ZERO over all three
 # populations (111-file corpus, 138-file Pl/t gate, full perl-tests sweep)
 # and deleted it; those two paths now die (see analyze).  What stayed is
-# _text_gate_tags, which the tree annotator calls on its own per-statement
-# parse-failure fallback text.  The PCL_W12_OLD=1 escape hatch went in s277,
-# PCL_W12_DIFF's dual-run in s393.
+# the reading of a statement no tree walk could parse: placed_names
+# (TokenUtils) over its tokens.
+# (PCL_W12_OLD=1 went in s277, PCL_W12_DIFF's dual-run in s393.)
 #
 #   _analyze_tree — the W12 annotator: per-statement parse_expr_to_tree
 #     (the same OpcodeTree ExprToCL consumes) + a structural event walk.
@@ -76,9 +76,9 @@ package Pl::VarAnnotator;
 #     token (comments/string innards no longer false-fire — the flagship win);
 #     nested-sub capture = $names inside anon-sub blocks, from Symbol tokens
 #     plus interpolatable-quote innards, skipping comments.
-#     Statements whose parse dies fall back to the text gates on THAT
-#     statement's source, plus a bare `$x =` write gate (the tree normally
-#     owns write classification, so the text gate list alone is not enough).
+#     Statements whose parse dies are read from their TOKENS instead
+#     (TokenUtils::placed_names), a bare `$x =` included (the tree normally
+#     owns write classification).
 #
 # Runtime switch (bring-up history: docs/v2-completion-plan.md §W12):
 #   PCL_B_DEBUG=1      = one B-DEBUG line per name with its verdict, coerce
@@ -375,12 +375,17 @@ my %TIE_FN        = map { $_ => 1 } qw(tie untie);
 
 # ONE membership test for "this builtin WRITES the argument you hand it",
 # shared with Parser2's #189 writes_args body scan so the two cannot drift.
+# With IDX: does it write operand number IDX?  The openers and tie store into
+# the first (`pipe' and `socketpair' into two), 4-argument select into three.
 sub arg_writing_builtin {
-  my ($fname, $nargs) = @_;
+  my ($fname, $nargs, $idx) = @_;
   return 0 unless defined $fname;
-  return 1 if $MUTATING_FN{$fname} || $HANDLE_VIV_FN{$fname} || $TIE_FN{$fname};
-  return 1 if $fname eq 'pos';
-  return 1 if $fname eq 'substr' && defined $nargs && $nargs >= 4;
+  return 1 if $MUTATING_FN{$fname};
+  return !$idx || $idx == 1 && $fname =~ /^(?:pipe|socketpair)\z/ ? 1 : 0
+    if $HANDLE_VIV_FN{$fname};
+  return $idx ? 0 : 1 if $TIE_FN{$fname} || $fname eq 'pos';
+  return $idx ? 0 : 1 if $fname eq 'substr' && defined $nargs && $nargs >= 4;
+  return ($idx // 0) < 3 ? 1 : 0 if $fname eq 'select' && defined $nargs && $nargs == 4;
   return 0;
 }
 
@@ -560,49 +565,6 @@ sub analyze {
 }
 
 # ==========================================================================
-# Text annotator (s272 prototype) — kept verbatim during bring-up.
-# ==========================================================================
-
-# The ONE list of "what makes a name need a box", published for the callers
-# outside this file that ask the same question of a source RUN rather than of
-# a region: Parser2's #761 topic gate (is anything in this loop body a write /
-# ref / local / alias of `$_`?) and #760's closure-body event test above.
-# Same convention as foreach_range_split / raw_compound_macro / arg_writing_builtin.
-sub text_gate_tags { return _text_gate_tags(@_) }
-
-# Step-3 per-name gates, shared with the tree annotator's parse-failure
-# fallback.  Returns the tags of every firing gate ('' text → none).
-sub _text_gate_tags {
-  my ($name, $text, $with_bare_write) = @_;
-  my $bare = quotemeta $name;
-  my @tags;
-  push @tags, 'ref-taken'    if $text =~ /\\\s*$bare\b/;
-  push @tags, 'magic-ref'    if $text =~ /\\\s*(?:substr|vec|pos)\s*\(?\s*$bare\b/;
-  push @tags, 'write-incdec' if $text =~ /$bare\s*(?:\+\+|--)/
-                             || $text =~ /(?:\+\+|--)\s*$bare\b/;
-  push @tags, 'write-compound'                   # #140: the one set
-    if $text =~ /$bare\s*${\ Pl::PExpr::TokenUtils::compound_assign_text_re() }(?!=)/;
-  push @tags, 'regex-target' if $text =~ /$bare\s*=~/;
-  push @tags, 'paren-assign' if $text =~ /\(\s*$bare\s*=[^=~]/;
-  push @tags, 'local'        if $text =~ /\blocal\b[^;]*$bare\b/;
-  push @tags, 'pos-arg'      if $text =~ /\bpos\s*\(?\s*$bare\b/;
-  push @tags, 'foreach-alias' if $text =~ /\bforeach?\s+my\s+$bare\b/
-                              || $text =~ /\bforeach?\s+$bare\b/;
-  push @tags, 'write-list'   if $text =~ /\([^=]*$bare\b[^=]*\)\s*=[^=]/;
-  push @tags, 'mutating-builtin-arg'
-    if $text =~ /\b(?:chomp|chop|undef|read|sysread|recv)\b[^;]*$bare\b/;
-  push @tags, 'handle-viv-arg'
-    if $text =~ /\b(?:open|opendir|sysopen|pipe|socket|socketpair|accept)\s*\(?\s*$bare\b/;
-  push @tags, 'tie-target'                  # tie magic lives on the box
-    if $text =~ /\b(?:tie|untie)\s*\(?\s*(?:my\s+)?$bare\b/;
-  # Only for the tree annotator's parse-failure fallback: a bare assignment in
-  # unparsed source cannot be shape-checked or seam-classified → box.
-  push @tags, 'write-in-fallback'
-    if $with_bare_write && $text =~ /$bare\s*=[^=~]/;
-  return @tags;
-}
-
-# ==========================================================================
 # Tree annotator (W12) — structural events from the PExpr OpcodeTree.
 # ==========================================================================
 
@@ -616,7 +578,8 @@ sub _analyze_tree {
     init_bad       => {},   # a root write's RHS shape unproven → box
     write_obj      => {},   # a root write whose RHS is an OBJECT (qr//) → never
                             # freeze to text: see the B-regime gate below
-    fallback_texts => [],   # statements whose parse died → text gates apply
+    fallback_texts => [],   # statements whose parse died, as text ...
+    fallback_elems => [],   # ... and as elements: placed_names reads them
     known_subs     => $known_subs // {},
     host           => $host,
     seam           => 0,    # inside an expression-embedded block (v1-compiled)
@@ -652,6 +615,7 @@ sub _analyze_tree {
   _text_deref_bases($ctx, $_) for @{ $ctx->{fallback_texts} // [] };
 
   my %vi;
+  my $fallback = Pl::PExpr::TokenUtils::placed_names($ctx->{fallback_elems});
   # Kind-A gates (Pl::Passes; PCL_OPT): 'raw-numeric' is the B-regime freeze
   # below (PCL_NO_RAW_VERDICT is its alias, resolved inside Pl::Passes);
   # 'raw-slot' is the whole unboxable verdict — off, every name is boxed,
@@ -693,8 +657,7 @@ sub _analyze_tree {
       && ($ctx->{init_bad}{$name}
           || grep { $_ ne 'num' } keys %{ $ctx->{write_fam}{$name} // {} });
     push @reasons, sort keys %{ $ctx->{ev}{$name} // {} };
-    push @reasons, map { "fallback:$_" }
-      map { _text_gate_tags($name, $_, 1) } @{ $ctx->{fallback_texts} };
+    push @reasons, map { "fallback:$_" } grep { defined } @$fallback{ $name, '' };
     # #2341: a NEVER-WRITTEN name that is dereferenced is a vivification
     # target and needs a place — see `deref-of-unwritten` in the legend.  A
     # loop variable is not a `my $x;` declaration (its slot is the loop's).
@@ -979,7 +942,7 @@ sub _array_verdicts {
       push @why, 'foreach-alias-rw'
         unless length($v) && $ctx->{foreach_ro_raw}{$v};
     }
-    # Source this walk could not parse: the text gates are all it has.
+    # Source this walk could not parse: its text is all this reader has.
     push @why, 'fallback-text'
       if grep { /\Q$arr\E(?!\w)/ || /\$\Q$body\E\s*\[/ }
          @{ $ctx->{fallback_texts} };
@@ -1274,8 +1237,8 @@ sub foreach_range_split {
 }
 
 # THE ALIAS EVENTS OF A CLOSURE BODY (#7621).  No tree walk enters an anonymous
-# sub's body on its captures' behalf, and the per-name text gates do not know an
-# ALIASING LIST: `for ($o) {...}', `EXPR for $o', `map { ... } $o', and a call's
+# sub's body on its captures' behalf, and outside a closure every variable in an
+# ALIASING LIST has its box, written or not: `for ($o) {...}', `map { ... } $o', a call's
 # argument.  Those lists are read here from the body's tokens, each by the slot
 # reading the walk uses outside a closure (_ev_foreach_alias_list), into a scratch
 # context.  Returns two sets of names: those whose slot needs a box, and those
@@ -1294,35 +1257,25 @@ sub _closure_alias_facts {
         my $up  = $t->parent;
         my @run = $up->isa('PPI::Statement::Compound')
           ? (grep { $_->isa('PPI::Structure::List') } $up->schildren)[0]
-          : _operand_run($t->snext_sibling);
+          : Pl::PExpr::TokenUtils::operand_run($t->snext_sibling);
         _ev_foreach_alias_list($list, \@run) if $run[0];
       }
       elsif ($c eq 'map' || $c eq 'grep') {
-        my @run = _call_operands(_operand_run($t->snext_sibling));
+        my @run = Pl::PExpr::TokenUtils::call_operands(Pl::PExpr::TokenUtils::operand_run($t->snext_sibling));
         my $blk = shift @run;
         _ev_foreach_alias_list($list, \@run)
           if @run && $blk->isa('PPI::Structure::Block');
       }
-      elsif ($c eq 'substr') {                   # 4 operands: it writes the first
-        my @slot = _operand_slots(_call_operands(_operand_run($t->snext_sibling)));
-        _ev_foreach_alias_list($list, $slot[0]) if arg_writing_builtin($c, scalar @slot);
-      }
       elsif (_may_write_args($ctx, $c)) {        # `NAME LIST', no parens
         my $next = $t->snext_sibling;
-        _ev_foreach_alias_list($args, [_operand_run($next)])
+        _ev_foreach_alias_list($args, [Pl::PExpr::TokenUtils::operand_run($next)])
           if $next && ($next->isa('PPI::Token::Symbol') || $next->isa('PPI::Token::Word'));
       }
     }
     elsif ($t->isa('PPI::Token::Structure') && $t->content eq '(') {
       my $l = $t->parent;
       next if !$l->isa('PPI::Structure::List');
-      my $p = $l->sprevious_sibling;
-      if ($p && $p->isa('PPI::Token::Cast') && $p->content eq '\\') {   # `\($x, $y)'
-        _ev_foreach_alias_list($list, [$l]);
-      }
-      elsif (_is_user_call_list($ctx, $l)) {
-        _ev_foreach_alias_list($args, [$l]);
-      }
+      _ev_foreach_alias_list($args, [$l]) if _is_user_call_list($ctx, $l);
     }
   }
   my (%aliased, %passed);
@@ -1358,45 +1311,6 @@ sub _is_user_call_list {
   return $arrow || $cast || $p->content =~ /^&/ ? 1 : 0
     if $p->isa('PPI::Token::Symbol');
   return $cast && $p->isa('PPI::Structure::Block') ? 1 : 0;
-}
-
-# The operands of a paren-less list operator, from its first token: up to the
-# statement's end, a statement modifier, a loose logical operator, or the `:' of
-# a ternary the operator stands in.
-sub _operand_run {
-  my ($t) = @_;
-  my ($depth, @run) = (0);
-  for (; $t; $t = $t->snext_sibling) {
-    my $c = $t->content;
-    last if $t->isa('PPI::Token::Structure') && $c eq ';';
-    last if $t->isa('PPI::Token::Word') && $c =~ /^(?:if|unless|while|until|for|foreach)$/;
-    if ($t->isa('PPI::Token::Operator')) {
-      last if $c =~ /^(?:and|or|xor)$/;
-      $depth++ if $c eq '?';
-      last if $c eq ':' && !$depth--;
-    }
-    push @run, $t;
-  }
-  return @run;
-}
-
-# A run as a call reads it: a paren list in front IS the operands (what follows
-# it is no part of the call).
-sub _call_operands {
-  my (@run) = @_;
-  return @run if !@run || !$run[0]->isa('PPI::Structure::List');
-  return Pl::Parser::_foreach_list_unwrap([$run[0]]);
-}
-
-# Operands cut at their commas: one [elements] each.
-sub _operand_slots {
-  my (@run) = @_;
-  my @slot = ([]);
-  for my $e (@run) {
-    if ($e->isa('PPI::Token::Operator') && $e->content =~ /^(?:,|=>)$/) { push @slot, [] }
-    else                                                                { push @{ $slot[-1] }, $e }
-  }
-  return grep { @$_ } @slot;
 }
 
 # Region facts for one top-level statement (find() descends everywhere,
@@ -1452,10 +1366,8 @@ sub _tw_region_facts {
   # boxing EVENT inside the closure body — `\$x`, `local`, a write, `tie`, a
   # regex target — because the body lowers through the v1 seam, where every
   # write goes through box-set machinery and needs a box to write into.
-  # The oracle for "is there an event" is the SHARED per-name gate list
-  # `_text_gate_tags` (the same list the parse-failure fallback uses), run on
-  # the closure body's source WITH the bare-write gate: text-shaped, therefore
-  # over-firing, which is the safe direction for a veto.
+  # The oracle for "is there an event" is the one answerer of "is this
+  # occurrence written" (TokenUtils::written_by), over the body's tokens.
   my $capture_needs_event = Pl::Passes::enabled('raw-closure-capture');
   for my $b (@$blocks) {
     my %cap;
@@ -1479,12 +1391,13 @@ sub _tw_region_facts {
     }
     next unless %cap;
     _text_deref_bases($ctx, $b->content);                       # #2341
-    my $body = $capture_needs_event ? $b->content : undef;
+    my $placed = $capture_needs_event ? Pl::PExpr::TokenUtils::placed_names(\@toks) : {};
     my ($aliased, $passed) = _closure_alias_facts($ctx, \@toks);   # #7621, #7620
     for my $n (keys %cap) {
       $ctx->{nested_sub}{$n} += $cap{$n};
       $ctx->{nested_sub_ev}{$n} = 1
-        if !$capture_needs_event || $aliased->{$n} || _text_gate_tags($n, $body, 1);
+        if !$capture_needs_event || $aliased->{$n}
+           || $placed->{$n} || $placed->{''};
       $ctx->{elem_passed}{$n} = 1 if $passed->{$n};
     }
   }
@@ -1673,9 +1586,15 @@ sub _tw_stmt {
          || $s->isa('PPI::Statement::End')
          || $s->isa('PPI::Statement::Data');
 
-  # Include/Package/Scheduled/Given/When/unknown: no tree parse — apply the
-  # text gates to this statement's source (conservative).
-  push @{ $ctx->{fallback_texts} }, $s->content;
+  # Include/Package/Scheduled/Given/When/unknown: no tree parse — the names
+  # are read from this statement's tokens (conservative).
+  _fallback($ctx, $s);
+}
+
+sub _fallback {
+  my ($ctx, @elems) = @_;
+  push @{ $ctx->{fallback_texts} }, join(' ', map { $_->content } @elems);
+  push @{ $ctx->{fallback_elems} }, @elems;
 }
 
 sub _semi {
@@ -1836,6 +1755,13 @@ sub _ev_foreach_alias_list {
   # shared peeler, so this veto and the rewrite it protects can never disagree
   # about what the sole element is (#263).
   my @sig = Pl::Parser::_foreach_list_unwrap($parts);
+  # An operand handed on as itself -- `for (reverse $x)', `sort', `grep' -- is
+  # the body's to write: the one answerer knows the ways (written_by).
+  for my $t (map { $_->isa('PPI::Token') ? $_ : $_->tokens } @sig) {
+    _ev($ctx, $t->content, 'foreach-alias-list')
+      if ref($t) eq 'PPI::Token::Symbol' && $t->content =~ /^\$\w+$/ && $t->symbol eq $t->content
+      && Pl::PExpr::TokenUtils::written_by($t) eq 'alias';
+  }
   # One operand per top-level comma; only a lone bare scalar in a slot counts
   # (anything longer is an expression, whose value is already a fresh box).
   my @slot;
@@ -2030,8 +1956,7 @@ sub _tw_expr_parse {
 
   Pl::Parser2::_ppi_state_restore($snap);
 
-  push @{ $ctx->{fallback_texts} }, join(' ', map { $_->content } @parts)
-    unless $ok;
+  _fallback($ctx, @parts) if !$ok;
 }
 
 # Is block $b the `{$fh}' of `print {$fh} …' / `printf' / `say' (bare or
@@ -2161,8 +2086,9 @@ sub _tw_walk {
       # a foreach body does, so a bare scalar in the list (and one reached
       # through a paren group, a list slice or `scalar(...)`) needs its box
       # (#4685: `map { $_ .= "X" } $m` copied a raw-slot $m).
-      _tw_alias_list_operands($ctx, $xo, @$kids[1 .. $#$kids])
-        if ($fname eq 'map' || $fname eq 'grep') && _has_block_arg($xo, $kids);
+      # In the EXPR form (`map(s/b/X/, $m)') the first operand is the code.
+      _tw_alias_list_operands($ctx, $xo, @$kids[(_has_block_arg($xo, $kids) ? 1 : 2) .. $#$kids])
+        if $fname eq 'map' || $fname eq 'grep';
       _tw_walk_funcall_args($ctx, $xo, $fname, $kids, $aread, $root_native);
       return;
     }
@@ -2459,7 +2385,7 @@ sub _tw_walk {
   # (B-regimes; undef = opaque).  Interpolatable quote-likes hide reads the
   # tree has no Symbol node for (regex patterns, backticks, heredocs) —
   # scanned textually.  A substitution with /e has CODE in the replacement
-  # the tree cannot see: apply the text gates to its source.
+  # the tree cannot see: its names are read from that code's tokens.
   # The `$x` of an element `$x[0]` / `$x{k}` is @x / %x by the binder's one
   # resolver (_sym_canon, which the capture promoter's per-canon identity
   # agrees with, #6041) -- never a read of the scalar $x; a token it cannot
@@ -2472,7 +2398,7 @@ sub _tw_walk {
   }
   if ($r eq 'PPI::Token::Regexp::Substitute') {
     my %m = $node->get_modifiers;
-    push @{ $ctx->{fallback_texts} }, $node->content if $m{e} || $m{ee};
+    _fallback($ctx, $node) if $m{e} || $m{ee};
   }
   if (ref($node)
       && ($node->isa('PPI::Token::Regexp')

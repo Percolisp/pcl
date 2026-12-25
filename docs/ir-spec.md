@@ -4033,15 +4033,55 @@ and `$r->{n}` is incremented.
 **A VIVIFYING dereference of `$_[N]` is a write (normative, s553g, task #7090):**
 in perl `push @{ $_[0] }, 7`, `$_[0]{x} = 7` and even a read `$_[0]{a}{b}` or
 `$_[0]{k}` create the container in the argument itself when it is undefined.  So
-`_sub_writes_args` (through `_deref_vivifies`, one predicate for `$_[N]` and for
-a foreach / map alias of `@_`) counts such a dereference, and the caller's
-variable is boxed; `$_[0]->m`, `$_[0]->(...)` and a copy (`my ($h) = @_`) do not
-count.  The four autovivification primitives (`p-autoviv-gethash`, `-aref-for-hash`
+`_sub_writes_args` counts such a dereference (the way `vivify` of
+`TokenUtils::written_by`, below), and the caller's variable is boxed;
+`$_[0]->(...)` and a copy (`my ($h) = @_`) do not count, `$_[0]->m` does (the
+method gets the argument as its own `$_[0]`).  The four autovivification primitives (`p-autoviv-gethash`, `-aref-for-hash`
 and their array twins) store the new container THROUGH a live slot box that
 holds undef (a defelem, an argbox), and a reference stored through a magic cell
 stays that reference (`%p-magic-store-value`; `$_[0] = [1,2]` on an absent
 element stored the count 2).  Example: `sub i { push @{ $_[0] }, 7 } my %h;
-i($h{a})` leaves `$h{a}` = `[7]`.  Residue: #7170, #3720.
+i($h{a})` leaves `$h{a}` = `[7]`.  Residue: #7170.
+
+**"Is this occurrence written" has ONE answerer (normative, s555y, #7810 #7303
+#7812):** `Pl::PExpr::TokenUtils::written_by(SYMBOL, LAST)` answers the WAY an
+occurrence of a variable, an array or `$_[N]` is written, or '' for a read; the
+ways are listed at its head.  An unsure answer is a way: a needless one costs a
+slower slot, a missing one loses a store.  It is asked by the callee's
+`writes_args` fact, a captured variable's raw slot, a closure body and the raw
+topic; a new write form is added there, once.  `writes_args` is also true for a
+body with a string eval and for a sub whose name a glob assignment of the file
+may replace.  A COMPUTED name is bounded by its literal end
+(`TokenUtils::_literal_end`): `*{$p . '::f'}` and `*{"${p}::f"}` name the sub
+`f`, `*{"${n}_hex"}` every sub whose name ends in `_hex`; without one
+(`*{$n}`, `*{"P::$n"}`, a case escape, any operator but `.`) it is every sub of
+the file.  A replacement made by ANOTHER file is not seen.
+
+**A loop over the global topic whose body CALLS code writes its list (normative,
+s555y, #7876):** a callee sees `$_`, which is the caller's element, so
+`for (@_) { $c->() }`, the modifier `for`, `map` and `grep` answer "written" for
+any call in the body: a sub by name or `&`, a code reference, a method, a string
+eval, `do FILE`, `require`, sort's comparator; a package loop variable the same.
+No name is taken for pure, only perl's builtins.  A LEXICAL loop variable is not
+visible to a callee.  Not seen, because no token shows the call: a tied
+variable's or handle's method, an overload handler, a signal hook (#7879,
+not-supported.md "`@_` argument aliasing").
+
+**An operator that hands its operand on hands on the ELEMENT (normative, s555y):**
+perl's `||`, `&&`, `//`, `?:`, a unary `+` and parentheses answer the chosen
+operand itself, and so do `reverse` and `sort` in a foreach list.  In an argument
+slot and in a foreach list whose body writes its variable, an element in such a
+place is its lazy cell.  Example: `f($h{k} || 0)` emits
+`(pl-f (p-|| (p-gethash-argbox %h "k") 0))`, and `$_ .= "x" for reverse $a[0]`
+writes `$a[0]`.  A callee known to read only gets the value.  Residue: #7873
+(`(X) x N`), #7874 (a class name as the invocant), #7875 (a missing element).
+
+**`keys`, `values` and `each` create the hash they walk (normative, s555y,
+#3720):** the operand of `%{ELEM}` directly under one of them carries the
+`p-viv-container` marker (§3.2c): `keys %{ $r->{x} }` emits
+`(p-keys (p-cast-% (p-viv-container (p-gethash-deref $r "x"))))`, a missing
+`$r->{x}` becomes `{}`, an existing one gets no cell.  Any other read of
+`%{ $r->{x} }` creates nothing.
 
 **An ASSIGNMENT to an element in an argument slot passes the ELEMENT (normative,
 s536d, task #4622):** perl's assignment returns its left side as an lvalue, so

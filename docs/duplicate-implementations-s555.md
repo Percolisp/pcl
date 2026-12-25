@@ -171,7 +171,7 @@ function and its callers, M = a batch, L = a design.
 | 8 | C26 what a `use` line imports | run it | 5 doors | DRIFTED (known) | the cluster `static-import-facts` | L | #7300 |
 | 9 | R18 what a builtin answers on failure | `pp_*` through one macro | per builtin | DRIFTED (known) | #632 #1845 #3322 #5760 #5810 | L | #7672 |
 | 10 | R16 the entries of a hash (`%ENV`, `%INC`, `%SIG`, `%!`) | magic on the element | 61 marker tests, 26 literal marker names | DRIFTED (known) | #7102 #7104 #7405 #2264 #4841 | M | "Fix once" of `marker-hashes` |
-| 11 | C5 / C2 / C4 indirect object; the postfix chain; a block in term position | `S_intuit_method`; one grammar | 6 / 2 / 18 | DRIFTED (known) | the cluster `operand-grammar` | L | #7670 |
+| 11 | C5 / C2 / C4 indirect object; the postfix chain; a block in term position | `S_intuit_method`; one grammar | 6 / 2 / 18 | DRIFTED (known). CORRECTED s555y: two of the six indirect-object sites ask perl's question and share one answerer now (`PExpr::_head_word_calls_sub`, #7527); the other four ask their own (a handle, a comparator, a program block, an importable package) | the cluster `operand-grammar` | L | #7670 |
 | 12 | R8 what a reference points at | `sv_reftype` | 9 | **DRIFTED** (probes: `reftype(\v1.2)` is SCALAR, `ref` and the text say VSTRING; `${ f() }` goes one level too deep when the referent is itself a reference, `$$x` does not) | #3833 #3674 #1453 #7815 | M | "Fix once" of `referent-kind` |
 | 13 | R2 the number in a string | `grok_number` | 7 runtime, 2 shims | **DRIFTED** (probe: `"\r5" + 0`, `"\f5"`, `"\x0b5"` are 0 in arithmetic, a number to `looks_like_number`; four different white-space sets) | #7816 | **S** | none |
 | 14 | R15 the array index a subscript means | `av_fetch` | 6 | **DRIFTED** (probe: `local $a[-5]` on one element localizes element 0; by the text a plain store dies as perl does) | #1306 #5765 #7817 | **S** | none |
@@ -212,7 +212,7 @@ function and its callers, M = a batch, L = a design.
 Ordered by what they remove.  Each is one batch member, S or a small M; none
 waits for a design task.  Umbrella task: **#7810**.
 
-1. **Is this occurrence written** (row 1, compile half).
+1. **Is this occurrence written** (row 1, compile half).  DONE s555y.
    Stays: one `written_by($symbol, $end)` in `Pl/PExpr/TokenUtils.pm`, answering
    for ANY variable or `$_[N]`: assignment operators from `is_assign_op`, a list
    target, `++`, `=~`, `\` and `\( )`, a foreach / `map` list whose body writes, an argument-writing builtin
@@ -245,7 +245,7 @@ waits for a design task.  Umbrella task: **#7810**.
    Guard row: 25 strings (every ASCII blank in front and behind, `Inf`, `5e`,
    `.5`, `0 but true`, `1_000`) x (`+ 0`, `==`, `++`, `looks_like_number`,
    `$a[S]`), compared with perl.
-4. **The constant string value of a literal token** (row 15, with row 16).
+4. **The constant string value of a literal token** (row 15, with row 16).  DONE s555y (`literal_value`).
    Stays: one `literal_value($token)` in `TokenUtils.pm`: the decoded text of
    `'..'`, `q`, `".."`, `qq`, the words of `qw` (PPI's `literal`), or undef when
    the text interpolates; it asks `Binder::_interp_texts` (moved beside it)

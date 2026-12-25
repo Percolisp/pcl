@@ -2725,6 +2725,7 @@ sub parse {
   # decides bareword-vs-string ("foo" vs (pl-foo)) from declared_subs, and
   # Parser2 never runs v1's _process_sub_statement which normally does this.
   # Keyed by the segment's package: `sub hi` after `package Foo;` is Foo::hi.
+  my $glob_assigned = Pl::PExpr::TokenUtils::glob_assigned_names([map { @{ $_->{stmts} } } @segments]);
   for my $seg (@segments) {
     $self->_set_cur_package($seg->{pkg});
     for my $child (@{ $seg->{stmts} }) {
@@ -2851,7 +2852,9 @@ sub parse {
           # #189: this sub writes through @_ to its caller's variables, so
           # every argument handed to it must be a BOX (VarAnnotator turns the
           # fact into an `arg-to-writer` boxing event at the call sites).
-          writes_args => $self->_sub_writes_args($sub),
+          # A glob assignment of this unit may put another body there; one with a
+          # computed name ('') may do so to any sub of the file (#7303).
+          writes_args => Pl::PExpr::TokenUtils::glob_replaces($glob_assigned, $sub->name) || $self->_sub_writes_args($sub),
         };
       }
     }
@@ -8899,8 +8902,8 @@ sub _may_dyn_exit_set {
     my @w = @{ $body{$n}->find('PPI::Token::Word') || [] };
     $set{$n} = 1 if grep { defined $_->{_pcl_dyn_loop_exit}
                            || Pl::PExpr::TokenUtils::is_string_eval_word($_) } @w;
-    $names{$n} = { map  { $_->content => 1 }
-                   grep { exists $body{ $_->content } } @w };
+    $names{$n} = { map  { $_ => 1 } grep { exists $body{$_} }
+                   map  { Pl::PExpr::TokenUtils::named_sub($_) } $body{$n}->tokens };
   }
   my $changed = 1;
   while ($changed) {
@@ -11329,32 +11332,13 @@ sub _token_observes_args {
     my $prev = $t->sprevious_sibling;
     return 0 if $prev && $prev->isa('PPI::Token::Operator') && $prev->content eq '->';
     return 1 if $t->content eq 'goto';             # (its lowering wants the binding)
-    return 1 if $t->content =~ /^(?:CORE::)?(?:shift|pop)\z/ && !_names_operand($t);
+    return 1 if $t->content =~ /^(?:CORE::)?(?:shift|pop)\z/ && !Pl::PExpr::TokenUtils::names_operand($t);
     return Pl::PExpr::TokenUtils::is_string_eval_word($t);
   }
   return 1 if Pl::PExpr::TokenUtils::subst_e_count($t) >= 2;      # a string eval
-  for my $piece (Pl::Binder::_interp_texts($t)) {
-    my ($text, $mode) = @$piece;
-    my $names = $mode eq 'code' ? [[undef, $text]]
-              : Pl::Binder::interp_names($t, $text, $mode eq 'regex') or return 1;
-    for my $one (@$names) {
-      my ($canon, @code) = @$one;
-      return 1 if defined $canon && $canon =~ $ARGS_CANON;
-      for my $code (@code) {
-        my $frag = eval { Pl::Parser::fragment_doc($code) } or return 1;
-        return 1 if _body_observes_args([$frag]);
-      }
-    }
-  }
-  return 0;
-}
-
-# Is WORD (shift / pop) followed by the array it works on?
-sub _names_operand {
-  my ($w) = @_;
-  my $n = $w->snext_sibling or return 0;
-  return $n->isa('PPI::Token::Symbol') || $n->isa('PPI::Token::Cast')
-      || $n->isa('PPI::Structure::List') && $n->schildren ? 1 : 0;
+  my ($names, $docs) = Pl::PExpr::TokenUtils::interp_reads($t) or return 1;
+  return 1 if grep { $_ =~ $ARGS_CANON } @$names;
+  return _body_observes_args($docs);
 }
 
 # Does this token hand the running sub's LIVE @_ to another sub: `&name' or
@@ -14566,6 +14550,9 @@ sub _lower_foreach_stmt {
         $list_form = _alias_box_form($list_form, @alias_hd)
           // die "Parser2 TODO: foreach over an aliasable lvalue element\n";
       }
+      elsif (my $f = _alias_handed_on_form($list_form)) {
+        $list_form = $f if Pl::PExpr::TokenUtils::nodes_write_var([$block], $var ? $name : '$_');
+      }
       $list_form = ['vector', $list_form] if @el;
     }
   }
@@ -14788,34 +14775,19 @@ my %TOPIC_RAW_WORD = map { $_ => 1 } qw(
 # `use overload`-free file the way the B-regime freeze already does.
 sub _topic_raw_ok {
   my ($block) = @_;
-  # The shared per-name gate list is the write/alias half: `$_ = …`, `\$_`,
-  # `$_++`, `$_ .= …`, `$_ =~ …`, `local $_`, `chomp $_`, `tie $_`, a nested
-  # `for $_ (…)`.  Text-shaped, so it over-fires — the safe direction.
-  return 0 if Pl::VarAnnotator::text_gate_tags('$_', $block->content, 1);
+  # The one answerer is the write/alias half: `$_ = …`, `\$_`, `$_++`,
+  # `$_ .= …`, `$_ =~ …`, `local $_`, `chomp $_`, `tie $_`, a nested
+  # `for $_ (…)`.
+  my $placed = Pl::PExpr::TokenUtils::placed_names([$block]);
+  return 0 if $placed->{'$_'} || $placed->{''};
+  # A callee may read or write the global $_ (#6641 #7856): the one answerer of
+  # "does it call code", in the code of an interpolation too.
+  return 0 if Pl::PExpr::TokenUtils::nodes_call_code([$block], 1);
   return _topic_raw_tokens_ok([$block->tokens]);
 }
 
-# A `->` that CALLS code (#6641): whatever follows it but a subscript
-# (`->[0]`, `->{k}`: a deref) or a postfix deref of DATA (`->@*`, `->%*`,
-# `->$*`, `->$#*`, a slice `->@[…]` / `->@{…}` / `->%[…]` / `->%{…}`).  A
-# List is a code-ref call (`$c->(…)`); a Word is a METHOD name -- also one
-# spelled like a keyword or an allowlisted builtin (`$o->next`, `->print`,
-# `->values`), a `SUPER::` or qualified one --; a Symbol is a computed
-# method (`->$m`, `->$m(…)`); any other Cast (`->${\ …}`, `->&*`) calls too.
-sub _topic_arrow_calls {
-  my ($arrow) = @_;
-  my $nx = $arrow->snext_sibling or return 1;
-  return 0 if $nx->isa('PPI::Structure::Subscript');
-  if ($nx->isa('PPI::Token::Cast')) {
-    my $c = $nx->content;
-    return 0 if $c =~ /^(?:\$\#?|\@|%)\*\z/;
-    my $sub = $nx->snext_sibling;
-    return 0 if ($c eq '@' || $c eq '%') && $sub && $sub->isa('PPI::Structure::Subscript');
-  }
-  return 1;
-}
-
-# The token walk of _topic_raw_ok, also over the CODE of an interpolation
+# What is left of the body once it calls nothing: every BUILTIN word is on the
+# raw list, no regex, no readline.  Also over the CODE of an interpolation
 # (`"@{[ $o->next ]}"`, `"${\ f() }"`, `"$h{ f() }"`: perl compiles it as an
 # expression of the body -- Pl::InterpScan::code_spans, read as a fragment
 # the way the binder reads it).
@@ -14832,25 +14804,10 @@ sub _topic_raw_tokens_ok {
     return 0 if $t->isa('PPI::Token::QuoteLike::Readline');
     if ($t->isa('PPI::Token::Quote') || $t->isa('PPI::Token::HereDoc')
         || $t->isa('PPI::Token::QuoteLike')) {
-      require Pl::Binder;
-      for my $it (Pl::PExpr::TokenUtils::interp_texts($t)) {
-        return 0 if !_topic_raw_interp_ok($it->[0]);
-      }
+      my (undef, $docs) = Pl::PExpr::TokenUtils::interp_reads($t);
+      return 0 if !$docs || grep { !_topic_raw_tokens_ok([$_->tokens]) } @$docs;
       next;
     }
-    # A CODE-REF call carries no Word for the name check below to catch:
-    # `$c->(…)` is an Operator `->` whose next sibling is a List, and
-    # `&$c(…)` / `&{$c}(…)` are an `&` Cast.  Found by corpus-diff, not by
-    # reasoning: perl-tests/closure.t calls `$foo[$_]->(4 - $_)` inside a
-    # topic loop, and the callee may read the global $_.  A METHOD call is a
-    # call too, whatever its name (#6641): _topic_arrow_calls.
-    if ($t->isa('PPI::Token::Operator') && $t->content eq '->') {
-      return 0 if _topic_arrow_calls($t);
-      next;
-    }
-    return 0 if $t->isa('PPI::Token::Cast') && $t->content eq '&';
-    # `&f` / `&f(...)` / `&$c` is ONE Symbol token, a call too (#7856)
-    return 0 if $t->isa('PPI::Token::Symbol') && $t->content =~ /^&/;
     next unless $t->isa('PPI::Token::Word');
     next if $TOPIC_RAW_WORD{ $t->content };
     my $par = $t->parent;
@@ -14858,31 +14815,28 @@ sub _topic_raw_tokens_ok {
     my $nx = $t->snext_sibling;
     next if $nx && $nx->isa('PPI::Token::Operator')
          && $nx->content eq '=>';                             # key => …
-    return 0;             # may be a call into code this compiler cannot see
+    return 0;             # a builtin nobody cleared
   }
   return 1;
 }
 
-# One interpolating TEXT of the body: its code spans pass the same walk.  A text
-# the scanner refuses, or code PPI cannot read, refuses (the safe direction:
-# the loop only loses its licence).
-sub _topic_raw_interp_ok {
-  my ($text) = @_;
-  return 1 if $text !~ /[\$\@]/;
-  my $evs = eval { Pl::InterpScan::scan($text, postderef_qq => 1) };
-  return 0 if ref($evs) ne 'ARRAY';   # a text the scanner refuses: refuse too
-  for my $ev (@$evs) {
-    # a bareword hash key (`"$h{name}"`) is a string, not a call
-    my %key = map { ($_->{guts_span}[0] => 1) }
-              grep { $_->{open} eq '{' && $_->{guts_span} } @{ $ev->{chain} || [] };
-    for my $sp (Pl::InterpScan::code_spans($ev)) {
-      my $code = substr($text, $sp->[0], $sp->[1] - $sp->[0]);
-      next if $key{ $sp->[0] } && $code =~ /^\s*-?[^\W\d]\w*\s*\z/;
-      my $frag = eval { Pl::Parser::fragment_doc($code) } or return 0;
-      return 0 if !_topic_raw_tokens_ok([$frag->tokens]);
-    }
+# A foreach LIST that hands its operand's ALIAS on -- a ternary, a
+# short-circuit operator, reverse, sort -- with every element in such a place
+# as its lazy cell; undef when there is none.
+my %ALIAS_OPERANDS = (qw(p-if 2 p-|| 1 p-// 1 p-&& 1 p-or 1 p-and 1 p-reverse 1 p-sort 1 p-list-ctx 1));
+sub _alias_handed_on_form {
+  my ($form, $inner) = @_;
+  return undef if ref($form) ne 'ARRAY' || !@$form || ref $form->[0];
+  return ["$form->[0]-argbox", @{$form}[1 .. $#$form]]
+    if $inner && $form->[0] =~ /^p-(?:aref|gethash)(?:-deref)?\z/;
+  my $from = $ALIAS_OPERANDS{ $form->[0] } or return undef;
+  my @copy = @$form;
+  my $any = 0;
+  for my $i ($from .. $#copy) {
+    my $f = _alias_handed_on_form($copy[$i], $form->[0] ne 'p-list-ctx' || $inner) or next;
+    $copy[$i] = $f; $any = 1;
   }
-  return 1;
+  return $any ? \@copy : undef;
 }
 
 # Rewrite a lowered foreach-list element's call head FROM → TO (its box-
@@ -15947,310 +15901,25 @@ sub _auto_defined_call {
 # warning as a witness.  That warning stays as the backstop for what this
 # scan cannot see (coderef calls, method dispatch, cross-file callees).
 
-# Builtins that CONSUME values, so handing them @_ or $_[N] copies rather than
-# aliases.  Anything not listed is treated as a callee that may alias.
-# map/grep are NOT here: they alias $_ to their list elements, so they get the
-# same body-scan rule as a foreach (see _map_grep_topic_writes) — listing them
-# as value consumers was a probe-found false negative (s332).
-my %ARG_VALUE_FN = map { $_ => 1 } qw(
-  scalar defined ref exists delete wantarray return
-  join sprintf printf print say die warn croak confess carp cluck
-  push unshift shift pop splice sort reverse keys values each
-  split length uc lc ucfirst lcfirst sprintf index rindex sprintf abs int);
-
-# The Word whose argument list $node sits in — paren form `f(… $node …)` or
-# bare form `f $node`.  Undef when $node is not in an argument position.
-sub _arg_owner_word {
-  my ($node) = @_;
-  for (my $p = $node->parent; $p; $p = $p->parent) {
-    last if $p->isa('PPI::Structure::Block');       # a block is not an arg list
-    if ($p->isa('PPI::Structure::List')) {
-      my $w = $p->sprevious_sibling;
-      return ($w && $w->isa('PPI::Token::Word')) ? $w : undef;
-    }
-  }
-  # Bare form: walk left over the comma-separated list to its leading Word.
-  my $prev = $node->sprevious_sibling;
-  while ($prev) {
-    return $prev if $prev->isa('PPI::Token::Word');
-    last if $prev->isa('PPI::Token::Operator') && $prev->content ne ',';
-    $prev = $prev->sprevious_sibling;
-  }
-  return undef;
-}
-
-my $ASSIGN_OP_RE = qr/^(?:=|\*\*=|\|\|=|&&=|\/\/=|x=|<<=|>>=|[-+.*\/%|&^]=)$/;
-
-# Builtins that VIVIFY the undefined reference they dereference:
-# `push @{ $_[0] }, 7`, `keys %{ $_[0] }`, `exists ${ $_[0] }{k}`.
-my %DEREF_VIVIFY_FN = map { $_ => 1 } qw(
-  push unshift shift pop splice keys values each exists delete map grep);
-
-# Does the code around a scalar DEREFERENCE it so that perl vivifies it when it
-# is undefined?  The scalar runs from FIRST to LAST (`$x` alone, or `$_` with
-# its `[N]`).  A vivifying dereference STORES a reference in the scalar, so for
-# an alias of a caller's variable it is a write (#7090).  perl vivifies the
-# container of every subscript, on a read too (`my $n = $_[0]{k}`, ir-spec
-# §3.2c); a whole `@{ … }` / `%{ … }` / `${ … }` unless its value is only read
-# (strict refs dies there).
-sub _deref_vivifies {
-  my ($first, $last) = @_;
-  my $next = $last->snext_sibling;
-  return 1 if $next && $next->isa('PPI::Structure::Subscript');
-  if ($next && $next->isa('PPI::Token::Operator') && $next->content eq '->') {
-    my $t = $next->snext_sibling;                # ->[ ->{ ->@* ->%* ->$#*
-    return 1 if $t && ($t->isa('PPI::Structure::Subscript')
-                       || $t->content =~ /\A[\@%\$]/ && !$t->isa('PPI::Token::Symbol'));
-  }
-  # The Cast over it: `@$x`, or `@{ $x }` with nothing else in the block.
-  my ($cast, $end) = ($first->sprevious_sibling, $last);
-  if (!$cast && (!$next || $next->isa('PPI::Token::Structure'))) {
-    my $st = $first->parent;
-    $end  = $st && $st->isa('PPI::Statement') ? $st->parent : undef;
-    $cast = $end && $end->isa('PPI::Structure::Block') ? $end->sprevious_sibling : undef;
-  }
-  return 0 if !$cast || !$cast->isa('PPI::Token::Cast');
-  return 0 if $cast->content !~ /\A(?:\$#?|[\@%])\z/;
-  return 1 if $cast->content eq '$#';
-  my $after = $end->snext_sibling;
-  return 1 if $after && ($after->isa('PPI::Structure::Subscript')
-                         || $after->isa('PPI::Token::Operator')
-                         && $after->content =~ /\A(?:$ASSIGN_OP_RE|\+\+|--|=~|->)\z/);
-  my $before = $cast->sprevious_sibling;
-  return 1 if $before && ($before->isa('PPI::Token::Cast')
-                          || $before->isa('PPI::Token::Operator')
-                          && $before->content =~ /\A(?:\+\+|--)\z/);
-  my $st = $cast->parent;
-  my $li = $st && $st->isa('PPI::Statement') ? $st->parent : undef;
-  return 1 if $li && $li->isa('PPI::Structure::List') && $li->parent
-           && $li->parent->isa('PPI::Statement::Compound');   # a foreach list
-  my $w = _arg_owner_word($cast) or return 0;
-  return $DEREF_VIVIFY_FN{ $w->content } || !$ARG_VALUE_FN{ $w->content } ? 1 : 0;
-}
-
-# `$_[N]` (SYM is the '$_' Symbol, SUB its '[…]' subscript): written?
-sub _args_elem_written {
-  my ($sym, $subscript) = @_;
-  return 1 if _deref_vivifies($sym, $subscript);
-  my $next = $subscript->snext_sibling;
-  if ($next && $next->isa('PPI::Token::Operator')) {
-    my $c = $next->content;
-    return 1 if $c =~ $ASSIGN_OP_RE || $c eq '++' || $c eq '--' || $c eq '=~';
-  }
-  my $prev = $sym->sprevious_sibling;
-  if ($prev) {
-    return 1 if $prev->isa('PPI::Token::Cast') && $prev->content eq '\\';   # \$_[0]
-    return 1 if $prev->isa('PPI::Token::Operator')
-             && ($prev->content eq '++' || $prev->content eq '--');
-  }
-  # `\( $_[0] )` -- the parenthesised refgen is a ref to the element too
-  # (#3862; Pod::Simple::TiedOutFH writes its caller's scalar through it).
-  if (!$prev) {
-    my $st = $sym->parent;
-    my $li = $st && $st->parent;
-    if ($li && $li->isa('PPI::Structure::List')) {
-      my $c = $li->sprevious_sibling;
-      return 1 if $c && $c->isa('PPI::Token::Cast') && $c->content eq '\\';
-    }
-  }
-  # An element in a FOREACH list is aliased by the loop variable (#4086), so
-  # it is written exactly when the body writes that variable -- the rule @_
-  # itself gets (_foreach_over_args_writes).  `for my $e ($_[0]) { $e =~ … }`
-  # has no owner Word (the list follows the Symbol `$e`), so it fell to "not
-  # an argument position" = a read, and a raw-slot caller passed a copy.
-  {
-    my $st = $sym->parent;
-    my $li = $st && $st->isa('PPI::Statement') && $st->parent;
-    my $co = $li && $li->isa('PPI::Structure::List') && $li->parent;
-    if ($co && $co->isa('PPI::Statement::Compound')) {
-      my $kw = $co->schild(0);
-      $kw = $co->schild(1) if $kw && $kw->isa('PPI::Token::Label');
-      return _foreach_over_args_writes($li)
-        if $kw && $kw->isa('PPI::Token::Word')
-        && $kw->content =~ /\A(?:for|foreach)\z/;
-    }
-  }
-  my $w = _arg_owner_word($sym) or return 0;
-  my $n = $w->content;
-  return 1 if Pl::VarAnnotator::arg_writing_builtin($n);
-  return 1 if $n eq 'substr' || $n eq 'vec' || $n eq 'pos';   # lvalue-capable
-  return _map_grep_topic_writes($w, $sym) if $n eq 'map' || $n eq 'grep';
-  return 0 if $ARG_VALUE_FN{$n};
-  return 1;                       # unknown callee: the alias travels onward
-}
-
-# `@_` itself: does this occurrence let the aliases escape?
-sub _args_array_escapes {
-  my ($sym) = @_;
-  my $prev = $sym->sprevious_sibling;
-  return 1 if $prev && $prev->isa('PPI::Token::Cast') && $prev->content eq '\\';
-  # RHS of an assignment COPIES (`my ($a,$b) = @_`), and so does a bare use in
-  # a numeric/boolean position (`@_ == 2`, `if (@_)`, `"@_"`).
-  return 0 if $prev && $prev->isa('PPI::Token::Operator')
-           && $prev->content =~ $ASSIGN_OP_RE;
-  my $w = _arg_owner_word($sym) or return 0;
-  my $n = $w->content;
-  return 1 if Pl::VarAnnotator::arg_writing_builtin($n);
-  return _map_grep_topic_writes($w, $sym) if $n eq 'map' || $n eq 'grep';
-  return 0 if $ARG_VALUE_FN{$n};
-  return 1;
-}
-
-# A write to $_ that carries NO '$_' Symbol token: a bare `s///` or `tr///`
-# (binding implicitly to $_) or an argument-less chomp/chop.  Without this,
-# `s/x/y/ for @_` — the most common spelling of the aliasing loop — read as a
-# no-write body (probe-found, s332).  /r never writes; a form bound with
-# =~/!~ writes its explicit target, which the Symbol scan owns.
-sub _implicit_topic_write {
-  my ($root) = @_;
-  my @toks = $root->isa('PPI::Token') ? ($root)
-           : $root->can('find')       ? @{ $root->find('PPI::Token') || [] }
-           :                            ();
-  for my $t (@toks) {
-    if ($t->isa('PPI::Token::Regexp::Substitute')
-        || $t->isa('PPI::Token::Regexp::Transliterate')) {
-      my $prev = $t->sprevious_sibling;
-      next if $prev && $prev->isa('PPI::Token::Operator')
-           && ($prev->content eq '=~' || $prev->content eq '!~');
-      my $mods = eval { $t->get_modifiers } || {};
-      next if $mods->{r};
-      return 1;
-    }
-    if ($t->isa('PPI::Token::Word')
-        && ($t->content eq 'chomp' || $t->content eq 'chop')) {
-      my $next = $t->snext_sibling;
-      return 1 if !$next
-               || $next->isa('PPI::Token::Structure')
-               || ($next->isa('PPI::Token::Word')
-                   && $next->content =~ /^(?:for|foreach|if|unless|while|until|and|or)$/);
-    }
-  }
-  return 0;
-}
-
-# map/grep ALIAS $_ to their list elements, so handing them @_ (or an alias
-# variable) is a write exactly when the block/expr before the list writes $_ —
-# the same rule as a foreach over @_.  SYM is the list argument; the nodes
-# between the owner word and SYM are the block (block form) or the expression
-# (expr form), in both the bare and the parenthesised spelling.
-sub _map_grep_topic_writes {
-  my ($w, $sym) = @_;
-  my @before;
-  for (my $s = $sym->sprevious_sibling; $s && $s != $w; $s = $s->sprevious_sibling) {
-    push @before, $s;
-  }
-  return _nodes_write_var(\@before, '$_');
-}
-
-# A `foreach` over @_ ALIASES its loop variable to the arguments, so a write to
-# the loop variable is a write to the caller's variable.  Returns true when the
-# body writes it; a read-only iteration (`for my $x (@_) { push @o, $x }`) is
-# the common case and stays unflagged.
-sub _nodes_write_var {
-  my ($nodes, $var) = @_;
-  for my $root (@$nodes) {
-    next unless ref $root;
-    my @syms = $root->isa('PPI::Token::Symbol') ? ($root)
-             : $root->can('find')               ? @{ $root->find('PPI::Token::Symbol') || [] }
-             :                                    ();
-    for my $sym (@syms) {
-      next unless $sym->content eq $var;
-      return 1 if _deref_vivifies($sym, $sym);
-      my $next = $sym->snext_sibling;
-      if ($next && $next->isa('PPI::Token::Operator')) {
-        my $c = $next->content;
-        return 1 if $c =~ $ASSIGN_OP_RE || $c eq '++' || $c eq '--' || $c eq '=~';
-      }
-      my $prev = $sym->sprevious_sibling;
-      if ($prev) {
-        return 1 if $prev->isa('PPI::Token::Cast') && $prev->content eq '\\';
-        return 1 if $prev->isa('PPI::Token::Operator')
-                 && ($prev->content eq '++' || $prev->content eq '--');
-      }
-      my $w = _arg_owner_word($sym) or next;
-      my $n = $w->content;
-      return 1 if Pl::VarAnnotator::arg_writing_builtin($n)
-               || $n eq 'substr' || $n eq 'vec' || $n eq 'pos';
-      if ($n eq 'map' || $n eq 'grep') {
-        return 1 if _map_grep_topic_writes($w, $sym);
-        next;
-      }
-      return 1 unless $ARG_VALUE_FN{$n};
-    }
-    return 1 if $var eq '$_' && _implicit_topic_write($root);
-  }
-  return 0;
-}
-
-sub _foreach_over_args_writes {
-  my ($list) = @_;
-  my $compound = $list->parent or return 1;
-  return 1 unless $compound->isa('PPI::Statement::Compound');
-  my $block;
-  for my $c ($compound->schildren) { $block = $c if $c->isa('PPI::Structure::Block') }
-  return 1 unless $block;                       # shape not understood → write
-  # Loop variable: the Symbol before the list, else the implicit $_.
-  my $var = '$_';
-  for my $c ($compound->schildren) {
-    last if $c == $list;
-    $var = $c->content if $c->isa('PPI::Token::Symbol');
-  }
-  return _nodes_write_var([$block], $var);
-}
-
 # THE FACT: does SUB write through @_ to its caller's variables?
 sub _sub_writes_args {
   my ($self, $sub) = @_;
   my $block = $sub->block or return 0;
 
-  # (1) @_ PASSTHROUGH: a callee handed our LIVE @_ writes OUR caller's variables.
-  return 1 if grep { _passes_args_on($_) } $block->tokens;
+  # (1) @_ PASSTHROUGH: a callee handed our LIVE @_ writes OUR caller's
+  # variables; the text of a string eval is not readable here (#7303).
+  return 1 if grep { _passes_args_on($_) || Pl::PExpr::TokenUtils::is_string_eval_word($_)
+                     || Pl::PExpr::TokenUtils::subst_e_count($_) >= 2 } $block->tokens;
 
-  # (2) Every @_ / $_[N] occurrence must be a proven read.  ($#_ is a count.)
-  for my $sym (@{ $block->find('PPI::Token::Symbol') || [] }) {
-    my $c = $sym->content;
-    if ($c eq '@_') {
-      my $p = $sym->parent;
-      # foreach list gets the alias rule, not the escape rule.
-      if ($p && $p->isa('PPI::Statement') && $p->parent
-          && $p->parent->isa('PPI::Structure::List')
-          && $p->parent->parent
-          && $p->parent->parent->isa('PPI::Statement::Compound')) {
-        return 1 if _foreach_over_args_writes($p->parent);
-        next;
-      }
-      # Statement-modifier form `EXPR for @_` — same aliasing, no block: the
-      # implicit $_ is the alias, so only a write to $_ in EXPR is a write.
-      my $prev = $sym->sprevious_sibling;
-      if ($prev && $prev->isa('PPI::Token::Word')
-          && ($prev->content eq 'for' || $prev->content eq 'foreach')) {
-        my @before;
-        for my $sib ($p ? $p->schildren : ()) {
-          last if $sib == $prev;
-          push @before, $sib;
-        }
-        return 1 if _nodes_write_var(\@before, '$_');
-        next;
-      }
-      # An @_ SLICE `@_[LIST]' is a list of the caller's elements, written
-      # exactly when one `$_[N]' would be (`@_[0,1] = (8,9)', `@_[0,1] += 3',
-      # `@_[0,1]++': #5466's lvalue slice) -- the element's one predicate.
-      my $sl = $sym->snext_sibling;
-      if ($sl && $sl->isa('PPI::Structure::Subscript')
-          && ($sl->start // '') eq '[') {
-        return 1 if _args_elem_written($sym, $sl);
-        next;
-      }
-      return 1 if _args_array_escapes($sym);
-      next;
-    }
-    next unless $c eq '$_';
-    my $next = $sym->snext_sibling;
-    next unless $next && $next->isa('PPI::Structure::Subscript')
-             && ($next->start // '') eq '[';
-    return 1 if _args_elem_written($sym, $next);
-  }
-  return 0;
+  # (2) Every @_ / $_[N] / @_[LIST] occurrence must be a proven read.  ($#_ is a
+  # count.)  A match without /g reads.
+  return Pl::PExpr::TokenUtils::each_occurrence([$block], sub {
+    my ($canon, $sym, $last) = @_;
+    return 1 if !defined $canon;
+    return 0 if $canon !~ $ARGS_CANON;
+    my $way = Pl::PExpr::TokenUtils::written_by($sym, $last);
+    return $way && $way ne 'match' ? 1 : 0;
+  });
 }
 
 # --------------------------------------------- what a sub's RETURNS prove

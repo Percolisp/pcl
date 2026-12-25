@@ -44,7 +44,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 55;
+plan tests => 56;
 
 # Transpile (a DROPPED statement fails the row, via PCLCore) and run; stderr
 # is kept, because some of these rows are about what lands on it.  $OPT is an
@@ -130,6 +130,16 @@ until ($n > 9) { $n++; f(); $n += 100 }
 print "n=$n\n";
 PERL
    'until is a while: same frame');
+
+# `&f' is ONE Symbol token, not a word: the frame was missing and it died (#7857)
+is(run_cl(<<'PERL'), "1 1 1 n=201\n",
+no warnings;
+sub f { last } sub g { &f } sub h { next }
+for (1..3) { print $_; &f; } for (1..3) { print " $_"; &main::f() } for (1..3) { print " $_"; g() }
+my $n = 0; for my $i (1..3) { $n++ if $i == 1; &h if $i == 2; $n += 100 }
+print " n=$n\n";
+PERL
+   '#7857 `&f;`, `&main::f()` and a sub that calls `&f`: the exit leaves the caller\'s loop');
 
 # ---- 3. the BARE BLOCK — loopctl.t\'s own row and rt119311.t\'s shape ------
 is(run_cl(<<'PERL'), "ok=1\n",

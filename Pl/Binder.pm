@@ -676,7 +676,8 @@ sub _resolve_cur {
 
 # What one interpolating TEXT of token $t names: a list of [CANON or undef,
 # CODE...], one per interpolation -- the variable and the pieces of source perl
-# compiles there.  undef when the scanner refuses the text.
+# compiles there (a bareword hash key, `"$h{name}"', is a string, not code).
+# undef when the scanner refuses the text.
 sub interp_names {
   my ($t, $text, $in_regex) = @_;
   return [] unless $text =~ /[\$\@]/;
@@ -691,7 +692,11 @@ sub interp_names {
     if (!defined $canon && $ev->{form} eq 'magic' && defined $ev->{name}) {
       $canon = ($ev->{sigil} eq '$#' ? '@' : $ev->{sigil}) . $ev->{name};
     }
-    push @out, [$canon, map { substr($text, $_->[0], $_->[1] - $_->[0]) }
+    my %key = map { ($_->{guts_span}[0] => 1) }
+              grep { $_->{open} eq '{' && $_->{guts_span} } @{ $ev->{chain} || [] };
+    push @out, [$canon, map  { substr($text, $_->[0], $_->[1] - $_->[0]) }
+                        grep { !($key{ $_->[0] }
+                                 && substr($text, $_->[0], $_->[1] - $_->[0]) =~ /^\s*-?[^\W\d]\w*\s*\z/) }
                         Pl::InterpScan::code_spans($ev)];
   }
   return \@out;

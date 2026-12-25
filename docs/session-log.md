@@ -2,6 +2,14 @@
 
 Append new entries at the top. One section per session.
 
+## Session s555y (Opus 5.6 agent, 2026-12-25) -- one answerer each for "is this occurrence written" and "the string of a literal token"; the indirect-object slot; infix `isa`: #7810 (items 1 and 4), #7303 #7812 #7818 #7527 #7651 #3720; generation v2-23200
+
+**Written.**  Six private scans over tokens or text became `TokenUtils::written_by`.  The guard is a table: 130 write forms for a `my`, a captured `my`, `$_[0]` of a variable and of an element; the base lost the store in 49 of the first 390 cells.  Reading every verdict that moved from written to not written found an error of the new function that the table had missed: `++X > 2` was asked its `>` before its `++`.  The last cells were right in the verdict and lost in the lowering (`f($h{k} || 0)`, `for (reverse $a[0])`).
+
+**The string of a literal.**  `literal_value` reads quotes, `q{}`, `qq{}` and version strings for the eighteen places that each had a list of quote classes.
+
+**The indirect-object slot.**  Both pre-passes ask whether the second word is a sub in scope.  Of six readers of such a slot only these two ask perl's question.
+
 ## Session s555w (Opus 5.6 agent, 2026-12-25) -- four questions the runtime answered in several places have one answerer each (generation v2-23100)
 
 * **#7070**: a counting build over the sweep, EVERYDAY and ROSETTA saw 13 arrivals at `box-set`'s silent return; for five callers perl stores: four special variables that were raw values, and a list assignment as the target of another.  No caller was found where perl ignores the store.

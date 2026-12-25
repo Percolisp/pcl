@@ -102,9 +102,9 @@ sub reduce (&@) {
     no warnings 'once';
     my ($sa, $sb) = (${"${caller}::a"}, ${"${caller}::b"});
     my $acc = shift;
-    for (@_) {
+    for my $e (@_) {                      # the block's $_ is the caller's own
         ${"${caller}::a"} = $acc;
-        ${"${caller}::b"} = $_;
+        ${"${caller}::b"} = $e;
         $acc = $code->();
     }
     (${"${caller}::a"}, ${"${caller}::b"}) = ($sa, $sb);
@@ -392,9 +392,9 @@ sub reductions (&@) {
     my ($sa, $sb) = (${"${caller}::a"}, ${"${caller}::b"});
     my $acc = shift;
     my @out = ($acc);
-    for (@_) {
+    for my $e (@_) {                      # the block's $_ is the caller's own
         ${"${caller}::a"} = $acc;
-        ${"${caller}::b"} = $_;
+        ${"${caller}::b"} = $e;
         $acc = $code->();
         push @out, $acc;
     }

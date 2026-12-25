@@ -11,6 +11,17 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s555y (2026-12-25, Opus agent) -- one answerer for "is this written", one reader of a literal, the indirect-object slot (#7810 items 1 and 4, #7303 #7812 #7818 #7527 #7651 #3720); generation v2-23200
+
+- **"Is this occurrence written" is `TokenUtils::written_by`, for every reader** (the `writes_args` fact, a captured slot, a closure body, the raw topic); a new write form is added there; unsure = written -> ir-spec 5.
+- **A topic loop, map or grep over `@_` whose body calls ANY code writes its list** (#7876); no function name is exempt, only builtins; hooks behind a builtin are not seen (#7879) -> ir-spec 5.  List::Util's reduce / reductions loop with a lexical, as the XS code does (#7878).  The raw topic of `for (A..B)` asks the same function (`nodes_call_code`).
+- **`&f` counts as the name `f` for the dynamic loop exit** (#7857): `named_sub`, read by `may_dyn_exit` and `_may_dyn_exit_set`.
+- **A string eval in a body, and a glob assignment to the sub's name, make its `writes_args` true; a computed glob name does so for the subs its literal end can name (`*{$p . '::f'}`, `"${n}_hex"`), without one for the whole file** (#7303) -> ir-spec 5.
+- **`||` `&&` `//` `?:`, unary `+`, reverse and sort hand the element itself on** to `@_` and to a writing foreach -> ir-spec 5.  Rest: #7873 #7874 #7875, rare.
+- **`keys` / `values` / `each %{ELEM}` create a missing hash, a plain `%{ELEM}` read does not** (#3720) -> ir-spec 5.
+- **The constant string of a literal token is `TokenUtils::literal_value`** (#7818); what it cannot read is announced, never dropped in silence.
+- **`WORD1 WORD2` is a method call unless WORD2 is a sub in scope** (#7527): `PExpr::_head_word_calls_sub`, asked by the two indirect-object pre-passes; a class nobody has seen stays a class for `new` only.  The other four slot readers ask their own questions -> #7670.
+
 ## s555w (2026-12-25, Opus agent) -- one answerer in the runtime, four times (#7070 #7816 #7819 #7817 #1306 #4522 #3631 #581 #7822); generation v2-23100
 
 - **A store into what is not a box DIES** (#7070): a bare scalar with perl's "Modification of a read-only value attempted", anything else `PCL: store into a non-box (KIND)`; `$^O $^X $^H ${^WARNING_BITS} $[` are boxes; `(@a = LIST1) = LIST2` stores into the first one's elements -> ir-spec "A store needs a box".

@@ -414,14 +414,22 @@ sub may_dyn_exit {
     next unless ref($el) && Scalar::Util::blessed($el);
     for my $t ($el->isa('PPI::Token') ? ($el) : $el->tokens) {
       return 1 if is_indirect_call_token($t);
+      return 1 if $have_names && grep { $set->{$_} } named_sub($t);
       next unless $t->isa('PPI::Token::Word');
       # a marked exit site sitting in a nested sub inside this run
       return 1 if defined $t->{_pcl_dyn_loop_exit};
-      return 1 if $have_names && $set->{ $t->content };
       return 1 if is_string_eval_word($t);
     }
   }
   return 0;
+}
+
+# The name, as the exit tables key it, of a sub token T may call: a word, or
+# the ONE Symbol token PPI makes of `&f' / `&P::f' (#7857).
+sub named_sub {
+  my ($t) = @_;
+  return $t->content if $t->isa('PPI::Token::Word');
+  return $t->isa('PPI::Token::Symbol') && $t->content =~ /^&(?:.*(?:::|'))?(\w+)\z/s ? $1 : ();
 }
 
 # Is this token the head of an INDIRECT call — a call whose callee is a value,
@@ -521,6 +529,612 @@ sub site_precedes {
   return $a->{pos}[1] <= $b->{pos}[1] ? 1 : 0;
 }
 
+
+# ==========================================================================
+# IS THIS OCCURRENCE WRITTEN?  (#7810 member 1; ir-spec 5.2)
+# ==========================================================================
+#
+# ONE answerer, read off the TOKENS around the occurrence, for every variable:
+# a `my', a captured `my', `$_', and `$_[N]' (FIRST = its Symbol, LAST = its
+# subscript).  Asked by the callee's `writes_args' fact (Parser2), by the raw
+# slot of a captured or unparsed variable (VarAnnotator) and by the raw topic
+# (Parser2::_topic_raw_ok).  A write form is added HERE, once.
+#
+# The answer is the WAY the occurrence is written, '' for a read:
+#
+#   assign incdec bind   `X = ...' and every OP=, a LIST target (`(my $t, X) =
+#                        ...'), `X++', `X =~ s///' / `tr///' / `m//g' (its pos)
+#   match                `X =~ /re/' without /g: writes nothing, but the
+#                        operator is lowered over a place
+#   ref                  `\X', `\(X)', `\substr(X, ...)'
+#   local                `local X'
+#   alias                an element of a foreach / map / grep list whose body
+#                        writes the topic
+#   loop                 X is itself a plain foreach variable
+#   builtin              the operand a builtin stores into (arg_writing_builtin)
+#   vivify               a dereference perl stores a new reference through
+#   call                 an argument of a sub: the alias travels on, and only
+#                        the reader knows what it may ask about the callee
+#   invocant             `X->m': the method's $_[0].  A raw slot is copied back
+#                        by the call, so only the callee's own fact counts it
+#   cell                 a 'call' of `substr(X, ...)' / `vec': the callee
+#                        writes X through the magic value
+#
+# An unsure answer is a WAY: a needless one costs a slower slot, a missing one
+# loses a store.
+
+# Operators whose result is a new VALUE: no alias of an operand gets through.
+# `&& || //  ? :  ,  and or' and the parens hand the operand itself on.
+my %VALUE_OP = map { $_ => 1 } qw(
+  + - * / % ** . x == != < > <= >= <=> eq ne lt gt le ge cmp isa ~~ .. ...
+  << >> & | ^ &. |. ^. ! ~ ~. =~ !~ ^^ not xor), map { "-$_" } 'a' .. 'z', 'A' .. 'Z';
+
+# Builtins that CONSUME values, so an operand of theirs is copied.  A callee
+# not listed may write its arguments.  (map, grep, sort, reverse and scalar
+# hand their operand's ALIAS on and have arms of their own.)
+my %ARG_VALUE_FN = map { $_ => 1 } qw(
+  defined ref exists delete wantarray return
+  join sprintf printf print say die warn
+  push unshift shift pop splice keys values each
+  split length uc lc ucfirst lcfirst index rindex abs int
+  if unless while until elsif);
+
+# Builtins that VIVIFY the undefined reference they dereference:
+# `push @{ $_[0] }, 7`, `keys %{ $_[0] }`, `exists ${ $_[0] }{k}`.
+my %DEREF_VIVIFY_FN = map { $_ => 1 } qw(
+  push unshift shift pop splice keys values each exists delete map grep);
+
+sub written_by {
+  my ($first, $last) = @_;
+  $last //= $first;
+  # `@_ = ...' stores into the container, not through its aliases.
+  my $array = $first == $last && $first->content =~ /^[\@%]/ ? 1 : 0;
+  if ($first->parent && $first->parent->isa('PPI::Statement::Compound')) {
+    my $p = $first->sprevious_sibling;       # `for X (...)'; `for my X' is a new one
+    return $p && $p->content =~ /^(?:my|our|state)\z/ ? '' : 'loop';
+  }
+  return 'vivify' if !$array && _deref_vivifies($first, $last);
+  my $cell = 0;                              # went through substr / vec
+  while (1) {
+    my $way = _adjacent_way($first, $last, $array);
+    if (!defined $way) {
+      ($way, $first, $last) = _operand_way($first, $last, $array);
+      $cell ||= $first && $first->isa('PPI::Token::Word') && $first->content =~ /(?:substr|vec)\z/;
+    }
+    next if !defined $way;                   # one group or call further out
+    return $cell && $way eq 'call' ? 'cell' : $way;
+  }
+}
+
+# The tokens right beside the operand: a way, '', or undef = nothing here
+# decides.  May not be asked of a dereferenced one (`@$x').
+sub _adjacent_way {
+  my ($first, $last, $array) = @_;
+  my $next = $last->snext_sibling;
+  my $prev = $first->sprevious_sibling;
+  my $nop  = $next && $next->isa('PPI::Token::Operator') ? $next->content : '';
+  # `->', `++' and `--' bind tighter than a cast, every other operator looser:
+  # `++X > 2' is asked its `++' before its `>'.
+  return 'incdec' if grep { $_ && $_->isa('PPI::Token::Operator') && $_->content =~ /^(?:\+\+|--)\z/ } $next, $prev;
+  if ($nop eq '->') {
+    my $m = $next->snext_sibling;
+    return $m && !$m->isa('PPI::Structure::List') && arrow_calls($next) ? 'invocant' : '';
+  }
+  return $prev->content eq '\\' ? 'ref' : '' if $prev && $prev->isa('PPI::Token::Cast');
+  if ($nop ne '') {
+    my $c = $nop;
+    return $array ? '' : 'assign' if is_assign_op($c);
+    return _bind_way($next->snext_sibling) if $c eq '=~' || $c eq '!~';
+    # `(X) x 2' repeats the ALIAS; every other one of these makes a value.
+    return '' if $c eq '?' || $VALUE_OP{$c} && !($c eq 'x' && $first->isa('PPI::Structure::List'));
+    return 'assign' if $c eq ':' && !$array && _assigned_after($next);
+  }
+  return undef if !$prev;
+  if ($prev->isa('PPI::Token::Operator')) {
+    my $c = $prev->content;
+    return '' if is_assign_op($c);
+    return '' if $VALUE_OP{$c} && !($c eq '+' && _is_unary_plus($prev));
+  }
+  return 'local' if !$array && $prev->isa('PPI::Token::Word') && $prev->content eq 'local';
+  return undef;
+}
+
+# A `->` that CALLS code (#6641): whatever follows it but a subscript
+# (`->[0]`, `->{k}`: a deref) or a postfix deref of DATA (`->@*`, `->%*`,
+# `->$*`, `->$#*`, a slice `->@[…]` / `->@{…}` / `->%[…]` / `->%{…}`).  A
+# List is a code-ref call (`$c->(…)`); a Word is a METHOD name -- also one
+# spelled like a keyword or an allowlisted builtin (`$o->next`, `->print`,
+# `->values`), a `SUPER::` or qualified one --; a Symbol is a computed
+# method (`->$m`, `->$m(…)`); any other Cast (`->${\ …}`, `->&*`) calls too.
+sub arrow_calls {
+  my ($arrow) = @_;
+  my $nx = $arrow->snext_sibling or return 1;
+  return 0 if $nx->isa('PPI::Structure::Subscript');
+  if ($nx->isa('PPI::Token::Cast')) {
+    my $c = $nx->content;
+    return 0 if $c =~ /^(?:\$\#?|\@|%)\*\z/;
+    my $sub = $nx->snext_sibling;
+    return 0 if ($c eq '@' || $c eq '%') && $sub && $sub->isa('PPI::Structure::Subscript');
+  }
+  return 1;
+}
+
+# What `X =~ TARGET' does to X.
+sub _bind_way {
+  my ($t) = @_;
+  return 'bind' if !$t;
+  return 'match' if !$t->isa('PPI::Token::Regexp');
+  my $mods = $t->get_modifiers || {};
+  return $mods->{g} ? 'bind' : 'match' if $t->isa('PPI::Token::Regexp::Match');
+  return $mods->{r} ? 'match' : 'bind';
+}
+
+# `C ? X : Y = V' assigns the chosen arm: is there an assignment behind the
+# `:' of X's ternary, in the same operand?
+sub _assigned_after {
+  my ($e) = @_;
+  while ($e = $e->snext_sibling) {
+    next if !$e->isa('PPI::Token::Operator');
+    return 1 if is_assign_op($e->content);
+    return 0 if $e->content =~ /^(?:,|=>|and|or|xor)\z/;
+  }
+  return 0;
+}
+
+# A unary `+' is no operation: `f(+$x)' passes $x itself.
+sub _is_unary_plus {
+  my ($op) = @_;
+  my $p = $op->sprevious_sibling or return 1;
+  return $p->isa('PPI::Token::Word') || $p->isa('PPI::Token::Operator') && $p->content !~ /^(?:\+\+|--)\z/;
+}
+
+# Whose operand is FIRST .. LAST?  Returns (WAY), or (undef, F, L) = the
+# operand is handed on as a part of F .. L, which is asked next.
+sub _operand_way {
+  my ($first, $last, $array) = @_;
+  my ($w, $idx) = _list_operator_before($first);
+  return ('') if defined $w && !ref $w;                 # the right side of an `='
+  return _callee_way($w, $idx, $array) if $w;
+  # Nothing at this level: the bracket around it.
+  my $up = $first->parent;
+  $up = $up->parent if $up && $up->isa('PPI::Statement');
+  return ('') if !$up || !$up->isa('PPI::Structure::List');
+  my $co = $up->parent;
+  return (_loop_way($co, $up)) if $co && $co->isa('PPI::Statement::Compound');
+  my $n = $up->snext_sibling;                           # `(LIST)[I]'
+  my $end = $n && $n->isa('PPI::Structure::Subscript') ? $n : $up;
+  my $p = $up->sprevious_sibling;
+  if ($p && $p->isa('PPI::Token::Word') && $p->content !~ /^(?:my|our|state|local|return|for|foreach|if|unless|while|until)\z/) {
+    return _callee_way($p, _comma_count($first), $array);
+  }
+  return ('call') if $p && ($p->isa('PPI::Token::Symbol') || $p->isa('PPI::Structure::Subscript')
+                            || $p->isa('PPI::Structure::List')
+                            || $p->isa('PPI::Token::Operator') && $p->content eq '->'
+                            || $p->isa('PPI::Structure::Block') && _is_code_deref($p));
+  # Plain grouping, a declarator's list, a modifier's or a block call's.
+  $up = $p if $p && $p->isa('PPI::Token::Word') && $p->content =~ /^(?:my|our|state)\z/;
+  return (undef, $up, $end);
+}
+
+# `&{ ... }(ARGS)'
+sub _is_code_deref {
+  my ($b) = @_;
+  my $c = $b->sprevious_sibling;
+  return $c && $c->isa('PPI::Token::Cast') && $c->content eq '&';
+}
+
+# The commas in front of an operand, inside its own bracket.
+sub _comma_count {
+  my ($e) = @_;
+  my $n = 0;
+  while ($e = $e->sprevious_sibling) {
+    $n++ if $e->isa('PPI::Token::Operator') && $e->content =~ /^(?:,|=>)\z/;
+  }
+  return $n;
+}
+
+# The paren-less list operator an operand belongs to: (WORD, the operand's
+# index), ('') when the operand is on the right of an assignment, or ().
+sub _list_operator_before {
+  my ($first) = @_;
+  my ($idx, $e) = (0, $first);
+  while ($e = $e->sprevious_sibling) {
+    if ($e->isa('PPI::Token::Operator')) {
+      my $c = $e->content;
+      if ($c eq ',' || $c eq '=>') { $idx++; next }
+      return () if $c =~ /^(?:and|or|xor)\z/;
+      return ('') if !$idx && is_assign_op($c);
+      next;
+    }
+    next if !$e->isa('PPI::Token::Word');
+    my $c = $e->content;
+    next if $c =~ /^(?:my|our|state|local)\z/;
+    my $p = $e->sprevious_sibling;
+    next if $p && $p->isa('PPI::Token::Operator') && $p->content eq '->';   # a method name
+    my $n = $e->snext_sibling;
+    if ($n != $first) {
+      next if $n->isa('PPI::Structure::List');                              # a call of its own
+      next if $n->isa('PPI::Token::Operator') && $n->content !~ /^(?:-|\+|!|~|\+\+|--|not|-[A-Za-z])\z/;
+      next if $n->isa('PPI::Structure::Block') && $c =~ /^(?:do|eval|sub)\z/;
+      next if $idx && _takes_one_operand($c);
+    }
+    # `print FH X': the handle word is no callee.
+    return ($p, $idx) if $p && $p->isa('PPI::Token::Word') && $p->content =~ /^(?:print|printf|say)\z/
+                         && $c =~ /^[A-Z][A-Z0-9_]*\z/;
+    return ($e, $idx);
+  }
+  return ();
+}
+
+# Does the builtin NAME end at the first comma (a named unary, or a word that
+# takes nothing)?  Asked of perl, as Config::is_core_keyword does.
+my %ONE_OPERAND = map { $_ => 1 } qw(defined scalar undef exists delete);
+sub _takes_one_operand {
+  my ($name) = @_;
+  $name =~ s/^CORE:://;
+  return $ONE_OPERAND{$name} //= do {
+    my $p = Pl::PExpr::Config::is_core_keyword($name) ? prototype("CORE::$name") : undef;
+    defined $p && $p =~ /^;?(?:|[\$_*+]|\\.|\\\[.*\])\z/ ? 1 : 0;
+  };
+}
+
+# Operand number IDX of the call of word W.  Returns as _operand_way does.
+sub _callee_way {
+  my ($w, $idx, $array) = @_;
+  my $p = $w->sprevious_sibling;
+  return ('call') if $p && $p->isa('PPI::Token::Operator') && $p->content eq '->';
+  (my $n = $w->content) =~ s/^CORE:://;
+  my @run = operand_run($w->snext_sibling);
+  if ($n eq 'for' || $n eq 'foreach') {                   # `EXPR for X'
+    my @before;
+    for (my $e = $w->sprevious_sibling; $e; $e = $e->sprevious_sibling) { push @before, $e }
+    return (nodes_write_var(\@before, '$_') ? 'alias' : '');
+  }
+  if ($n eq 'map' || $n eq 'grep') {
+    my @op = call_operands(@run);
+    # (PPI calls the block of `map({ ... } LIST)' a constructor)
+    my $blk = $op[0] && ($op[0]->isa('PPI::Structure::Block')
+                         || $op[0]->isa('PPI::Structure::Constructor') && $op[1]
+                            && !($op[1]->isa('PPI::Token::Operator') && $op[1]->content =~ /^(?:,|=>)\z/));
+    return ('') if !$blk && !$idx;                        # in the EXPR itself
+    return ('alias') if nodes_write_var($blk ? [$op[0]] : (operand_slots(@op))[0], '$_');
+    return ('') if $n eq 'map';
+  }
+  # These hand the operand itself on (perl's sort, reverse and grep answer
+  # aliases; `scalar E' is E); the call is `W LAST'.
+  my $end = @run && $run[0]->isa('PPI::Structure::List') ? $run[0]
+          : @run && $run[0]->isa('PPI::Structure::Block') && @run > 1 && $run[1]->isa('PPI::Structure::List')
+          ? $run[1] : $run[-1] // $w;
+  return (undef, $w, $end) if $n eq 'sort' || $n eq 'reverse' || $n eq 'grep'
+                              || $n eq 'scalar' && !$array;
+  return ('builtin') if Pl::VarAnnotator::arg_writing_builtin($n, scalar(operand_slots(call_operands(@run))), $idx);
+  return $idx ? ('') : (undef, $w, $end) if $n eq 'substr' || $n eq 'vec';
+  return ($ARG_VALUE_FN{$n} || $n eq 'scalar' || Pl::VarAnnotator::arg_writing_builtin($n, 1) ? '' : 'call');
+}
+
+# An element of a foreach LIST is aliased by the loop variable (#4086), so it
+# is written exactly when the body writes that variable.
+sub _loop_way {
+  my ($co, $list) = @_;
+  my ($for, $var, @body) = (0, '$_');
+  my ($before, $lexical) = (1, 0);
+  for my $c ($co->schildren) {
+    if    ($c == $list)                              { $before = 0 }
+    elsif ($c->isa('PPI::Structure::Block'))         { push @body, $c }
+    elsif ($before && $c->isa('PPI::Token::Word')) {
+      $for     ||= $c->content =~ /^(?:for|foreach)\z/;
+      $lexical ||= $c->content =~ /^(?:my|state)\z/;
+    }
+    elsif ($before && $c->isa('PPI::Token::Symbol')) { $var = $c->content }
+  }
+  return '' if !$for;
+  return !@body || nodes_write_var(\@body, $var) || !$lexical && nodes_call_code(\@body) ? 'alias' : '';
+}
+
+# Do the elements NODES write the scalar VAR?  `$_' is also written by a
+# construct that names no variable, and by any code they call: a callee sees
+# the global topic, which IS the caller's element (`for (@_) { $code->() }').
+sub nodes_write_var {
+  my ($nodes, $var) = @_;
+  return 1 if $var eq '$_' && nodes_call_code($nodes, 1);
+  return each_occurrence($nodes, sub {
+    my ($canon, $sym, $last) = @_;
+    return 1 if !defined $canon;
+    return 0 if $canon ne $var;
+    my $way = written_by($sym, $last);
+    return $way && $way ne 'match' ? 1 : 0;
+  });
+}
+
+# Do the elements NODES run code this walk cannot read (TOPIC = or write `$_'
+# without naming it)?  The code of an interpolation counts, and a text nobody
+# can read.  Not seen: a tied variable, an overload handler, a signal hook.
+sub nodes_call_code {
+  my ($nodes, $topic) = @_;
+  for my $t (map { $_->isa('PPI::Token') ? $_ : $_->tokens } @$nodes) {
+    return 1 if _calls_code($t) || $topic && _implicit_topic_write($t);
+    next if !$t->isa('PPI::Token::Quote') && !$t->isa('PPI::Token::QuoteLike')
+         && !$t->isa('PPI::Token::Regexp') && !$t->isa('PPI::Token::HereDoc');
+    my (undef, $docs) = interp_reads($t);
+    return 1 if !$docs || grep { nodes_call_code([$_], $topic) } @$docs;
+  }
+  return 0;
+}
+
+# Is token T a call into code written elsewhere: a sub by name or by `&', a
+# code reference, a method, a string eval, `do FILE', `require'?  A builtin
+# runs nothing but the block written beside it, but for sort's comparator.
+sub _calls_code {
+  my ($t) = @_;
+  return arrow_calls($t) if $t->isa('PPI::Token::Operator') && $t->content eq '->';
+  my $p = $t->sprevious_sibling;
+  if ($t->isa('PPI::Token::Cast') || ref($t) eq 'PPI::Token::Symbol') {
+    return $t->content =~ /^&/ && !($p && $p->isa('PPI::Token::Cast') && $p->content eq '\\') ? 1 : 0;
+  }
+  return 0 if !$t->isa('PPI::Token::Word');
+  return 1 if is_string_eval_word($t);
+  (my $w = $t->content) =~ s/^CORE:://;
+  my $n = $t->snext_sibling;
+  return 0 if $n && $n->isa('PPI::Token::Operator') && ($n->content eq '=>' || $n->content eq '->');
+  return 0 if !$p && !$n && $t->parent && $t->parent->parent
+           && $t->parent->parent->isa('PPI::Structure::Subscript');                    # `$h{key}'
+  return 0 if $p && ($p->isa('PPI::Token::Operator') && $p->content eq '->'            # a method: the arrow's
+                     || $p->isa('PPI::Token::Word') && $p->content =~ /^(?:next|last|redo|goto|package|sub)\z/);
+  return $n && $n->isa('PPI::Structure::Block') ? 0 : 1 if $w eq 'do';
+  return 1 if $w eq 'require' || $w eq 'goto';
+  if ($w eq 'sort') {                                          # `sort $cmp LIST'
+    my @op = call_operands(operand_run($n));
+    return @op > 1 && $op[0]->isa('PPI::Token::Symbol') && $op[0]->content =~ /^\$/ && !$op[1]->isa('PPI::Token::Operator')
+        && !$op[1]->isa('PPI::Structure::Subscript') ? 1 : 0;
+  }
+  return $w =~ /^(?:STDIN|STDOUT|STDERR|__\w+__)\z/ || Pl::PExpr::Config::is_core_keyword($w) ? 0 : 1;
+}
+
+# A write to $_ that carries NO '$_' token: a bare `s///' or `tr///', a
+# chomp / chop without an operand, the readline of a `while'.
+sub _implicit_topic_write {
+  my ($t) = @_;
+  if ($t->isa('PPI::Token::QuoteLike::Readline')) {
+    my $s = $t;
+    $s = $s->parent while $s && !$s->sprevious_sibling && !$s->isa('PPI::Statement::Compound');
+    my $p = $s && $s->sprevious_sibling;
+    return $p && $p->isa('PPI::Token::Word') && $p->content =~ /^(?:while|until|for)\z/ && !$t->snext_sibling ? 1 : 0;
+  }
+  if ($t->isa('PPI::Token::Regexp::Substitute') || $t->isa('PPI::Token::Regexp::Transliterate')) {
+    my $prev = $t->sprevious_sibling;
+    return 0 if $prev && $prev->isa('PPI::Token::Operator') && $prev->content =~ /^[=!]~\z/;
+    return ($t->get_modifiers || {})->{r} ? 0 : 1;
+  }
+  return $t->isa('PPI::Token::Word') && $t->content =~ /^(?:CORE::)?(?:chomp|chop)\z/
+      && !names_operand($t) ? 1 : 0;
+}
+
+# Is WORD (shift / pop / chomp) followed by an operand?
+sub names_operand {
+  my ($w) = @_;
+  my $n = $w->snext_sibling or return 0;
+  return $n->isa('PPI::Token::Symbol') || $n->isa('PPI::Token::Cast')
+      || $n->isa('PPI::Structure::List') && $n->schildren
+      || $n->isa('PPI::Token::Word') && $n->content =~ /^(?:my|our|state|local)\z/ ? 1 : 0;
+}
+
+# Every occurrence of a scalar or an array under ELEMS, those in the CODE of
+# an interpolation included (`"@{[ $x++ ]}"', `s/../$x = 1/e'): CB is called
+# with the binder's name of the variable, the Symbol and the occurrence's last
+# element, until it answers true.  A text nobody can read is CB's to judge: it
+# is called with no name.  Returns CB's last answer.
+sub each_occurrence {
+  my ($elems, $cb) = @_;
+  for my $t (map { $_->isa('PPI::Token') ? $_ : $_->tokens } @$elems) {
+    if ($t->isa('PPI::Token::Symbol')) {
+      my $canon = eval { Pl::Binder::_sym_canon($t) };
+      if ($@) { return 1 if $cb->(); next }
+      next if !defined $canon;
+      my $n = $t->snext_sibling;
+      my $elem = $n && $n->isa('PPI::Structure::Subscript') && $canon ne $t->content;
+      $elem ||= $canon =~ /^\@/ && $n && $n->isa('PPI::Structure::Subscript');     # a slice
+      return 1 if $cb->($canon, $t, $elem ? $n : $t);
+      next;
+    }
+    next if !$t->isa('PPI::Token::Quote') && !$t->isa('PPI::Token::QuoteLike')
+         && !$t->isa('PPI::Token::Regexp') && !$t->isa('PPI::Token::HereDoc');
+    my (undef, $docs) = interp_reads($t);
+    if (!$docs) { return 1 if $cb->(); next }
+    for my $doc (@$docs) { return 1 if each_occurrence([$doc], $cb) }
+  }
+  return 0;
+}
+
+# Is FIRST .. LAST an argument by itself, no operator beside it?
+sub _whole_argument {
+  my ($first, $last) = @_;
+  my ($p, $n) = ($first->sprevious_sibling, $last->snext_sibling);
+  return !(grep { $_ && $_->isa('PPI::Token::Operator') && $_->content !~ /^(?:,|=>|and|or|xor)\z/ } $p, $n);
+}
+
+# The names of the subs a glob assignment under NODES may replace, without the
+# package: `*f = ...', `*{"P::f"} = ...', and `local' of them.  { NAME => 1 }; a
+# computed name gives its literal end, `*{$p . '::f'}' that NAME too and
+# `*{"${n}_hex"}' the key '*_hex'; the key '' = any name.
+sub glob_assigned_names {
+  my ($nodes) = @_;
+  my %name;
+  for my $t (map { $_->isa('PPI::Token') ? $_ : $_->tokens } @$nodes) {
+    my ($sym, $cast) = (ref($t) eq 'PPI::Token::Symbol' && $t->content =~ /^\*/,
+                        $t->isa('PPI::Token::Cast') && $t->content eq '*');
+    next if !$sym && !$cast;
+    my $last = $sym ? $t : $t->snext_sibling or next;
+    my ($p, $n) = ($t->sprevious_sibling, $last->snext_sibling);
+    next if !($n && $n->isa('PPI::Token::Operator') && is_assign_op($n->content))
+         && !($p && $p->isa('PPI::Token::Word') && $p->content eq 'local');
+    my $full = $sym ? substr($t->content, 1)
+             : $last->isa('PPI::Structure::Block') ? Pl::Parser::glob_literal_name($last) : undef;
+    my $end = defined $full ? "::$full" : $sym || !$last->isa('PPI::Structure::Block') ? '' : _literal_end($last);
+    $name{ $end =~ /::(\w+)\z/ ? $1 : $end =~ /(\w+)\z/ ? "*$1" : '' } = 1;
+  }
+  return \%name;
+}
+
+# May a glob assignment of that set (glob_assigned_names) replace the sub NAME?
+sub glob_replaces {
+  my ($set, $name) = @_;
+  $name =~ s/^.*(?:::|')//s;
+  return $set->{''} || $set->{$name}
+      || (grep { /^\*(.+)/s && $name =~ /\Q$1\E\z/ } keys %$set) ? 1 : 0;
+}
+
+# The literal text the string computed in BLOCK is known to END with; '' = none.
+# Read off the last operand of a plain concatenation: any other operator, or a
+# word that would take the whole of it (`lc $x . "f"'), answers ''.
+sub _literal_end {
+  my ($block) = @_;
+  my @st = $block->schildren;
+  return '' if @st != 1 || !$st[0]->isa('PPI::Statement');
+  my @c = grep { !($_->isa('PPI::Token::Structure') && $_->content eq ';') } $st[0]->schildren;
+  my $last = pop @c or return '';
+  for my $i (0 .. $#c) {
+    my ($t, $n) = ($c[$i], $c[$i + 1] // $last);
+    return '' if $t->isa('PPI::Token::Operator') && $t->content !~ /^(?:\.|->)\z/;
+    return '' if $t->isa('PPI::Token::Word') && !$n->isa('PPI::Structure::List') && !$n->isa('PPI::Token::Operator');
+  }
+  return '' if @c && !($c[-1]->isa('PPI::Token::Operator') && $c[-1]->content eq '.');
+  if (is_literal_text($last)) { my @v = literal_value($last); return @v == 1 ? $v[0] : '' }
+  return '' if !$last->isa('PPI::Token::Quote');
+  my ($piece, @more) = interp_texts($last);
+  return '' if !$piece || @more || $piece->[1] ne 'dq';
+  my $text = $piece->[0];
+  return '' if $text =~ /\\[LUQFElu]/;                       # a case escape reaches the end
+  my $evs = eval { Pl::InterpScan::scan($text, postderef_qq => 1) };
+  return '' if ref($evs) ne 'ARRAY' || !@$evs;
+  my $end = substr($text, $evs->[-1]{span}[1]);
+  return '' if $end =~ /^'/;                                 # "$p'x" is perl's $p::x
+  return Pl::ExprToCL::_apply_case_escapes($end, 0) // '';
+}
+
+# The scalars ELEMS (a closure's body, a statement no tree walk read, a loop's
+# block) need a PLACE for: { '$x' => the way it is written }.  The key '' = a
+# text nobody could read: any name may be.  An argument of a call, an invocant and a
+# vivifying dereference are not in it: the raw slot has its own answers there
+# (the copy-back of #2636, the deref bases of #2341).  The copy-back sees only
+# an operand that IS the argument, so one handed on by an operator (`f($x ||
+# 0)', `f(+$x)') is in it.
+sub placed_names {
+  my ($elems) = @_;
+  my %way;
+  each_occurrence($elems, sub {
+    my ($canon, $sym, $last) = @_;
+    if (!defined $canon) { $way{''} = 'unreadable'; return 0 }
+    return 0 if $way{$canon} || $canon !~ m{^\$} || $canon ne $sym->content;
+    my $way = written_by($sym, $last);
+    $way = 'cell' if $way eq 'call' && !_whole_argument($sym, $last);
+    $way{$canon} = $way if $way && $way !~ /^(?:call|invocant|vivify)\z/;
+    return 0;
+  });
+  return \%way;
+}
+
+# What the interpolating texts of token T hold: ([the names], [the pieces of
+# code, each as its own document]); () when one cannot be read.
+sub interp_reads {
+  my ($t) = @_;
+  my (@name, @doc);
+  for my $piece (interp_texts($t)) {
+    my ($text, $mode) = @$piece;
+    my $reads = $mode eq 'code' ? [[undef, $text]]
+              : Pl::Binder::interp_names($t, $text, $mode eq 'regex') or return ();
+    for my $one (@$reads) {
+      my ($canon, @code) = @$one;
+      push @name, $canon if defined $canon;
+      for my $code (@code) {
+        push @doc, eval { Pl::Parser::fragment_doc($code) } || return ();
+      }
+    }
+  }
+  return (\@name, \@doc);
+}
+
+# Does the code around a scalar DEREFERENCE it so that perl vivifies it when it
+# is undefined?  The scalar runs from FIRST to LAST (`$x` alone, or `$_` with
+# its `[N]`).  A vivifying dereference STORES a reference in the scalar, so for
+# an alias of a caller's variable it is a write (#7090).  perl vivifies the
+# container of every subscript, on a read too (`my $n = $_[0]{k}`, ir-spec
+# §3.2c); a whole `@{ … }` / `%{ … }` / `${ … }` unless its value is only read
+# (strict refs dies there).
+sub _deref_vivifies {
+  my ($first, $last) = @_;
+  my $next = $last->snext_sibling;
+  return 1 if $next && $next->isa('PPI::Structure::Subscript');
+  if ($next && $next->isa('PPI::Token::Operator') && $next->content eq '->') {
+    my $t = $next->snext_sibling;                # ->[ ->{ ->@* ->%* ->$#*
+    return 1 if $t && ($t->isa('PPI::Structure::Subscript')
+                       || $t->content =~ /\A[\@%\$]/ && !$t->isa('PPI::Token::Symbol'));
+  }
+  # The Cast over it: `@$x`, or `@{ $x }` with nothing else in the block.
+  my ($cast, $end) = ($first->sprevious_sibling, $last);
+  if (!$cast && (!$next || $next->isa('PPI::Token::Structure'))) {
+    my $st = $first->parent;
+    $end  = $st && $st->isa('PPI::Statement') ? $st->parent : undef;
+    $cast = $end && $end->isa('PPI::Structure::Block') ? $end->sprevious_sibling : undef;
+  }
+  return 0 if !$cast || !$cast->isa('PPI::Token::Cast');
+  return 0 if $cast->content !~ /\A(?:\$#?|[\@%])\z/;
+  return 1 if $cast->content eq '$#';
+  my $after = $end->snext_sibling;
+  return 1 if $after && ($after->isa('PPI::Structure::Subscript') || $after->content eq '->');
+  my $before = $cast->sprevious_sibling;
+  return 1 if $before && $before->isa('PPI::Token::Cast');
+  my ($w) = _list_operator_before($cast);
+  if (!defined $w) {
+    my $li = $cast->parent;
+    $li = $li->parent if $li && $li->isa('PPI::Statement');
+    if ($li && $li->isa('PPI::Structure::List')) {
+      return 1 if $li->parent && $li->parent->isa('PPI::Statement::Compound');   # a foreach list
+      $w = $li->sprevious_sibling;
+    }
+  }
+  return 1 if ref $w && ($DEREF_VIVIFY_FN{ $w->content } || $w->content =~ /^for(?:each)?\z/);
+  my $way = written_by($cast, $end);             # the container as a place
+  return $way && $way !~ /^(?:match|invocant)\z/ ? 1 : 0;
+}
+
+# The operands of a paren-less list operator, from its first token: up to the
+# statement's end, a statement modifier, a loose logical operator, or the `:' of
+# a ternary the operator stands in.
+sub operand_run {
+  my ($t) = @_;
+  my ($depth, @run) = (0);
+  for (; $t; $t = $t->snext_sibling) {
+    my $c = $t->content;
+    last if $t->isa('PPI::Token::Structure') && $c eq ';';
+    last if $t->isa('PPI::Token::Word') && $c =~ /^(?:if|unless|while|until|for|foreach)$/;
+    if ($t->isa('PPI::Token::Operator')) {
+      last if $c =~ /^(?:and|or|xor)$/;
+      $depth++ if $c eq '?';
+      last if $c eq ':' && !$depth--;
+    }
+    push @run, $t;
+  }
+  return @run;
+}
+
+# A run as a call reads it: a paren list in front IS the operands (what follows
+# it is no part of the call).
+sub call_operands {
+  my (@run) = @_;
+  return @run if !@run || !$run[0]->isa('PPI::Structure::List');
+  return Pl::Parser::_foreach_list_unwrap([$run[0]]);
+}
+
+# Operands cut at their commas: one [elements] each.
+sub operand_slots {
+  my (@run) = @_;
+  my @slot = ([]);
+  for my $e (@run) {
+    if ($e->isa('PPI::Token::Operator') && $e->content =~ /^(?:,|=>)$/) { push @slot, [] }
+    else                                                                { push @{ $slot[-1] }, $e }
+  }
+  return grep { @$_ } @slot;
+}
 
 # The interpolating texts of a token: [text, 'dq'|'regex'|'code'].  Raw
 # heredocs, single-quote delimiters (m'' s''' qr'' qx'') and tr/// do not

@@ -1940,7 +1940,9 @@ sub _gen_binary_op_form_1 {
     my $writes = ($op eq '=~' || $op eq '!~')
               && _rhs_writes_match_target($self, $kids->[1]);
     my $saved_lv = $self->lvalue_context;
-    $self->lvalue_context(1) if $writes && $self->_is_elem_lvalue_target($kids->[0]);
+    # (`(X) =~ s///' binds X itself.)
+    my $target_id = $op eq '=~' || $op eq '!~' ? $self->_unparen_id($kids->[0]) : $kids->[0];
+    $self->lvalue_context(1) if $writes && $self->_is_elem_lvalue_target($target_id);
     # The target is an ASSIGNMENT to an element (`($h{k} = $2) =~ s///`,
     # `($h{a} = "x") .= "y"`): the element's box is the lvalue (#4303).
     $self->lvalue_context(1)
@@ -1956,13 +1958,13 @@ sub _gen_binary_op_form_1 {
     $self->lvalue_context('matchcell')
       if !$writes && ($op eq '=~' || $op eq '!~')
          && _rhs_is_global_match($self, $kids->[1])
-         && $self->_is_elem_lvalue_target($kids->[0]);
+         && $self->_is_elem_lvalue_target($target_id);
     # #3611: the hash-cast LHS of `=` is a WRITE, so its operand takes the
     # vivifying accessor (the `@` twin always does; see the cast arm).
     local $self->{_hash_assign_lhs} = ($op eq '=') ? $kids->[0] : undef;
     # A short-circuit operator's operands are plain reads (#5511, _rvalue_form).
     my $l = $SHORT_CIRCUIT_OP{$op}
-          ? $self->_rvalue_form(sub { $self->gen_node_form($kids->[0]) })
+          ? $self->_short_circuit_operand_form($kids->[0])
           : $self->gen_node_form($kids->[0]);
     $self->lvalue_context($saved_lv);
     if ($writes && ($MAGIC_LVALUE_BASE{ _place_head($l) } || _place_head($l) eq 'p-cast-$')) {
@@ -2064,7 +2066,7 @@ sub _gen_binary_op_form_1 {
   }
 
   my $right = $SHORT_CIRCUIT_OP{$op}
-            ? $self->_rvalue_form(sub { $self->gen_node_form($kids->[1]) })
+            ? $self->_short_circuit_operand_form($kids->[1])
             : $self->gen_node_form($kids->[1]);
   # The right operand IS the operator's value: a flat list (#6680).
   $right = $self->_flat_list_operand_form($kids->[1],
@@ -2765,6 +2767,15 @@ sub _scalar_noop_operand {
   my $id = $kid_id;
   while (1) {
     my $n = $xo->get_a_node($id);
+    if ($xo->is_internal_node_type($n) && ($n->{type} // '') eq 'prefix_op') {   # `f(+$h{k})'
+      my $pk = $xo->get_node_children($id) || [];
+      my $po = @$pk == 2 ? $xo->get_a_node($pk->[0]) : undef;
+      return $kid_id if !Scalar::Util::blessed($po) || $po->content ne '+';
+      my $op = $self->_unparen_id($pk->[1]);
+      return $op if $self->_scalar_lvalue_node_p($op);
+      $id = $op;
+      next;
+    }
     return $kid_id unless $xo->is_internal_node_type($n)
                        && ($n->{type} // '') eq 'funcall';
     my $k = $xo->get_node_children($id) || [];
@@ -2772,19 +2783,27 @@ sub _scalar_noop_operand {
     my $w = $xo->get_a_node($k->[0]);
     return $kid_id unless Scalar::Util::blessed($w) && $w->isa('PPI::Token::Word')
                        && $w->content =~ /^(?:CORE::)?scalar$/;
-    my $op = $k->[1];
-    # a parenthesised operand: `scalar(($v))`
-    while (1) {
-      my $on = $xo->get_a_node($op);
-      last unless $xo->is_internal_node_type($on) && ($on->{type} // '') eq 'tree_val';
-      my $ok = $xo->get_node_children($op) || [];
-      last unless @$ok == 1;
-      $op = $ok->[0];
-    }
+    my $op = $self->_unparen_id($k->[1]);   # `scalar(($v))`
     return $op if $self->_scalar_lvalue_node_p($op);
     $id = $op;        # `scalar(scalar($x))`
   }
 }
+
+# The operand inside parentheses that hold just one: `(X)' is X.
+sub _unparen_id {
+  my ($self, $id, $block) = @_;
+  my $xo = $self->expr_o;
+  while (1) {
+    my $n = $xo->get_a_node($id);
+    return $id if !$xo->is_internal_node_type($n) || ($n->{type} // '') !~ ($block ? qr/^(?:tree_val|progn)\z/ : qr/^tree_val\z/);
+    my $k = $xo->get_node_children($id) || [];
+    return $id if @$k != 1;
+    $id = $k->[0];
+  }
+}
+
+# ... and inside the block of `%{ X }'.
+sub _only_operand_id { my ($self, $id) = @_; return $self->_unparen_id($id, 1) }
 
 # A SCALAR LVALUE by its shape: a `$` variable, an element (named or through
 # a reference), a scalar deref `$$r` / `${$r}`.  The `$`-prototype slot asks
@@ -2841,8 +2860,40 @@ sub _user_arg_lvalue_context {
     my $info = defined $callee ? $self->sub_info->{$callee} : undef;
     return $info && !$info->{writes_args} ? $else : 'argbox';
   }
+  # `f($h{k} || 0)' hands the chosen operand itself on: the same question.
+  if ($self->_short_circuit_place_arg($kid_id)) {
+    my $info = defined $callee ? $self->sub_info->{$callee} : undef;
+    return $info && !$info->{writes_args} ? $else : 'argbox';
+  }
   return 1 if $self->_elem_assign_target_p($kid_id);
   return $else;
+}
+
+# Is ID a short-circuit operator (`||' `&&' `//', the loose ones) with an
+# element among the operands that may be its value?  Its generator keeps the
+# 'argbox' context for exactly those operands (_short_circuit_operand_form).
+sub _short_circuit_place_arg {
+  my ($self, $id) = @_;
+  $id = $self->_unparen_id($id);
+  my $n = $self->expr_o->get_a_node($id);
+  return 0 if ref($n) ne 'PPI::Token::Operator' || !$SHORT_CIRCUIT_OP{ $n->content };
+  my $k = $self->expr_o->get_node_children($id) || [];
+  return @$k == 2 && grep({ $self->_handed_on_elem($_) } @$k) ? 1 : 0;
+}
+
+sub _handed_on_elem {
+  my ($self, $id) = @_;
+  $id = $self->_unparen_id($id);
+  return $self->_is_elem_arg($id) || $self->_is_deref_elem_arg($id) || $self->_short_circuit_place_arg($id) ? 1 : 0;
+}
+
+# An operand of a short-circuit operator: a plain read (#5511), but an element
+# the operator hands on to a sub's @_ stays that element.
+sub _short_circuit_operand_form {
+  my ($self, $id) = @_;
+  my $lv = $self->lvalue_context;
+  return $self->gen_node_form($id) if defined $lv && $lv eq 'argbox' && $self->_handed_on_elem($id);
+  return $self->_rvalue_form(sub { $self->gen_node_form($id) });
 }
 
 # A ternary ARGUMENT whose chosen arm is a place is that place (#6973's
@@ -2861,7 +2912,7 @@ sub _ternary_place_arg {
     return $t && $e ? ($t > $e ? $t : $e) : 0;
   }
   return 0 if !$arm;
-  return 2 if $self->_is_elem_arg($id) || $self->_is_deref_elem_arg($id);
+  return 2 if $self->_handed_on_elem($id);
   return ref($xo->get_a_node($id)) =~ /^PPI::Token::/ && !@{ $xo->get_node_children($id) || [] } ? 1 : 0;
 }
 
@@ -3032,15 +3083,9 @@ sub _flat_place_vector {
 sub _ternary_lvalue_id {
   my ($self, $id) = @_;
   my $xo = $self->expr_o;
-  while (1) {
-    my $n = $xo->get_a_node($id);
-    return undef if !$xo->is_internal_node_type($n);
-    return $id if $n->{type} eq 'ternary';
-    return undef if $n->{type} ne 'tree_val' && $n->{type} ne 'progn';
-    my $ch = $xo->get_node_children($id) || [];
-    return undef if @$ch != 1;
-    $id = $ch->[0];
-  }
+  $id = $self->_only_operand_id($id);
+  my $n = $xo->get_a_node($id);
+  return $xo->is_internal_node_type($n) && $n->{type} eq 'ternary' ? $id : undef;
 }
 
 # Is assigning to the ternary at ID a LIST assignment?  perl asks its arms: an
@@ -3918,6 +3963,8 @@ sub gen_funcall_form {
     my $elem_argbox = defined $arg_lv && $arg_lv eq 'argbox';
     if    ($needs_lvalue)   { $self->lvalue_context(1) }
     elsif (defined $arg_lv) { $self->lvalue_context($arg_lv) }
+    # `keys %{ $h{k} }' creates the hash it walks (#3720), like `%{ X } = ...'.
+    local $self->{_hash_walk_operand} = $kid if $func_name =~ /^(?:CORE::)?(?:keys|values|each)\z/;
     my $arg = defined $dup_src ? $dup_src : $self->gen_node_form($kid);
     $self->lvalue_context($saved_lvalue);
     # A SLICE argument of a USER SUB vivifies its missing slots (task #1010) —
@@ -5076,15 +5123,18 @@ sub gen_prefix_op_form {
   #
   # `%` takes the lvalue accessor ONLY as the direct LHS of `=` (#3611:
   # `%{ $h{k} } = (a=>1)` vivifies the element, perl's answer); an rvalue
-  # `%{ $h{k} }` must not vivify (`my $n = %{$h->{x}}` leaves no key, probed
-  # 5.40.3).  NB `keys %{ $h{k} }` DOES vivify in perl (probed s523d) and
-  # does not in PCL (task #3720; #753's note said the opposite).  Making
+  # `%{ $h{k} }` that is no operand of keys / values / each (#3720) must not
+  # vivify (`my $n = %{$h->{x}}` leaves no key, probed 5.40.3).  Making
   # EVERY `%` cast an lvalue turned 15 real read sites in Test2/Text::CSV into
   # vivifications (emission A/B, s452ab) -- hence the node-id test below.
   my $needs_lvalue = ($op eq '@')
     || ($op eq '%' && defined $node_id
         && defined $self->{_hash_assign_lhs}
         && $self->{_hash_assign_lhs} eq $node_id);
+  # keys / values / each create a MISSING hash and leave an existing element
+  # as it is (no cell): an element's marker, any other place its accessor.
+  my $walked = $op eq '%' && defined $node_id && ($self->{_hash_walk_operand} // '') eq $node_id;
+  $needs_lvalue ||= $walked && defined $self->_ternary_lvalue_id($kids->[1]);
   my $saved_lvalue = $self->lvalue_context;
   $self->lvalue_context(1) if $needs_lvalue;
   # #612: a PARENTHESISED deref operand — `@{ (1,2,$r) }`, and the postfix
@@ -5094,6 +5144,7 @@ sub gen_prefix_op_form {
   my $operand = $self->_paren_deref_base_form($kids->[1], 1)
                 // $self->gen_node_form($kids->[1]);
   $self->lvalue_context($saved_lvalue);
+  $operand = $self->_viv_container_form($self->_only_operand_id($kids->[1]), $operand, $op) if $walked;
 
   my $cl_op = $self->cl_name($op);
 
