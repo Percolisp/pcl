@@ -57,6 +57,15 @@ not-supported.md → only then probe.*
 - **Every TIMEOUT is read against perl's own seconds; perl under 1 s, no task, and TIMEOUT again alone = a SCALING SUSPECT, marked and not chased**: one file, re/speed.t.
 - **`COND ? $h{a} = 1 : $h{b} = 1` assigns twice** (perl: `(COND ? ($h{a} = 1) : $h{b}) = 1`); PCL lost the second store and dies on it since -178 -> #7742.
 
+## s555af (2026-12-26, Opus 5.6 agent) -- a program run by `pcl` gets a heap sized from the machine (#5518, approved by the owner); no generation
+
+- **Only the driver sizes the heap; every instrument keeps SBCL's own** (the gate, the sweep, the companion, `run-dist-t`, `runpcl`): a verdict does not depend on the machine -> docs/caching.md 1c, the five rules, both cost tables, what SBCL derives from the size.
+- **The cap is 16,384 MB** (`$HEAP_CAP_MB`), the written bound of +10 ms and +20 MB a start met ON THE LINE (+19.2 / +19.8 / +20.2 MB, +26.7 with a hot page cache); the private cost is SBCL's 16 MB card table.  Do not read the table as a clean pass.
+- **A larger heap needs its own core AND a pinned nursery**: a core saved smaller has every code object patched at start (+49 MB, a wider card table, not a relocation); SBCL's nursery is 5 % of the heap, 661 MB here, and made a garbage program 1.6x slower.  Never pass `--dynamic-space-size` to a user's program without both.
+- **`PCL_DYNAMIC_SPACE_MB` wins over the machine and a typo dies**; a heap below 1 GB is not pinned.
+- **The heap running out in one large allocation is one PCL line, exit 1 through END; inside a collection it is SBCL's C runtime that ends the process** and no Lisp can speak.  `eval` traps neither, as in perl.
+- **A sample leg names its heap**: the runners' programs can now pass heavy.sh's 4 GB fence, and the scope's OOM kill takes the WHOLE leg; `PCL_DYNAMIC_SPACE_MB=3072` in the leg keeps one program from ending it (rosetta 0478 does).
+
 ## s555k (2026-12-25, Opus 5.6 agent) -- a large generated constructor compiles (#6642), a comma tail is emitted once (#6883); generation v2-24400
 
 - **A comma list as a valued tail is `(p-comma :scalars|:flatten A B ... Z)`, each operand ONCE** (#6883) -> ir-spec 5.2; never write the two `*wantarray*` arms out again round the same operands.  This is batch 0 of docs/one-form-design-s553.md only; its other decisions stay open.

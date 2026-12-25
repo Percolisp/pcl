@@ -381,6 +381,15 @@ closed only by that trigger, and not at all when it is a glob (every
 IO::Socket and IO::File object); a growing program meets SBCL's fixed 1 GB
 heap at a fifth of what perl reaches under the same cap (#5518).
 
+**Since s555af (2026-12-26) the driver's heap is sized from the machine**
+(docs/caching.md 1c), and the pressure rows were taken again, base and tree in
+one leg.  Under 2 GB the program now ends as perl's does, by the kernel's
+SIGKILL: 3,187,501 lines at 65 s (the base 1,677,501 at 34 s with "Heap
+exhausted", perl 7,939,730 at 159 s).  So PCL keeps two fifths of what perl
+keeps, which is the memory per kept line, not a ceiling.  Under 512 MB nothing
+moved: SIGKILL at 719,110 lines (base 655,729, perl 1,977,501).  The longest GC
+pause grew with the data, 170 -> 619 ms.
+
 **Not measured by the first run:** GC pauses (#6520: the only figure SBCL's
 log gives from outside has no duration); `fork` and pipes under load;
 ns-form-above-64k (a sub body past 64k forms runs unoptimized -- no soak

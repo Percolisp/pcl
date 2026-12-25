@@ -78,6 +78,17 @@ file each (s555ac member 4, s555ae, s555aa, s555af, s555ad member 3, s553q); the
 * **The largest of these was an old silent wrong**: `my @r = eval { return map {...} @l };` in a sub called in scalar context gave the count, not the list.
 * **Five commits, one per fix**, in the order they can be dropped; the last (a sub's value asks its caller) needs the one before (the eval block's context).
 * Measured and not taken: a string built from the back (#8113).  Corrected: the depth of a `goto &sub` chain (#8112).
+## Session s555af (Opus 5.6 agent, 2026-12-26) -- a program run by `pcl` gets a heap sized from the machine (#5518, approved by the owner); no generation
+
+**What it is.**  The driver, and only the driver, starts SBCL with the machine's memory as the heap, at most 16,384 MB.  #5518's four programs that died "Heap exhausted" (9.2 M and 24 M characters split and counted) now print what perl prints, at 1.3 to 3.1 GB where perl takes 0.8 to 2.1.  A program that keeps every log line reaches 3.19 M lines under a 2 GB cap (1.68 M before) and is then killed by the kernel, as perl is.
+
+**Passing the flag alone would have been a regression, twice.**  A core started with a larger heap than it was saved under has every code object patched: +18 ms and +49 MB on every start, so the driver has a core of its own size.  And SBCL's nursery is 5 % of the heap: a program that keeps nothing went from 86 to 751 MB and ran 1.6 times slower, so the driver sets the collector back to the 1 GB figures.  Both came out of SBCL's source after the numbers looked wrong (docs/caching.md 1c).
+
+**The tidy death is half there.**  One allocation that does not fit is one PCL line; a heap that fills inside a collection is ended by SBCL's C runtime, where no Lisp runs.
+
+**Two instruments misled.**  `wait4` reports the largest process of a tree, not the sum, so the first look at the exit build (a forked worker) was blind; the cgroup's `memory.peak` answered.  And RSS counts mapped file pages: the same start read +19 or +27 MB depending on the page cache.
+
+**What it brings to a sample leg.**  A program can now pass heavy.sh's 4 GB fence, and the OOM kill there takes the whole leg: rosetta 0478 did.  Such a leg sets `PCL_DYNAMIC_SPACE_MB=3072`.
 
 ## Session s555ac (Opus 5.6 agent, 2026-12-25) -- a reference assigned through a glob alias (#7993); foreach over an element of a call (#8200); generation v2-24550
 
