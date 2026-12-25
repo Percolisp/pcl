@@ -1,3 +1,4 @@
+# s555w (2026-12-25, Opus 5.6, EDITED BY HAND -- one-file runs --jobs 1, base = the ee02e626f extraction vs the s555w tree 209fb5901, scratch/s555w/comp0.log / comp3.log): 51 rows OUT with the files that equal perl, 26 rows OUT of mro/basic.t + basic_utf8.t (they pass).
 # s553r (2026-12-24, Opus 5.6, THE ROUND s553r on a73a4de95 = MAIN-READY-162 (code 8499c9ba1, v2-21550); EDITED BY HAND -- ~/pcl-agent-scratch/s553/round9/: the companion --all --quick and the full run (comp-quick*.log, comp-full*.log; the runner's serial re-run = parallel for every file below) and one-file runs on MR-148 -152 -155 -159 -161 (onefile/c1.log); 'merge not isolated' = between the two merges named, or -145..-162 when none is): comp/hints.t "tied hint hash is copied to inner scope" OUT (it passes); op/current_sub.t "__SUB__ is a bareword outside of use feature" IN (ns-current-sub: the refusal; s552c member 6, -152).  Not a --bless-rows.
 # s553e (2026-12-23, Opus 5.6, EDITED BY HAND -- one-file runs --jobs 1, base = the d2cdea92 extraction vs the s553e tree cb66523d, scratch/s553e/movers.log) -- ONE row OUT (not a --bless-rows): run/fresh_perl.t "package FOO;sub new {bless {FOO => BAR}};" = #6621 (a bareword before the file's `use strict` is its text).
 # perl-suite-expected-rows.tsv — the ROW baseline behind XDIFF (task #185).
@@ -144,100 +145,31 @@ mro/basic.t	[at t/mro/basic.t line 112]
 mro/basic.t	[at t/mro/basic.t line 141]
 mro/basic.t	[at t/mro/basic.t line 145]
 mro/basic.t	[at t/mro/basic.t line 163]
-mro/basic.t	[at t/mro/basic.t line 167]
-mro/basic.t	[at t/mro/basic.t line 178]
-mro/basic.t	[at t/mro/basic.t line 179]
 mro/basic.t	[at t/mro/basic.t line 196]
 mro/basic.t	[at t/mro/basic.t line 210]
 mro/basic.t	[at t/mro/basic.t line 210]
 mro/basic.t	[at t/mro/basic.t line 210]
 mro/basic.t	[at t/mro/basic.t line 210]
-mro/basic.t	[at t/mro/basic.t line 233]
-mro/basic.t	[at t/mro/basic.t line 237]
-mro/basic.t	[at t/mro/basic.t line 239]
 mro/basic.t	[at t/mro/basic.t line 294]
-mro/basic.t	[at t/mro/basic.t line 33]
-mro/basic.t	[at t/mro/basic.t line 34]
-mro/basic.t	[at t/mro/basic.t line 38]
-mro/basic.t	[at t/mro/basic.t line 41]
-mro/basic.t	[at t/mro/basic.t line 49]
-mro/basic.t	[at t/mro/basic.t line 52]
 mro/basic.t	[at t/mro/basic.t line 55]
 mro/basic.t	[at t/mro/basic.t line 63]
-mro/basic.t	[at t/mro/basic.t line 71]
 mro/basic.t	local *ISA
 mro/basic.t	local *ISA = []
 mro/basic.t	undef %package:: updates subclasses
-mro/basic_01_c3.t	... can(method) resolved itself as expected
-mro/basic_01_c3.t	... can(method) resolved itself as expected
-mro/basic_01_c3.t	... method resolved itself as expected
-mro/basic_01_c3_utf8.t	... can(method) resolved itself as expected
-mro/basic_01_c3_utf8.t	... can(method) resolved itself as expected
-mro/basic_01_c3_utf8.t	... method resolved itself as expected
-mro/basic_01_dfs.t	... got the right MRO for Diamond_D
-mro/basic_01_dfs_utf8.t	... got the right MRO for Ｄiᚪၚd_D
-mro/basic_02_c3.t	... can got the expected method output
-mro/basic_02_c3.t	... can got the expected method output
-mro/basic_02_c3.t	... got the expected method output
-mro/basic_02_c3.t	... got the expected method output
-mro/basic_02_c3_utf8.t	... can got the expected method output
-mro/basic_02_c3_utf8.t	... can got the expected method output
-mro/basic_02_c3_utf8.t	... got the expected method output
-mro/basic_02_c3_utf8.t	... got the expected method output
-mro/basic_02_dfs.t	... got the right MRO for Test::A
-mro/basic_02_dfs.t	... got the right MRO for Test::B
-mro/basic_02_dfs.t	... got the right MRO for Test::C
-mro/basic_02_dfs_utf8.t	... got the right MRO for 텟ţ::ƈ
-mro/basic_02_dfs_utf8.t	... got the right MRO for 텟ţ::ଅ
-mro/basic_02_dfs_utf8.t	... got the right MRO for 텟ţ::ᛒ
-mro/basic_03_c3.t	... got the right method dispatch
-mro/basic_03_c3.t	... got the right method dispatch
-mro/basic_03_c3.t	... got the right method dispatch
-mro/basic_03_c3_utf8.t	... got the right method dispatch
-mro/basic_03_c3_utf8.t	... got the right method dispatch
-mro/basic_03_c3_utf8.t	... got the right method dispatch
-mro/basic_03_dfs.t	... got the right MRO for Test::A
-mro/basic_03_dfs_utf8.t	... got the right MRO for 텟ţ::ଅ
-mro/basic_04_dfs.t	... got the right MRO for t::lib::F
-mro/basic_04_dfs_utf8.t	... got the right MRO for Ƭ::ŁiƁ::Ḟ
-mro/basic_05_c3.t	... got the right next::method dispatch path
-mro/basic_05_c3_utf8.t	... got the right next::method dispatch path
-mro/basic_05_dfs.t	... got the right MRO for Diamond_D
-mro/basic_05_dfs_utf8.t	... got the right MRO for Ｄiᚪၚd_D
 mro/basic_utf8.t	*summary*
 mro/basic_utf8.t	[at t/mro/basic_utf8.t line 103]
 mro/basic_utf8.t	[at t/mro/basic_utf8.t line 132]
 mro/basic_utf8.t	[at t/mro/basic_utf8.t line 136]
 mro/basic_utf8.t	[at t/mro/basic_utf8.t line 154]
-mro/basic_utf8.t	[at t/mro/basic_utf8.t line 158]
-mro/basic_utf8.t	[at t/mro/basic_utf8.t line 169]
-mro/basic_utf8.t	[at t/mro/basic_utf8.t line 170]
 mro/basic_utf8.t	[at t/mro/basic_utf8.t line 187]
 mro/basic_utf8.t	[at t/mro/basic_utf8.t line 201]
 mro/basic_utf8.t	[at t/mro/basic_utf8.t line 201]
 mro/basic_utf8.t	[at t/mro/basic_utf8.t line 201]
 mro/basic_utf8.t	[at t/mro/basic_utf8.t line 201]
-mro/basic_utf8.t	[at t/mro/basic_utf8.t line 224]
-mro/basic_utf8.t	[at t/mro/basic_utf8.t line 228]
-mro/basic_utf8.t	[at t/mro/basic_utf8.t line 230]
 mro/basic_utf8.t	[at t/mro/basic_utf8.t line 286]
-mro/basic_utf8.t	[at t/mro/basic_utf8.t line 29]
-mro/basic_utf8.t	[at t/mro/basic_utf8.t line 30]
-mro/basic_utf8.t	[at t/mro/basic_utf8.t line 34]
-mro/basic_utf8.t	[at t/mro/basic_utf8.t line 37]
-mro/basic_utf8.t	[at t/mro/basic_utf8.t line 45]
-mro/basic_utf8.t	[at t/mro/basic_utf8.t line 48]
 mro/basic_utf8.t	[at t/mro/basic_utf8.t line 53]
-mro/basic_utf8.t	[at t/mro/basic_utf8.t line 62]
 mro/basic_utf8.t	[at t/mro/basic_utf8.t line 99]
 mro/basic_utf8.t	undef %package:: updates subclasses
-mro/complex_dfs.t	... got the right DFS merge order for Test::I
-mro/complex_dfs.t	... got the right DFS merge order for Test::K
-mro/complex_dfs_utf8.t	... got the right DFS merge order for 텟Ṱ::ᶦ
-mro/complex_dfs_utf8.t	... got the right DFS merge order for 텟Ṱ::Ḵ
-mro/dbic_dfs.t	... got the right DFS merge order for xx::DBIx::Class::Core
-mro/dbic_dfs_utf8.t	... got the right DFS merge order for Ẋẋ::ḐʙIＸ::Cl았::Coﾚ
-mro/inconsistent_c3.t	*summary*
 mro/inconsistent_c3_utf8.t	*summary*
 mro/isa_aliases.t	!isa after glob-to-ref assignment on another stash when *ISA is shared
 mro/isa_aliases.t	isa after glob-to-ref assignment on another stash when *ISA is shared
@@ -355,12 +287,6 @@ mro/next_edgecases.t	The object isa Foo
 mro/next_edgecases.t	The object isa Foo
 mro/next_edgecases_utf8.t	The object isa ᕘ
 mro/next_edgecases_utf8.t	The object isa ᕘ
-mro/next_method.t	... can(method) resolved itself as expected
-mro/next_method.t	... can(method) resolved itself as expected
-mro/next_method.t	... method resolved itself as expected
-mro/next_method_utf8.t	... can(method) resolved itself as expected
-mro/next_method_utf8.t	... can(method) resolved itself as expected
-mro/next_method_utf8.t	... method resolved itself as expected
 mro/package_aliases.t	*extra* '
 mro/package_aliases.t	*extra* '
 mro/package_aliases.t	*extra* '
@@ -467,8 +393,6 @@ mro/package_aliases.t	the deleted stash is gone completely when freed
 mro/package_aliases_utf8.t	*rows-unstable*
 mro/pkg_gen.t	*summary*
 mro/pkg_gen_utf8.t	*summary*
-mro/vulcan_dfs.t	... got the right MRO for the Vulcan Dylan Example
-mro/vulcan_dfs_utf8.t	... got the right MRO for the ቩᓪ찬 Dylan Example
 op/args.t	delete $_[0] : outside block
 op/assignwarn.t	*rows-unstable*
 op/chr.t	[at t/op/chr.t line 28]

@@ -20,8 +20,6 @@ not-supported.md → only then probe.*
 - **A `foreach` LIST is no statement root** (#7855, found by #7070's die): `for ($n += 6) { }` / `print for $n = 6` lost the store; the raw verdict's `_is_loop_head_expr` (was `_is_cfor_cond`) covers it.  A handler that assigns to the global `$_` under a raw-topic loop now DIES (ns-raw-topic-for-range).
 - **`&f;` in a `for (A..B)` body is a call** (#7856): the raw-topic licence read PPI's `&f` Symbol as data and the callee's `$_ = ...` was lost.
 - Filed: #7850 .. #7854, #7857 (rare).
-- Filed: #7850 .. #7854 (rare).
-- Filed: #7850 .. #7853 (rare).
 ## s555b (2026-12-25, Opus 5.6 agent) -- what a builtin answers when it fails (#7900 #7901 #7902 #5810 #7903-#7911 #5812 #2941); runtime only, no generation
 
 - **A closed STDIN / STDOUT / STDERR is a closed handle to every builtin** (the three are synonym streams; `%p-open-stream` asks the stream behind them; `seek` / `tell` / `sysseek` / `binmode` ended the program with a host error) -> ir-spec 7.6c; follow-up `64de92035`.

@@ -1,4 +1,5 @@
 # taken-at: 5323d9e 2026-08-15
+# s555w (2026-12-25, Opus 5.6, EDITED BY HAND; the sweep in scratch/s555w/legs/final.log): array.t 172 -> 174 (#7817 #1306, two rows that were skipped assert), split.t 188/5 -> 191/2 (#7070, rows 149-151).
 # s550c (2026-12-12, Opus 5.5, EDITED BY HAND): tr.t 245 -> 247 passing -- the two `RT #132608 len=0x12000` rows run: tr.t:494 builds a 73,801-char eval string and the run-form gate no longer counts string-literal text (#6154 face 1b), so it compiles and both rows pass as in perl (the full sweep on the s550c tree, ~/pcl-agent-scratch/s550/s550c/sweep-d30c20ed.log; the registry's number-keyed nullrocow entry re-keyed 249 -> 251 in cl/skip-registry.lisp); TOTAL 18840 -> 18842 (on s550e's 18840).
 # s550e (2026-12-12, Opus 5.5, EDITED BY HAND): method.t 79/20 -> 81/18 -- rows 34 35 pass (#6331: a qualified method name found nowhere dies naming the method and its package); ref.t 206/9 -> 207/8 -- row 118 passes (#6402: `local(*bar) = *bar` keeps the glob); TOTAL 18837 -> 18840.
 # s550a (2026-12-12, Opus 5.5, EDITED BY HAND): yadayada.t 21/13 -> 22/12 -- row 34 (`print ${\"D"} ... A ;`) passes (#6148: the no-strict bareword asks the image); TOTAL 18836 -> 18837 (~/pcl-agent-scratch/s550/s550a/sweep.log).
@@ -475,7 +476,7 @@ args.t	OK	22	1	23
 arith.t	OK	183	0	183
 arith2.t	OK	9	0	9
 # s555m (2026-12-25, Opus 5.6, EDITED BY HAND): array.t 171/15 -> 172/14 (row 126, #1479).
-array.t	OK	172	14	195
+array.t	OK	174	14	195
 assignwarn.t	OK	96	20	116
 auto.t	OK	47	0	47
 bless.t	OK	106	0	106
@@ -616,7 +617,7 @@ signatures.t	OK	888	90	979
 sleep.t	OK	4	0	4
 sort.t	OK	186	3	205
 splice.t	OK	34	0	34
-split.t	OK	188	5	219
+split.t	OK	191	2	219
 sprintf.t	OK	534	23	559
 sprintf2.t	OK	1634	11	1678
 state.t	PARTIAL	88	0	166

@@ -94,11 +94,10 @@ cpanrb/List-Prefixed/t/List-Prefixed_large.t	TIMEOUT	-	TIMEOUT	#6780 -- [open-ke
 
 
 
-cpanrb/MRO-Compat/t/10basic.t	DIFF	2	LOUD	NS:ns-mro -- [listed; loud] the depth-first default order and the mro API
+cpanrb/MRO-Compat/t/10basic.t	DIFF	4	LOUD	NS:ns-mro -- [listed; loud] mro::get_isarev answers the empty list (s555w: line 2 -> 4, the depth-first order is right)
 
-cpanrb/MRO-Compat/t/15pkg_gen.t	DIFF	2	LOUD	NS:ns-mro -- [listed; loud] the depth-first default order and the mro API
+cpanrb/MRO-Compat/t/15pkg_gen.t	DIFF	2	LOUD	NS:ns-mro -- [listed; loud] mro::get_pkg_gen is not there
 
-cpanrb/MRO-Compat/t/20mros.t	DIFF	3	LOUD	NS:ns-mro -- [listed; loud] the depth-first default order and the mro API
 
 cpanrb/Math-EMA/t/001.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- [new; silent] an :lvalue sub called as a METHOD is assigned to; the store dies there since s555j (#6979; until then it was lost)
 

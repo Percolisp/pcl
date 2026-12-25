@@ -127,7 +127,7 @@
 # taken-at: d6d6ec8a 2026-11-01 (3 companion file(s) re-measured)
 # taken-at: 70ff3112 2026-11-02 (1 companion file(s) re-measured)
 # s538b (2026-11-13, Opus, EDITED BY HAND -- comp1.log one-file runs base 53dd73da vs tree): t/op/bless.t 1 LEAVES (118 of 118 rows: the limbo row printed by Bard::DESTROY runs at global destruction, #2371); t/op/ref.t 15 -> 12.
-perl-tests/array.t	9	UNEXPLAINED -- was 10; ONE row left in s471a (#1273 made test 82 `$a[-1] = 0` ASSERT instead of skip, so it is produced now).  The remaining 9 are skip-registry skips, unaudited
+perl-tests/array.t	7	s555w: 9 -> 7 = #7817 #1306 (the die on a non-creatable index is raised, its rows assert) | UNEXPLAINED -- was 10; ONE row left in s471a (#1273 made test 82 `$a[-1] = 0` ASSERT instead of skip, so it is produced now).  The remaining 9 are skip-registry skips, unaudited
 perl-tests/blocks.t	1	UNEXPLAINED
 perl-tests/bop.t	1	s473t1: STALE PLAN, not a lost row -- `plan tests => 510` but session 245 commented out the `pack "P"` block and left the count, so the file holds 509 assertions.  REAL PERL 5.40.3 runs 509 too ("Looks like you planned 510 tests but ran 509").  PCL produces all 509.  Task #1438.
 perl-tests/chdir.t	19	UNEXPLAINED
@@ -201,8 +201,8 @@ t/io/sem.t	22	XDIFF: not-supported.md §DynaLoader / XS binary extensions — IP
 t/io/semctl.t	2	NS:DynaLoader / XS binary extensions -- IPC::SysV is XS
 t/io/shm.t	19	XDIFF: not-supported.md §DynaLoader / XS binary extensions — IPC::SysV is XS; needs the pcl...
 t/lib/croak.t	225	HARNESS #6460 -- PCL's stub t/test.pl has no setup_multiple_progs, so t/lib/common.pl dies at its call (`Undefined subroutine &main::setup_multiple_progs`) before the first row; re-keyed s550f from #2266 (the caller at a required file's top level is right since s550f member 5: the file gets one line further)
-t/mro/basic.t	9	XDIFF: not-supported.md §mro — C3-only: DFS orders + get_mro 'dfs' default assertions
-t/mro/basic_utf8.t	9	XDIFF: not-supported.md §mro — C3-only, no mro:: API / next::method (provider planned: docs...
+t/mro/basic.t	1	s555w: 9 -> 1 = #3631 (the rows behind "Inconsistent hierarchy" run); the one left is behind the last aborted form, NS:ns-mro
+t/mro/basic_utf8.t	1	s555w: 9 -> 1 = #3631 (the rows behind "Inconsistent hierarchy" run); the one left is behind the last aborted form, NS:ns-mro
 t/mro/method_caching.t	3	XDIFF: not-supported.md §mro — perl method-cache semantics (CLOS has no cache to invalidate)
 t/mro/method_caching_utf8.t	7	#2634 (the braced stash spelling under strict refs aborts the file at its row 22; since s497b, unblessed until s507)
 t/mro/pkg_gen.t	7	XDIFF: not-supported.md §mro — mro::get_pkg_gen method-cache generation counters
