@@ -100,6 +100,11 @@ our $BASE_HEAP_MB = 1024;
 # `print "hi\n"` costs at most 10 ms of CPU and 20 MB of RSS more than at
 # $BASE_HEAP_MB.  What grows is SBCL's GC card table, about 1 MB per GB,
 # written whole at start (coreparse.c, gc_allocate_ptes).
+# 16,384 meets the bound ON THE LINE, not with room: +8 to +10 ms, and +19.2 MB
+# in the table that set it, +19.8 / +20.2 MB with both cores dropped from the
+# page cache, +26.7 MB in a run without that.  What goes over is file pages of
+# the core mapped from the page cache, shared and not taken from the machine;
+# the private cost is the 16 MB card table (docs/caching.md 1c).
 our $HEAP_CAP_MB = 16384;
 
 # What a start needs of the address space BESIDE the heap, MB, for a run under
