@@ -31,6 +31,9 @@ not-supported.md → only then probe.*
 - **do the fixes carry to unread plain scripts** -- YES for unread scripts of read authors: `PWC-A2: 120 of 124` (96.8 %) on the code of MAIN-READY-192, threshold 93 % fixed before the run; no new cause -> `docs/rosetta-plan.md` 7j.
 - **half A of the Weekly Challenge is drawn out for kind 1** -- behind the cap of five stand only 71 authors, at two each at most 142 programs; an unread-AUTHOR draw exists only in half B (reserved for the exit check).
 - **`seen` by name before the author cap** (`seen_first` in a corpus descriptor): the admitted set is the same, the count is of every program the earlier samples took -> `tools/lib/PCLRosetta.pm`.
+## s556t (2026-12-26, Opus agent) -- the queue's waiting measured (#8454); no sample canary (#8450)
+- **sample canary in the merge gate** -- MEASURED NO, not built: a ten-minute draw of passing CPAN-R / -D / -X files holds none of #7740 #7741 #7742; two files a distribution, uncut (379 files, 36 min warm), holds two; #7741 shows in no file of the three half-A samples.  Do not retry with a cleverer order: each regression showed in ONE file (session-log s556t).
+- **how long legs wait in the heavy queue; exclusive legs** -- `tools/queue-waiting.pl`; s553 .. s556: 35 % of the bounded legs' waiting stood behind exclusive legs, 65 % was full slots; recommended: one exclusive window a session (`docs/method-review-s556.md` 11.1; the reviewing session decides).
 
 ## s556c (2026-12-26, Opus agent) -- a timed row that measures growth, not seconds (#8460)
 

@@ -46,6 +46,22 @@ Half A ran out at N = 124 (67 authors): the 3,987 programs behind the cap of fiv
 The one run, on the code of MAIN-READY-192 (v2-24800): `PWC-A2: 120 of 124 identical to perl (96.8 %)`, above the 93 % fixed before it -- the fixes carry.
 The four: ns-integers-unbounded 2 (one a time-out, alone too), ns-use-english 1, #1685 1 (three silent faces added to the task).  No new cause, no fixed key.
 Tools and records only; nothing under `Pl/*.pm`, `cl/`, `lib/` or `vendor/`; part b of #8458 (one-liners and switches) stays open.
+## Session s556t (Opus 5.6 agent, 2026-12-26) -- the queue's waiting measured (#8454); the sample canary measured, NOT built (#8450)
+
+**#8454.**  `tools/queue-waiting.pl` (test `tools/t/queue-waiting.t`) joins the tickets of the heavy queue with the START / END
+lines of the legs' logs.  s553 .. s556: 636 bounded legs waited 74:48 and ran 183:33; 26:05 of the waiting (35 %) stood
+behind 35 exclusive legs that ran 6:00 and shut the door 6:21 more by waiting; the other 65 % was full slots.
+Tables and the recommendation (one window a session): `docs/method-review-s556.md` 11.1.
+
+**#8450.**  The rule was written before any list was seen: the first file by name of each passing distribution of CPAN-R, CPAN-D
+and CPAN-X, cut at ten minutes in the order key.  Before -176 and before -178 it gives the same list, 249 files,
+1,445 s by the round's own times; the cut keeps 109.  It holds none of the three: #7740 (`cpanr` Object-ArrayType-New
+`t/basic.t`) and #7742 (`cpanx` IIIF `t/magick.t`) are the SECOND file of their distributions, #7741 showed only in
+CPAN-D2, a held-out draw.  The one redraw (two files a distribution) gives 379 files, 2,132 s, and holds #7740 and #7742
+only uncut: they stand at 1,787 s and 1,043 s.  CPAN-D had never run on a tree with the regressions: the 186 files of
+its 60 passing distributions on the code of -179 show none of them.  So each regression showed in ONE file: #7740 and
+#7742 in one each of the 655 files, #7741 in none.  From a cold cache, which a new generation always means, those 186 files
+took about 50 minutes and 23 passed the 60 s limit.  Nothing was built.
 
 ## Session s556c (Opus 5.6 agent, 2026-12-26) -- the flaky timed row of local-glob-slot-01.t (#8460)
 
