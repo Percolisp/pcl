@@ -12692,6 +12692,11 @@ per element."
       ;; an ASSIGNMENT to an element is that element: `for ($h{a} = 1) { $_++ }'
       ((%p-assigned-element-form form)
        (list 'vector (%p-assigned-element-form form)))
+      ;; a TERNARY is the item its chosen arm is (#8141): `map { $_++ } $c ?
+      ;; $h{k} : $h{j}'; the other arm is neither evaluated nor vivified
+      ((and (consp form) (eq (car form) 'p-if) (= (length form) 4))
+       (let ((arms (%p-aliasing-slice-args (cddr form))))
+         (and arms (list* 'p-if (cadr form) arms))))
       ;; A MAGIC-LVALUE CALL -- substr (at most three arguments), pos, vec --
       ;; is its write-through CELL over its target's PLACE, as the emitter
       ;; gives a sole one or one of several single values: `for ($x,
@@ -12831,26 +12836,32 @@ per element."
                (and inner (list (car form) inner))))))
 
   (defun %p-aliasing-slice-list-form (form)
-    "FORM — a foreach's LIST — with every SLICE in it rewritten to its
-     vivifying read, or NIL when there is none.  TWO shapes, because the
-     emitter builds a one-item list as the item itself and a longer one as
-     `(p-flatten-args (list …))': without the second, `for (@h{x}, @g{y})'
-     vivified neither, which is a rule that answers differently for the same
-     program written two ways."
+    "FORM — a foreach's LIST, or an ITEM of a list -- with every SLICE and
+     ELEMENT in it rewritten to its vivifying read, or NIL when there is none.
+     THREE shapes, because the emitter builds a one-item list as the item
+     itself and a longer one as `(p-flatten-args (list …))' -- without the
+     second, `for (@h{x}, @g{y})' vivified neither, which is a rule that
+     answers differently for the same program written two ways -- and a
+     ternary's arm of single scalars as `(vector …)'.  An item that is itself
+     a PARENTHESISED list is the second shape again, at any depth: `map {...}
+     ($h{a}, $x)', `for ($x, ($h{a}, $y))' (#8143)."
     (or (%p-aliasing-slice-form form)
         (and (consp form) (eq (car form) 'p-flatten-args) (null (cddr form))
              (consp (cadr form)) (eq (car (cadr form)) 'list)
              (let ((new (%p-aliasing-slice-args (cdr (cadr form)))))
+               (and new (list 'p-flatten-args (cons 'list new)))))
+        (and (consp form) (eq (car form) 'vector)
+             (let ((new (%p-aliasing-slice-args (cdr form))))
                (and new (list 'p-flatten-args (cons 'list new)))))))
 
   (defun %p-aliasing-slice-args (items)
-    "ITEMS with every SLICE rewritten to its vivifying read, or NIL when none
-     of them is one — the shared body of the p-map / p-grep compiler macros
-     and of %p-aliasing-slice-list-form."
+    "ITEMS, each rewritten by %p-aliasing-slice-list-form, or NIL when none of
+     them changes — the shared body of the p-map / p-grep compiler macros and
+     of that function."
     (let ((any nil)
           (new nil))
       (setf new (mapcar (lambda (i)
-                          (let ((v (%p-aliasing-slice-form i)))
+                          (let ((v (%p-aliasing-slice-list-form i)))
                             (cond (v (setf any t) v)
                                   (t i))))
                         items))
@@ -19775,13 +19786,13 @@ which is one of #1140's escape spellings (probed)."
   "The two fatals an element's BOX read owes perl before REF vivifies or names
    a symbolic container: an undef that is a VALUE (a sub's return,
    `for ($o->none->{k})') has no place to vivify into, at any strictness, and
-   at a :STRICT site a string or number is no reference.  A reference passes
+   at a :STRICT or :STRICT-LV site a string or number is no reference.  A reference passes
    on two type tests; a tied or magic REF is left to the resolver behind."
   (let ((v (if (p-box-p ref) (p-box-value ref) ref)))
     (cond ((or (p-box-p v) (hash-table-p v)) nil)
           ((or (null v) (eq v *p-undef*))
            (unless (p-box-p ref) (%p-deref-undef kind :strict)))
-          ((and (eq site :strict) (%p-symref-name v))
+          ((and (member site '(:strict :strict-lv)) (%p-symref-name v))
            (%p-deref-strict-string kind v site)))))
 
 (defun p-gethash-deref-box (ref key &optional site)

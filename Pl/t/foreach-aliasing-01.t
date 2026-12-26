@@ -42,7 +42,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 38;
+plan tests => 40;
 
 sub run_cl {
     my ($code) = @_;
@@ -285,6 +285,24 @@ test_cl('undef of a slice and `\\(@h{LIST})` at FILE level reach the slots (#823
     undef @h{qw(a b)}; undef @a[0, 1]; print "2 ", join(",", map { defined $_ ? 1 : 0 } $h{a}, $h{b}, @a), "\n";
     push @l, \(@h{qw(n m)}); ${$l[2]} = "N"; print "3 $h{n} ", join(",", sort keys %h), "\n";},
     "1 x,y\n2 1,0,1,0\n3 N a,b,m,n\n");
+
+test_cl('map, grep and a nested foreach list write the ELEMENTS of a parenthesised list, and create a missing one (#8143)',
+    q{sub O::m { $_[0]{n} } my $o = bless { n => { k => "o" } }, "O"; my $n = 0; sub c { $n++; "c" }
+    our (%h, @a, $r); my ($x, $y) = (1, 2); my @r;
+    sub r { %h = (a => 1, b => 2); @a = (1, 2); $r = { k => "s" }; ($x, $y) = (1, 2) }
+    r(); map { $_ .= "A" } ($h{a}, $r->{k}); grep { s/2/B/ } ($a[1], $h{b}, $x); print "1 $h{a} $r->{k} $a[1] $h{b}\n";
+    r(); @r = map { $_ .= "C" } ($r->{k}, @a, c()); map $_ .= "D", ($h{a}, $x); my $c = map { $_ .= "E" } @a, ($h{b}, ($y, $o->m->{k})); print "2 $r->{k} @a $h{a} $x $h{b} $y $o->{n}{k} $c @r $n\n";
+    r(); for ($x, ($h{a}, $y)) { $_ .= "F" } for my $v (@a, ($h{b}, $r->{k})) { $v .= "G" } print "3 $x $h{a} $y @a $h{b} $r->{k}\n";
+    r(); my @q = map { defined $_ ? 1 : 0 } ($h{zz}, $a[3]); print "4 @q ", join(",", sort keys %h), " ", scalar(@a), "\n";
+    my %l = (a => 1); sub t { map { $_ .= "H" } ($_[0], $l{a}) } t($x); my @t = t($x); print "5 $x $l{a} @t\n";
+    use strict "refs"; my $s = "str"; print "6 ", (eval { map { 1 } ($s->{k}, 1); 1 } ? "lived" : $@ =~ /^Can.t use string/ ? "died" : $@), "\n";},
+    "1 1A sA B B\n2 sC 1CE 2CE 1D 1D 2E 2E oE 5 sC 1C 2C cC 1\n3 1F 1F 2F 1G 2G 2G sG\n4 0 0 a,b,zz 4\n5 1HH 1HH 1HH 1HH\n6 died\n");
+test_cl('a TERNARY as a foreach / map / grep item is the element its chosen arm names (#8141, the ternary half)',
+    q{my %h = (k => 1, j => 2); my @a = (1, 2); my ($c, $f) = (1, 0);
+    map { $_++ } $c ? $h{k} : $h{j}; grep { $_ .= "g" } $f ? $a[0] : $a[1]; $_ .= "f" for ($c ? $a[0] : $h{k}); print "1 $h{k} $h{j} @a\n";
+    map { $_ .= "m" } $c ? ($h{k}, $a[0]) : (); for my $v ($f ? () : ($h{j}, $a[1])) { $v .= "v" } print "2 $h{k} $h{j} @a\n";
+    my @r = map { defined $_ ? 1 : 0 } $c ? $h{zz} : $h{yy}; @r = (@r, map { $_ } $c ? @a : ()); print "3 @r ", join(",", sort keys %h), "\n";},
+    "1 2 2 1f 2g\n2 2m 2v 1fm 2gv\n3 0 1fm 2gv j,k,zz\n");
 
 {
   local @INC = ($project_root, @INC);   # the compiler modules, not the shims
