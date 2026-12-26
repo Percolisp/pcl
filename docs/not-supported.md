@@ -6735,10 +6735,8 @@ table; one parser, `tools/lib/PCLSwitches.pm`).  What remains different:
   is LEXICAL in PCL as in perl: they reach the main program's opens, not a
   module's (perl's `-C` is global).  Under `L` they apply whatever the
   locale (`L` does govern `I`/`O`/`E`/`S`/`A`).  `a` (perl's UTF-8 cache
-  self-check) has no effect to mirror.  **`-C0` (and any `-C` without `A`)
-  cannot take back the decoding of `@ARGV`**: PCL's `@ARGV` already arrives
-  DECODED from UTF-8 (pre-existing, task #2685), so `length $ARGV[0]` of
-  `é` is 1 under `pcl -C0` where perl says 2.
+  self-check) has no effect to mirror.  `@ARGV` is bytes unless `-CA`
+  decodes it, as in perl (#2685, s556e).
 * **`-C` on a `#!` line** is applied.  perl refuses it (`Too late for "-CS"
   option`, exit 255) unless the command line carries the same `-C`.
 * **`-U` and `-f`** are accepted and do nothing: PCL has no unsafe-operation
@@ -7296,6 +7294,35 @@ would (the same under `local @a = \(@$ar)`).  `\(@a)` of a named array and
 on the base too; rare (#6664).
 
 Example: ``my $ar = [1,2]; my @g = \(@$ar); print scalar(@g), " ", ref $g[0], "\n";`` -- first differing line: perl `2 SCALAR`, PCL `1 ARRAY`.
+
+<a id="ns-system-string-flag"></a>
+## A string handed to the system is read by its CONTENT, not by a UTF-8 flag (s556e, listed; #8540)
+
+A file name, an argument of `system` / `exec`, an `%ENV` name or value goes to
+the system as perl's internal bytes, which depend on the string's UTF-8 flag.
+PCL keeps no flag (#1389), so the content decides (ir-spec 2.6b): high characters
+that read as valid UTF-8 are bytes, anything else is text and is written as UTF-8.
+Right for undecoded UTF-8, for decoded text and for `use utf8` literals; wrong for:
+
+- **(a) a deliberate byte string that is NOT UTF-8**: `open F, ">", "caf\xe9"`
+  names one byte (e9) in perl and two (c3 a9) in PCL; `system "prog", "\xff"`
+  likewise.  THE ROUND TRIP of a legacy Latin-1 name fails: `readdir` / `glob`
+  return it exactly, but the returned string then names another file.  Measured:
+  `-e`, `open "<"`, `rename` and `unlink` answer "No such file or directory" (loud
+  when checked), while `open ">"` / `">>"` / `mkdir` SILENTLY create a second,
+  UTF-8 name beside it.  Rename such files to UTF-8 first (`convmv`).
+- **(b) decoded text that happens to read as UTF-8 octets**: `use utf8; open F,
+  ">", "Ã©"` writes four bytes in perl and two in PCL.
+- **(c) `%ENV` with text whose letters are all below 256** (#8569): perl DOWNGRADES a
+  stored value and key, so `use utf8; $ENV{X} = "café"` exports four bytes and reads
+  back equal; PCL applies the file-name rule: five bytes, and `$ENV{X} eq "café"` is
+  false.
+
+Also: no `Wide character in setenv` warning; a character above 255 in an `%ENV`
+KEY or in `$0` reads back as octets from `keys %ENV`, as characters from `$0`
+(perl the other way round in both; #8568).
+
+Example: ``use File::Temp (); chdir File::Temp::tempdir(CLEANUP => 1); open my $f, ">", "caf\xe9"; close $f; opendir my $d, "."; print join(" ", map { sprintf "%vd", $_ } grep { !/^\./ } readdir $d), "\n";`` -- first differing line: perl `99.97.102.233`, PCL `99.97.102.195.169`.
 
 <a id="ns-use-version-filetest"></a>
 ## `use MODULE VERSION -X`: a one-letter file test after the version is a string (s552b, listed; #6661)

@@ -316,12 +316,12 @@ sub script_cache_form {
   # derivation over what this perl sees; Carp and the rest of the shims still
   # precede perl's own directories, and the must-win shims answer by name.
   my $seed = cl_list(PCLPaths::program_inc($ROOT, inc_dirs_for_transpile(), @INC));
-  return '(pcl::p-run-script-cached "' . cl_escape($src) . '" "'
-       . cl_escape($PL2CL) . '" ' . $dirs . ' ' . $seed . ')';
+  return '(pcl::p-run-script-cached ' . PCLSbcl::cl_literal($src) . ' '
+       . PCLSbcl::cl_literal($PL2CL) . ' ' . $dirs . ' ' . $seed . ')';
 }
 
 sub cl_list {
-  return '(list ' . join(' ', map { '"' . cl_escape($_) . '"' } @_) . ')';
+  return '(list ' . join(' ', map { PCLSbcl::cl_literal($_) } @_) . ')';
 }
 
 # Run a PROGRAM's transpiled text (`--no-cache`, a script from STDIN, -n/-p):
@@ -330,7 +330,7 @@ sub cl_list {
 # herald (tasks #2702, #2492).
 sub script_text_form {
   my ($file) = @_;
-  return '(pcl::%p-load-script-text #P"' . cl_escape($file) . '")';
+  return '(pcl::%p-load-script-text (pathname ' . PCLSbcl::cl_literal($file) . '))';
 }
 
 # Load the RUNTIME's source quietly (source mode only): no loader chatter,
@@ -594,18 +594,11 @@ sub runtime_cache_info {
 
 # Format a list of strings as a CL adjustable vector literal of raw strings.
 sub cl_string_vector {
-  my @parts = map { '"' . cl_escape($_) . '"' } @_;
+  my @parts = map { PCLSbcl::cl_literal($_) } @_;
   my $n = scalar @parts;
   return "(make-array $n :adjustable t :fill-pointer $n"
        . ($n ? " :initial-contents (list @parts)" : "")
        . ")";
-}
-
-sub cl_escape {
-  my ($s) = @_;
-  $s =~ s/\\/\\\\/g;
-  $s =~ s/"/\\"/g;
-  return $s;
 }
 
 # Run a command. Last arg may be a {stdout => path} hashref to redirect stdout.

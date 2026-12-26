@@ -248,6 +248,7 @@ row('-C alone is SDL (95)', q{-C -e 'print "${^UNICODE}\n"'}, "95\n", '', 0, env
 row('-CSL under a non-UTF-8 locale: no layer', q{-CSL -e 'print chr(233), " ${^UNICODE}\n"'},
     "\xe9 71\n", '', 0, env => 'LANG=C LC_ALL= LC_CTYPE=');
 row('-CA decodes @ARGV', qq{-CA -e 'print length(\$ARGV[0]), "\\n"' \xc3\xa9}, "1\n", '', 0);
+row('-C0, and no -C: @ARGV is bytes (#2685)', qq{-C0 -e 'print length(\$ARGV[0]), "\\n"' \xc3\xa9}, "2\n", '', 0);
 row('-C with an unknown letter', q{-CX -e 1}, '', "Unknown Unicode option letter 'X'.\n", 25);
 row('without -C, ${^UNICODE} is 0', q{-e 'print "${^UNICODE}\n"'}, "0\n", '', 0);
 row('-w sets $^W at compile time', q{-w -e 'BEGIN { print "b $^W\n" } print "w $^W\n"'}, "b 1\nw 1\n", '', 0);

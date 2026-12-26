@@ -26,6 +26,12 @@ not-supported.md → only then probe.*
 ## s556p7 (2026-12-27, Opus agent) -- plan study 7 (#8511): the structural changes ranked
 - did a structural batch lower its cluster's found rate: overload dispatch yes (10 of 194 filed before, 2 of 490 after), the builtin class table no (its own question is closed but for two askers left outside, #7260 #8527), s555's too young; the rank is place, bareword, binding, term, import (97 of 203 tasks), the `shim-exports` guard beside -> `docs/details-plan-s556.md` 8, `baselines/details-plan-s556/structural-rank.tsv`
 
+## s556e (2026-12-27, Opus agent) -- `return X or Y` (#8527); strings from and to the system are bytes (#8540, #2685); generation v2-25300
+
+- **`return X or Y` / `and` / `xor` is `(return X) or Y`** (#8527): the statement goes WHOLE to the expression parser, whose list-operator ceiling cuts it; Y is compiled, never run -> ir-spec 3.2 "ends `return`'s operand".
+- **ARGV, %ENV, readdir, glob, readlink, getcwd: bytes, one character per octet; decode them as in perl** (#2685 settled): the image's C-string format is LATIN-1, no conversion per source; `-C0` honoured, `-CA` real -> ir-spec 2.6b.
+- **A file name / argument / %ENV value handed to the system** (#8540): ONE helper `%p-sys-bytes`, by CONTENT: valid UTF-8 octets go out as they are, anything else with a high character as UTF-8.  The first ruling (one byte per character below 256) was REPLACED the same night: it made `use utf8; open ">", "café"` a new silent wrong.  Residue: a Latin-1 byte name -> ns-system-string-flag.
+
 ## s556p4 (2026-12-27, Opus agent) -- plan study 4 (#8508): the operator table as a matrix
 - operator x operand value x context GENERATED against perl, twenty of 238 runnable operators: 9,488 of 10,711 cells the same, 5 causes no task held (1 ordinary, #8540: file names are characters), 13 CPU-minutes; the whole table is about 116,000 cells; 100 of 291 operators with operands have no cell with a plain operand today -> `docs/details-plan-s556.md` 5, `baselines/details-plan-s556/op-surface.tsv`
 
@@ -49,6 +55,7 @@ not-supported.md → only then probe.*
 - **do the fixes carry to unread plain scripts** -- YES for unread scripts of read authors: `PWC-A2: 120 of 124` (96.8 %) on the code of MAIN-READY-192, threshold 93 % fixed before the run; no new cause -> `docs/rosetta-plan.md` 7j.
 - **half A of the Weekly Challenge is drawn out for kind 1** -- behind the cap of five stand only 71 authors, at two each at most 142 programs; an unread-AUTHOR draw exists only in half B (reserved for the exit check).
 - **`seen` by name before the author cap** (`seen_first` in a corpus descriptor): the admitted set is the same, the count is of every program the earlier samples took -> `tools/lib/PCLRosetta.pm`.
+
 ## s556t (2026-12-26, Opus agent) -- the queue's waiting measured (#8454); no sample canary (#8450)
 - **sample canary in the merge gate** -- MEASURED NO, not built: a ten-minute draw of passing CPAN-R / -D / -X files holds none of #7740 #7741 #7742; two files a distribution, uncut (379 files, 36 min warm), holds two; #7741 shows in no file of the three half-A samples.  Do not retry with a cleverer order: each regression showed in ONE file (session-log s556t).
 - **how long legs wait in the heavy queue; exclusive legs** -- `tools/queue-waiting.pl`; s553 .. s556: 35 % of the bounded legs' waiting stood behind exclusive legs, 65 % was full slots; recommended: one exclusive window a session (`docs/method-review-s556.md` 11.1; the reviewing session decides).

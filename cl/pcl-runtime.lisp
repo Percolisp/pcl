@@ -420,6 +420,59 @@
 
 (in-package :pcl)
 
+;;; --- STRINGS FROM AND TO THE SYSTEM ARE BYTES (#8540, #2685) -----------
+;;; perl's rule (docs/ir-spec.md 2, "system strings"): a file name, an
+;;; argument, an environment value ... that comes from the system is a BYTE
+;;; string (one character 0-255 per octet), and one handed to the system is its
+;;; octets.  ONE pair of conversions does it:
+;;;   in   SBCL's C-string format is LATIN-1 (below): getenv, readdir,
+;;;        readlink, getcwd, realpath, getpw*, strerror and *posix-argv* all
+;;;        decode through it, so no source has a conversion of its own;
+;;;   out  the same format writes characters 0-255 as their octets, and
+;;;        %P-SYS-BYTES first turns a string that is TEXT, not octets, into its
+;;;        UTF-8 (perl writes the string's internal bytes).  The seams that
+;;;        call it: %P-PATH-STRING, %P-LITERAL-PATH, the %ENV layer, glob
+;;;        and %P-SPAWN.
+;;; A saved core keeps the format, so its *posix-argv* and cwd are decoded
+;;; right at boot; an image that loads this SOURCE decoded them (and the path of
+;;; this file) as UTF-8 before it got here, and re-spells them once.
+
+(defun %p-raw-argv ()
+  "The process's argument vector, one character per octet."
+  (let ((argv (sb-alien:extern-alien
+               "posix_argv" (* (sb-alien:c-string :external-format :latin-1)))))
+    (loop for i from 0
+          for arg = (sb-alien:deref argv i)
+          while arg collect arg)))
+
+(defun %p-respell-path (path)
+  "PATH, whose name was decoded as UTF-8, spelled one character per octet."
+  (if (null path)
+      nil
+      (let ((name (sb-ext:native-namestring path)))
+        (if (every (lambda (c) (< (char-code c) 128)) name)
+            path
+            (sb-ext:parse-native-namestring
+             (map 'string #'code-char
+                  (sb-ext:string-to-octets name :external-format :utf-8)))))))
+
+(defun %p-system-strings-are-bytes ()
+  "Make LATIN-1 the format of every C string, once per image (see above)."
+  (when (not (eq sb-alien::*default-c-string-external-format* :latin-1))
+    (setf sb-alien::*default-c-string-external-format* :latin-1)
+    ;; the toplevel may have taken its own options off the front
+    (let ((keep (length (rest sb-ext:*posix-argv*))))
+      (when sb-ext:*posix-argv*
+        (let ((raw (%p-raw-argv)))
+          (setf sb-ext:*posix-argv* (cons (first raw) (last (rest raw) keep))))))
+    (setf *default-pathname-defaults* (%p-respell-path *default-pathname-defaults*))
+    (when *load-truename*
+      (setf *load-truename* (%p-respell-path *load-truename*)
+            *load-pathname* (%p-respell-path *load-pathname*)))))
+
+(%p-system-strings-are-bytes)
+(push '%p-system-strings-are-bytes sb-ext:*init-hooks*)
+
 ;;; --- Policy for THIS FILE (the runtime's own 21k lines) -----------------
 ;;; Task #950, measured s463av.  Until this declaim existed the runtime
 ;;; compiled at SBCL's DEFAULT policy: the only `(declaim (optimize …))` was at
@@ -9710,6 +9763,50 @@
          (loop for i from start below end
                when (>= (char-code (char v i)) #x80) return (- i start))))))
 
+;;; --- the way OUT to the system (#8540; the way in: STRINGS FROM AND TO THE
+;;; SYSTEM ARE BYTES, at the top of this file) ---
+(defun %p-sys-bytes (s)
+  "The octets, one character each, that perl hands the system for the string S
+   (a file name, a command's argument, an environment name or value).  perl
+   writes the string's internal bytes, which depend on its UTF-8 flag; PCL has
+   no flag, so the CONTENT answers, by the reading case mapping uses
+   (%p-bytes-look-utf8-p):
+     all ASCII                                    S as it is
+     high characters that read as valid UTF-8     S as it is (undecoded bytes)
+     anything else (a character above 255, or
+       a high one that is no UTF-8)               S's UTF-8 octets (text)
+   Idempotent.  The strings it misreads: docs/not-supported.md
+   ns-system-string-flag."
+  (let ((high (%p-first-high-char s)))
+    (if (and high (not (%p-bytes-look-utf8-p s high)))
+        (%p-utf8-octets s)
+        s)))
+
+(defmacro %p-with-byte-default (&body body)
+  "Run BODY, one SBCL call that converts a system string in the DEFAULT format
+   instead of the C-string one (run-program's arguments, sb-posix's readlink,
+   getcwd, mkstemp and mkdtemp),
+   with that format LATIN-1 too."
+  `(let ((sb-impl::*default-external-format* :latin-1))
+     ,@body))
+
+(defun %p-spawn (program args &rest keys)
+  "sb-ext:run-program with PROGRAM and ARGS passed as BYTES (%p-sys-bytes).
+   The default format is LATIN-1 (%p-with-byte-default) while the child is
+   started and only then: a :WAIT is done
+   outside the binding, because a Perl signal handler may run during it.  The
+   streams keep the format they had (the last :EXTERNAL-FORMAT, unless KEYS
+   names one)."
+  (let* ((format sb-impl::*default-external-format*)
+         (proc (%p-with-byte-default
+                 (apply #'sb-ext:run-program (%p-sys-bytes program)
+                        (mapcar #'%p-sys-bytes args)
+                        :wait nil
+                        (append keys (list :external-format format))))))
+    (when (getf keys :wait t)
+      (sb-ext:process-wait proc))
+    proc))
+
 (defun %p-case-bytes-p (s regime first-only)
   "Does this call map S by ASCII rules because S is undecoded UTF-8 BYTES?
    Only REGIME nil (/d) asks, and only when S has a char >= #x80 where the
@@ -11520,7 +11617,7 @@
    file), and never spawned at all unless a program reads the variable."
   (handler-case
       (let ((out (with-output-to-string (s)
-                   (sb-ext:run-program "git"
+                   (%p-spawn "git"
                                        (list "-C" (namestring root)
                                              "describe" "--tags" "--always")
                                        :search t :output s :error nil))))
@@ -11591,7 +11688,8 @@
   "$ENV{K} as perl reads it: the exported string, undef for an absent key or
    for one stored undef (*p-env-undef-keys*), the synthetic
    $ENV{_PCL_RUNTIME_} entry (task #1529)."
-  (let ((v (sb-posix:getenv k)))
+  (let* ((k (%p-sys-bytes k))
+         (v (sb-posix:getenv k)))
     (cond ((null v)
            (if (%p-runtime-env-synthetic-p k) (%p-pcl-version) *p-undef*))
           ((and (zerop (length v)) (gethash k *p-env-undef-keys*)) *p-undef*)
@@ -11601,14 +11699,15 @@
   "Store VALUE as $ENV{K}: export its string (an undef value exports \"\" and
    is remembered as undef).  Returns what the element now reads -- the
    STRING for a defined value, which is perl's in-place stringification."
-  (let ((v (if (p-box-p value) (unbox value) value)))
+  (let ((k (%p-sys-bytes k))
+        (v (if (p-box-p value) (unbox value) value)))
     (if (or (null v) (eq v *p-undef*))
         (progn (sb-posix:setenv k "" 1)
                (setf (gethash k *p-env-undef-keys*) t)
                *p-undef*)
         ;; a plain atom stringifies as itself (one FETCH for a tied scalar);
         ;; a reference stringifies through its BOX (class, overloading)
-        (let ((s (to-string (if (or (stringp v) (numberp v)) v value))))
+        (let ((s (%p-sys-bytes (to-string (if (or (stringp v) (numberp v)) v value)))))
           (sb-posix:setenv k s 1)
           (remhash k *p-env-undef-keys*)
           s))))
@@ -11616,8 +11715,9 @@
 (defun %p-env-remove (k)
   "Remove K from the environment (delete, a wholesale `%ENV = LIST`, the
    restore of a `local` on an absent key)."
-  (remhash k *p-env-undef-keys*)
-  (sb-posix:unsetenv k))
+  (let ((k (%p-sys-bytes k)))
+    (remhash k *p-env-undef-keys*)
+    (sb-posix:unsetenv k)))
 
 (defun %p-env-clear ()
   "Remove every variable from the environment (a wholesale `%ENV = LIST`,
@@ -20445,7 +20545,7 @@ which is one of #1140's escape spellings (probed)."
     (%p-when-tied-hash (r h)
                        (return-from %p-exists-p (p-true-p (%p-tie-call r "EXISTS" (%p-tie-key key)))))
     (cond
-      ((eq h '%ENV-MARKER%) (or (not (null (sb-posix:getenv k)))
+      ((eq h '%ENV-MARKER%) (or (not (null (sb-posix:getenv (%p-sys-bytes k))))
                                 ;; the synthetic entry (task #1529)
                                 (%p-runtime-env-synthetic-p k)))
       ((eq h '%INC-MARKER%) (nth-value 1 (gethash k *p-inc-table*)))
@@ -23432,7 +23532,7 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
    function must route through here.  The sb-posix calls need no routing
    (they pass strings to the C layer untouched), and p-glob is the ONE
    deliberate non-consumer: wildcard expansion is its job."
-  (sb-ext:parse-native-namestring (to-string name) nil
+  (sb-ext:parse-native-namestring (%p-sys-bytes (to-string name)) nil
                                   *default-pathname-defaults*
                                   :as-directory as-directory))
 
@@ -23597,7 +23697,7 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
    do's own context (task #2266): perl's do FILE is a require-kind `(eval)'
    frame, so `caller' at the file's top level is the do's site."
   (let ((*pcl-caller-wantarray* *wantarray*)
-        (filename (to-string (unbox filename-val))))
+        (filename (%p-sys-bytes (to-string (unbox filename-val)))))
     ;; An @INC hook's source filter runs while the file is READ, and a die in
     ;; it is the do-file's error: $@, undef (t/op/inccode.t [perl #92252]).
     (multiple-value-bind (abs-path hook)
@@ -27386,7 +27486,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
    settable on an open descriptor."
   (let ((template (format nil "~A/pcl-anon-XXXXXX"
                           (or (sb-posix:getenv "TMPDIR") "/tmp"))))
-    (multiple-value-bind (fd path) (sb-posix:mkstemp template)
+    (multiple-value-bind (fd path) (%p-with-byte-default (sb-posix:mkstemp template))
       (sb-posix:unlink path)
       (when append-p
         (sb-posix:fcntl fd sb-posix:f-setfl
@@ -27703,7 +27803,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
   "Perl sysopen: open(2) with an O_* bitmask, install the handle, return 1 on
    success.  On failure perl returns UNDEF and sets $! — so does this, from the
    syscall's own errno rather than a later reading of the C global."
-  (let* ((path-str (to-string path))
+  (let* ((path-str (%p-path-string path))
          (flag-word (truncate (to-number flags)))
          ;; Perl's default PERMS is 0666; the umask applies either way, because
          ;; it is applied by open(2) itself.
@@ -30243,7 +30343,8 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
     (:bad  (values nil sb-posix:ebadf))
     (:path (if (find #\Nul val)
                (values nil sb-posix:enoent)
-               (values val nil)))))
+               ;; VAL is nil for `_' before any stat: no path, no errno
+               (values (and val (%p-sys-bytes val)) nil)))))
 
 (defun %p-stat-buf (kind val lstatp)
   "Run the stat for an already-resolved operand: the sb-posix struct, or NIL
@@ -30625,8 +30726,9 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    Peeling the box first (`(to-string (unbox f))') handed unlink(2) the text
    \"Path::Tiny=ARRAY(0x...)\"; the filetests learned the same rule in #1031.
    The one spelling for stat/lstat, open, unlink, chmod, chown, utime, rename,
-   link, symlink, readlink, mkdir, rmdir and truncate."
-  (to-string x))
+   link, symlink, readlink, mkdir, rmdir, truncate, opendir, sysopen and chdir.
+   The answer is BYTES (%p-sys-bytes, #8540)."
+  (%p-sys-bytes (to-string x)))
 
 (defun p-unlink (&rest files)
   "Perl unlink - delete files via unlink(2), the path string passed to the
@@ -31431,7 +31533,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    DIR is the directory's own name, literally (opendir(3) takes it as is, a
    `*' in it is a character, #755); a symlink entry is its own name."
   (%p-open-kind-check dh :dir)
-  (let* ((dir-str (to-string dir))
+  (let* ((dir-str (%p-path-string dir))
          ;; The system's own answer (#2922): a failing opendir(3) sets $! as
          ;; perl's does (ENOENT, ENOTDIR for a plain file, EACCES) -- and the
          ;; stream it opens on success is the one the listing reads.
@@ -31921,7 +32023,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 
 (defun p-glob--expand (pat)
   "CORE::glob's expansion of PAT: csh_glob with the csh flags, as a vector."
-  (coerce (%p-glob-words pat *p-csh-glob-flags*) 'vector))
+  (coerce (%p-glob-words (%p-sys-bytes pat) *p-csh-glob-flags*) 'vector))
 
 (defun p-glob (&optional pattern)
   "Perl glob / <*.txt> - expand file glob pattern.
@@ -32009,7 +32111,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                (if (or (streamp raw) (p-dirhandle-p raw))
                    ;; It's a filehandle or dirhandle: fchdir not implemented
                    (p-die (format nil "The fchdir function is unimplemented at pcl line 0.~%"))
-                   (to-string dir))))))
+                   (%p-path-string dir))))))
     (handler-case
         (progn
           (sb-posix:chdir path)
@@ -32045,11 +32147,11 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 
 (defun p-getcwd ()
   "Perl getcwd/cwd - get current working directory."
-  (sb-posix:getcwd))
+  (%p-with-byte-default (sb-posix:getcwd)))
 
 (defun p-cwd ()
   "Perl cwd - alias for getcwd."
-  (sb-posix:getcwd))
+  (%p-with-byte-default (sb-posix:getcwd)))
 
 (defun p-rename (old new)
   "Perl rename - rename(2), both path strings passed to the C layer
@@ -32110,7 +32212,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 (defun p-readlink (path)
   "Perl readlink EXPR — return the target of a symbolic link (undef on failure).
    EXPR defaults to $_ (the codegen supplies it for the no-arg form)."
-  (handler-case (sb-posix:readlink (%p-path-string path))
+  (handler-case (%p-with-byte-default (sb-posix:readlink (%p-path-string path)))
     (error () (%pcl-save-errno) *p-undef*)))
 
 (defun %pcl-chown-id (x)
@@ -33676,13 +33778,13 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
           (err (%p-child-stdio *error-output* 'STDERR))
           (proc (%p-blocking (:restart)
                   (if (not shell-p)
-                      (sb-ext:run-program cmd prog-args
+                      (%p-spawn cmd prog-args
                                           :search t
                                           :input t
                                           :output out
                                           :error err
                                           :wait t)
-                      (sb-ext:run-program "/bin/sh" (list "-c" cmd)
+                      (%p-spawn "/bin/sh" (list "-c" cmd)
                                           :input t
                                           :output out
                                           :error err
@@ -33988,7 +34090,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 (defun %p-exec-spawn (program args search)
   "Start PROGRAM for p-exec with stdio and the inherited descriptors (see
    %p-exec-inherited-fds) passed through; do not wait."
-  (sb-ext:run-program program args
+  (%p-spawn program args
                       :search search :input t :output t :error t :wait nil
                       :preserve-fds (%p-exec-inherited-fds)))
 
@@ -34041,7 +34143,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   ;; does not exist is a failure of the call (#7909).
   (let ((proc (%p-child-host-error nil
                                    (multiple-value-bind (prog argv) (%p-command-words (list cmd))
-                                     (sb-ext:run-program (or prog "/bin/sh")
+                                     (%p-spawn (or prog "/bin/sh")
                                                          (if prog argv (list "-c" (to-string cmd)))
                                                          :search t
                                                          :input t
@@ -34170,7 +34272,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-25150"
+(defparameter *pcl-cache-generation* "v2-25300"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")
@@ -34808,9 +34910,10 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    the name REL-PATH (its last component for an explicit path); the file's
    path.  Octets as latin-1 -- the transpiler reads source as octets and lets
    `use utf8' decide -- unless the text holds a wide character."
-  (let* ((dir (sb-posix:mkdtemp
+  (let* ((dir (%p-with-byte-default
+               (sb-posix:mkdtemp
                (format nil "~A/pcl-inc-XXXXXX"
-                       (or (sb-posix:getenv "TMPDIR") "/tmp"))))
+                       (or (sb-posix:getenv "TMPDIR") "/tmp")))))
          (name (if (%p-explicit-path-p rel-path)
                    (file-namestring rel-path)
                    rel-path))
@@ -35473,7 +35576,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 (defun %p-run-transpiler-perl (args &rest keys)
   "sb-ext:run-program of the boot-time perl (*p-transpiler-perl*) with ARGS,
    or of `perl` searched on the current PATH when none was found at boot."
-  (apply #'sb-ext:run-program (or *p-transpiler-perl* "perl") args
+  (apply #'%p-spawn (or *p-transpiler-perl* "perl") args
          :search (null *p-transpiler-perl*) keys))
 
 (defun %p-missing-resolves-p (entry)
@@ -36595,7 +36698,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                    (error "Failed to transpile ~A" source-path)))
          (template (format nil "~A/pcl-nocache-XXXXXX"
                            (or (sb-posix:getenv "TMPDIR") "/tmp"))))
-    (multiple-value-bind (fd path) (sb-posix:mkstemp template)
+    (multiple-value-bind (fd path) (%p-with-byte-default (sb-posix:mkstemp template))
       (sb-posix:close fd)
       ;; mkstemp's template must end in XXXXXX, so the unique name it hands
       ;; back has no type; give it .lisp before loading.  LOAD on a typeless
@@ -36929,7 +37032,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   (let ((acc (make-string-output-stream)))
     (write-string abs acc)
     (dolist (part (list as-given
-                        (or (ignore-errors (sb-posix:getcwd)) "")
+                        (or (ignore-errors (%p-with-byte-default (sb-posix:getcwd))) "")
                         (format nil "~{~A~^:~}" inc-dirs)
                         (or (sb-posix:getenv "PERL5LIB") "")
                         *pcl-cache-generation*
@@ -37860,6 +37963,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
     ;; (a numeric-looking STRING still names a file, matching perl).
     (when (numberp path-str)
       (return-from p-require-file (p-require-version path-str)))
+    (when (stringp path-str) (setf path-str (%p-sys-bytes path-str)))
     ;; Check %INC to avoid reloading (Perl keys %INC by the string used; an
     ;; undef entry dies, #4162).
     (when (%p-inc-loaded-p path-str)
@@ -44546,8 +44650,8 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   (when (eq hv '%INC-MARKER%)
     (return-from %p-lhe-save (%p-inc-elem-local kv *p-undef*)))
   (if (eq hv '%ENV-MARKER%)
-      (let ((old (sb-posix:getenv kv))
-            (old-undef (gethash kv *p-env-undef-keys*))
+      (let ((old (sb-posix:getenv (%p-sys-bytes kv)))
+            (old-undef (gethash (%p-sys-bytes kv) *p-env-undef-keys*))
             (syn *p-runtime-env-hidden*))
         ;; `local $ENV{_PCL_RUNTIME_}` must hide the SYNTHETIC entry too, or
         ;; the localised key would still read (task #1529); the flag is saved
@@ -44616,8 +44720,8 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
     (return-from %p-lhe-init
       (%p-inc-elem-local kv (if (null init-val) *p-undef* init-val))))
   (if (eq hv '%ENV-MARKER%)
-      (let ((old (sb-posix:getenv kv))
-            (old-undef (gethash kv *p-env-undef-keys*))
+      (let ((old (sb-posix:getenv (%p-sys-bytes kv)))
+            (old-undef (gethash (%p-sys-bytes kv) *p-env-undef-keys*))
             (syn *p-runtime-env-hidden*))
         ;; See %p-lhe-save: the synthetic entry is hidden for the local's
         ;; extent (a REAL value assigned here wins over it anyway).

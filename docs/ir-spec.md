@@ -1593,6 +1593,34 @@ separate integer-power helper.  The divergence is deliberate, USER-ruled
 2026-09-07: `docs/not-supported.md` §Integers are unbounded: PCL has no
 64-bit boundary (revisit pointer, task #1513).
 
+### 2.6b Strings from and to the system are BYTES (normative, s556e, tasks #8540 #2685)
+
+**Sources.**  Every string the system hands over -- `@ARGV`, `%ENV` names and
+values, `readdir`, `glob`, `readlink`, `getcwd`, `$0` / `__FILE__` of a path,
+`getpw*`, `$!`'s text -- is a byte string, one character 0-255 per octet,
+whatever the locale: `length $ARGV[0]` of `café` is 5, and `decode("UTF-8",
+$ARGV[0])` is 4 characters.  There is no conversion per source: the C-string
+format of the image is LATIN-1 (`%p-system-strings-are-bytes`, set when the
+runtime loads and kept by a saved core).
+
+**Sinks.**  perl writes a string's INTERNAL bytes, which depend on its UTF-8
+flag.  PCL's strings carry no flag, so the sink reads the content, in one
+helper, `%p-sys-bytes`:
+
+| the string | is read as | what the system gets |
+|---|---|---|
+| all ASCII | -- | the string |
+| high characters, all 128-255, that form valid UTF-8 (`%p-bytes-look-utf8-p`, the reading of ir-spec 3.2h) | undecoded bytes | one octet per character |
+| anything else: a character above 255, or a high one that is no UTF-8 | text | the UTF-8 octets of the whole string |
+
+It never dies and never writes `?`, and it is idempotent.  Its callers: `%p-path-string` (every
+POSIX path operand), `%p-literal-path` (every CL pathname), the filetest operand,
+glob's pattern, `do FILE` / `require FILE`, the `%ENV` layer (a stored value reads
+back as its octets, as perl's does) and `%p-spawn`, the one starter of a child
+process.  What the content cannot tell: `docs/not-supported.md`
+ns-system-string-flag.  A string of a path in a form on an SBCL command line is
+spelled in ASCII (`PCLSbcl::cl_literal`).
+
 ## 2b. Declarations, scoping, and the rename families
 
 How a Perl declaration becomes CL is the one place where the transpiler

@@ -158,7 +158,6 @@ A `#!` line that does not name perl, such as `#!/bin/sh`, is a comment to
 | `-w` | turns on warnings | sets `$^W` and nothing else; `-W` and `-X` change nothing |
 | `-C` with `i`, `o` or `D` | sets the default layers for every `open()` | for the main program's `open()` calls only, not a module's |
 | `-C` on the `#!` line | `Too late` unless the command line has it too | applied |
-| `-C0` and `@ARGV` | arguments stay bytes unless `-CA` | arguments arrive decoded from UTF-8, and `-C0` cannot undo that |
 | `PERL5OPT` | its switches are added | not read |
 | a switch error | exit status from `errno`, usually 25 | always 25 |
 | error messages | | the text may differ; the failing place is the same. An uncaught `die` in a run with switches on the command line or with `-e` prints one extra line first, `While evaluating the form ...` |

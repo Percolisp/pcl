@@ -406,6 +406,18 @@ sub _heap_tag {
     return "-h$p";
 }
 
+# The Lisp literal of the byte string S for a form on an SBCL command line
+# (#8540).  The runtime's strings from and to the system are BYTES, one character
+# per octet, but SBCL decodes its own command line as UTF-8 before a runtime
+# loaded from source can say so: a string with a high byte is spelled in ASCII.
+sub cl_literal {
+    my ($s) = @_;
+    return q{#.(map 'string #'code-char '(} . join(' ', unpack 'C*', $s) . '))'
+        if $s =~ /[^\x00-\x7f]/;
+    $s =~ s/([\\"])/\\$1/g;
+    return qq{"$s"};
+}
+
 # The command that saves a core of RUNTIME into TMP, for the cache below and for
 # tools/install-pcl.
 sub core_build_command {
@@ -413,7 +425,7 @@ sub core_build_command {
     return join ' ', 'sbcl', (defined $heap_mb ? ('--dynamic-space-size', $heap_mb) : ()),
                      '--noinform', '--non-interactive',
                      '--load', quotemeta($runtime),
-                     '--eval', quotemeta(qq{(sb-ext:save-lisp-and-die "$tmp" :executable nil)});
+                     '--eval', quotemeta('(sb-ext:save-lisp-and-die ' . cl_literal($tmp) . ' :executable nil)');
 }
 
 our $CORE_KEY_VERSION = 2;    # bump when the key's ingredients change

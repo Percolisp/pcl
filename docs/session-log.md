@@ -46,6 +46,12 @@ Records and source reading only.  Of the merged structural batches one lowered i
 377 tasks of 24 clusters read, 203 marked as made impossible by one of 21 changes (a random 40 marked twice: 35 equal, kappa 0.83, one reader); five changes hold 97 of them.
 The write-up is `docs/details-plan-s556.md` section 8, the data `baselines/details-plan-s556/structural-rank.tsv`.
 
+## Session s556e (Opus 5.6 agent, 2026-12-27) -- `return X or Y`; strings from and to the system are bytes
+
+**#8527.**  61 + 14 probe lines, perl / base / tree: on the base every `return X or|and|xor Y` with a deciding X returned `X or Y`, `return or Y` was dropped, a returned array became its count; the siblings (`die`, `push`, `print`, `next`, `goto`, `exit`) were right.  `Pl::Stmt::break_shape` now reports the word (`low_word`) and the statement takes the route a top-level comma takes, into PExpr's ceiling.  No corpus file, `lib/**` file or shape moves.  A comparator `{ return $a->[0] <=> $b->[0] or $a->[1] cmp $b->[1] }` sorts as perl now (the second key is dead code there).
+
+**#8540 + #2685.**  Two hundred source / sink rows under two locales, SBCL 2.6.0, 2.5.2 and source mode.  On the base the decode idiom itself was broken (`decode("UTF-8", $ARGV[0])` gave U+FFFD) and `readdir` over a Latin-1 name died with a Lisp backtrace.  One image-wide setting replaced the UTF-8 decoding of every C string; the sinks share `%p-sys-bytes`, six `run-program` calls became `%p-spawn`.  A checkout, a cache directory and a script in a non-ASCII directory work, with a core and without.  readdir / open / `-e` / `%ENV` / `system` cost the same or less.
+
 ## Session s556p4 (Opus 5.6 agent, 2026-12-27) -- plan study 4 (#8508): the semantic surface as a matrix
 
 422 ops of `regen/opcodes` classed (34 internal, 291 with operands; 66 of those in no closed-set table, 34 more only with an overloaded operand).
@@ -96,6 +102,7 @@ Half A ran out at N = 124 (67 authors): the 3,987 programs behind the cap of fiv
 The one run, on the code of MAIN-READY-192 (v2-24800): `PWC-A2: 120 of 124 identical to perl (96.8 %)`, above the 93 % fixed before it -- the fixes carry.
 The four: ns-integers-unbounded 2 (one a time-out, alone too), ns-use-english 1, #1685 1 (three silent faces added to the task).  No new cause, no fixed key.
 Tools and records only; nothing under `Pl/*.pm`, `cl/`, `lib/` or `vendor/`; part b of #8458 (one-liners and switches) stays open.
+
 ## Session s556t (Opus 5.6 agent, 2026-12-26) -- the queue's waiting measured (#8454); the sample canary measured, NOT built (#8450)
 
 **#8454.**  `tools/queue-waiting.pl` (test `tools/t/queue-waiting.t`) joins the tickets of the heavy queue with the START / END

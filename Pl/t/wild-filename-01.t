@@ -21,7 +21,7 @@
 
 use strict;
 use warnings;
-use Test::More tests => 15;
+use Test::More tests => 22;
 use File::Temp qw(tempfile);
 use FindBin qw($RealBin);
 use lib $RealBin;
@@ -123,3 +123,48 @@ is($pcl{'udir'},  $perl{'udir'},  'unlink of a directory answers 0/EISDIR instea
 is($pcl{'cnt'},   $perl{'cnt'},   'unlink count over all wildcard-char names');
 
 is($pcl_out, $perl_out, 'full wildcard-filename battery matches perl byte for byte');
+
+# ---- STRINGS FROM AND TO THE SYSTEM ARE BYTES (#8540, #2685; s556e; ir-spec
+# 2.6b) ----  Each program runs in its own directory under perl and under PCL;
+# the names ON DISK are read by THIS perl (the oracle) after it, so a runtime
+# that is only consistent with itself fails.
+use File::Temp qw(tempdir);
+sub on_disk { opendir my $d, $_[0] or die; return join ' ', map { sprintf '%vd', $_ } sort grep { !/^\./ } readdir $d }
+sub bytes_row {
+    my ($name, $code, @args) = @_;
+    my ($pfh, $pf) = tempfile(SUFFIX => '.pl', UNLINK => 1);
+    print $pfh 'use File::Temp (); chdir shift; $| = 1; sub v { sprintf "%d:%vd", length $_[0], $_[0] }' . "\n$code"; close $pfh;
+    my @res;
+    for my $how (['perl'], ["$RealBin/../../pcl"]) {
+        my $d = tempdir(CLEANUP => 1);
+        local $ENV{PCL_BYTES_ROW} = "caf\xc3\xa9";
+        open my $o, '-|', 'sh', '-c', 'exec "$@" 2>&1', 'sh', @$how, $pf, $d, @args or die;
+        my $out = do { local $/; <$o> }; close $o;
+        push @res, $out . "disk: " . on_disk($d) . "\n";
+    }
+    is($res[1], $res[0], $name);
+}
+my ($cafe, $smile) = ("caf\xc3\xa9", "\xe2\x98\xba");
+bytes_row('#8540: a UTF-8 name in undecoded source is written once, not doubly encoded; mkdir, symlink, rename too',
+    qq{open my \$f, ">", "na\xc3\xafve.txt" or die; mkdir "d$cafe"; symlink "$cafe", "s$cafe"; rename "na\xc3\xafve.txt", "$cafe"; }
+  . qq{print -e "$cafe" ? 1 : 0, -d "d$cafe" ? 1 : 0, " ", v(readlink "s$cafe"), "\\n";});
+# Right on the base too: it GUARDS the sink's reading (a name of decoded text whose
+# letters are all below 256 is written as UTF-8, never as one Latin-1 byte).
+bytes_row('a `use utf8` literal name with a Latin-1-range letter goes out as UTF-8',
+    qq{use utf8; open my \$f, ">", "$cafe" or die; close \$f; print -e "$cafe" ? 1 : 0, "\\n"; print length("$cafe"), "\\n";});
+bytes_row('#2685: @ARGV and %ENV hold bytes, and the decode idiom decodes them',
+    q{use Encode; my $n = decode("UTF-8", $ARGV[0]); print v($ARGV[0]), " ", v($n), " ", v(decode_utf8($ENV{PCL_BYTES_ROW})), "\n";}
+  . q{ open my $f, ">", $ARGV[0] or die; print -e $n ? "found\n" : "not found\n"; print -e encode_utf8($n) ? "found\n" : "not found\n";}
+  . q{ my $x = $ARGV[1]; print utf8::decode($x) ? 1 : 0, " ", ord($x), "\n";}, $cafe, $smile);
+bytes_row('a name with a character above 255 is its UTF-8 octets',
+    q{my $n = "\x{263a}\xe9"; open my $f, ">", $n or die; close $f; print -e $n ? 1 : 0, " ", v(glob("*")), "\n"; mkdir "d$n"; chdir "d$n"; require Cwd; print((Cwd::getcwd() =~ m{([^/]+)\z}) ? v($1) : 0, "\n");});
+bytes_row('a UTF-8 name goes round: readdir -> -e -> open -> rename -> unlink',
+    q{open my $f, ">", $ARGV[0] or die; close $f; opendir my $d, "." or die; my ($n) = grep { !/^\./ } readdir $d; print v($n), $n eq $ARGV[0] ? " same" : " other", "\n";}
+  . q{ print -e $n ? 1 : 0, open($f, "<", $n) ? 1 : 0, rename($n, "$n$n") ? 1 : 0, " ", v(glob "c*"), " ", unlink("$n$n"), "\n";}, $cafe);
+bytes_row('a child gets the bytes: system, exec, backticks and an environment value',
+    qq{my \$p = 'printf "%vd\\n", \$ARGV[0] // \$ENV{ZZ}'; system "perl", "-e", \$p, "$cafe"; system "perl", "-e", \$p, "\\x{263a}"; }
+  . qq{{ no warnings; \$ENV{ZZ} = "\\x{263a}" } system "perl", "-e", \$p; print v(\$ENV{ZZ}), " ", v(`echo $cafe`), "\\n"; exec "perl", "-e", \$p, "$cafe";});
+bytes_row('a module in a non-ASCII directory loads, twice (the second from the cache)',
+    qq{mkdir "$cafe"; open my \$f, ">", "$cafe/PclBytesRow.pm"; print \$f "package PclBytesRow; sub f { __FILE__ } 1;"; close \$f; }
+  . qq{print v(do { my \$o = `"\$ARGV[0]" -I"$cafe" -MPclBytesRow -e "print PclBytesRow::f()"`; \$o =~ s{.*/(?=caf)}{}s; \$o }), "\\n" for 1 .. 2;},
+    "$RealBin/../../pcl");
