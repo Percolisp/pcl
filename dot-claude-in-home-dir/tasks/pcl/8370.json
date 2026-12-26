@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FOUND s556i (2026-12-27) by the scaling map of 44a04c0f0 (code MAIN-READY-190, v2-24600) against the s554i map (-163).  LABEL: LOUD (time).\nREPRODUCER: tools/scaling-probe.pl --phase C --axis nest-for --sizes 20,40,80\nMEASURED in one leg, each s554f side twice in turn (load 11-12, CPU seconds at 40 / 80, Cf then Ct):\n  -163 (03a166c05)                      0.16 / 1.92    0.20 / 1.99\n  017ddea90^ (before s554f, v2-21900)   0.16 / 1.93    0.16 / 1.91    again 0.16 / 1.89   0.17 / 1.96\n  aa698badb (after s554f, v2-22000)     0.28 / 3.95    0.23 / 3.83    again 0.28 / 3.67   0.26 / 3.85\n  44a04c0f0 (-190)                      0.26 / 3.66    0.25 / 3.75\nMemory is about the same on both sides.  `nest-block` (bare blocks, the same depths) does not move.\nATTRIBUTION: s554f (seven commits, 017ddea90 .. aa698badb).  For the 3-deep program the emitted text of -163 and -190 is the same but for paths and the generation, so the cost is in what the runtime's loop macro (`p-foreach-raw`) expands to.  NOT TRACED: which form of the expansion; that it is the safe-point check at the loop's back edge is the likely reading, not measured.  The cheap check: the axis with that check taken out of the macro.\nThe exponent (k 2.5 to 3 at 20 to 80, about 4 at 40 to 160) was there before and is not this task.\n",
+   "found_by" : "s556i (bar: tools/scaling-probe.pl)",
+   "frequency" : "rare",
+   "frequency_reason" : "measured on 40 to 80 loops nested in each other; at 20 deep the two sides are within the noise",
+   "id" : "8370",
+   "mechanism" : "speed",
+   "mechanism_reason" : "compile cost of the loop driver's expansion",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "LOUD (time): deeply nested foreach loops compile twice as slowly since the safe points (s554f, #6903) -- 80 nested `for my $i (1) {` 1.9 -> 3.8 s, 40 nested 0.16 -> 0.27 s; the growth (k about 3) is older",
+   "triage" : "in",
+   "triage_reason" : "valid perl is slow to build (a LOUD cost, never a wrong answer)"
+}

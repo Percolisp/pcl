@@ -68,6 +68,15 @@ interpolation scanner) and s556b (#7742 #8143 #8209, places).  The running notes
 number that says when to stop.  Ten tasks filed for its changes (#8450 .. #8459), THE ONE LIST of the owner's
 decisions rebuilt (eight new lines, one answered line out), `baselines/batch-cost.tsv` started.
 
+## Session s556i (Opus 5.6 agent, 2026-12-26 / 27) -- the instruments batch on MAIN-READY-190 (44a04c0f0, code 64eee2dd3, v2-24600): measurement only
+
+- **Calendar**: 22 due, 1 soon of 37 (20:43), no BROKEN row.  **Mechanism clusters**: twelve flagged (five in s555i).  Eight are new: `tap-layer`, `handle-layer`, `builtin-answers`, `static-import-facts` have a design task; `location-caller-warnings`, `referent-kind`, `size-limits`, `phase-model` have none.  `bareword-resolution` left the list.  s555 filed far more tasks than the sessions before it, and that is part of the step.
+- **Everyday**: 116 of 122 on the second run: nothing moved.  The first, cold run read 114: Archive-Tar-Compress and Math-BigInt-BigFloat timed out at 60 s; both equal perl in the second.
+- **Closed sets `--quick`**: 3,265 of 3,592, NEW 0.  Against the same cells of the round's whole run on -173: 12 became identical (#5750 eight and #5706 two, s555v; #2941 two, s555b), none went the other way.  400 cells are new (s555e's two answer columns); the one newly empty row, `ioctl`, is theirs and keyed to ns-builtins-ruled-out.
+- **Scaling map**, all 240 axes (2 h 32 min on a box at load 8-18, where perl's own times are 2 to 3 times those of the s554i map: exponents and caps compare, seconds do not), no WRONG answer.  Down from k about 2 to about 1: ten partial-write and append axes (`data-str-*`: s555j #6780 #6591 #6950), `data-obj-isa-depth` (s555w's kept ancestor list, #4523).  `locals` at 300 compiles where it exhausted the heap (s555k, #6642, by reading).
+- **One mover the wrong way**: **#8370** deeply nested `foreach` loops compile twice as slowly since s554f (#6903), 40 nested 0.16 -> 0.27 s, 80 nested 1.9 -> 3.8 s, both sides of the batch measured twice; the exponent is older, and real code nests 11 deep at most.
+- The other compile and transpile cells that crossed 1.3 for the first time were run again beside -163 in one leg: at equal load they cost what they cost there.  Not run again: the PPI phase (its code is unchanged), three string axes that were over it before (`data-str-front-subst`, `-prepend-control`, `-split-join`), `expr-plus-*` (the same megabytes, k 1.22 -> 1.31), and two cells that met the 120 s limit because the box was slower (`use-constant`, `nest-closure-vars`).  `for-modifiers` at 600 now runs out of heap, where s554i got through at 967 MB; at 400 both trees need the same (#6760).
+- No baseline or cause row edited, no history row appended (`--quick` cannot record one, and the everyday row of this code is in).
 
 ## Session s555 (Fable, the reviewing session, 2026-12-24 21:28 .. 2026-12-26 02:15) -- MAIN-READY-167 .. -190 merged; two rounds; the heap from the machine approved and built; ended by the owner with six batches stopped mid-way
 
