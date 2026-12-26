@@ -160,9 +160,6 @@ bop.t	29	str var | const str	'0'	'{yt'	#1028 (bitwise ops numify a ref/glob/qr//
 bop.t	30	str var | const str again	'0'	'{yt'	#1028 (bitwise ops numify a ref/glob/qr//object/undef operand)
 caller.t	30	@DB::args doesn't leak with $^P = 0	''	\s*0 1 DESTROY 0 0\s*	#1450 (@DB::args is never populated) + NS:`DESTROY` called by garbage collector
 caller.t	31	@DB::args doesn't leak with $^P = 1	''	\s*0 1 DESTROY 0 0\s*	#1450 (@DB::args is never populated) + NS:`DESTROY` called by garbage collector
-caller.t	62	BEGIN block sees correct caller filename	undef	'virtually/op/caller.t'	NS:`caller()` filename and line number [DEFERRED] + #233
-caller.t	63	BEGIN block sees correct caller line	undef	'12345'	NS:`caller()` filename and line number [DEFERRED] + #233
-caller.t	64	BEGIN block sees correct caller package	undef	'RT129239'	NS:`caller()` filename and line number [DEFERRED] + #233
 caller.t	49	GH #15109 - callers count	'0'	'10'	NS:caller() fidelity [DEFERRED, USER s488] + #233 (caller() fidelity family)
 caller.t	48	GH #15109 - eval	'Can't locate Apack.pm in @INC (@INC contains: lib/caller/) at (eval 2) line 1. '	''	NS:caller() fidelity [DEFERRED, USER s488] + #233 (caller() fidelity family)
 caller.t	60	GH #15109 - eval okay	'Can't locate Foo.pm in @INC (@INC contains: lib/caller/) at (eval 3) line 1. '	''	NS:caller() fidelity [DEFERRED, USER s488] + #233 (caller() fidelity family)
@@ -176,7 +173,6 @@ caller.t	56	GH #15109 level 6	undef	\(eval \d+\):1	NS:caller() fidelity [DEFERRE
 caller.t	57	GH #15109 level 7	undef	\(eval \d+\):1	NS:caller() fidelity [DEFERRED, USER s488] + #233 (caller() fidelity family)
 caller.t	58	GH #15109 level 8	undef	\(eval \d+\):1	NS:caller() fidelity [DEFERRED, USER s488] + #233 (caller() fidelity family)
 caller.t	59	GH #15109 level 9	undef	caller\.t	NS:caller() fidelity [DEFERRED, USER s488] + #233 (caller() fidelity family)
-caller.t	1	[perl #68712] filenames after require in a BEGIN block	undef	'caller.t'	NS:`caller()` filename and line number [DEFERRED] + #233
 caller.t	2	all bits off via "no warnings"			#221 (NS:Warnings-gated diagnostics are absent)
 caller.t	20	anonymous subroutine name	undef	'main::__ANON__'	NS:caller() fidelity [DEFERRED, USER s488] + #233 (caller() fidelity family)
 caller.t	34	caller dies with tie @DB::args	''	^Cannot set tied \@DB::args at 	#1450 (@DB::args is never populated) + #155 (NS:tie on an ARRAY or HASH)
@@ -232,7 +228,6 @@ eval.t	131	Right line number for eval "{;"	''	'Missing right curly or square bra
 eval.t	107	eval and last	' The function main::pl-A is undefined.'	'ok '	#155 (NS:tie on an ARRAY or HASH -- the child does `tie @a, A`)
 eval.t	127	eval clears %^H	'ok ok nokay'	'ok ok ok'	NS:Lexical compile-time hints (`$^H` / `%^H` scoping)
 eval.t	128	eval does not localise %^H at run time			NS:Lexical compile-time hints (`$^H` / `%^H` scoping)
-eval.t	133	eval qq{\${\nfoo\n}; warn} updates the line number correctly	'should be line 3 at - line 3. '	'should be line 3 at (eval 1) line 3. '	NS:Error message text and format
 eval.t	109	eval syntax error, no warnings	''	^syntax error	NS:Error message text and format
 eval.t	160	test that nested eval '1+;' calls sig die as expected	'after eval '	'after eval X at - line 1.'	NS:Error messages: no "at FILE line N" location info
 eval.t	161	test that nested eval '1+;1+;1+;1+;1+;1+;1+;1+;1+;1+;1+;' calls sig die as expected	'after eval '	'after eval X at - line 1.'	NS:Error messages: no "at FILE line N" location info
@@ -517,3 +512,4 @@ sort.t	164	overload string called twice	'0'	'2'	#1021 (sort default comparator i
 reset.t	42	check $^W has been zeroed	'1'	'0'	NS:`reset()` for one-match `?pattern?` and named captures (s506f: exposed when $^W became assignable)
 readline.t	35	error after trying to readline file opened for write			#3531 (a failed readline does not set the handle error flag; reached since s521b #3326)
 readline.t	36	closing the file should fail			#3531 (same: close stays true; reached since s521b #3326)
+# s555aa (2026-12-26, Opus 5.6, EDITED BY HAND -- five rows LEAVE): caller.t 1 62 63 64 (a BEGIN block's `caller` names file, line and package, #5101 #7700) and eval.t 133 (a warn in a string eval's text names `(eval 1)`, #1360).

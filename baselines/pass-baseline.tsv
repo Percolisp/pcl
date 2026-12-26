@@ -483,7 +483,7 @@ bless.t	OK	106	0	106
 blocks.t	OK	16	9	26
 bool.t	OK	8	0	8
 bop.t	PARTIAL	499	10	510
-caller.t	OK	36	76	112
+caller.t	OK	40	72	112
 chars.t	OK	34	0	34
 chdir.t	OK	25	0	44
 chop.t	OK	144	0	148
@@ -511,7 +511,7 @@ dor.t	OK	30	2	34
 each.t	OK	51	0	65
 each_array.t	OK	65	0	65
 errno_test.t	OK	2	0	2
-eval.t	PARTIAL	138	22	169
+eval.t	PARTIAL	139	21	169
 exists_sub.t	OK	18	0	18
 exp.t	OK	30	0	31
 flip.t	OK	12	2	14
@@ -634,3 +634,4 @@ wantarray.t	OK	28	0	28
 warn.t	OK	11	0	11
 while.t	OK	4	0	4
 yadayada.t	OK	22	12	34
+# s555aa (2026-12-26, Opus 5.6, EDITED BY HAND): caller.t 36 -> 40, eval.t 138 -> 139 passing (#5101 #7700 #1360; the rows are named in fail-baseline.tsv).
