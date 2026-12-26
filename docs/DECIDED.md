@@ -11,6 +11,9 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s556p4 (2026-12-27, Opus agent) -- plan study 4 (#8508): the operator table as a matrix
+- operator x operand value x context GENERATED against perl, twenty of 238 runnable operators: 9,488 of 10,711 cells the same, 5 causes no task held (1 ordinary, #8540: file names are characters), 13 CPU-minutes; the whole table is about 116,000 cells; 100 of 291 operators with operands have no cell with a plain operand today -> `docs/details-plan-s556.md` 5, `baselines/details-plan-s556/op-surface.tsv`
+
 ## s556p1 (2026-12-27, Opus agent) -- plan study 1 (#8505): where the bugs come from
 - root cause of a found task, class x channel: of 465 wrong behaviours found since s545 45 % are a missing case of a closed set, 20 % an interaction, 14 % a second answerer (undercounted while open); the rare list is not one class, neighbour probes filed 45 % of it -> `docs/details-plan-s556.md` 2, `baselines/details-plan-s556/found-by-class.tsv`
 

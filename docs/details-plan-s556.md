@@ -338,3 +338,129 @@ name the module and the task or the closure line does, and the hand reading was 
 - **Kind 5's rate**: a second draw of 100 counted on the distributions whose tests load their own code.
 - **Kind 1 for unread authors**: only the reserved part can say; it was not read, counted or listed.
 - **The depth behind the first cause**: the walk with stand-ins (`docs/method-review-s553.md` 3), done once (Mojolicious) and never as a census step.
+
+## 5. The semantic surface as a matrix (study s556p4, #8508)
+
+perl's operator table x operand value x context, twenty operators of it generated and run against perl.  Taken on
+2026-12-27, tree `323f4fbdf` (generation v2-25150), perl 5.40.3.  Data: `baselines/details-plan-s556/op-surface.tsv`
+(all ops) and `op-matrix-20.tsv` (the twenty).
+
+**In short.**  Generation is cheap to run: 10,711 cells cost 13 CPU-minutes.  It found five causes that no task held,
+one of them ordinary.  Most of what differs is already known: 1,223 cells differ, and 1,031 of them have one of eleven
+open tasks or a ruling as their cause.  The whole table is about 120,000 cells and 2.5 CPU-hours.  What it costs is
+the reading of its causes, not the run.
+
+### The operator table
+
+`regen/opcodes` of perl 5.40.3 has **422 ops**.  The class was given by hand, one spelling per op; perl's own optree
+confirmed that the spelling reaches the op for all but three (the `class` feature's).
+
+| class | ops | no closed-set table has cells about it |
+|---|---|---|
+| an operator with operands (`$x + $y`, `rename`, `-g`) | 291 | 66 |
+| spelled, no operand (`time`, `wantarray`) | 30 | 17 |
+| control or declaration syntax (`return`, `last`, a signature) | 31 | 26 |
+| perl's own variant of another op's spelling (`i_add`, `schop`) | 36 | 36 |
+| internal: no program spells it | 34 | 34 |
+
+- Of the 291, 34 more have cells only with an OVERLOADED operand (`+`, `<`, `eq` ...): what they do with a plain number
+  or string is in no table.  So 100 of 291 lack cells with ordinary operands.
+- 49 of the 291 occur in no cell at all, not even as scaffolding (a constant-folded op is not seen, so a few of these
+  may be there).
+- 262 names of PCL's runtime implement the 291.  25 ops have none: 15 are ruled out (SysV IPC, `ioctl`, `syscall`, DBM
+  files, `chroot`), 3 are reference aliasing, 7 are `builtin::` functions kept in `lib/`.
+
+### The size
+
+The pool has 30 values: the 26 of the task (its integer beyond 64 bits taken as a number and as a string, its
+references as six kinds) and four ordinary ones (3, -3.7, an existing file's name, a directory handle).  There are 8
+contexts: void, scalar, list, boolean, in a string, a `foreach` alias that is written, assigned to, `local`.
+
+238 operators can be run; 53 are left out by the tables' own exclusion list (processes, sockets, SysV IPC, network
+names) or by a ruling (`~~`, reference aliasing).
+
+| | cells |
+|---|---|
+| every operand x every operand x context | 48.8 million (nearly all from the 7 operators with four operands) |
+| pairwise: every pair of two operands, and of operand and context | about 124,000 |
+| the same in the contexts perl accepts | about 116,000 |
+| in today's tables, about the twenty operators below | 506 |
+
+### The twenty operators
+
+Rule, fixed before the first run: the 238 in perl's order, every eleventh.  An operator with one operand got all its
+cells, one with two the pairwise cover.  `chop` and `sort` are list operators and got two operands.
+
+| operator | cells | same | ruled | open | causes of the open cells |
+|---|---|---|---|---|---|
+| `oct`, `stat` | 360 | 360 | 0 | 0 | |
+| `*`, `~.`, `pack` | 1,980 | 1,768 | 212 | 0 | |
+| `>`, `ne`, `print`, `-g`, `-C` | 2,340 | 1,866 | 72 | 387 | #1391 (and 15 cells of the clock) |
+| `bless` | 900 | 891 | 0 | 9 | #2015 |
+| `chop` | 841 | 728 | 0 | 112 | #7853, #7098 (and 1 cell where perl is wrong) |
+| `ucfirst` | 180 | 176 | 0 | 4 | #2092 |
+| `keys @$x` | 180 | 168 | 0 | 12 | #5161 |
+| `sort` | 900 | 856 | 0 | 44 | #1391, #5620, **new** |
+| `&&=` | 870 | 763 | 0 | 107 | **new**, **new** |
+| `fileno` | 180 | 145 | 0 | 35 | #1391, #220, #5123, #5759 |
+| `rename` | 900 | 899 | 0 | 1 | **new** |
+| `closedir` | 180 | 40 | 0 | 140 | #5813, #1391, #220 |
+| `getservbyport` | 900 | 828 | 14 | 58 | **new** |
+| **total** | **10,711** | **9,488 (88.6 %)** | **298** | **909** | 11 known, 5 new |
+
+- "Ruled" is the address of a reference used as a number (272), integers without a 64-bit limit (17), `pack`'s pointers (9).
+- 435 of the 909 open cells are ONE known cause: an operator's constant result is read-only in perl (#1391).
+- Five operators are done (nothing open), and five more differ only by #1391.
+
+**The five new causes:**
+
+| cause | cells | frequency | where it is kept |
+|---|---|---|---|
+| a file name is characters, not bytes: `readdir` and `glob` of `café.txt` print a wrong byte, `-e "café.txt"` misses it, `open ">"` creates a doubly encoded name | 1 | **ordinary**, silent | #8540 |
+| `local ($x &&= 1) = 2` is a dropped statement | 106 | rare, loud | here |
+| infinity or NaN as an integer operand dies with SBCL's own message (`getservbyport(9**9**9, "tcp")`, also `chr`) | 58 | rare, loud | here |
+| `sort(KON, $y)` with a constant first: perl sorts the string "KON", PCL takes it as the comparator and loses it | 10 | rare, silent | here |
+| `$1 = $1` dies; perl lets it pass | 1 | rare, loud | here |
+
+The ordinary one was half known: #2685 asks since October whether strings from the system are bytes, for `@ARGV` only, and
+calls it low.  Nobody had measured a file name.  Two known ones deserve a second look: `use constant CLASS => "Foo"; bless {}, CLASS` makes an
+object of class "CLASS" (#2015, no frequency set), and #2092.
+
+### The yield
+
+| finder | new causes | ordinary | machine | agent |
+|---|---|---|---|---|
+| this matrix, 20 operators | 5 | 1 | 0.22 CPU-h | about 0.7 h, the generator included |
+| hand table, builtins' failure values (s555e) | 12 | 1 | not recorded | about 1.7 h |
+| fresh draw CPAN-R3 (s555c) | 16 | 7 | not recorded | about 2.3 h |
+| fresh draw PWC-A2 (s556d) | 0 | 0 | not recorded | 0.6 h |
+
+Per CPU-hour the matrix gives 23 new causes, 4.6 of them ordinary; per agent-hour 7 and 1.4.  CPAN-R3 gives 7 and 3.0
+per agent-hour, s555e 7 and 0.6.  The hours of s555c and s555e run from their brief's commit to their last one.  **One
+ordinary find is one find**: its 95 % interval is 0.03 to 5.6 per twenty operators.
+
+### What it says for the plan
+
+- **Generation can replace HAND TABLES and neighbour probes for rare causes; it does not replace the draw.**  It finds new
+  causes as fast as a CPAN draw, but one in five is ordinary against seven in sixteen.
+- **The coverage number exists**: per operator, cells that agree or are ruled, of cells generated.  Today: 5 of 20 done.
+- **The whole table**: about 116,000 cells, 2.3 CPU-hours, under 1.5 hours at four jobs beside other work.  Scaled from the
+  twenty, 238 operators would give about 60 new causes (19 to 140) and about 12 ordinary (0 to 67).  That assumes that
+  causes do not repeat between operators; 14 of the 16 open ones were seen in one operator only, so it is not far off, but
+  the sample is small.  The keying took about 20 minutes for twenty operators, so roughly 4 agent-hours for all.
+- **Two changes before a full run**: the `foreach` alias context as a table of its own (it repeats #1391 in every
+  operator with a constant result), and a reference's address kept out of arithmetic.
+
+### What it cannot say
+
+- Warnings and messages: a cell compares output and "it died".  77 cells differ on stderr alone and were not read.
+- The SPELLING of an operand: every value sits in a `my` variable (or `$1`, `$_`, a constant).  A literal, a package
+  variable, an element or a call compile to other code in PCL and were not varied; `places` does that for writers.
+- `use integer`, control syntax, and interactions of two operators (#8509).
+- `=` and `local` as contexts: perl refuses them for 19 of the twenty.
+- How often a listed cause was assigned wrongly: the keys are rules over operator and operand (each rule read on a few
+  of its cells), not a reading of all 1,223.
+
+**Made with** `scratch/s556p4/` of the study's worktree: `ops-spelling.txt` and `choose.pl` (the list, the rule),
+`gen.pl` (pool, contexts, cells; it runs on `tools/closed-set/ClosedSet.pm`: 219 batches, none lost), `diffs.pl` and
+`key.pl` (causes), `opwalk2.pl`, `pclmap.pl` and `subj.pl` (the operator table), `size.pl`.

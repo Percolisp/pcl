@@ -1,0 +1,427 @@
+# op-surface.tsv -- the 422 ops of perl's regen/opcodes, one row each.  study s556p4 (#8508), 2026-12-27, tree 323f4fbdf = generation v2-25150, perl 5.40.3; docs/details-plan-s556.md section 5
+# class (by hand): V an operator a program spells and gives operands; N spelled, no operand; C control or declaration syntax; A perl's own variant of another op's spelling; I internal, no program spells it.
+# operands: how many operand slots the study counts.  subject: the closed-set tables with cells ABOUT the op (builtins and overload by name; the others read off their rows and columns by hand).
+# occurs: table=cells whose optree holds the op beyond the prelude (B; constant folding hides an op).  pcl: the names pl2cl emits for the spelling, `-' = none of the runtime's own.
+# op	class	operands	subject	occurs	pcl	spelling
+null	I	-	-	builtins=4058 decl-sites=765 hash-readers=900 list-items=621 local=1087 overload=1561 places=1405 proto-args=576	-	
+stub	N	0	list-items	builtins=8 decl-sites=29 hash-readers=25 list-items=153 local=12	-	$r = ()
+scalar	V	1	builtins	builtins=436 hash-readers=128 local=1087 overload=1	p-scalar	$r = scalar(@a)
+pushmark	I	-	-	builtins=8116 decl-sites=1226 hash-readers=1136 list-items=732 local=1321 overload=3122 places=1848 proto-args=1152	-	
+wantarray	N	0	builtins	builtins=20	p-wantarray	$r = wantarray
+const	N	0	builtins	builtins=7564 decl-sites=575 hash-readers=948 list-items=591 local=1250 overload=3122 places=1777 proto-args=580	-	$r = 'k'
+gvsv	N	0	local places	builtins=4058 decl-sites=156 hash-readers=106 list-items=101 local=1087 overload=1561 places=275 proto-args=576	-	$r = $g
+gv	N	0	local	builtins=4058 decl-sites=765 hash-readers=1095 list-items=621 local=1448 overload=1561 places=1413 proto-args=576	p-backslash p-make-typeglob	$r = \*g
+gelem	V	2	-	overload=14	p-glob-slot p-make-typeglob	$r = *g{SCALAR}
+padsv	N	0	decl-sites places	builtins=2847 decl-sites=652 hash-readers=656 list-items=499 local=1156 overload=3122 places=2519 proto-args=773	-	$r = $x
+padsv_store	A	-	-	builtins=1027 decl-sites=182 hash-readers=309 list-items=216 local=69 overload=1561 places=1081 proto-args=576	-	$r = 5
+padav	N	0	decl-sites	builtins=4066 decl-sites=622 hash-readers=205 list-items=361 local=1101 overload=31 places=628 proto-args=593	-	$r = @a
+padhv	N	0	decl-sites	builtins=1457 decl-sites=64 hash-readers=274 list-items=98 local=48 places=590 proto-args=41	-	$r = %h
+padany	I	-	-	-	-	
+rv2gv	V	1	local overload	builtins=4058 decl-sites=3 hash-readers=1 local=42 overload=1561 places=168 proto-args=8	p-dynamic-typeglob	$r = *{$x}
+rv2sv	V	1	overload places	builtins=4058 decl-sites=156 hash-readers=152 list-items=101 local=1229 overload=1575 places=478 proto-args=596	p-cast-$	$r = $$sr
+av2arylen	V	1	local	local=14	p-array-last-index p-dyn-once	$r = $#a
+rv2cv	V	1	-	builtins=4058 decl-sites=765 hash-readers=897 list-items=621 local=1087 overload=1561 places=1405 proto-args=1152	p-backslash-sub-ref	$r = \&$x
+anoncode	C	0	-	builtins=30 decl-sites=200 hash-readers=39 list-items=54 places=177 proto-args=21	p-anon-sub p-file p-flatten-args p-sub-frame	$r = sub { $x }
+prototype	V	1	builtins	builtins=33	p-prototype	$r = prototype($x)
+refgen	V	1	places	places=8	p-array-= p-backslash	@a = \($x, $y)
+srefgen	V	1	places	builtins=17 decl-sites=202 hash-readers=405 local=1087 places=400 proto-args=576	p-backslash	$r = \$x
+ref	V	1	builtins	builtins=858 hash-readers=25	p-ref	$r = ref($x)
+bless	V	2	builtins	builtins=26	p-bless	$r = bless($x, $y)
+backtick	V	1	builtins	builtins=32 hash-readers=1	p-backtick p-string-concat	$r = `$x`
+glob	V	1	builtins	builtins=24	p-glob	$r = glob($x)
+readline	V	1	builtins overload places	builtins=34 overload=19 places=96	p-readline	$r = <$fh>
+rcatline	A	-	-	-	p-.= p-match-scope p-readline	$r .= <FH>
+regcmaybe	I	-	-	-	-	
+regcreset	I	-	-	-	-	
+regcomp	A	-	-	overload=17	p-=~ p-match-scope pcl::p-regex-from-parts	$r = $x =~ /$y/
+match	V	2	list-items	builtins=112 hash-readers=140 list-items=92 overload=17 places=24	p-=~ pcl::p-regex-from-parts	$r = $x =~ /$y/
+qr	V	1	-	-	p-match-scope pcl::p-qr-from-parts	$r = qr/$x/
+subst	V	3	places	builtins=19 local=15 places=46	p-=~ p-string-concat p-subst	$r = $x =~ s/$y/$z/
+substcont	I	-	-	-	-	
+trans	V	1	places	places=24	p-=~ p-tr	$r = $x =~ tr/a-c/A-C/
+transr	V	1	-	-	p-=~ p-tr	$r = $x =~ tr/a-c/A-C/r
+sassign	V	2	places	builtins=4060 decl-sites=24 hash-readers=257 local=456 places=547	p-cast-$	$$sr = $x
+aassign	V	2	places	builtins=4058 decl-sites=421 hash-readers=498 list-items=377 local=720 overload=436 places=544 proto-args=576	p-array-=	@a = ($x, $y)
+chop	V	1	builtins places	builtins=4 places=4	p-chop	$r = chop($x, $y)
+schop	A	-	-	builtins=19 places=20	p-chop	$r = chop($x)
+chomp	V	1	builtins places	builtins=5 places=7	p-chomp	$r = chomp($x, $y)
+schomp	A	-	-	builtins=19 places=41	p-chomp	$r = chomp($x)
+defined	V	1	builtins	builtins=3652 decl-sites=3 hash-readers=14 overload=136 places=48	p-defined	$r = defined($x)
+undef	V	1	builtins places	builtins=43 hash-readers=14 places=177	p-undef	$r = undef($x)
+study	V	1	builtins	builtins=25	p-study	$r = study($x)
+pos	V	1	builtins places	builtins=27 places=24	p-pos	$r = pos($x)
+preinc	V	1	overload places	decl-sites=48 hash-readers=14 list-items=27 overload=29 places=161	p-pre++	$r = ++$x
+i_preinc	A	-	-	-	p-pre++	use integer; $r = ++$x
+predec	V	1	overload places	overload=29 places=24	p-pre--	$r = --$x
+i_predec	A	-	-	-	p-pre--	use integer; $r = --$x
+postinc	V	1	overload places	decl-sites=52 places=83	p-post++	$r = $x++
+i_postinc	A	-	-	-	p-post++	use integer; $r = $x++
+postdec	V	1	overload places	places=24	p-post--	$r = $x--
+i_postdec	A	-	-	-	p-post--	use integer; $r = $x--
+pow	V	2	overload	overload=50 places=24	p-**	$r = $x ** $y
+multiply	V	2	overload	builtins=17 overload=50 places=24	p-*	$r = $x * $y
+i_multiply	A	-	-	-	p-int	use integer; $r = $x * $y
+divide	V	2	overload	overload=50 places=24	p-/	$r = $x / $y
+i_divide	A	-	-	-	p-int	use integer; $r = $x / $y
+modulo	V	2	overload	overload=50 places=24	p-%	$r = $x % $y
+i_modulo	A	-	-	-	p-int	use integer; $r = $x % $y
+repeat	V	2	list-items overload	builtins=1 list-items=6 overload=53 places=24	p-str-x	$r = $x x $y
+add	V	2	overload	builtins=223 decl-sites=7 hash-readers=11 overload=50 places=24	p-+	$r = $x + $y
+i_add	A	-	-	-	p-int	use integer; $r = $x + $y
+subtract	V	2	overload	builtins=19 overload=50 places=24	p--	$r = $x - $y
+i_subtract	A	-	-	-	p-int	use integer; $r = $x - $y
+concat	V	2	overload	decl-sites=43 overload=4 places=313	p-.	$r = $x . $y
+multiconcat	A	-	-	builtins=3504 decl-sites=88 hash-readers=65 local=1087 overload=1561 places=561 proto-args=17	p-string-concat	$r = "a${x}b${y}c"
+stringify	V	1	overload	overload=65 places=59	p-string-concat	$r = "$x"
+left_shift	V	2	overload	overload=50 places=24	p-<<	$r = $x << $y
+right_shift	V	2	overload	overload=50 places=24	p->>	$r = $x >> $y
+lt	V	2	overload	builtins=66 decl-sites=75 overload=24	p-<	$r = $x < $y
+i_lt	A	-	-	-	p-<	use integer; $r = $x < $y
+gt	V	2	overload	builtins=92 hash-readers=25 list-items=23 overload=24	p->	$r = $x > $y
+i_gt	A	-	-	-	p->	use integer; $r = $x > $y
+le	V	2	overload	overload=24	p-<=	$r = $x <= $y
+i_le	A	-	-	-	p-<=	use integer; $r = $x <= $y
+ge	V	2	overload	overload=24	p->=	$r = $x >= $y
+i_ge	A	-	-	-	p->=	use integer; $r = $x >= $y
+eq	V	2	overload	builtins=468 decl-sites=12 overload=24	p-==	$r = $x == $y
+i_eq	A	-	-	-	p-==	use integer; $r = $x == $y
+ne	V	2	overload	overload=24	p-!=	$r = $x != $y
+i_ne	A	-	-	-	p-!=	use integer; $r = $x != $y
+ncmp	V	2	overload	builtins=22 decl-sites=3 overload=21	p-<=>	$r = $x <=> $y
+i_ncmp	A	-	-	-	p-<=>	use integer; $r = $x <=> $y
+slt	V	2	overload	overload=24	p-str-lt	$r = $x lt $y
+sgt	V	2	overload	overload=24	p-str-gt	$r = $x gt $y
+sle	V	2	overload	overload=24	p-str-le	$r = $x le $y
+sge	V	2	overload	overload=24	p-str-ge	$r = $x ge $y
+seq	V	2	overload	builtins=468 overload=24	p-str-eq	$r = $x eq $y
+sne	V	2	overload	overload=24	p-str-ne	$r = $x ne $y
+scmp	V	2	overload	hash-readers=28 list-items=27 overload=21	p-str-cmp	$r = $x cmp $y
+bit_and	V	2	overload	builtins=119 overload=50 places=24	p-bit-and	$r = $x & $y
+bit_xor	V	2	overload	overload=50 places=24	p-bit-xor	$r = $x ^ $y
+bit_or	V	2	overload	builtins=206 overload=50 places=24	p-bit-or	$r = $x | $y
+nbit_and	A	-	-	-	p-bit-and	use feature 'bitwise'; $r = $x & $y
+nbit_xor	A	-	-	-	p-bit-xor	use feature 'bitwise'; $r = $x ^ $y
+nbit_or	A	-	-	-	p-bit-or	use feature 'bitwise'; $r = $x | $y
+sbit_and	V	2	overload	overload=50 places=24	p-str-bit-and	use feature 'bitwise'; $r = $x &. $y
+sbit_xor	V	2	overload	overload=50 places=24	p-str-bit-xor	use feature 'bitwise'; $r = $x ^. $y
+sbit_or	V	2	overload	overload=50 places=24	p-str-bit-or	use feature 'bitwise'; $r = $x |. $y
+negate	V	1	overload	builtins=158 overload=18	p--	$r = -$x
+i_negate	A	-	-	-	p--	use integer; $r = -$x
+not	V	1	overload	decl-sites=98 local=69 overload=18	p-!	$r = !$x
+complement	V	1	overload	overload=15	p-bit-not	$r = ~$x
+ncomplement	A	-	-	-	p-bit-not	use feature 'bitwise'; $r = ~$x
+scomplement	V	1	overload	overload=15	p-str-bit-not	use feature 'bitwise'; $r = ~.$x
+smartmatch	V	2	-	-	p-esc	$r = $x ~~ $y
+atan2	V	2	builtins overload	builtins=4 overload=21	p-atan2	$r = atan2($x, $y)
+sin	V	1	builtins overload	builtins=7 overload=15	p-sin	$r = sin($x)
+cos	V	1	builtins overload	builtins=7 overload=15	p-cos	$r = cos($x)
+rand	V	1	builtins	builtins=23	p-rand	$r = rand($x)
+srand	V	1	builtins	builtins=25	p-srand	$r = srand($x)
+exp	V	1	builtins overload	builtins=7 overload=15	p-exp	$r = exp($x)
+log	V	1	builtins overload	builtins=15 overload=15	p-log	$r = log($x)
+sqrt	V	1	builtins overload	builtins=11 overload=15	p-sqrt	$r = sqrt($x)
+int	V	1	builtins overload	builtins=8 overload=18	p-int	$r = int($x)
+hex	V	1	builtins	builtins=7	p-hex	$r = hex($x)
+oct	V	1	builtins	builtins=7	p-oct	$r = oct($x)
+abs	V	1	builtins overload	builtins=8 overload=18	p-abs	$r = abs($x)
+length	V	1	builtins	builtins=214 hash-readers=14	p-length	$r = length($x)
+substr	V	4	builtins places	builtins=28 places=105	p-substr	$r = substr($x, $y, $z)
+vec	V	3	builtins places	builtins=16 places=82	p-vec	$r = vec($x, $y, $z)
+index	V	3	builtins	builtins=24	p-index	$r = index($x, $y, $z)
+rindex	V	3	builtins	builtins=24	p-rindex	$r = rindex($x, $y, $z)
+sprintf	V	2	builtins	builtins=121	p-sprintf	$r = sprintf($x, $y)
+formline	V	2	-	-	p-formline	$r = formline($x, $y)
+ord	V	1	builtins	builtins=7	p-ord	$r = ord($x)
+chr	V	1	builtins	builtins=8	p-chr	$r = chr($x)
+crypt	V	2	builtins	-	p-crypt	$r = crypt($x, $y)
+ucfirst	V	1	builtins	builtins=7	p-ucfirst	$r = ucfirst($x)
+lcfirst	V	1	builtins	builtins=7	p-lcfirst	$r = lcfirst($x)
+uc	V	1	builtins	builtins=7	p-uc	$r = uc($x)
+lc	V	1	builtins	builtins=8	p-lc	$r = lc($x)
+quotemeta	V	1	builtins	builtins=7	p-quotemeta	$r = quotemeta($x)
+rv2av	V	1	hash-readers overload	builtins=290 decl-sites=26 hash-readers=213 list-items=43 local=1089 overload=1561 places=75 proto-args=10	p-array-= p-cast-@	@a = @$ar
+aelemfast	A	-	-	hash-readers=7 places=53	p-aref	$r = $ga[1]
+aelemfast_lex	A	-	-	builtins=21 decl-sites=43 hash-readers=25 places=106 proto-args=4	p-aref	$r = $a[1]
+aelemfastlex_store	A	-	-	hash-readers=25 places=1	p-aref	$a[1] = $x
+aelem	V	2	local places	builtins=137 decl-sites=43 hash-readers=53 local=203 overload=15 places=417 proto-args=42	p-+ p-aref	$r = $a[$x + 1]
+aslice	V	2	hash-readers local places	builtins=88 hash-readers=11 list-items=27 local=64 places=59 proto-args=10	p-array-= p-aslice	@a = @a[$x, $y]
+kvaslice	V	2	-	-	p-hash-= p-kv-aslice	%h = %a[$x, $y]
+aeach	V	1	-	builtins=3	p-each	($r) = each(@a)
+avalues	V	1	-	builtins=3	p-keys-count	$r = values(@a)
+akeys	V	1	-	builtins=3	p-keys-count	$r = keys(@a)
+each	V	1	builtins hash-readers	builtins=19 hash-readers=14	p-each	($r) = each(%h)
+values	V	1	builtins hash-readers	builtins=17 hash-readers=28	p-keys-count	$r = values(%h)
+keys	V	1	builtins hash-readers list-items	builtins=17 hash-readers=155 list-items=49 overload=14 places=118	p-keys-count	$r = keys(%h)
+delete	V	2	builtins hash-readers local	builtins=32 hash-readers=149 local=51	p-. p-delete	$r = delete($h{$x . 1})
+exists	V	2	builtins hash-readers	builtins=28 hash-readers=39 local=45	p-. p-exists	$r = exists($h{$x . 1})
+rv2hv	V	1	hash-readers overload	builtins=4 hash-readers=468 list-items=27 local=1089 overload=14 places=73 proto-args=10	p-cast-% p-hash-=	%h = %$hr
+helem	V	2	local places	builtins=137 hash-readers=255 list-items=27 local=232 places=318 proto-args=10	p-. p-gethash	$r = $h{$x . 1}
+hslice	V	2	hash-readers local	builtins=8 hash-readers=42 local=78 proto-args=10	p-array-= p-hslice	@a = @h{$x, $y}
+kvhslice	V	2	hash-readers local	hash-readers=28	p-hash-= p-kv-hslice	%h = %h{$x, $y}
+multideref	A	-	-	builtins=185 hash-readers=309 list-items=27 local=389 overload=15 places=550 proto-args=48	p-aref-deref p-gethash p-viv-container	$r = $ar->[0]{k}
+unpack	V	2	builtins	builtins=20	p-unpack	$r = unpack($x, $y)
+pack	V	2	builtins	builtins=4	p-pack	$r = pack($x, $y)
+split	V	3	builtins list-items	builtins=25 list-items=23	p-array-= p-split	@a = split($x, $y, $z)
+join	V	2	builtins	builtins=3299 decl-sites=158 hash-readers=14 list-items=27 local=15 overload=1561 proto-args=576	p-join	$r = join($x, $y, $z)
+list	I	-	-	builtins=5287 decl-sites=765 hash-readers=906 list-items=621 local=1087 overload=1561 places=1458 proto-args=576	-	
+lslice	V	2	list-items	builtins=119 list-items=23	p-aref-deref p-list-scalar	$r = ($x, $y)[$z]
+anonlist	V	1	list-items	decl-sites=43 hash-readers=48 list-items=27 local=69	p-array-init	$r = [$x, $y]
+anonhash	V	1	list-items	builtins=17 hash-readers=127 list-items=27 proto-args=8	p-hash	$r = {$x, $y}
+emptyavhv	A	-	-	builtins=46	-	$r = []
+splice	V	4	builtins hash-readers list-items	builtins=21 hash-readers=11 list-items=23	p-array-= p-splice	@a = splice(@a, $x, $y, $z)
+push	V	2	builtins hash-readers	builtins=132 decl-sites=622 hash-readers=89 list-items=27 places=22	p-push	$r = push(@a, $x)
+pop	V	1	builtins	builtins=22	p-pop	$r = pop(@a)
+shift	V	1	builtins hash-readers	builtins=22 decl-sites=3 hash-readers=11	p-shift	$r = shift(@a)
+unshift	V	2	builtins hash-readers	builtins=19 hash-readers=11	p-unshift	$r = unshift(@a, $x)
+sort	V	1	builtins list-items	builtins=48 decl-sites=3 hash-readers=56 list-items=75 overload=14	%p-sort-classic p-array-=	@a = sort($x, $y)
+reverse	V	1	builtins list-items	builtins=24 list-items=23	p-array-= p-reverse	@a = reverse($x, $y)
+grepstart	V	2	builtins list-items places	builtins=25 decl-sites=3 hash-readers=25 list-items=23 places=24	p-array-= p-grep	@a = grep({ $_ } $x, $y)
+grepwhile	I	-	-	builtins=25 decl-sites=3 hash-readers=25 list-items=23 places=24	-	
+mapstart	V	2	builtins list-items places	builtins=3301 decl-sites=23 hash-readers=25 list-items=75 places=24 proto-args=576	p-array-= p-map	@a = map({ $_ } $x, $y)
+mapwhile	I	-	-	builtins=3301 decl-sites=23 hash-readers=25 list-items=75 places=24 proto-args=576	-	
+range	I	-	-	list-items=5	-	
+flip	V	2	-	list-items=5	p-== p-flipflop	$r = ($x == 1) .. ($y == 1)
+flop	V	2	list-items	list-items=5	p-.. p-array-=	@a = $x .. $y
+and	V	2	-	builtins=91 decl-sites=547 hash-readers=165 list-items=27 local=276 places=44	p-&&	$r = $x && $y
+or	V	2	-	builtins=81 decl-sites=70 local=70	p-||	$r = $x || $y
+xor	V	2	-	-	p-xor	$r = ($x xor $y)
+dor	V	2	-	builtins=14 decl-sites=4 list-items=54	p-//	$r = $x // $y
+cond_expr	V	3	places	builtins=3852 decl-sites=46 hash-readers=78 list-items=75 local=177 overload=1561 places=183	p-if	$r = $x ? $y : $z
+andassign	V	2	places	places=24	p-and-assign	$x &&= $y
+orassign	V	2	places	places=24	p-or-assign	$x ||= $y
+dorassign	V	2	places	places=24	p-//=	$x //= $y
+entersub	C	1	overload places proto-args	builtins=4058 decl-sites=765 hash-readers=897 list-items=621 local=1087 overload=1561 places=1405 proto-args=576	-	$r = foo($x)
+leavesub	I	-	-	builtins=395 decl-sites=200 hash-readers=39 list-items=54 local=1087 places=1405 proto-args=21	-	
+leavesublv	I	-	-	-	-	
+argcheck	C	0	-	decl-sites=20	-	use feature 'signatures'; sub sg1($q) { 1 }
+argelem	C	0	-	decl-sites=10	-	use feature 'signatures'; sub sg2($q) { 1 }
+argdefelem	C	0	-	decl-sites=3	-	use feature 'signatures'; sub sg3($q = 1) { 1 }
+caller	V	1	builtins	builtins=29	p-caller	$r = caller($x)
+warn	V	1	builtins	builtins=24	p-warn	warn($x)
+die	V	1	builtins	builtins=32 list-items=23	p-die	die($x)
+reset	V	1	builtins	builtins=22	p-reset	reset($x)
+lineseq	I	-	-	builtins=4058 decl-sites=765 hash-readers=900 list-items=621 local=1087 overload=1561 places=1405 proto-args=576	-	
+nextstate	I	-	-	builtins=4375 decl-sites=788 hash-readers=1005 list-items=635 local=1204 overload=1575 places=1543 proto-args=576	-	
+dbstate	I	-	-	-	-	
+unstack	I	-	-	builtins=4 decl-sites=570 hash-readers=165 list-items=27 local=69 places=44	-	
+enter	I	-	-	builtins=2952 decl-sites=99 hash-readers=81 list-items=85 local=138 overload=1561 places=48 proto-args=576	-	
+leave	I	-	-	builtins=2952 decl-sites=99 hash-readers=81 list-items=85 local=138 overload=1561 places=48 proto-args=576	-	
+scope	I	-	-	builtins=3305 decl-sites=217 hash-readers=105 list-items=178 local=117 overload=14 places=138 proto-args=10	-	
+enteriter	C	1	places	decl-sites=429 hash-readers=153 list-items=27 local=69 places=44	p-foreach	for $r ($x) { }
+iter	I	-	-	decl-sites=429 hash-readers=153 list-items=27 local=69 places=44	-	
+enterloop	C	0	decl-sites	builtins=4058 decl-sites=765 hash-readers=900 list-items=621 local=1087 overload=1561 places=1405 proto-args=576	p-while	while ($x) { $x = 0 }
+leaveloop	I	-	-	builtins=4058 decl-sites=765 hash-readers=900 list-items=621 local=1087 overload=1561 places=1405 proto-args=576	-	
+return	C	1	-	builtins=114 hash-readers=39 list-items=27 places=1405	p-if p-return	return $x if $z
+last	C	0	-	decl-sites=6 hash-readers=14	p-if p-last	{ last if $x }
+next	C	0	-	decl-sites=22	p-if p-next	{ next if $x }
+redo	C	0	-	decl-sites=6	p-! p-if p-redo	{ redo if !$z }
+dump	C	0	-	-	p-! p-if	CORE::dump() if !$z
+goto	C	1	-	-	p-! p-goto-sub p-if	goto &foo if !$z
+exit	V	1	-	-	p-! p-dyn-once p-exit p-if	exit($x) if !$z
+method	V	2	-	-	p-method-call	$r = $o->$x()
+method_named	C	1	-	list-items=27 overload=1561 places=24 proto-args=89	p-method-call	$r = $o->foo()
+method_super	C	1	-	-	p-super-call	$r = $o->SUPER::foo()
+method_redir	C	1	-	-	p-method-call	$r = $o->UNIVERSAL::isa()
+method_redir_super	C	1	-	-	p-! p-if p-method-call	$r = $o->UNIVERSAL::SUPER::foo() if !$z
+entergiven	C	1	-	-	p-esc	use feature 'switch'; given ($x) { }
+leavegiven	I	-	-	-	-	
+enterwhen	C	1	-	-	p-esc	use feature 'switch'; given ($x) { when ($y) { } }
+leavewhen	I	-	-	-	-	
+break	C	0	-	-	p-esc	use feature 'switch'; given ($x) { break }
+continue	C	0	-	-	p-esc	use feature 'switch'; given ($x) { when (1) { continue } }
+open	V	3	builtins places	builtins=1244 places=48	p-open	$r = open($fh, $x, $y)
+close	V	1	builtins	builtins=1254 places=24	p-close	$r = close($fh)
+pipe_op	V	2	builtins places	builtins=11 places=24	p-pipe	$r = pipe($r1, $r2)
+fileno	V	1	builtins	builtins=25 places=24	p-fileno	$r = fileno($fh)
+umask	V	1	builtins	builtins=24	p-umask	$r = umask($x)
+binmode	V	2	builtins	builtins=28	p-binmode	$r = binmode($fh, $x)
+tie	V	3	builtins places	builtins=20 hash-readers=67 places=24	p-tie	$r = tie($x, $y, $z)
+untie	V	1	builtins	builtins=19	p-untie	$r = untie($x)
+tied	V	1	builtins	builtins=21	p-tied	$r = tied($x)
+dbmopen	V	3	-	-	-	dbmopen(%h, $x, $y)
+dbmclose	V	1	-	-	-	dbmclose(%h)
+sselect	V	4	-	builtins=3	p-select	$r = select($x, $y, $z, 0)
+select	V	1	builtins	builtins=11	p-select	$r = select($fh)
+getc	V	1	builtins	builtins=34	p-getc	$r = getc($fh)
+read	V	4	builtins places	builtins=34 places=24	p-match-scope p-read	$r = read($fh, $x, $y, $z)
+enterwrite	C	1	-	-	p-write	write($fh)
+leavewrite	I	-	-	-	-	
+prtf	V	2	builtins	builtins=35	p-printf	$r = printf($x, $y)
+print	V	1	builtins	builtins=4058 hash-readers=2 local=1087 overload=1561 places=1405 proto-args=576	p-print	$r = print($x)
+say	V	1	builtins	builtins=34	p-say	use feature 'say'; $r = say($x)
+sysopen	V	4	builtins places	builtins=20 places=24	p-sysopen	$r = sysopen($fh, $x, $y)
+sysseek	V	3	builtins	builtins=32	p-sysseek	$r = sysseek($fh, $x, $y)
+sysread	V	4	builtins places	builtins=34 places=24	p-sysread	$r = sysread($fh, $x, $y)
+syswrite	V	4	builtins	builtins=32	p-syswrite	$r = syswrite($fh, $x, $y)
+eof	V	1	builtins	builtins=33	p-eof	$r = eof($fh)
+tell	V	1	builtins	builtins=29	p-tell	$r = tell($fh)
+seek	V	3	builtins	builtins=40	p-seek	$r = seek($fh, $x, $y)
+truncate	V	2	builtins	builtins=24	p-truncate	$r = truncate($fh, $x)
+fcntl	V	3	builtins	builtins=12	p-fcntl	$r = fcntl($fh, $x, $y)
+ioctl	V	3	builtins	builtins=8	-	$r = ioctl($fh, $x, $y)
+flock	V	2	builtins	builtins=8	p-flock	$r = flock($fh, $x)
+send	V	4	builtins	builtins=8	p-send	$r = send($fh, $x, $y)
+recv	V	4	builtins	builtins=8	p-recv	$r = recv($fh, $r1, $x, $y)
+socket	V	4	builtins	builtins=4	p-socket	$r = socket($r1, $x, $y, $z)
+sockpair	V	5	builtins	builtins=4	p-socketpair	$r = socketpair($r1, $r2, $x, $y, $z)
+bind	V	2	builtins	builtins=8	p-bind	$r = bind($fh, $x)
+connect	V	2	builtins	builtins=8	p-connect	$r = connect($fh, $x)
+listen	V	2	builtins	builtins=8	p-listen	$r = listen($fh, $x)
+accept	V	2	builtins	builtins=8	p-accept	$r = accept($r1, $fh)
+shutdown	V	2	builtins	builtins=8	p-shutdown	$r = shutdown($fh, $x)
+gsockopt	V	3	builtins	builtins=8	p-getsockopt	$r = getsockopt($fh, $x, $y)
+ssockopt	V	4	builtins	builtins=8	p-setsockopt	$r = setsockopt($fh, $x, $y, $z)
+getsockname	V	1	builtins	builtins=8	p-getsockname	$r = getsockname($fh)
+getpeername	V	1	builtins	builtins=8	p-getpeername	$r = getpeername($fh)
+lstat	V	1	builtins	builtins=27	p-lstat	$r = lstat($x)
+stat	V	1	builtins	builtins=149	p-stat	$r = stat($x)
+ftrread	V	1	-	-	p--R	$r = -R $x
+ftrwrite	V	1	-	-	p--W	$r = -W $x
+ftrexec	V	1	-	-	p--X	$r = -X $x
+fteread	V	1	builtins	builtins=21	p--r	$r = -r $x
+ftewrite	V	1	-	-	p--w	$r = -w $x
+fteexec	V	1	-	builtins=4	p--x	$r = -x $x
+ftis	V	1	builtins	builtins=139 overload=18	p--e	$r = -e $x
+ftsize	V	1	builtins	builtins=25	p--s	$r = -s $x
+ftmtime	V	1	-	builtins=7	p--M	$r = -M $x
+ftatime	V	1	-	-	p--A	$r = -A $x
+ftctime	V	1	-	-	p--C	$r = -C $x
+ftrowned	V	1	-	-	p--O	$r = -O $x
+fteowned	V	1	-	-	p--o	$r = -o $x
+ftzero	V	1	builtins	builtins=25	p--z	$r = -z $x
+ftsock	V	1	-	-	p--S	$r = -S $x
+ftchr	V	1	-	-	p--c	$r = -c $x
+ftblk	V	1	-	-	p--b	$r = -b $x
+ftfile	V	1	builtins	builtins=25	p--f	$r = -f $x
+ftdir	V	1	builtins	builtins=25	p--d	$r = -d $x
+ftpipe	V	1	-	-	p--p	$r = -p $x
+ftsuid	V	1	-	-	p--u	$r = -u $x
+ftsgid	V	1	-	-	p--g	$r = -g $x
+ftsvtx	V	1	-	-	p--k	$r = -k $x
+ftlink	V	1	-	builtins=10	p--l	$r = -l $x
+fttty	V	1	-	builtins=8	p--t	$r = -t $x
+fttext	V	1	-	builtins=6	p--T	$r = -T $x
+ftbinary	V	1	-	builtins=10	p--B	$r = -B $x
+chdir	V	1	builtins	builtins=33	p-chdir	$r = chdir($x)
+chown	V	3	builtins	builtins=32	p-chown	$r = chown($x, $y, $z)
+chroot	V	1	builtins	builtins=6	-	$r = chroot($x)
+unlink	V	1	builtins	builtins=33	p-unlink	$r = unlink($x)
+chmod	V	2	builtins	builtins=38	p-chmod	$r = chmod($x, $y)
+utime	V	3	builtins	builtins=32	p-utime	$r = utime($x, $y, $z)
+rename	V	2	builtins	builtins=18	p-rename	$r = rename($x, $y)
+link	V	2	builtins	builtins=18	p-link	$r = link($x, $y)
+symlink	V	2	builtins	builtins=47	p-symlink	$r = symlink($x, $y)
+readlink	V	1	builtins	builtins=32	p-readlink	$r = readlink($x)
+mkdir	V	2	builtins	builtins=57	p-mkdir	$r = mkdir($x, $y)
+rmdir	V	1	builtins	builtins=33	p-rmdir	$r = rmdir($x)
+open_dir	V	2	builtins places	builtins=1240 places=24	p-opendir	$r = opendir($r1, $x)
+readdir	V	1	builtins	builtins=29 places=24	p-readdir	$r = readdir($fh)
+telldir	V	1	builtins	builtins=25	p-telldir	$r = telldir($fh)
+seekdir	V	2	builtins	builtins=20	p-seekdir	$r = seekdir($fh, $x)
+rewinddir	V	1	builtins	builtins=25	p-rewinddir	$r = rewinddir($fh)
+closedir	V	1	builtins	builtins=1250	p-closedir	$r = closedir($fh)
+fork	N	0	-	-	p-! p-fork p-if	$r = fork() if !$z
+wait	N	0	builtins	builtins=4	p-wait	$r = wait()
+waitpid	V	2	builtins	builtins=8	p-waitpid	$r = waitpid($x, $y)
+system	V	1	builtins	builtins=13 hash-readers=2	p-system	$r = system($x, $y)
+exec	V	1	builtins	builtins=9	p-! p-exec p-if	exec($x, $y) if !$z
+kill	V	2	builtins	builtins=16	p-kill	$r = kill($x, $y)
+getppid	N	0	builtins	builtins=16	p-getppid	$r = getppid()
+getpgrp	V	1	builtins	builtins=24	p-getpgrp	$r = getpgrp($x)
+setpgrp	V	2	builtins	builtins=4	p-setpgrp	$r = setpgrp($x, $y)
+getpriority	V	2	builtins	builtins=15	p-getpriority	$r = getpriority($x, $y)
+setpriority	V	3	builtins	builtins=4	p-setpriority	$r = setpriority($x, $y, $z)
+time	N	0	builtins	builtins=15	p-time	$r = time
+tms	N	0	builtins	builtins=15	p-array-= p-times	@a = times
+localtime	V	1	builtins	builtins=31	p-localtime	$r = localtime($x)
+gmtime	V	1	builtins	builtins=32	p-gmtime	$r = gmtime($x)
+alarm	V	1	builtins	builtins=7	p-alarm	$r = alarm($x)
+sleep	V	1	builtins	builtins=7	p-sleep	$r = sleep($x)
+shmget	V	3	builtins	builtins=4	-	$r = shmget($x, $y, $z)
+shmctl	V	3	builtins	builtins=4	-	$r = shmctl($x, $y, $z)
+shmread	V	4	builtins	builtins=4	-	$r = shmread($x, $r1, $y, $z)
+shmwrite	V	4	builtins	builtins=4	-	$r = shmwrite($x, $y, $z, 1)
+msgget	V	2	builtins	builtins=4	-	$r = msgget($x, $y)
+msgctl	V	3	builtins	builtins=4	-	$r = msgctl($x, $y, $z)
+msgsnd	V	3	builtins	builtins=4	-	$r = msgsnd($x, $y, $z)
+msgrcv	V	5	builtins	builtins=4	-	$r = msgrcv($x, $r1, $y, $z, 1)
+semop	V	2	builtins	builtins=4	-	$r = semop($x, $y)
+semget	V	3	builtins	builtins=4	-	$r = semget($x, $y, $z)
+semctl	V	4	builtins	builtins=4	p-match-scope	$r = semctl($x, $y, $z, 1)
+require	V	1	-	builtins=4	p-! p-if p-match-scope p-require-file	require($x) if !$z
+dofile	V	1	-	builtins=8	p-do p-dyn-once p-match-scope	$r = do($x)
+hintseval	I	-	-	builtins=20 decl-sites=23	-	
+entereval	V	1	builtins list-items	builtins=60 decl-sites=23 list-items=46 local=70	p-eval	$r = eval($x)
+leaveeval	I	-	-	-	-	
+entertry	C	0	builtins list-items	builtins=2833 list-items=69 overload=1561	p-eval-block	$r = eval { $x }
+leavetry	I	-	-	builtins=2833 list-items=69 overload=1561	-	
+ghbyname	V	1	-	-	p-gethostbyname	$r = gethostbyname($x)
+ghbyaddr	V	2	-	-	p-gethostbyaddr	$r = gethostbyaddr($x, $y)
+ghostent	N	0	-	-	p-gethostent	$r = gethostent()
+gnbyname	V	1	-	-	p-getnetbyname	$r = getnetbyname($x)
+gnbyaddr	V	2	-	-	p-getnetbyaddr	$r = getnetbyaddr($x, $y)
+gnetent	N	0	-	-	p-getnetent	$r = getnetent()
+gpbyname	V	1	builtins	builtins=22	p-getprotobyname	$r = getprotobyname($x)
+gpbynumber	V	1	builtins	builtins=17	p-getprotobynumber	$r = getprotobynumber($x)
+gprotoent	N	0	-	-	p-getprotoent	$r = getprotoent()
+gsbyname	V	2	builtins	builtins=15	p-getservbyname	$r = getservbyname($x, $y)
+gsbyport	V	2	builtins	builtins=15	p-getservbyport	$r = getservbyport($x, $y)
+gservent	N	0	-	-	p-getservent	$r = getservent()
+shostent	V	1	-	-	p-sethostent	sethostent($x)
+snetent	V	1	-	-	p-setnetent	setnetent($x)
+sprotoent	V	1	-	-	p-setprotoent	setprotoent($x)
+sservent	V	1	-	-	p-setservent	setservent($x)
+ehostent	N	0	-	-	p-endhostent	endhostent()
+enetent	N	0	-	-	p-endnetent	endnetent()
+eprotoent	N	0	-	-	p-endprotoent	endprotoent()
+eservent	N	0	-	-	p-endservent	endservent()
+gpwnam	V	1	builtins	builtins=22	p-getpwnam	$r = getpwnam($x)
+gpwuid	V	1	builtins	builtins=22	p-getpwuid	$r = getpwuid($x)
+gpwent	N	0	-	-	p-getpwent	$r = getpwent()
+spwent	N	0	-	-	p-setpwent	setpwent()
+epwent	N	0	-	-	p-endpwent	endpwent()
+ggrnam	V	1	builtins	builtins=22	p-getgrnam	$r = getgrnam($x)
+ggrgid	V	1	builtins	builtins=22	p-getgrgid	$r = getgrgid($x)
+ggrent	N	0	-	-	p-getgrent	$r = getgrent()
+sgrent	N	0	-	-	p-setgrent	setgrent()
+egrent	N	0	-	-	p-endgrent	endgrent()
+getlogin	N	0	builtins	builtins=16	p-getlogin	$r = getlogin()
+syscall	V	2	builtins	builtins=4	-	$r = syscall($x, $y)
+lock	V	1	builtins	builtins=16	p-lock	lock($x)
+once	C	0	decl-sites	decl-sites=2	p-! p-if	use feature 'state'; state $st = $x
+custom	I	-	-	-	-	
+coreargs	I	-	-	-	-	
+avhvswitch	I	-	-	-	-	
+runcv	N	0	-	-	p-+ p-anon-sub p-caller-ctx p-file p-flatten-args p-sub-frame	use feature 'current_sub'; $r = sub { $x + 1; __SUB__ }
+fc	V	1	builtins	builtins=7	p-fc	use feature 'fc'; $r = fc($x)
+padcv	I	-	-	-	-	
+introcv	C	0	-	-	p-insensitive-call	my sub ls1 { 1 } ls1()
+clonecv	A	-	-	-	p-alias-eval-cell p-insensitive-call p-my-cell	{ my $q = 1; my sub ls2 { $q } ls2() }
+padrange	A	-	-	builtins=1229 decl-sites=151 hash-readers=56 list-items=27 local=1087 places=55	-	my ($p1, $p2) = @_
+refassign	V	2	-	-	-	use feature 'refaliasing'; \$r = \$x
+lvref	A	-	-	-	-	use feature 'refaliasing'; \($r) = (\$x)
+lvrefslice	V	2	-	-	-	use feature 'refaliasing'; \@h{'a','b'} = (\$x, \$y)
+lvavref	V	1	-	-	-	use feature 'refaliasing'; \(@a) = (\$x)
+anonconst	C	0	-	-	p-__pcl_set_attributes p-anon-sub p-file p-flatten-args p-sub-frame	$r = sub : const { $x }
+isa	V	2	-	-	p-isa	use feature 'isa'; $r = $x isa Foo
+cmpchain_and	V	3	-	-	p-chain-cmp	$r = $x < $y < $z
+cmpchain_dup	A	-	-	-	p-chain-cmp	$r = $x < $y <= $z
+entertrycatch	C	0	-	-	p-try	use feature 'try'; try { $r = $x } catch ($e) { $r = $e }
+leavetrycatch	I	-	-	-	-	
+poptry	I	-	-	-	-	
+catch	C	0	-	-	p-try	use feature 'try'; try { $r = $x } catch ($e) { $r = $e }
+pushdefer	C	0	-	-	p-esc	use feature 'defer'; { defer { $r = 1 } }
+is_bool	V	1	-	-	-	$r = builtin::is_bool($x)
+is_weak	V	1	-	-	-	$r = builtin::is_weak($x)
+weaken	V	1	-	-	p-! p-if	builtin::weaken($x) if !$z
+unweaken	V	1	-	-	p-! p-if	builtin::unweaken($x) if !$z
+blessed	V	1	-	-	-	$r = builtin::blessed($x)
+refaddr	V	1	-	-	-	$r = builtin::refaddr($x)
+reftype	V	1	-	-	-	$r = builtin::reftype($x)
+ceil	V	1	-	-	-	$r = builtin::ceil($x)
+floor	V	1	-	-	-	$r = builtin::floor($x)
+is_tainted	V	1	-	-	p-file p-set-current-package	$r = builtin::is_tainted($x)
+helemexistsor	I	-	-	-	-	
+methstart	C	0	-	-	p-esc p-file p-set-current-package	use feature 'class'; class Kl1 { method m { 1 } }
+initfield	C	0	-	-	p-esc p-file p-set-current-package	use feature 'class'; class Kl2 { field $f = 1; }
+classname	N	0	-	-	p-esc p-file p-set-current-package	use feature 'class'; class Kl3 { method m { __CLASS__ } }

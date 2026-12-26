@@ -2,6 +2,12 @@
 
 Append new entries at the top. One section per session.
 
+## Session s556p4 (Opus 5.6 agent, 2026-12-27) -- plan study 4 (#8508): the semantic surface as a matrix
+
+422 ops of `regen/opcodes` classed (34 internal, 291 with operands; 66 of those in no closed-set table, 34 more only with an overloaded operand).
+Twenty by a fixed rule, 30 operand values, 8 contexts: 10,711 cells, 9,488 the same, 1,223 differing on 19 causes (and 16 cells that are not PCL's), 5 of them new; #8540 filed, no fix.
+The write-up is `docs/details-plan-s556.md` section 5; the generator stays in the worktree's scratch until the plan decides.
+
 ## Session s556p1 (Opus 5.6 agent, 2026-12-27) -- plan study 1 (#8505): 554 tasks found since s545 classed by root cause and by channel
 
 Records only.  554 rows in `baselines/details-plan-s556/found-by-class.tsv`; a random 60 classed twice first: 56 equal (kappa 0.92), both passes by one agent, so an upper bound.
