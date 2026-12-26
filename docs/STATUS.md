@@ -40,19 +40,26 @@ or makes a file stop before rows it used to produce, fails the run.
 Every blessed failing row carries a cause, so the failures split into bugs
 and the deliberate edges of the language PCL implements. The rule and the
 reconciliation are in [`failure-cause-classes.md`](failure-cause-classes.md);
-the command is `tools/cause-census.pl --markdown`. Measured 2026-10-01
-(the sweep rows against that day's run; the other populations against their
-blessed baselines, which are edited row by row as failures are fixed):
+the command is `tools/cause-census.pl --markdown`. Measured 2026-12-27
+(every population against its blessed baseline, which is edited row by row as
+failures are fixed; no run was made for it):
 
-| population | rows | not-supported | parked | bug | other | unexplained | perl-skip | not-supported + parked |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| perl-tests sweep | 654 | 315 | 68 | 267 | 4 | 0 | 0 | 58.6% |
-| companion (perl's own t/) | 11,620 | 5,884 | 88 | 5,541 | 2 | 105 | 0 | 51.4% |
-| CPAN board (14 dists) | 389 | 203 | 0 | 179 | 0 | 0 | 7 | 53.1% |
-| companion XDIFF rows | 2,423 | 2,421 | 0 | 0 | 0 | 2 | 0 | 99.9% |
-| shortfall: perl-tests | 12,208 | 265 | 0 | 103 | 0 | 11,840 | 0 | 2.2% |
-| shortfall: perl's t/ | 444,035 | 55,618 | 417 | 387,997 | 0 | 3 | 0 | 12.6% |
-| **all populations** | **471,329** | **64,706** | **573** | **394,087** | **6** | **11,950** | **7** | **13.9%** |
+| population | rows | not-supported | parked | bug | other | unexplained | perl-skip | perl-fails | unreduced | harness | not-supported + parked |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| perl-tests sweep | 410 | 200 | 47 | 155 | 8 | 0 | 0 | 0 | 0 | 0 | 60.2% |
+| companion (perl's own t/) | 10,233 | 7,278 | 4 | 2,848 | 7 | 52 | 0 | 1 | 24 | 19 | 71.3% |
+| CPAN board (31 distributions) | 1,262 | 757 | 0 | 425 | 0 | 1 | 67 | 12 | 0 | 0 | 64.0% |
+| companion XDIFF rows | 2,219 | 2,217 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 99.9% |
+| shortfall: perl-tests | 12,175 | 256 | 0 | 104 | 0 | 11,815 | 0 | 0 | 0 | 0 | 2.1% |
+| shortfall: perl's t/ | 422,648 | 34,696 | 330 | 59,672 | 0 | 1 | 0 | 0 | 0 | 327,949 | 37.0% |
+| **all populations** | **448,947** | **45,404** | **381** | **63,204** | **15** | **11,871** | **67** | **13** | **24** | **327,968** | **37.9%** |
+
+How to read a shortfall row: it counts assertions PCL never printed, each under the
+ONE cause that ended its file, so it says what stopped the file and nothing about
+how many of those assertions PCL would pass. 324,376 of the 422,648 rows for
+perl's `t/` are ten generated files (`re/uniprops01.t` to `10.t`) whose data file our own
+runner does not supply (`harness`, #8561): PCL is never asked. Until 2026-12-27
+those ten were counted as bugs.
 
 The classes: `not-supported` means the cause names a section of
 [`not-supported.md`](not-supported.md); `parked` is a scheduling decision;
@@ -67,11 +74,10 @@ the task it names and the not-supported section it cites.
 
 Read the per-population rows, not the total: a few enormous generated files
 in perl's `t/` tree dominate the total. The `perl-tests` sweep is the
-population every change is measured against, and **59 % of its failing rows
+population every change is measured against, and **60 % of its failing rows
 are deliberate non-support or parked, not bugs.** The skip registry relabels
-another 191 rows in 23 files as skips; they are not-supported failures too,
-but sit outside that row. Counting them, the sweep's not-supported share is
-(315 + 68 + 191) / (654 + 191) = 67.9 %.
+more rows as skips (191 rows in 23 files when last counted, 2026-10-01); they are
+not-supported failures too, but sit outside that row.
 
 ### Untranslatable statements are never silent
 

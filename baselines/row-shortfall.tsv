@@ -1,5 +1,5 @@
 # row-shortfall.tsv — rows the population expected and PCL never produced
-# s556u (2026-12-27, Opus 5.6, #8502 #8503, CAUSES EDITED BY HAND, no count moved): t/re/uniprops01-10 (324,376 rows) #1036 -> HARNESS #8561 (the runner's shadow has no lib/unicore/TestProp.pl: PCL is never asked), t/uni/fold.t -> NS:ns-charnames-runtime (its one abort), t/uni/variables.t -> #1750 half b (the ruling explains 9 of its rows), and the four closed keys #376 #1870 #2380 #1590 of t/op/lexsub.t t/op/override.t t/re/pat_rt_report.t t/re/reg_mesg.t.
+# s556u (2026-12-27, Opus 5.6, #8502 #8503, CAUSES EDITED BY HAND, no count moved): t/re/uniprops01-10 (324,376 rows) #1036 -> HARNESS #8561 (the runner's shadow has no lib/unicore/TestProp.pl: PCL is never asked), t/uni/fold.t -> NS:ns-charnames-runtime (its one abort), t/uni/variables.t -> #1750 half b (the ruling explains 9 of its rows), t/re/reg_fold.t #1036 -> #6760 (one giant eval), and the four closed keys #376 #1870 #2380 #1590 of t/op/lexsub.t t/op/override.t t/re/pat_rt_report.t t/re/reg_mesg.t.
 # s555z (2026-12-25, Opus 5.6, THE ROUND on 0862bb6c9 = MAIN-READY-173 (code 98c53e8ae, v2-22500); EDITED BY HAND -- ~/pcl-agent-scratch/s555/round10/: comp-quick*, comp-full* (parallel = serial for every file below), one-file runs on -162 .. -172 (onefile/c1.log c2.log)): t/op/attrhand.t (4 -> 0, s553i #6974) and t/op/filehandle.t (2 -> 0, s555f) left; t/op/aassign.t 2 and t/op/tiearray.t 2 in (s555j).
 # (task #993 / docs/plan-test-audit-s464.md §3 I2).  SHARED by both runners.
 #
@@ -278,7 +278,7 @@ t/re/pat_advanced.t	891	s543y: 842 -> 891, the `use Cname` block (t/lib/Cname.pm
 t/re/pat_re_eval.t	499	XDIFF: not-supported.md §regex-code-blocks — whole file exercises (?{...})/(??{...}) (196 u...
 t/re/pat_rt_report.t	57	NS:ns-regex-control-verbs -- #2386: `(*:B)` at line 872 ends the form; s556u, was #2380
 t/re/reg_eval_scope.t	49	NS:Regex code blocks -- `(?{...})` is STRIPPED and the transpile refuses the file
-t/re/reg_fold.t	6891	#1036 (Unicode case-fold/property class, OUT OF SCOPE by USER decision s465; phase 1 still reads each member first error - a non-Unicode cause leaves the class)
+t/re/reg_fold.t	6891	#6760 (the file is ONE string eval of 6,891 statements, compiled as one form: 90 s are not enough, with 900 s SBCL ends "Heap exhausted" in the compile) -- s556u, was #1036: no row was ever folded wrongly, none ran
 t/re/reg_mesg.t	3348	HARNESS #8562 (the stub t/test.pl has no `display_rx`) -- s556u, was #1590
 t/re/reg_nc_tie.t	5	#1717 -- Tie::Hash::NamedCapture
 t/re/reg_nocapture.t	14	NS:Regex `/n` modifier -- non-capturing groups -- the inline `(?n:...)` dies at the eager qr since s496a (#2372) and its form aborts.  s504 #2389: 0 -> 14

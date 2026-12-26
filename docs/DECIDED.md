@@ -11,6 +11,9 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s556u (2026-12-27, Opus agent) -- the companion's records (#8502 #8503)
+- **which record was wrong about re/uniprops01-10 (324,376 shortfall rows): BOTH** -- not a bug of PCL (`#1036` in row-shortfall.tsv) and not the `\p{}` ruling (perl-suite-expected.tsv): the runner's shadow tree has no `lib/unicore/TestProp.pl`, `HARNESS #8561`; the shortfall share of perl's `t/` says what stopped a file, never how many rows PCL fails -> `docs/STATUS.md`, `baselines/row-shortfall.tsv` header; a companion row may no longer be keyed on a closed task -> `docs/failure-cause-classes.md` "The KEY is checked"
+
 ## s556p3 (2026-12-27, Opus agent) -- plan study 3 (#8507): PCL's grouping against perl's own parse
 - **is the parser finished; compare the parse without running; B::Deparse -p; whole trees comparable** -- yes, by writing PCL's tree into the SOURCE as parentheses and deparsing both texts (perl's rewriting cancels; s545's "not workable" was about PCL text against Deparse text): 13,683 statements of 190 files, 1 differs (Deparse's), 0 PCL's; blind to postfix chains, interpolated code and shapes no file holds (`return X or Y`, #8527, came from a hand-written program) -> `docs/details-plan-s556.md` 4, `baselines/details-plan-s556/parse-compare.tsv`
 

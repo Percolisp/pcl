@@ -176,7 +176,7 @@ spew("$root/baselines/row-shortfall.tsv",
 {
   unlink "$root/baselines/cpan-board14-fails.tsv";
   my ($out) = run_census();
-  like($out, qr/CPAN board \(14 dists\)\s+BASELINE ABSENT/,
+  like($out, qr/CPAN board\s+BASELINE ABSENT/,
        'an absent baseline says so instead of contributing zeros');
 }
 

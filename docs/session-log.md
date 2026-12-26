@@ -2,6 +2,26 @@
 
 Append new entries at the top. One section per session.
 
+## Session s556u (Opus 5.6 agent, 2026-12-27) -- the companion records' hygiene (#8502, #8503)
+
+Records and instruments only; nothing under `Pl/*.pm`, `cl/`, `lib/`.  One-file runs on `facffc72a` (v2-25150).
+
+**The shortfall (#8502): both records of `re/uniprops01-10` were wrong.**  The census reads `baselines/row-shortfall.tsv`
+alone; there the ten files (324,376 rows) carried `#1036`, the case-folding task, and so counted as bugs; their file-level
+registration named a `\p{}` gap that #2060 closed.  A one-file run says neither: the wrapper cannot find
+`lib/unicore/TestProp.pl`, because our runner's shadow tree has an empty `lib/`.  Now `HARNESS #8561`.  `uni/fold.t`
+stops at `charnames::viacode` (ruled); `uni/variables.t` was ruled for 9 of its 42,387 rows and is a timeout for the rest
+(#1750); `re/reg_fold.t` is one string eval of 6,891 statements that exhausts the heap in the compile (#6760).
+The shortfall of perl's `t/`: not-supported + parked 14.0 % -> 37.0 % (harness rows are outside the share), bugs 363,138 rows -> 59,672, harness 225 -> 327,949.
+`--hygiene` now lists files whose two records name different classes; the census names the files at the 500-row cap.
+
+**The closed keys (#8503).**  233 rows of `perl-suite-fails.tsv` (19 files, 18 tasks) rested on closed, missing or
+id-less tasks.  Each file was run and each diagnostic read: 1 row left (op/tie.t), 232 carry an open task or a ruling;
+four rows of op/coreamp.t left too, their places under the cap taken by the next four.  New: #8562 (the stub test.pl lacks `display_rx`: one
+helper hides 3,348 rows of re/reg_mesg.t), #8563 (lexical subs), #8564 (s///), #8565 (PERL_RAND_SEED), #8566 (the arrays
+@` and @'), #8567 (the 14 rows left in the two sweep / shortfall baselines).  Two old ones (#144 / #1748, #145)
+already owned rows that cited a closed number.  `Pl/t/verdict-register-01.t` now refuses such a key in this file.
+
 ## Session s556p3 (Opus 5.6 agent, 2026-12-27) -- plan study 3 (#8507): PCL's operator grouping against perl's own, 200 files, nothing run
 
 13,683 statements of 190 files (10 perl cannot compile alone): 1 difference, Deparse's rewriting of `index(...) >= 0`; 0 of PCL's.  17 false reports at first contact were the comparer's, corrected; 41 of 41 files with a planted grouping error were reported.

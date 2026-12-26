@@ -6968,7 +6968,7 @@ re/reg_email.t	11	ok	not ok	Barbapapa <barbapapa @ barbapapa.net>	NS:ns-regex-re
 re/reg_email.t	12	ok	not ok	"Barba Mama" <barbamama @ [127.0.0.1]>	NS:ns-regex-recursion -- the shared address pattern is a (?(DEFINE) ... (?&name) ...) recursion, which cl-ppcre cannot run (the match dies: aborted-forms 1); the 13 rows exist since s543z (#1716: the rescan of the SOURCE FILE for __DATA__ finds the table)
 re/reg_email.t	13	ok	not ok	Barbalala (lalalalalalalala) <barbalala (Yes, her!) @ (barba) barbapapa.net>	NS:ns-regex-recursion -- the shared address pattern is a (?(DEFINE) ... (?&name) ...) recursion, which cl-ppcre cannot run (the match dies: aborted-forms 1); the 13 rows exist since s543z (#1716: the rescan of the SOURCE FILE for __DATA__ finds the table)
 re/reg_eval_scope.t	0	ok*	(no TAP)	*summary*	#7015 -- `package baz` inside an interpolated block of a pattern: the unit's symbols are read before the package exists, the file stops at load
-re/reg_fold.t	0	ok*	(no TAP)	*summary*	NS:DynaLoader / XS binary extensions -- Storable; plus NS:Internals::* (Internals::SvREADONLY)
+re/reg_fold.t	0	ok*	(no TAP)	*summary*	#6760 (the file is ONE string eval of 6,891 statements, compiled as one form: 90 s are not enough, with 900 s SBCL ends "Heap exhausted" in the compile) -- s556u, was the Storable / SvREADONLY ruling, whose aborts are gone
 re/reg_mesg.t	0	ok*	(no TAP)	*summary*	HARNESS #8562 (the stub t/test.pl has no `display_rx`; the file dies before its first row) -- s556u, was #1590
 re/reg_nc_tie.t	0	(none)	renumbered	*summary*	#1717
 re/reg_nc_tie.t	6	ok	not ok	STORE	#1717

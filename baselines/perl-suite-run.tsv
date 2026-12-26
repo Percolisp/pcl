@@ -2154,7 +2154,7 @@ re/reg_email.t	13	0	0	13	DIFF		0
 re/reg_email_thr.t	0	0	0	0	NOTAP	aborted-forms:1: This Perl not built to support threads 	0
 re/reg_eval.t	8	0	2	6	XDIFF	s535: 1/7 DIFF -> 2/6 XDIFF = s531e (MAIN-READY-64, PPI §42: the RT #129199 row passes, the file is fully registered) | not-supported.md §regex-code-blocks — all 8 cases drive (?{...})/(??{...}) through fresh_perl_is; same family as pat_re_eval.t	0
 re/reg_eval_scope.t	48	1	0	0	DIFF	unreadable-form: Package BAZ does not exist.	0
-re/reg_fold.t	6786	105	0	0	DIFF	aborted-forms:2: Can't locate loadable object for module Storable in @INC PCL: Internals::SvREADONLY: a SCA	0
+re/reg_fold.t	6786	105	0	0	DIFF	s556u: a timeout on one string eval of 6,891 statements (#6760); the two aborted forms are gone	0
 re/reg_mesg.t	3348	0	0	0	DIFF	aborted-forms:1: The function main::pl-display_rx is undefined.	0
 re/reg_namedcapture.t	2	0	2	0	OK	s531d round attribution: 1/1 -> 2/0 = s527e (MAIN-READY-56 9aa02173, PPI group AI §49): `*X{HASH}{X}` -- a `{` after a glob is a subscript	0
 re/reg_nc_tie.t	37	0	15	17	DIFF	s555p: 14/18 -> 15/17, row 2 FETCH, %+ of a name used twice is the leftmost set group (#1848) | undef-fn:|Tie::Hash::NamedCapture|::pl-STORE; aborted-forms:5: The function |Tie::Hash::NamedCapture|::pl-FETCH is undefined.	0
