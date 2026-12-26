@@ -2,6 +2,12 @@
 
 Append new entries at the top. One section per session.
 
+## Session s556p6 (Opus 5.6 agent, 2026-12-27) -- plan study 6 (#8510): perl's own suite as a worklist
+
+The records keyed to tasks, then 26 one-file runs: 87 IN tasks own 12,093 rows, two of them 92 %; the recorded stop was wrong for 1,126 of the 1,618 hidden rows run; nothing fixed, no baseline row edited.
+The 52 unexplained rows were read: about a dozen rare causes, and one ordinary silent wrong, filed as #8580 (`local(*name) = @_;` with one name does not alias the caller's glob: perlsub's own example).
+The write-up is `docs/details-plan-s556.md` section 7, the data `baselines/details-plan-s556/suite-worklist.tsv`.
+
 ## Session s556u (Opus 5.6 agent, 2026-12-27) -- the companion records' hygiene (#8502, #8503)
 
 Records and instruments only; nothing under `Pl/*.pm`, `cl/`, `lib/`.  One-file runs on `facffc72a` (v2-25150).

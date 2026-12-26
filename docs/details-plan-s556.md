@@ -612,6 +612,142 @@ ordinary find is one find**: its 95 % interval is 0.03 to 5.6 per twenty operato
 `gen.pl` (pool, contexts, cells; it runs on `tools/closed-set/ClosedSet.pm`: 219 batches, none lost), `diffs.pl` and
 `key.pl` (causes), `opwalk2.pl`, `pclmap.pl` and `subj.pl` (the operator table), `size.pl`.
 
+## 7. Perl's own suite as a worklist (study s556p6, #8510)
+
+Records first, 2026-12-27, tree `b15d9d008` (the code of MAIN-READY-195), then 26 one-file runs (`tools/run-perl-suite.pl --jobs 1`) of
+the files where a count or a cause mattered.  Data: `baselines/details-plan-s556/suite-worklist.tsv` (kinds `task`, `file`, `unexplained`;
+its header says how each number is made).  Nothing was fixed and no baseline row edited.
+
+**In short.**  87 IN tasks own 12,093 rows of perl's suite, and two of them own 92 %: #6760 (one file of 6,891 rows that never runs) and #1693
+(source files in UTF-16, 4,192).  The other 85 own 1,010, a median of 4 each: there is no cheap head after the second line.  Almost none of it
+serves the exit criteria: 79 of the 87 were never met by a program we hold.  The suite's largest number, 327,949 rows, is our runner's, not PCL's.
+
+### 7a. What the rows are
+
+| | rows that run and fail: listed | not listed (1) | rows never produced |
+|---|---|---|---|
+| IN tasks (87) | 987 | 3,716 | 8,516, of which 1,126 stop elsewhere (7c) |
+| tasks that are OUT (13) | 374 | 7,641 | 50,721 |
+| tasks for the owner's decision (4) | 50 | 1 | 7 |
+| tooling tasks (13), the harness among them | 42 | 0 | 327,983 |
+| not supported, parked | 3,747 | 1,818 | 35,242 |
+| closed tasks, no key, unexplained | 44 | 1,974 | 209 |
+
+(1) The baseline lists at most 500 rows of a file and none of a file that times out; these come from the per-file counts (1,854 in the last line are thread files that perl skips).  The task's "1,446 rows
+keyed on IN tasks" is 1,508 today by the same count, listed failing and listed missing rows together: a floor.
+
+### 7b. The IN tasks, ranked by rows a fix would pass or expose
+
+"Hidden" = never produced; **what those rows will be is unknown**.  Weight: the task's own `frequency`; without one, the task's rule: rare unless a
+row of a sample, the CPAN board or EVERYDAY is keyed on it.
+
+| | task | fail | hidden | weight | the file still stops there? |
+|---|---|---|---|---|---|
+| 1 | #6760 one large form exhausts the heap | 0 | 6,891 | **ordinary** | yes (`re/reg_fold.t`, one string eval of 6,891 statements) |
+| 2 | #1693 a UTF-16 source file | 4,192 | 0 | rare | runs; every UTF-16 row fails |
+| 3 | #1648 `= state (LIST)` in mid-statement | 6 | 177 | rare | yes; #1649 stands behind it |
+| 4 | #1582 `my %h = (..), my (..) = f({%h})` | 0 | 106 | rare | yes, the whole file is refused; one rule with #1583 (7 rows) |
+| 5 | #1694 five dropped statements of `comp/parser.t` | 0 | 93 | rare | yes, at the first of the five |
+| 6 | #1710 a bundle: `io/`, `run/` | 65 | 0 | rare | -- |
+| 7 | #1816 a `-X` overload under stacking | 57 | 0 | rare | -- |
+| 8 | #8563 lexical subs, seven shapes | 24 | 10 | rare | yes |
+| 9 | #1717 `Tie::Hash::NamedCapture` | 17 | 14 | rare | yes |
+| 10 | #2054 `*CORE::GLOBAL::require`, `do`, `readline` | 11 | 14 | met by a program (CPAN-X) | one of two stops |
+
+Lines 1 to 10 are 11,677 of the 12,093 rows; 3 to 10 are 594.
+
+| weight | tasks | fail | hidden |
+|---|---|---|---|
+| ordinary by its field | 1 (#6760) | 0 | 6,891 |
+| met by a program | 4 (#2054 #1436 #1290 #1391) | 15 | 17 |
+| rare by its field, met once or twice | 3 (#1924 #1929 #1685) | 3 | 17 |
+| rare, met by none | 79 | 4,685 | 465 |
+
+- **Exit criterion 1 (ordinary silent wrongs) gets nothing from this list**: none of the four that were open this morning (#7562 #7563 #8527 #8540) owns a
+  row of perl's suite.  The fifth is new and came from an unexplained row (7e).
+- **#6760 is the one line that serves both**: programs meet it (a distribution of CPAN-D did, until s555k), and its fix lets 6,891 rows of case folding run.  Case folding
+  is partly a listed limit, so many of them may fail.
+- The rule can be wrong per task.  A text search of the held samples for 25 of the spellings found most in 0 to 5 distributions or programs; the
+  frequent ones (`/o` 37, four-argument `select` 40, `(caller N)[3]` 17) are mostly not the failing case.
+
+### 7c. The recorded cause of a stop is often old
+
+The files of 16 IN tasks with hidden rows were run (two only transpiled; 1,618 rows; `re/reg_fold.t`, read by s556u, is not among them).  The counts were exact in every file but one
+(`op/inccode.t`, two rows better).  The CAUSE was not: **four tasks hold 1,126 of the 1,618 hidden rows, 70 %, that stand behind something else today**.
+
+| task, file | hidden | what stops the file |
+|---|---|---|
+| #1720, `re/pat.t` | 974 | `(?(?{ code })yes\|no)`, a ruled limit (ns-regex-code-blocks), not "one failing assertion" |
+| #1682, `comp/proto.t` | 121 | `f +(@a), @b` under a `\@` prototype passes the first ELEMENT (silent, rare, no task), not a bareword |
+| #1721, `re/pat_rt_report.t` | 28 | `(*:B)`, ruled (ns-regex-control-verbs) |
+| #1922, `op/pos.t` | 3 | `(?{ })`, ruled |
+
+Two more outside the IN tasks: `base/lex.t` (120, recorded as code blocks, which are only announced: the refusal is `s/${s|||;\""}not //`, line 330) and
+`op/lvref.t` (201, keyed on the closed #1579; today #4823).  A shortfall row should be read again when the file's abort message changes.
+
+### 7d. The files that stop, time out or never run
+
+| file | exposes | what stops it, what unblocks it |
+|---|---|---|
+| `re/uniprops01-10.t` | 324,376 | HARNESS #8561.  Linking the one missing file is not enough: with it in reach no row came in 600 s (a 170,050-line file), so it must be split too |
+| `re/reg_mesg.t` | 3,348 | HARNESS #8562: a helper of about 25 lines.  Unknown what the rows will be; the helper and ONE run would tell |
+| `lib/croak.t` | 225 | HARNESS #6460, a second missing helper |
+| `re/reg_fold.t` | 6,891 | timeout; #6760 |
+| `re/regexp*.t` (6) | 7,584 | timeout; #1714, OUT: `.X(.+)+X` takes 2^n in the regex engine; a step limit would unblock all six.  They run the same table, so about 1,264 different tests |
+| `uni/variables.t` | 42,387 | timeout; #1750, OUT; one string eval per code point, one rule |
+| `op/gv.t`, `uni/gv.t` | 231 | timeout; the listed internals of a typeglob, #1651 |
+| `re/speed.t` | 4 | timeout; parked, an optimisation |
+| `op/lvref.t` | 201 | not transpiled; #4823, proposed OUT; a second refusal behind it |
+| `base/lex.t` | 120 | not transpiled; line 330; no task of its own (#382 names it) |
+| `run/runenv.t`, `comp/our.t` | 113 | not transpiled; #1582 and #1583, one rule |
+| `run/switchd-78586.t` | 2 | not transpiled; `-d`, ruled |
+| `op/taint.t` | 0 | not transpiled (a form over 64,000 characters); nothing to gain, this perl skips the file |
+| `op/pack.t`, `op/list.t` | 14,722 and 73 | never run since s320 (#160) and **in no count of the suite**; `pack.t` only because it stood behind `list.t` |
+
+**What the `uniprops` rows would be is partly known** (s556u's sample, in #8561): of 5,484 rows taken from the generated file PCL passes 2,388 (44 %).  In the 2,653 rows
+that test a property, 2,011 pass and every other one is a refusal to compile, never a wrong set.  The kinds were sampled at different rates, so 44 % must not be
+scaled to the whole.  Rulings hide rows too: 34,912, of which `uni/fold.t` 18,072 behind one call of `charnames::viacode`.
+
+### 7e. The 52 unexplained rows, read
+
+Fifteen are `$/` set to a forbidden value (#2405, rare).  Fifteen are `@INC` hooks and a tied `@INC` element (rare, no task).  Eight, in two files, are five
+further causes: #1693, `require(v5.5.630)` dying with an SBCL type error, `use bytes`, the order of a tied FETCH, a glob assigned a string that starts with `*`.  Seven are the
+instrument's (numbering, unstable pairs), two pass today, one is a different error text, one a row perl itself fails.  **Three belong to one ordinary silent wrong, filed as #8580**: `local(*name) = @_;` with one name does not alias the caller's glob, so perlsub's own
+example (`doubleary(*foo)`) leaves the array unchanged.
+
+### 7f. Is the suite a better finder than the samples?
+
+No, for ordinary bugs.  Two readings:
+
+| | causes | ordinary | met by a program |
+|---|---|---|---|
+| this study's reading (52 rows and the wrong stops of 7c) | about 16 | 1 (6 %) | none known |
+| the open IN tasks of the systematic reading of the suite (#1501, September) | 63 | not judged; 46 are marked rare in the task | 3 |
+| for comparison (section 2, table 2): programs, neighbour probes, tables | | 57 %, 18 %, 11 % | |
+
+- Of 144 tasks from #1501, 62 are closed and 82 open.  The samples since then, about 2,500 programs and distributions, ran into three of the 63 IN ones.
+- The suite does find what programs did not: #8580 is in perlsub and no sample showed it.  It was found by READING an unexplained row; a count hid it.
+- So of the classes of section 2 it is a finder for closed-set corners, and a dear one: one file, one grab-bag.  The generated tables (section 5) reach that class with a denominator.
+
+### 7g. What it says for the plan
+
+- **If the suite's number is to move**: the two harness fixes (#8562, then #8561 with the split file), then #6760, #1693, and #1582 with #1583.  Everything after that is a median of 4 rows a task.
+- **For the exit criteria**: #6760 and #8580, and nothing else of this list.  The other 86 tasks belong to line 23's question, what "done" means for a rare spelling.
+- **Cheap and worth keeping**: reading each unexplained row once (52 rows took one sitting and gave an ordinary bug), and reading a stop again when its message changes.
+
+### 7h. What perl's own suite can and cannot tell about "is PCL possible"
+
+- It CAN show that no part of the core language is missing without a name: 528 files, and each stop read here is a ruled limit, a task, or one of the few unnamed shapes above.  No stop asked
+  for a different design; the two that come nearest are the regex engine (backtracking, code blocks) and the size of one compiled form.
+- It CANNOT give a share.  PCL passes 119,250 of the 567,384 rows perl prints (21 %), but the ten `uniprops` files hold 57 % of all rows and never ran, and `uni/variables.t` and `uni/fold.t` hold another 15 %.
+  The percentage says how perl's tests are generated.
+- It CANNOT say how near a real program is: 79 of 87 open IN causes were never met by one, and the four ordinary silent wrongs open this morning have no row in it.
+- It says nothing about modules, load time, speed or memory, where section 3 puts the unseen part of code with dependencies.
+- So it is evidence AGAINST "impossible" for the core language, and no evidence for "done".  The verdict has to rest on the draws of real programs.
+
+**Made with** `scratch/s556p6/` of the study's worktree: `rank.pl` (the ledger per file and key), `build.pl` (the data file, with the stops read by hand), `grep.pl` (the spellings in the samples),
+`yield.pl` (7f), `leg1.sh` to `leg3.sh` (the runs).
+
 ## 8. One answerer per question: the structural changes ranked (study s556p7, #8511)
 
 Records and source reading only, 2026-12-27, tree `7e4b31115`; nothing was run.  Data: `baselines/details-plan-s556/structural-rank.tsv`
