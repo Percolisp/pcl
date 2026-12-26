@@ -12689,6 +12689,9 @@ per element."
        (list '%p-lslice-aliases (second form) (third form)))
       ((%p-element-read-form-p form)
        (list 'vector (cons (%p-elem-box-head (car form)) (cdr form))))
+      ;; an ASSIGNMENT to an element is that element: `for ($h{a} = 1) { $_++ }'
+      ((%p-assigned-element-form form)
+       (list 'vector (%p-assigned-element-form form)))
       ;; A MAGIC-LVALUE CALL -- substr (at most three arguments), pos, vec --
       ;; is its write-through CELL over its target's PLACE, as the emitter
       ;; gives a sole one or one of several single values: `for ($x,
@@ -14357,6 +14360,12 @@ per element."
        (let ((val (gensym "VAL")))
          `(let ((,val ,value))
             (p-if ,test (p-setf ,then ,val) (p-setf ,else ,val))))))
+    ;; an ASSIGNMENT to an element as the target (#7742): a store into the
+    ;; element it answers
+    ((%p-assigned-element-form place)
+     (let ((val (gensym "VAL")))
+       `(let ((,val ,value))
+          (p-setf (progn ,(%p-assigned-element-form place)) ,val))))
     ;; a CALL as the target (#6979): the value first, as perl does, then the
     ;; place form, which dies
     ((and (listp place) (eq (car place) 'p-call-target))
@@ -14930,7 +14939,53 @@ per element."
                 ,(%p-elem-place-form then fn)
                 ,(%p-elem-place-form else fn))))
       (t (let ((b (gensym "PLACE")))
-           `(let ((,b ,place)) ,(funcall fn `(progn ,b))))))))
+           `(let ((,b ,(or (%p-assigned-element-form place) place)))
+              ,(funcall fn `(progn ,b)))))))
+
+  (defun %p-elem-target-p (place)
+    "True when PLACE, the target of an assignment, is an ELEMENT read, or a
+     ternary with an arm that is one or is itself an assignment to one."
+    (and (consp place)
+         (case (car place)
+           ((p-aref p-gethash p-aref-deref p-gethash-deref) t)
+           (p-if (and (= (length place) 4)
+                      (some (lambda (arm)
+                              (or (%p-elem-target-p arm)
+                                  (%p-assigned-element-form arm)))
+                            (cddr place))))
+           (t nil))))
+
+  (defun %p-assigned-element-form (form)
+    "FORM, an assignment (any operator) to an ELEMENT, in the spelling that
+     answers the element's BOX -- perl's value of an assignment is its left
+     side, the lvalue -- or NIL when FORM is anything else.  Asked where a form
+     stands as a PLACE: p-setf's target (a ternary's arm, `C ? $h{a} = 1 :
+     $h{b} = 2', and an element of a list assignment, `($h{a} = 1) = 2',
+     #7742) and an item of an aliasing consumer (%p-aliasing-slice-form).  The
+     compiler asks for the same box by its lvalue context where it sees the
+     consumer itself (`($h{a} = 1) .= \"x\"', an argument, `\\').  The place is
+     %p-elem-place-form's: container and key once, a chain vivified.  A plain
+     `=' (`setf' when the container is a lexical) runs its right side first,
+     as perl does."
+    (when (and (consp form) (consp (cdr form))
+               (member (car form)
+                       '(setf p-setf p-incf p-decf p-*= p-/= p-%= p-**= p-.=
+                         p-str-x= p-bit-and= p-bit-or= p-bit-xor= p-<<= p->>=
+                         p-str-bit-and= p-str-bit-or= p-str-bit-xor=
+                         p-and-assign p-or-assign p-//= p-op=))
+               (%p-elem-target-p (cadr form)))
+      (flet ((over-box (op args)
+               (%p-elem-place-form
+                (cadr form)
+                (lambda (p)
+                  `(,op ,(if (%p-elem-target-p p)
+                             (cons (%p-elem-box-head (car p)) (cdr p))
+                             p)
+                        ,@args)))))
+        (if (member (car form) '(setf p-setf))
+            (let ((v (gensym "VAL")))
+              `(let ((,v ,(caddr form))) ,(over-box 'p-setf (list v))))
+            (over-box (car form) (cddr form)))))))
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (defun %store-back-form (place build)
@@ -34104,7 +34159,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-24800"
+(defparameter *pcl-cache-generation* "v2-25100"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")

@@ -240,4 +240,23 @@ for my $c (1, 0) {
 PL
 is($pcl, $perl, 'a ternary of elements stores in a list assignment and through substr / vec / pos (#6973)');
 
+# #7742 (s556b): an assignment to an element stands as a PLACE under `=` too --
+# as the arm of a ternary target (`C ? $h{a} = 1 : $h{b} = 2` is perl's
+# `(C ? ($h{a} = 1) : $h{b}) = 2`, core ExtUtils::MM's spelling), as an element
+# of a list assignment, and as a foreach list.  The second store died
+# "Modification of a read-only value attempted" (before -178: was lost).
+($perl, $pcl) = both('assign-as-place', <<'PL');
+sub d { my $x = shift; ref $x eq 'HASH' ? '{' . join(',', map { "$_=" . d($x->{$_}) } sort keys %$x) . '}' : ref $x eq 'ARRAY' ? '[' . join(',', map { d($_) } @$x) . ']' : defined $x ? $x : 'u' }
+our (%h, @a, $n); my ($t, $f) = (1, 0); my (%l, @l, $x, $r); sub k { $n++; $_[0] }
+$t ? $h{a} = 1 : $h{b} = 2; $f ? $h{c} = 1 : $h{d} = 2; $t ? $a[0] = 1 : $a[1] = 2; print "1 ", d(\%h), d(\@a), "\n";
+$t ? $l{a} = 1 : $l{b} = 2; $t ? $l[1] = 1 : $l[0] = 2; $t ? $r->{p}{q}[1] = 1 : $x = 2; $t ? $x = 1 : $l{c} = 2; print "2 ", d(\%l), d(\@l), d($r), " $x\n";
+%h = (); $t ? $h{k('a')} .= 1 : $h{b} = 2; $t ? $h{k('c')} ||= 1 : $h{b} = 3; $t ? $h{e} = $h{f} = 1 : $h{b} = 4; print "3 ", d(\%h), " $n\n";
+%h = (); $t ? $f ? $h{a} = 1 : $h{b} = 2 : $h{c} = 3; $f ? $h{d} = 1 : $t ? $h{e} = 2 : $h{f} = 3; print "4 ", d(\%h), "\n";
+%h = (); ($h{a} = 1) = 2; ($h{b} += 1) = 3; ($h{c} = 1, $h{d}) = (4, 5); my $v = $t ? $h{e} = 1 : $h{f} = 6; print "5 ", d(\%h), " $v\n";
+%h = (); for ($h{a} = 1) { $_++ } $_ .= "x" for ($h{b} = 1), ($h{c} ||= 2); $_ .= "y" for $t ? $h{d} = 3 : $h{e}; print "6 ", d(\%h), "\n";
+sub T::TIEHASH { bless {}, shift } sub T::STORE { print "S$_[2] "; $_[0]{$_[1]} = $_[2] } sub T::FETCH { print "F "; $_[0]{$_[1]} }
+tie my %t, 'T'; $t ? $t{a} = 1 : $t{b} = 2; ($t{c} = 3) = 4; print "7\n";
+PL
+is($pcl, $perl, 'an assignment to an element is a place under `=`, in a ternary arm, a list assignment and a foreach list (#7742)');
+
 done_testing();
