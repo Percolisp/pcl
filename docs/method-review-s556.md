@@ -379,6 +379,55 @@ The queue went from 4 to 5 bounded slots in s553 and to 6 in s555 (12-25 16:59).
 
 (The notes; `docs/session-log.md`, session s555.)
 
+### 11.1 The queue's waiting, measured (#8454, batch s556t, 2026-12-26 23:00)
+
+`tools/queue-waiting.pl` joins the tickets of `HEAVY.queue` (label, kind, clock time, no date) with the START / END lines
+of the legs' own logs (slot time, end, date).  A session here is a stretch of the queue file, from the first ticket of
+a higher `sNNN` on; s553 is the WHOLE session.  h:mm, summed over the legs.
+
+| session | tickets | no slot time | no end | bounded legs | they waited | median / longest, min | they ran | exclusive legs | they waited | they ran |
+|---|---|---|---|---|---|---|---|---|---|---|
+| s553 | 177 | 21 | 8 | 150 | 11:54 | 0 / 52 | 55:41 | 6 | 0:40 | 0:32 |
+| s554 | 94 | 9 | 2 | 78 | 5:43 | 0 / 52 | 21:45 | 7 | 1:54 | 1:28 |
+| s555 | 420 | 24 | 11 | 374 | 54:19 | 3 / 50 | 98:47 | 22 | 5:41 | 4:00 |
+| s556, to 23:00 | 40 | 6 | 5 | 34 | 2:52 | 2 / 19 | 7:21 | 0 | 0:00 | 0:00 |
+| all | 731 | 60 | 26 | 636 | 74:48 | 1 / 52 | 183:33 | 35 | 8:15 | 6:00 |
+
+| session | the bounded legs' waiting | while an exclusive leg WAITED | while one RAN | neither (the slots were full) | the door shut by a waiter / a runner (clock time) |
+|---|---|---|---|---|---|
+| s553 | 11:54 | 0:41 | 1:25 | 9:48 | 0:23 / 0:32 |
+| s554 | 5:43 | 1:21 | 2:22 | 1:59 | 1:37 / 1:28 |
+| s555 | 54:19 | 6:00 | 14:15 | 34:04 | 4:21 / 4:00 |
+| s556, to 23:00 | 2:52 | 0:00 | 0:00 | 2:52 | 0:00 / 0:00 |
+| all | 74:48 | 8:02 | 18:03 | 48:43 | 6:21 / 6:00 |
+
+The exclusive legs that held the bounded ones longest (minutes; `held` = summed over the legs behind it):
+
+| queued | leg | waited | legs behind, held | ran | legs behind, held |
+|---|---|---|---|---|---|
+| 12-25 03:48 | s555h-comp (a companion run) | 25 | 6, 78 | 25 | 7, 177 |
+| 12-25 01:36 | s555j-bars1 (three companion files at `--jobs 1`: `HEAVY_BOUNDED` would have made it bounded) | 10 | 5, 29 | 22 | 8, 161 |
+| 12-25 10:40 | s555w-isa (a timing) | 34 | 7, 125 | 2 | 7, 17 |
+| 12-25 10:39 | s553q-merges (a timing) | 20 | 6, 29 | 15 | 7, 96 |
+| 12-25 11:49 | s553q-last (a timing) | 20 | 5, 47 | 13 | 5, 64 |
+| 12-24 21:41 | s554f-cost (a timing) | 1 | 3, 2 | 20 | 5, 97 |
+
+Every leg and every batch: the tool's tables 3 and 4 (`--legs` for one row per label).  The longest waiting sums of a
+batch are s555j 6:21 (it ran 5:57), s555z 4:06 (18:43), s555p 3:35 (3:07) and s555k 3:34 (8:21).
+
+- Eight exclusive tickets have no slot time: withdrawn, killed, or replaced by a bounded one.  The next bounded leg
+  began 1 to 32 minutes after them, 1:53 in all: the most they can have shut the door, in no sum above.
+- CANNOT BE RECOVERED: the queue file does not name a leg's log, so a leg whose log is gone, or that never got a slot, has
+  a ticket only (60 of 731); a leg killed while it ran has no end (26).  A START goes to the latest free ticket
+  of its label, so every waiting sum is a lower bound.  A leg's waiting is not its agent's idle time.
+- "While an exclusive leg WAITED" is an upper bound of what the waiter cost: some of those legs would have
+  waited for a full slot anyway.
+
+**RECOMMENDATION: exclusive legs only in a window of their own, one a session, the door shut once.**  35 exclusive legs that
+ran 6:00 stand over 26:05 of the bounded legs' 74:48 of waiting (35 %; 37 % in s555), and they shut the door
+longer by waiting (6:21) than by running (6:00).  In s555 that was 22 legs, 16 minutes each in line on average.  The other
+65 % is full slots, which no window changes.  The decision is the reviewing session's.
+
 ## 12. The next kind-1 fresh draw: the sources
 
 | source of plain scripts | size | drawn | left undrawn |
