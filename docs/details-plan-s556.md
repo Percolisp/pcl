@@ -30,8 +30,9 @@ MEASURED answer is kept and updated; `tools/review-calendar.pl` brings it up eve
   **Found on the way and in a fix batch (s556e)**: two ordinary silent wrongs, #8527 (`return X or Y`) and #8540
   (a file name is characters, not bytes).  Study 8 (what "done" means, what each channel costs) is section 9.
 - **WRITTEN 2026-12-27: section 1, THE VERDICT AND THE WAY THERE, and section 9 (what "done" means, what a channel
-  costs).  It is a PROPOSAL: section 1e lists six decisions that are the owner's, and none of the plan's batches
-  is launched before they are answered.**  THE VERDICT IN TWO LINES: PCL is possible as a Perl for programs that
+  costs).  ACCEPTED BY THE OWNER the same night (1f): the points and the way stand; the structural changes are all
+  to be done; scope-exit `DESTROY` comes back to the owner later; XS is on the stack for when pure Perl works.  THE
+  PLAN IS NOW THE QUEUE: its batches are launched in the order of 1c (5).**  THE VERDICT IN TWO LINES: PCL is possible as a Perl for programs that
   need core Perl and pure-Perl modules -- reached for scripts to within its list of limits, a bounded amount of
   work for pure-Perl CPAN code to a stated RATE, never "everything"; it is NOT possible, on this road, as "a Perl
   that runs CPAN", because two thirds of CPAN reaches compiled (XS) code and no detail fixing moves that.  The
@@ -79,7 +80,7 @@ MEASURED answer is kept and updated; `tools/review-calendar.pl` brings it up eve
   - Not known yet: whether the CPAN rate falls (two or three draws are not a trend) -- the verdict for code with
     dependencies turns on it.
 
-## 1. THE VERDICT, AND THE WAY THERE (the reviewing session, 2026-12-27; a PROPOSAL until the owner has ruled on 1e)
+## 1. THE VERDICT, AND THE WAY THERE (the reviewing session, 2026-12-27; ACCEPTED by the owner the same night: 1f)
 
 Written from sections 2 to 9.  Every number names its section; nothing here was measured again.  The verdict is given
 per kind of program because the measurements differ by kind, and a "no" is written as plainly as a "yes".
@@ -219,6 +220,37 @@ on zero.  That is the expected outcome and it is said here in advance.
    the count of distributions that stop for it -- a number that does not exist today.
 6. **What to do with kind 5**: report its number and leave it, or start the separate evaluation of the XS road (which
    modules, a bridge or shims, what size).  Not part of this plan either way.
+
+### 1f. The owner's answers (2026-12-27, about 01:55; paraphrased)
+
+- **The points and the way are ACCEPTED.**  Decisions 1, 2 and 3 stand as written: the product is core Perl and
+  pure-Perl modules to a stated rate; the finish line per kind, with the budget of four rounds for kinds 3 and 4;
+  rare differences are listed and not queued.
+- **Decision 4 (the order of the structural changes): the order does not matter to the owner -- they all need to be
+  done.**  So the five are WORK TO DO, not candidates; the order of 1c stays as the working order.
+- **Decision 5 (scope-exit `DESTROY`): to be brought to the owner LATER**, with the count from draw round 1 of kind 4.
+- **Decision 6 (XS): ON THE STACK for when pure Perl works.**  Nothing is started; the kind-5 number is reported.
+- **The owner's question on decision 3**, and the answer given: is it then not realistic to make PCL more like perl
+  itself and so REMOVE the rare differences?  It is realistic for a class that has a finite table (section 1g); what
+  is not realistic is emptying a list that our own finders refill.
+
+### 1g. Removing rare differences: what is realistic (the answer to the owner's question)
+
+"Listed, not queued" is about HOW a rare difference is worked, not a statement that PCL stays as far from perl as it is.
+- **One at a time, as filed tasks: NOT realistic.**  That is the mountain: 5.3 found per one fixed (s553), and the finders are ours.
+- **By the cause, through a generated table: REALISTIC, and it ends per table.**  The twenty operators of section 5
+  differ from perl in 1,223 cells that come from only 21 causes (16 known, 5 new); the place cross product of section 6
+  differs in 1,160 cells from 37 causes.  Fixing a cause closes all its cells, and the table's number can reach "every
+  cell agrees or is ruled".  The whole operator table is forecast at about 60 further causes (19 to 140).  With the
+  rare tasks already open that is of the order of 300 causes: at the measured 0.83 hours a task, about as much work as
+  everything s555 merged, twice.  It is finite; it serves no exit criterion (no program met these), so it runs BESIDE
+  the draws, the causes taken in the order of cells they close.
+- **By structure: REALISTIC, and it is the cheapest per difference.**  The 21 structural changes of section 8 would
+  have made 203 of the 465 wrong behaviours impossible, most of them rare; where perl has the answer as DATA
+  (`perly.y`, `regen/opcodes`, `regen/keywords.pl`, `pod/perldiag.pod`) the port removes the class, not its members.
+- **NOT removable on this design:** what follows from a representation we chose (no UTF-8 flag, `DESTROY` at exit, no
+  reference counts) -- 8 % of what was found -- and the long tail no table holds, because perl is defined by its
+  implementation and not by a specification.
 
 ## 2. Where the bugs come from (study s556p1, #8505)
 

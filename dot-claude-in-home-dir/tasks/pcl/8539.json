@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556 (2026-12-27, the reviewing session) from the accepted plan (`docs/details-plan-s556.md` 1c, 1g; study 4 = section 5, task #8508).  The study ran TWENTY operators (10,711 cells, 88.6 % identical, 21 causes) with a generator that lives in the archive `~/pcl-agent-scratch/wt-archive/s556p4-agent-a9b597778da0d859c/` (`gen.pl`, `choose.pl`, `diffs.pl`, `fin.pl`).  WHAT: (1) the generator becomes a tool under `tools/closed-set/` (license tag; the two changes section 5 names first: the `foreach` alias context as a table of its own, a reference`s address kept out of arithmetic); (2) the whole table run once (about 116,000 cells, 2.3 CPU-hours, bounded legs); (3) EVERY differing cell keyed: an open task, an `ns-` id, or a NEW cause -- an ORDINARY silent one is filed as a task with its reproducer, a RARE one is a ROW of the table`s cause file and NOT a task (the plan`s rule 1c (3)); (4) the number per operator: cells that agree or carry a key, of cells generated, and the list of causes ordered by the cells each closes (1g: that order is the worklist for removing rare differences by the cause); (5) how it joins `tools/closed-set/run-all` and the round.  NO FIX of PCL in this batch.",
+   "found_by" : "the details plan, docs/details-plan-s556.md 1c (5) step 5, accepted by the owner 2026-12-27",
+   "id" : 8539,
+   "mechanism" : "design",
+   "mechanism_reason" : "a measuring batch of the details plan, no fix",
+   "status" : "pending",
+   "subject" : "THE OPERATOR MATRIX WHOLE, ONCE (details plan step 5): all 238 runnable operators of perl`s table x operand values x contexts as a pairwise cover, every differing cell KEYED to its cause; the coverage number per operator; a standing table",
+   "triage" : "tooling",
+   "triage_reason" : "an instrument of the accepted details plan"
+}

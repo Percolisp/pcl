@@ -461,7 +461,6 @@ carried its own list; from s556 on a hand-over note quotes the first five lines 
 
 | # | the question | default | what waits |
 |---|---|---|---|
-| 23 | **Exit criterion 2 per KIND, with a rate for code with dependencies** (`docs/method-review-s556.md` answer 2): a script draw showed ONE new cause, the four CPAN draws 53, and no CPAN draw came back clean; "a held-out sample finds no new silent wrong" is in reach for kinds 1-2 and not in sight for kinds 3-5 | the criterion stays as written and stays NOT MET; the work goes on by the loop | the exit of the subset freeze; D2 of line 1 |
 | 22 | **A hook that refuses a top-level `cd` into an agent's worktree** (#8453; the slip happened three times in s554 / s555 and again in s556's first half hour; a hook changes the session's settings) | not installed; the rule stays a memory line | nothing |
 | 21 | **A call frame for every anonymous sub** (s555aa's finding under #233): `croak` from Moo's `has` names a caller one level too far out -- 12 Moo board rows; the price is about +3.5 ns on a 28 ns call (s539d's table) | no frame (the cost is on every anonymous call) | 12 board rows keyed #233; asked 2026-12-26 00:47 |
 | 20 | **The cap of the machine-sized heap (#5518, s555af)**: 16 GB is ON the line of the written start-cost bound (+8 to +10 ms, about +20 MB); 8 GB is one constant if margin is wanted | 16 GB, as ruled for the batch | nothing; s555af merges with 16 |
