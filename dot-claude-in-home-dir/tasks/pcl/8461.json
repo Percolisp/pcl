@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-26",
+   "description" : "Split off #8460 (s556c, 2026-12-26).  Right answers, linear growth, but a large constant.  Three processes a side, in each the best of three (PCL) or five (perl) runs of 2,000 rounds a loop, main e442365d0 (v2-24650), THE BOX WAS LOADED (load average 10 to 13), so the RATIO is the finding, not the microseconds; not repeated on a quiet box:\n\n    microseconds a round                                             perl          PCL    ratio\n    my $v = $i; local *S = *{\"Pk::v\"}; *S = \\$v                    0.2 - 0.4       7.3     18 - 36\n    local *S = *Pk::c; *S = $f            ($f a code reference)    0.15 - 0.25     9.6     38 - 64\n    my $v = $i; local *{\"S\"} = *Pk::d; *S = \\$v                    0.2 - 0.35      7.2     20 - 36\n    local *S = *T; local *T = *S; *T = \\$i                         0.2 - 0.35     14.5     41 - 72\n    *a1 = *b1; *b1 = *a1; *a1 = \\$i                                0.2 - 0.3       3.8     13 - 19\n\nAll five together: perl 0.19 - 0.32, PCL 8.5 - 10.8.  CI's runner took about 60 a round (0.605 s for 10,000).  With 8,000 rounds a loop instead of 2,000 PCL's cost rose to 11 - 17 a round: probably collections, NOT measured.  Where the time goes has not been measured either: profile before choosing a lever.\n\nThe program is the one of the scaling row in Pl/t/local-glob-slot-01.t (five loops), timed loop by loop.\n",
+   "found_by" : "s556c (split off #8460, which the bar of a CI push showed)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "Text::Template lines 572-589 do `local *SYM = *{\"${dest}::$name\"}; *SYM = \\$val` for every variable of a fill_in; whether it is a visible share of a fill_in is not measured",
+   "id" : "8461",
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "the shared body of a glob alias, saved and restored by `local`",
+   "status" : "pending",
+   "subject" : "SLOW: one round of `local *S = *glob; *S = REF` costs PCL about 30 times what it costs perl (7 to 15 microseconds against 0.2 to 0.4)",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5; right answer, slow"
+}

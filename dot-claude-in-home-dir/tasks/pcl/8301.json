@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-26",
+   "description" : "my $c = \"Nope\";\neval { $c->new }; print $@;\nsub u { my $o = $c->new; 1 }\neval { u() }; print $@;\n\nperl: `... at FILE line 2.' and `... at FILE line 3.'; PCL: `... at - line 1.' for both, in the main program and in a module, with line tracking on.\nThe text ` at - line 1.' is WRITTEN in three format strings of p-method-call's failure arms (cl/pcl-runtime.lisp, grep `perhaps you forgot'), older than line tracking (s543a); an ordinary run-time die takes the location registers.\nDIRECTION: drop the literal and die through the function that adds the current location.  Rows whose expected text holds `at - line 1.' (grep Pl/t and the baselines) move with it.\nFound as the seven `new_ok ... fail' cells of the closed-set table `tap'.",
+   "found_by" : "s555ae (bar: the closed-set table)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "a misspelt or unloaded class is an everyday error; the program dies as in perl, the message names the wrong place",
+   "id" : "8301",
+   "mechanism" : "location-caller-warnings",
+   "mechanism_reason" : "three messages carry a fixed location instead of asking for the current one",
+   "status" : "pending",
+   "subject" : "LOUD, wrong place: \"Can't locate object method ... (perhaps you forgot to load ...?)\" always says \"at - line 1.\"",
+   "triage" : "in",
+   "triage_reason" : "an error names its place (docs/not-supported.md lists no exception for it)"
+}

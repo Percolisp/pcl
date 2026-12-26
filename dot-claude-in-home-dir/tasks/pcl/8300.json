@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-26",
+   "description" : "use warnings; $SIG{__WARN__} = sub { print \"W $_[0]\" };\nsub f { 1 } sub g { 1 }\n{ *f = sub { 2 }; }\n{ no strict 'refs'; my $n = \"g\"; *{\"main::$n\"} = \\&f; }\neval 'sub f { 3 }';\n{ no warnings; *g = sub { 4 }; }\nprint f(), g(), \"\\n\";\n\nperl: `W Subroutine main::f redefined at FILE line 3.', `W Subroutine main::g redefined at FILE line 4.', `W Subroutine f redefined at (eval 1) line 1.', then 34.  PCL (MAIN-READY-191 + s555ae): 34 only.\nThe constant form (\"Constant subroutine ... redefined\") is described in docs/not-supported.md; this is the plain one.  The warning class is `redefine', asked at the assigning site.  It is what stays wrong in cpanx Git-Repository t/25-plugins.t (rows 10 and 13: the test counts the warning) after #7602.",
+   "found_by" : "s555ae (census: the cause row behind #7602)",
+   "frequency" : "rare",
+   "frequency_reason" : "the values are right; only a program that catches the warning sees it (Git-Repository 25-plugins.t), most code that replaces a sub writes no warnings \"redefine\"",
+   "id" : "8300",
+   "mechanism" : "location-caller-warnings",
+   "mechanism_reason" : "the sub-installing paths have no `redefine' warning at all",
+   "status" : "pending",
+   "subject" : "MISSING WARNING, rare: a sub replaced by a glob assignment or by a second `sub f` in a string eval does not say \"Subroutine main::f redefined\"",
+   "triage" : "in",
+   "triage_reason" : "core warning semantics"
+}

@@ -186,3 +186,14 @@ v2-24600.
   perl on all but the text of `croak`'s long trace (no `()` after a sub's name, no `eval {...}` frames: listed
   under ns-caller-fidelity, and exact text is not a goal).
 - **-192 is NOT started: the CI run of -191's push is still going (the rule; a watcher is on it).**
+
+## 22:35 -- s556c merged (no number): #8460 closed, the timed row is a scaling row
+
+- `5eb5482b3` cherry-picked onto main (105,055 tokens, 21 calls, 338 s).  The row: five loops at N = 500 and 4N in
+  one program, the best of five runs each, `t(4N) <= 6 x t(N) + 0.02 s`.  Tree ratios 3.6 - 4.9; the tree before
+  #7993's second part (`d342162df^`, an archive extraction: the harness refused the agent `git -C` on main) gives
+  17.9 and 25.0 and the row is `not ok` there.  The file ran PASS twice on main for me, three times for the agent;
+  its run time 4.2 - 4.7 s -> 5.0 - 5.4 s.  NOT verified: the row on CI's slower runner (the next pushes show it).
+- Filed by the batch: **#8461, ORDINARY (speed)**: one round of `local *S = *glob; *S = REF` costs PCL 4 to 15
+  microseconds, perl 0.15 to 0.4 (about 30x; Text::Template does it per variable per `fill_in`); a loaded box, not
+  profiled.  A candidate for the next fix batch after s556a lands (#7402 is the same module's other face).
