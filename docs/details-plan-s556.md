@@ -10,6 +10,13 @@ MEASURED answer is kept and updated; `tools/review-calendar.pl` brings it up eve
 
 - **The question**, paraphrased: the parser and the compiler are more or less done, what is left is details;
   everything thought of has been tried and a fix still seems to find another bug -- how is this solved?
+- **THE TARGET OF THE REVIEW (the owner, 2026-12-27, paraphrased): when everything is evaluated, section 1 must
+  give a VERDICT -- is PCL possible at all -- and, if it is, the way there.**  Not a list of methods: a yes, a
+  no, or a yes-for-this-and-no-for-that, each with the numbers it rests on and with what would change it.  The
+  verdict is given PER KIND of program (plain scripts; scripts with input; CPAN code with core-only
+  dependencies; with a pure-Perl closure; with XS in the closure), because the measurements differ by kind, and
+  it names the finish line it is judged against (`docs/supported-subset.md`'s exit criteria, or the one this
+  plan proposes in their place) and the work and time to reach it.  A "no" for a kind is a legitimate result.
 - **The task**: #8504 (the plan), with eight studies #8505 .. #8512.  Each study is a measurement, no fix.
 - **Done**: study 1 (section 2, where the bugs come from), study 2 (section 3, how many are left), study 3
   (section 4, the parse compared with perl's own: 13,683 statements of 190 files, none of PCL's groups an
@@ -21,7 +28,8 @@ MEASURED answer is kept and updated; `tools/review-calendar.pl` brings it up eve
   **Found on the way and in a fix batch (s556e)**: two ordinary silent wrongs, #8527 (`return X or Y`) and #8540
   (a file name is characters, not bytes).  Study 8 (what "done" means, what each
   channel costs: section 9) is written by the reviewing session when the plan is put together.
-- **NOT YET WRITTEN: section 1, THE PLAN** -- the split by class with shares, the forecast per kind, ONE method
+- **NOT YET WRITTEN: section 1, THE VERDICT AND THE PLAN** -- first the verdict per kind (possible / not, on
+  which numbers, what would overturn it), then the split by class with shares, the forecast per kind, ONE method
   per class with the number that says the class is done, what stops, the order as batches, and the owner's
   decisions.  It is written by the reviewing session from the studies and brought to the owner BEFORE any of
   its batches is launched.  Until it exists, the short answer is the next paragraph.

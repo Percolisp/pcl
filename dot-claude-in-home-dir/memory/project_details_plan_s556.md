@@ -10,6 +10,8 @@ metadata:
 
 **The owner asked on 2026-12-26 (s556), and said they would ask again in a month:** the parser and the compiler are more or less done, what is left is details; everything thought of has been tried and a fix still seems to find another bug -- how is this solved, is PCL viable?
 
+**The target, in the owner's clarification of 2026-12-27 (paraphrased):** once everything is evaluated, an evaluation of whether PCL is possible at all, and if so the way there.  So the answer always OPENS with a verdict per kind of program (yes / no / yes up to a stated line, on which numbers, what would overturn it) and only then gives methods; a "no" for a kind is said as plainly as a "yes".
+
 **Where the answer is kept:** `docs/details-plan-s556.md` (section 0 = where it stands and the short answer; section 1 = THE PLAN, written by the reviewing session from the studies; sections 2-9 = the studies).  Task **#8504**, studies **#8505 .. #8512**.  Calendar row `details-plan` (every third session).  `docs/DECIDED.md` has the keywords (viable, converge, bug mountain, found per fixed).  Earlier forms of the same question: [[project_bug_mountain_review_5740]], `docs/where-we-are-s553.md` (#6880), the method reviews ([[feedback_meta_review_every_few_sessions]]).
 
 **Why:** the question recurs and was each time answered from memory or re-derived.  The owner asked that it be findable.
