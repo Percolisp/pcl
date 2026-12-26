@@ -348,6 +348,13 @@ cells that had counted as identical by accident), builtins, overload and local u
 **The whole run of the round s555z (2026-12-25, MAIN-READY-173, 14 min at `--jobs 4`): 8,651 of 9,567, NEW 0, FIXED 0.**  By table:
 hash-readers 813 -> 823, places 1,125 -> 1,130, the other six unchanged.
 
+**Table D grew by three rows (s556b, 2026-12-26, #8209): 24 kinds of place, 1,405 cells perl accepts, 1,299 identical, NEW 0.**  The first 21 rows held only
+variables, literal subscripts and variable references, so a place evaluated twice (#7740) passed all of them.  `callelem` (`$F->()->{k}`), `callref`
+(`${ $F->() }`) and `sidekey` (`$a[$N++]`) print how often their expression ran.  No cell runs it more often than perl does.  What the rows did find: 12 cells
+of `callref` where the dereferenced call answers the VALUE and the write is lost (#8204, rare: an argument, a foreach / map / grep item, `chomp`, `chop`, `undef`,
+`pos`, a vivifying `push`, and `->{x} =`, which is loud).  `ternelem` x map / grep are right now (#8141).  With the 177 new cells the whole instrument has
+10,973; the sum of the tables' last runs is 9,750 (list-items 620 of 621), not measured as one run.
+
 **New ordinary silent wrongs the tables found:** #7090 (a store that VIVIFIES `$_[0]`, `push @{ $_[0] }, 7`, never reaches the caller's
 undefined variable or element) and #7091 (a tied array beside other items is dropped when the list fills an array).  Twenty rare
 causes: #7092 - #7111.

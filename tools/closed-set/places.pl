@@ -19,7 +19,9 @@
 # element that autovivifies, `$$r', `${$r}', `$r->[0]', `$r->{k}', a one-
 # element slice, `$_', `$_[0]', a `local'-ed scalar, a ternary of scalars and
 # of elements, a parenthesised scalar, `my $x' at the site, `(my $x = INIT)',
-# a substr and a vec lvalue, an lvalue sub's result.
+# a substr and a vec lvalue, an lvalue sub's result; an element and a `${...}'
+# over a CALL and a subscript that counts, whose reader prints how often the
+# place's expression ran.
 # COLUMNS (@W): `=' (void, valued, tested); every assignment variant of
 # %overload::ops + the three logical ones; ++ / -- ; a list assignment's first
 # and last member; `\'; the aliases ($_[0], a method's, a `\$' prototype,
@@ -71,6 +73,10 @@ my @P = (
   [substr   => 'my $x = INIT; $x = "$x" . "cd";',   'substr($x, 0, 2)', 'd($x)'],
   [vec      => 'my $x = ""; vec($x, 0, 8) = INIT;', 'vec($x, 0, 8)', 'd($x)'],
   [lvsub    => '$lvv = INIT;',                      'lv()',          'd($lvv)'],
+  # a place whose EXPRESSION has a side effect (#8209): $N counts its evaluations
+  [callelem => 'my %h = (k => INIT); my $N = 0; my $F = sub { $N++; \%h };', '$F->()->{k}', 'd($h{k}) . "#$N"'],
+  [callref  => 'my $v = INIT; my $N = 0; my $F = sub { $N++; \$v };', '${ $F->() }', 'd($v) . "#$N"'],
+  [sidekey  => 'my @a = (1, INIT, 3); my $N = 1;',  '$a[$N++]',      'd($a[1]) . "#$N"'],
 );
 
 # The builtins that write an argument slot.  The prototype says which take a
