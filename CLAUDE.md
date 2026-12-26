@@ -527,11 +527,12 @@ of every entry (what it found, what it ruled) is in
 - `task-mechanisms.md`, `mechanism-clusters-s553.md` — a task's `mechanism` (closed vocabulary); why each large cluster keeps producing bugs.
 - `supported-subset.md` — THE FROZEN TARGET (USER s543; a draft): what PCL promises, IN / OUT, the exit
   criteria, the triage rule.  A brief names IN tasks only; read it before writing one.
-- `rosetta-plan.md` — THE SAMPLES BY KIND: the corpus, the census -> causes -> fix batches, kind 2 (8), kind 3 (9), kind 4 (10).  Read it before a sample brief.
-- `method-review-s545.md`, `method-review-s550.md`, `method-review-s553.md`, `method-review-s556.md` — HOW WE WORK (USER s545): bugs come by KIND of program; sample, census, fix the head; s550: where it stops.  Read before planning.
+- `rosetta-plan.md` — THE SAMPLES BY KIND: corpus, census, causes, fix batches (kinds 2-4: 8-10).  Read before a sample brief.
+- `method-review-s545.md`, `method-review-s550.md`, `method-review-s553.md`, `method-review-s556.md` — HOW WE WORK: bugs come by KIND of program; sample, census, fix the head.  Read before planning.
 - `not-supported.md` — deliberate non-support (stable `ns-` ids); `not-supported-audit-s555.md` — every entry run beside perl, how to re-run (`tools/ns-ids.pl --examples`).
 - `local-known-differences.md` — `local`: nine rare differing forms by example; LISTED, not ported (USER s544).
-- `where-we-are-s553.md` — IS THE PROJECT REACHABLE (#6880): five answers with numbers, the XS wall, the options.
+- `where-we-are-s553.md` — IS THE PROJECT REACHABLE (#6880): five answers, the XS wall.
+- `details-plan-s556.md` — DOES FIXING CONVERGE, IS PCL VIABLE (#8504): bug classes, forecast, a cure per class.
 - `production-readiness-review-s513.md` — before quoting a production date.
 - `todo-features.md`, `v2-endgame-plan.md`, `MOO_MOOSE_DESIGN.md`,
   `js-target-plan.md`, `c-target-notes.md`.

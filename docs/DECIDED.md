@@ -39,6 +39,8 @@ not-supported.md → only then probe.*
 
 ## s556 (2026-12-26, the reviewing session) -- the fourth method review: what changes in how we work
 
+- **"DOES FIXING CONVERGE?  IS PCL VIABLE?  WE FIND A BUG FOR EVERY ONE WE FIX" (the owner, 2026-12-26) -> `docs/details-plan-s556.md`, task #8504** (keywords: bug mountain, viable, converge, details, found per fixed, what is left).  The measured answer is kept THERE, section 0 first; eight studies #8505 .. #8512.  So far: the count 0.82 found per fixed is the RARE list growing (our own probes file it), ordinary bugs fall (0.22); plain scripts converge (a fresh draw of 124 found no new cause), code with dependencies does not visibly (2.7 to 4.3 new ordinary silent wrongs per 100 distributions); the bugs are three classes with three cures (closed set 45 %, interaction 20 %, two answerers 14 % but 29 % of the ordinary silent).  Earlier forms of the same question: #5740 (the bug mountain), `docs/where-we-are-s553.md` (#6880).
+
 - **method review, fourth; are we working the right way** -- yes for the work, no for knowing when to stop: `docs/method-review-s556.md` (answer in section 1, evidence in 2-12, tables in `baselines/method-review-s556/`).
 - **a review's promise is a TASK the same day** -- every line of "What changes" has a number (#8450 .. #8459) or is done in the session; a line without one is not a record (five promises of the third review were lost that way).
 - **sample canary, merge gate, regressions the per-batch bars pass** -- proposed with its measurement first: would a ten-minute draw of passing sample files have held #7740 #7741 #7742 at their merges (#8450).

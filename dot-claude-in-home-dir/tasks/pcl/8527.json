@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FOUND by s556p3 (2026-12-27, the parse comparer of plan study #8507: the first disagreement it showed, in its own hand-written smoke program).\n\nperl: `return` binds as a list operator, tighter than `and` / `or` / `xor`, so `return X or Y` is `(return X) or Y` (perl warns only under -w, \"Possible precedence issue with control flow operator\").  `perl -MO=Deparse,-p` prints `(return X)` and drops Y as unreachable.  PCL takes everything after `return` (up to a statement modifier) as the value: Pl::Stmt::break_shape shifts the word and hands the WHOLE rest of the statement on; it never cuts at a top-level `and` / `or` / `xor`.\n\nREPRODUCER (perl, then ./pcl):\nsub is_dual { my ($n, $v) = @_; return $n != 0 and $n ne $v ? 1 : 0; }\nsub first_ok { my ($x) = @_; return $x or die \"no x\\n\"; }\nprint \"is_dual: \", is_dual(5, \"5\") ? \"yes\" : \"no\", \"\\n\";\nprint \"first_ok: \", eval { first_ok(0); 1 } ? \"returned\" : \"died\", \"\\n\";\n\nperl:  is_dual: yes / first_ok: returned\n./pcl: is_dual: no  / first_ok: died\n\nALSO: Y's side effects run (`return 0 or print ...` prints), a returned ARRAY becomes its count (`return @x or ...` in list context gives 3 for (1,2,3)), and `return or Y` (no value) is a DROPPED statement (\"Fell through. Missing case: []\").  Agree with perl already: `return 0 || 7`, `COND or return 0`, `do { 0 or 4 }`; `return 1 xor Y` runs Y.\n\nWHERE: Pl/Stmt.pm break_shape (the `return` arm); the ceiling every other paren-less list operator uses is Pl::PExpr::_listop_arg_ceiling (rule 11: ask it, do not copy it).  Not changed here (a study).",
+   "found_by" : "s556p3 (bar: the parse comparer)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "Test::Builder before 1.0 (_is_dualvar: `return $numval != 0 and $numval ne $val ? 1 : 0;`) is bundled as inc/Test/Builder.pm in distributions we hold (cpand Module-Install-MicroTemplate, cpandb Text-MicroTemplate-Extended, cpanx CGI-Application-PSGI; Type-Tiny and Exporter-Tiny inc/archaic); a one-line grep of the held source finds only these five (and one harmless `return 1 or 0`), so it is ordinary code but not frequent",
+   "id" : "8527",
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "the operand of `return` is cut nowhere: the extent of a list operator's argument",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (ordinary): `return X or Y` / `return X and Y` returns the value of `X or Y` -- perl reads it as `(return X) or Y`: it returns X and never runs Y",
+   "triage" : "in",
+   "triage_reason" : "core grammar, a silent wrong value"
+}

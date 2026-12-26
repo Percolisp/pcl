@@ -1,5 +1,43 @@
 # The details plan (s556, #8504): how "getting all the details right" is finished
 
+**READ THIS WHEN THE QUESTION COMES BACK** -- "is PCL viable?", "does this converge?", "why do we find a bug for
+every one we fix?", "what is left?".  It was asked by the owner on 2026-12-26 (s556) and has been asked before
+(the bug mountain, #5740, 2026-11-28; `docs/where-we-are-s553.md`; the method reviews).  This file is where the
+MEASURED answer is kept and updated; `tools/review-calendar.pl` brings it up every third session (row
+`details-plan`): the reader then retakes the numbers of section 1 and says which moved.
+
+## 0. Where this stands (updated in place; last: 2026-12-27, s556, main = MAIN-READY-195)
+
+- **The question**, paraphrased: the parser and the compiler are more or less done, what is left is details;
+  everything thought of has been tried and a fix still seems to find another bug -- how is this solved?
+- **The task**: #8504 (the plan), with eight studies #8505 .. #8512.  Each study is a measurement, no fix.
+- **Done**: study 1 (section 2, where the bugs come from) and study 2 (section 3, how many are left).
+  **Running** (s556): 3 (is the parser finished: section 4), 4 (perl's operator table as a generated matrix:
+  section 5), 5 (feature interactions: section 6).  **Not started**: 6 (perl's own suite as a ranked worklist;
+  after #8502 #8503), 7 (one answerer per question: the structural rank).  Study 8 (what "done" means, what each
+  channel costs: section 9) is written by the reviewing session when the plan is put together.
+- **NOT YET WRITTEN: section 1, THE PLAN** -- the split by class with shares, the forecast per kind, ONE method
+  per class with the number that says the class is done, what stops, the order as batches, and the owner's
+  decisions.  It is written by the reviewing session from the studies and brought to the owner BEFORE any of
+  its batches is launched.  Until it exists, the short answer is the next paragraph.
+- **The short answer so far** (studies 1 and 2; `docs/method-review-s556.md` section 1):
+  - "A bug for every one we fix" is true as a COUNT (0.82 found per fixed) and false for ORDINARY bugs (0.22 and
+    falling): what grows is the list of RARE differences (133 -> 210 open), and our own probes and tables file
+    most of it -- neighbour probes alone 45 %.  Programs find ordinary bugs (57 % of what they find is ordinary).
+  - Plain scripts CONVERGE: the last fresh draws found 1 new cause and then 0 (PWC-A2: 120 of 124); the chance
+    that one more draw of plain scripts is clean is about 74 %.
+  - Code with dependencies does NOT visibly converge: 2.7 new ordinary silent wrongs per 100 core-only CPAN
+    distributions and 4.3 per 100 with a pure-Perl closure; "a draw finds none" is not in sight there, a RATE
+    ("below 3 per 100": 100 unread distributions with none, or 158 with one) is measurable.
+  - "Details" is not one thing: of 465 wrong behaviours found since s545, 45 % are a missing case of something
+    perl has as a closed set, 20 % an interaction of two features that each work, 14 % one question answered in
+    two places (but 29 % of the ordinary silent ones), 8 % lexing, 8 % a limit we chose.  No class is over half:
+    the plan has three roads -- enumerate by generation, one answerer per question, generated cross products --
+    and today's hand tables reach little of it (29 of 208 closed-set bugs, 1 of 92 interactions).
+  - Not known yet: whether any class is running dry (studies 4, 5, 7 give the denominators), whether the CPAN
+    rate falls (two or three draws are not a trend), and whether "the parser is finished" holds when measured
+    against perl's own parse (study 3).
+
 ## 2. Where the bugs come from (study s556p1, #8505)
 
 Every task FOUND since s545, one row each: `baselines/details-plan-s556/found-by-class.tsv`.  Read from the task
