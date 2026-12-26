@@ -330,7 +330,7 @@ v2-24600.
     Quick Reference `pwc, pwcb`, a `sample-pwcb` calendar row, `--done fresh-draw-scripts --session s556`.
     It merges with s556b under gate 194 (tools and records only).
 
-## 23:30 .. 23:40 -- MAIN-READY-193 = s555af, `db67dcb9f` (no generation: v2-24800): gate 385 / 13,686 PASS, Rosetta 627, everyday 116 twice; s556a TRAIN-READY
+## 23:30 .. 23:33 -- MAIN-READY-193 = s555af, `db67dcb9f` (no generation: v2-24800): gate 385 / 13,686 PASS, Rosetta 627, everyday 116 twice; s556a TRAIN-READY
 
 - Gate 193 END rc=0 23:30:31 (`review/merge-gate-193.log`): 385 files / 13,686 rows PASS; Rosetta 627 of 650,
   buckets 0; everyday 116 of 122 twice (now under the fixed 3,072 MB), buckets 0.
