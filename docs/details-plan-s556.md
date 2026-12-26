@@ -11,11 +11,12 @@ MEASURED answer is kept and updated; `tools/review-calendar.pl` brings it up eve
 - **The question**, paraphrased: the parser and the compiler are more or less done, what is left is details;
   everything thought of has been tried and a fix still seems to find another bug -- how is this solved?
 - **The task**: #8504 (the plan), with eight studies #8505 .. #8512.  Each study is a measurement, no fix.
-- **Done**: study 1 (section 2, where the bugs come from), study 2 (section 3, how many are left), study 4
-  (section 5, perl's operator table as a generated matrix: 20 operators, 10,711 cells, 88.6 % identical, 5 new
-  causes of which 1 ordinary).  **Running** (s556): 3 (is the parser finished: section 4), 5 (feature
-  interactions: section 6), 7 (one answerer per question: the structural rank, section 8).  **Not started**: 6
-  (perl's own suite as a ranked worklist; waits for the hygiene batch s556u, #8502 #8503).
+- **Done**: study 1 (section 2, where the bugs come from), study 2 (section 3, how many are left), study 3
+  (section 4, the parse compared with perl's own: 13,683 statements of 190 files, none of PCL's groups an
+  operator differently -- below 0.22 per 1,000), study 4 (section 5, perl's operator table as a generated matrix:
+  20 operators, 10,711 cells, 88.6 % identical, 5 new causes of which 1 ordinary).  **Running** (s556): 5
+  (feature interactions: section 6), 7 (one answerer per question: the structural rank, section 8).  **Not
+  started**: 6 (perl's own suite as a ranked worklist; waits for the hygiene batch s556u, #8502 #8503).
   **Found on the way and in a fix batch (s556e)**: two ordinary silent wrongs, #8527 (`return X or Y`) and #8540
   (a file name is characters, not bytes).  Study 8 (what "done" means, what each
   channel costs: section 9) is written by the reviewing session when the plan is put together.
@@ -37,9 +38,14 @@ MEASURED answer is kept and updated; `tools/review-calendar.pl` brings it up eve
     two places (but 29 % of the ordinary silent ones), 8 % lexing, 8 % a limit we chose.  No class is over half:
     the plan has three roads -- enumerate by generation, one answerer per question, generated cross products --
     and today's hand tables reach little of it (29 of 208 closed-set bugs, 1 of 92 interactions).
-  - Not known yet: whether any class is running dry (studies 4, 5, 7 give the denominators), whether the CPAN
-    rate falls (two or three draws are not a trend), and whether "the parser is finished" holds when measured
-    against perl's own parse (study 3).
+  - "The parser is finished" HOLDS for what could be measured (study 3): operator and list-operator grouping
+    agrees with perl's own parse on every one of 13,683 statements of held code.  It is a statement about the
+    shapes real files hold: the one real parse bug of the study (`return X or Y`, #8527) came from a hand-written
+    line, and bareword, block-or-hash and call-context decisions were not compared.
+  - Generating cells from perl's own operator table works and is cheap (study 4), and finds mostly RARE causes:
+    it can replace hand tables and neighbour probes, not the draw of real programs.
+  - Not known yet: whether any class is running dry (studies 5 and 7 give the remaining denominators) and whether
+    the CPAN rate falls (two or three draws are not a trend).
 
 ## 2. Where the bugs come from (study s556p1, #8505)
 
