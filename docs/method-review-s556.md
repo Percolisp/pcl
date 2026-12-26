@@ -3,14 +3,62 @@
 The fourth review of HOW we work (the first three: `docs/method-review-s545.md`, `-s550.md`, `-s553.md`).  Period:
 2026-12-22 (the third review, MAIN-READY-155) to 2026-12-26 (MAIN-READY-190): s553 after the review, s554, s555.
 
-**Sections 2 to 12 are the EVIDENCE, collected by a batch of their own (s556w); they hold counts and no judgement.**
+**Section 1 and "What changes" are the reviewing session's judgement.**  **Sections 2 to 12 are the EVIDENCE, collected by a batch of their own (s556w); they hold counts and no judgement.**
 Everything is read at `cf1112a50`.  The hand classifications are in `baselines/method-review-s556/` (`found-fixed.tsv`,
 `fresh-draws.tsv`, `calendar.tsv`, `merges.tsv`, `slips.tsv`), each with a header saying how a row was decided.  "The
 notes" = `briefs-and-rules-for-claude-subagents/sNNN/PAUSE-sNNN.md` and `resume-after-stop.md`.
 
 ## 1. The answer
 
-(the reviewing session writes this)
+**The loop finds and closes the ordinary bugs as fast as they come.  What it does not have is a number that says
+when to stop, and the three things that would give one are the three that slipped again.**  Written by the reviewing
+session on the tables below (s556, 2026-12-26).
+
+1. **The work is the right work, and it is getting cheaper to do.**  The fix batches of the period fixed 201 tasks
+   and found 165 (0.82 per fixed, 1.09 at the third review); the ordinary part fell from 0.40 to 0.22 found per fixed
+   (section 3).  Fifty ordinary silent wrongs were filed in the week and fifty-three closed; four are open, all four
+   in batches that run tonight (section 7).  Every worked CPAN sample rose: CPAN-R by 4 distributions, CPAN-D by 11,
+   CPAN-X by 12 (section 8).  Seven of eight batches stopped at a session's end were merged by the session that
+   resumed them (section 5): the STOP-file protocol works and stays as it is.
+2. **Exit criterion 2 does not come nearer for CPAN code, and it does for scripts.**  Five fresh draws were read.  The
+   script draw (PWC-FED) showed ONE new cause.  The four CPAN draws showed 53, and the second draw of kind 3, taken
+   eleven merges after the first, showed MORE ordinary silent wrongs than the first (5 against 2), not fewer
+   (section 4).  "A held-out sample finds no new silent wrong" is one more draw away for kinds 1 and 2, and at this
+   rate it is not in sight for kinds 3 to 5: each draw of about a hundred distributions finds two to five.  The
+   criterion needs a form per kind, with a RATE for code with dependencies; that wording is the owner's (line 1 of
+   the list, its D2: "what expect means").
+3. **The two numbers taken at every merge have stopped steering.**  EVERYDAY stands at 116 of 122 for 88 merges and
+   Rosetta at 627 of 650 for 35 (section 8).  They are guards now, and good ones; but CLAUDE.md still calls the first
+   "the number the project steers by", and nothing the project moved in this period shows in it.  What moved was
+   measured two or three times in 35 merges.
+4. **The round is the only net under CPAN code, and it hangs fifteen merges below the trapeze.**  Three regressions
+   passed every per-batch bar and the merge gate and were found by the round's samples (#7740 #7741 #7742); the
+   round reported with 5, then 15 merges unrounded, and 17 are unrounded now (section 5).  It takes eighteen hours
+   beside a fix train because its legs queue behind the train's.  The board and companion rows were graced in three
+   sessions running -- today by me, for the third time, with a reason that was true each time.
+5. **A promise without a task is lost: the same finding as the third review, with the same cause.**  Five of that
+   review's seventeen promises were not kept and no task holds any of the five; the one promise ABOUT this (4d: a
+   review's promise is filed the same day) was itself kept for one item of six (section 2).  The cost numbers
+   (tokens, tool calls) are in 0 of 28 merge notes, so "what a fix costs" is again wall time only: a median of 0.83
+   hours per fixed task, 5.0 hours per batch (section 6).  The owner's ONE list has 15 lines and was last edited on
+   2026-12-23; 35 items wait outside it, in the hand-over note that was to quote it (section 9).
+6. **Slips follow the number of agents, and the queue is where they happen.**  Six slips in s554 (about seven agents
+   at once), thirty-five in s555 (eleven); thirteen of the forty-one are an exclusive leg or a timing leg spoiled by
+   one (section 10).  Three of the classes had a written rule BEFORE the slip (`cd` into a worktree, the gate under
+   `nohup`, CI read before the next merge): a rule kept in memory is kept about as often as it is remembered.  The
+   reviewing session made the first of them again today, twenty minutes into s556.
+7. **A third of what the fix batches closed was rare.**  Of the 201 fixed tasks 64 carry `rare` (40 of them silent
+   wrongs), 117 `ordinary` and 20 no frequency (each task's own field, counted from `found-fixed.tsv`), although
+   the frozen target counts ordinary ones only; meanwhile the open rare
+   silent wrongs went from 133 to 210, because the measuring batches (tables, audits, draws) filed 97 of them
+   (section 7).  Both are allowed by the rule -- a rare one is fixed "when a batch is already in the line" and one
+   structural batch closes many -- but the records cannot say which of the 64 were which.
+
+How sure.  Points 1, 3, 4 and 5 are counts from the task store, the history files and `git log`.  Point 2 rests on
+five draws; CPAN-R2 passed its threshold by one distribution, and two draws of one kind are not a trend -- what is
+solid is that no CPAN draw came back clean.  Point 6 compares two sessions; the class counts are a hand reading of
+the notes (`slips.tsv`).  Point 7's split is each task's own `frequency` field of today, and twelve of the 34 batches
+could not be given one kind.
 
 ## 2. What the third review promised
 
@@ -351,4 +399,30 @@ half A by authors who already have five in the sample.
 
 ## What changes
 
-(the reviewing session writes this)
+Every line below has a TASK, filed the day this was written (point 5): a line of a review is not a record.  "Mine,
+today" means it is done in s556 and its commit is named in the session notes.
+
+| # | what changes | why (section) | task |
+|---|---|---|---|
+| 1 | **A sample canary in the merge gate.**  A fixed draw of files that PASS today -- one per passing distribution of CPAN-D, CPAN-R and CPAN-X, by a rule written before the first run, bounded at about ten minutes -- runs confined at every merge beside Rosetta and EVERYDAY; a file that leaves PASS stops the merge.  THE MEASUREMENT FIRST: would the rule have held `IIIF t/magick.t` and the files of #7740 and #7741 at their merges?  If it would not have, the rule is redrawn before anything is built | 4, 5 | #8450 |
+| 2 | **The round rolls.**  The next round is launched when the last one merges, on the tip of that hour, instead of when a threshold shows; its legs get a place AHEAD of fix legs in the queue (one priority ticket class in `heavy.sh`).  The lag is then one round's length and not the train's.  A round row is not graced twice running: the second time the train waits | 4, 5 | #8451 |
+| 3 | **What a batch costs is written when it reports.**  `baselines/batch-cost.tsv`: label, tokens, tool calls, agent wall time (the launcher's three numbers, from the completion notice), tasks fixed, merge.  A row is added by the reviewing session when the report is read, merged or not.  Started with s556w | 6 | mine, today; #8452 holds the merge helper's check |
+| 4 | **THE ONE LIST is rebuilt today** from the hand-over's three lists (3 asked, 9 held, 23 older), and `resume-after-stop.md` from s556 on has no list of its own: it quotes the section's first five lines | 9 | mine, today |
+| 5 | **The three rules that stood before their slip become checks.**  `merge-gate.sh` reads the CI run of main's last push and refuses on anything but success, and refuses to start without a terminal; a command that begins with `cd` into `.claude/worktrees/` is refused by a hook of the reviewing session's harness (the owner's word is asked for the hook: it changes the session's settings) | 10 | #8453 |
+| 6 | **The queue's waiting is measured before the queue is changed.**  A script sums, per label and per session, the time between each leg's ticket and its slot from `HEAVY.queue`, and the time an exclusive waiter held bounded legs back.  Then ONE decision: exclusive legs in a window of their own, or as today | 6, 10, 11 | #8454 |
+| 7 | **Of the five lost promises: two kept, one dropped, two filed.**  The WALK and the closure weight (3a, 3b) become steps of the NEXT census of a kind with closures, written into that brief's template -- not a batch of their own.  "Batches per distribution" (3c) is DROPPED: nobody asked for the record in two reviews.  The address mask at admission (8b) and the scaling map's derived axes (9.3) are filed | 2 | #8455 (3a 3b), #8456 (8b), #8457 (9.3) |
+| 8 | **The next fresh draw of kind 1** is from half A of the Weekly Challenge BEHIND the cap of five per author (3,987 programs; at most two more per author; thresholds as PWC-FED's, written before the run).  Half B stays reserved for the exit check.  The one-liners and command-line switches (`-n -p -i -l -a -0`, perlrun's examples) are a KIND no sample has touched: a census of their own, after the draw | 12, 4 | #8458 |
+| 9 | **A rare member says why it is in the batch.**  A brief that names a rare task gives one of two reasons beside it: "the same line as #N" or "the structural batch's own piece".  The fix batch's report counts its rare closes under each.  Nothing else about the rule changes | 3, 7 | #8459 |
+
+**For the owner's list** (added to `docs/plan-post-s433.md` section 4 today): exit criterion 2 per kind, with a rate
+for code with dependencies (answer point 2); whether CLAUDE.md goes on calling EVERYDAY the steering number, or names
+it a guard and steers by the first runs of fresh draws (line 1's D4, now with 88 merges of evidence); the hook of
+change 5.
+
+**What does not change:** the sample loop and its order of kinds; the STOP file and the resume in place; the
+instruments batch at a session's start; the mechanism field and one design task per flagged cluster; the calendar and
+its guard.  And the number of agents is the owner's each session -- this review gives its price (answer point 6), not
+a limit.
+
+**The next review** is due at s559 (three sessions).  It reads this table first: a line whose task is open and
+untouched is quoted in its answer by number.

@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-26",
+   "description" : "FILED s556 (2026-12-26, the reviewing session) from `docs/method-review-s556.md` \"What changes\", line 7.  From `docs/method-review-s553.md` section 9 item 3 and `s553/resume-after-stop.md`: `tools/scaling-probe.pl` gets axes derived from what the code generator loops over, and a checked-in baseline of exponents so that the instruments batch reports an exponent that MOVED instead of re-reading the table (`docs/scaling-review-s552.md`).",
+   "found_by" : "review (the fourth method review, s556)",
+   "id" : 8457,
+   "mechanism" : "tooling",
+   "mechanism_reason" : "no piece of the compiler or runtime",
+   "status" : "pending",
+   "subject" : "TOOLING (method review s556, change 7): the scaling map with DERIVED axes and a baseline of exponents (promise 9.3 of the third review; owed since s553)",
+   "triage" : "tooling",
+   "triage_reason" : "an instrument or a helper of the reviewing session"
+}

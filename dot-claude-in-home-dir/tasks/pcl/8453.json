@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-26",
+   "description" : "FILED s556 (2026-12-26, the reviewing session) from `docs/method-review-s556.md` \"What changes\", line 5.  WHY: `cd` into a worktree (3 times in s554 / s555, about 3 h once; again in s556's first half hour), the gate under `nohup` (once, a restart), a merge before CI was read (5 times) -- each had a written rule before it happened (section 10).  WHAT: (a) `merge-gate.sh`: `gh run list` for main's last push, refuse on anything but `completed success` (an override word for a known flake, logged); `[ -t 1 ]` or refuse; (b) a PreToolUse hook in the reviewing session's settings that refuses a Bash command whose first word is `cd` into `.claude/worktrees/` (the owner's word first: it changes the session's settings -- on THE ONE LIST).",
+   "found_by" : "review (the fourth method review, s556)",
+   "id" : 8453,
+   "mechanism" : "tooling",
+   "mechanism_reason" : "no piece of the compiler or runtime",
+   "status" : "pending",
+   "subject" : "TOOLING (method review s556, change 5): three rules that stood BEFORE their slip become checks -- CI state and a terminal in merge-gate.sh; a hook against a top-level `cd` into an agent worktree",
+   "triage" : "tooling",
+   "triage_reason" : "an instrument or a helper of the reviewing session"
+}

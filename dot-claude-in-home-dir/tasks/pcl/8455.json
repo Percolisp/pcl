@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-26",
+   "description" : "FILED s556 (2026-12-26, the reviewing session) from `docs/method-review-s556.md` \"What changes\", line 7.  From `docs/method-review-s553.md` section 3 \"What changes\" (a) and (b): the failing units of a kind with closures are run with stand-ins past each cause until they pass or reach a listed reason, so that the cause table carries a DEPTH; a cause is weighed by how many closures of the frame load the code it is in.  NOT a batch of its own: write both as numbered steps into the brief of the next CPAN-D census (model: `briefs-and-rules-for-claude-subagents/s551/s551f-prompt.md`) and into `docs/rosetta-plan.md` section 10's recipe.  (c) \"batches per distribution\" is DROPPED by the fourth review.",
+   "found_by" : "review (the fourth method review, s556)",
+   "id" : 8455,
+   "mechanism" : "tooling",
+   "mechanism_reason" : "no piece of the compiler or runtime",
+   "status" : "pending",
+   "subject" : "METHOD (method review s556, change 7): the WALK and the closure weight become steps of the next census of a kind with closures (promises 3a, 3b of the third review, not kept twice)",
+   "triage" : "tooling",
+   "triage_reason" : "how the work is done: a brief, a recipe, a rule"
+}

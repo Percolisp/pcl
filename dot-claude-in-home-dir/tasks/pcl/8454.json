@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-26",
+   "description" : "FILED s556 (2026-12-26, the reviewing session) from `docs/method-review-s556.md` \"What changes\", line 6.  WHY: 13 of 41 recorded slips are an exclusive leg or a timing leg spoiled by one; the hours a session waits on the queue are NOT MEASURABLE from the notes (sections 6, 10, 11); on 2026-12-26 20:43 one exclusive cost ticket held five bounded legs back for a quarter of an hour while two long legs drained.  THE MEASUREMENT IS THE TASK: a core-perl script over `~/pcl-agent-scratch/s513/HEAVY.queue` (ticket time, slot time, end time, kind per leg): per session and label the waiting sum; per exclusive leg how long it waited, how many bounded legs waited behind it and for how long, how long it ran.  THEN one decision, with the numbers: exclusive legs only in a window of their own (say when), or as today.",
+   "found_by" : "review (the fourth method review, s556)",
+   "id" : 8454,
+   "mechanism" : "tooling",
+   "mechanism_reason" : "no piece of the compiler or runtime",
+   "status" : "pending",
+   "subject" : "TOOLING (method review s556, change 6): MEASURE the queue's waiting -- ticket-to-slot time per label and the time an exclusive waiter held bounded legs back, from HEAVY.queue; then decide exclusive legs in a window",
+   "triage" : "tooling",
+   "triage_reason" : "an instrument or a helper of the reviewing session"
+}

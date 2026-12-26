@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-26",
+   "description" : "FILED s556 (2026-12-26, the reviewing session) from `docs/method-review-s556.md` \"What changes\", line 2.  WHY: the round reported with 5, then 15 merges unrounded, 17 now; it took 18.5 hours beside the fix train of s555 because its legs queue behind the train's (section 5); the board and companion rows were graced in s554, s555 and s556.  WHAT: (a) `session-start.md` and the round's start brief: the next round is launched at the merge of the last, on that hour's tip; (b) `~/pcl-agent-scratch/s513/heavy.sh`: ONE priority class (a ticket that sorts ahead of non-priority waiters; an exclusive waiter's rule unchanged) -- keep the old script beside it as the others were kept; (c) `tools/review-calendar.pl` / its guard: a `round-` row that carried a grace in the session before cannot be graced again (the guard says so).  Bring (c) to the owner if it would have stopped a merge train this period: count from `baselines/method-review-s556/calendar.tsv`.",
+   "found_by" : "review (the fourth method review, s556)",
+   "id" : 8451,
+   "mechanism" : "tooling",
+   "mechanism_reason" : "no piece of the compiler or runtime",
+   "status" : "pending",
+   "subject" : "TOOLING (method review s556, change 2): the round ROLLS -- relaunched when the last one merges; its legs get a priority ticket class in heavy.sh; a round row is not graced twice running",
+   "triage" : "tooling",
+   "triage_reason" : "an instrument or a helper of the reviewing session"
+}

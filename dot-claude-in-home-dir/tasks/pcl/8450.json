@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-26",
+   "description" : "FILED s556 (2026-12-26, the reviewing session) from `docs/method-review-s556.md` \"What changes\", line 1.  WHY: three regressions (#7740 #7741 #7742) passed every per-batch bar and the merge gate and were found by the round's samples, 15 merges later (section 5).  THE CHEAP DISCRIMINATING MEASUREMENT, BEFORE ANYTHING IS BUILT: write the draw rule (one file per PASSING distribution of CPAN-D, CPAN-R and CPAN-X, the first by name; bounded at about ten minutes of confined runs) and check from the cause tables' history whether it would have held `cpanx/IIIF/t/magick.t` (#7742) and the files that showed #7740 and #7741 at the merges that broke them.  If not, redraw the rule (or say that no ten-minute draw catches them: then this task closes as measured-no).  THEN: the list as a checked-in TSV made by a script, a leg in the reviewing session's merge gate, the rule for a file that leaves PASS (stops the merge; a file that TIMES OUT under load is re-run alone once).",
+   "found_by" : "review (the fourth method review, s556)",
+   "id" : 8450,
+   "mechanism" : "tooling",
+   "mechanism_reason" : "no piece of the compiler or runtime",
+   "status" : "pending",
+   "subject" : "TOOLING (method review s556, change 1): a SAMPLE CANARY in the merge gate -- a fixed draw of passing CPAN sample files run confined at every merge; a file that leaves PASS stops the merge",
+   "triage" : "tooling",
+   "triage_reason" : "an instrument or a helper of the reviewing session"
+}

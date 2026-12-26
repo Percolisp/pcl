@@ -66,3 +66,23 @@ v2-24600.
   question #2191, the owner's), #8330 (one flaky CI row, rare).
 - Task ID ranges given out: s555ac 8242-8259, s555aa 8173-8189, s555ae 8300-8329, s555af 8341-8359, s555ad
   8360-8369, s556i 8370-8389, s556w 8390-8399, s556a 8400-8419, s556b 8420-8449.  NEXT FREE: 8450.
+
+## 20:55 .. 21:10 -- the fourth method review
+
+- **s556w reported at 20:55** (`MERGE-READY 00ecd72ee`, twelve minutes, 222,906 tokens, 67 tool calls): sections 2-12
+  of `docs/method-review-s556.md` and five tables in `baselines/method-review-s556/`.  Cherry-picked onto main as
+  `55dd0aeea` + `62d8bb0d1`.  Spot checks: the found / fixed counts re-made from its TSV (201 / 165 + 142 + 17 + 5),
+  the triage line.  ONE CORRECTION OF MINE before the text went in: I had written "84 of 201 fixed tasks are rare"
+  from a subtraction; counted from the tasks it is 64 rare (40 silent), 117 ordinary, 20 without a frequency.
+- **The answer and "What changes" are written** (mine): the work is right and cheaper; no number says when to stop
+  (no CPAN fresh draw came back clean; EVERYDAY and Rosetta unmoved for 88 and 35 merges); the round is the only net
+  under CPAN code and reports fifteen merges late; five promises without a task were lost; slips follow the number of
+  agents; a third of the fixed tasks were rare.
+- **Done today from its table:** tasks #8450 .. #8459 filed; `baselines/batch-cost.tsv` started (s556w's row); THE
+  ONE LIST rebuilt in `docs/plan-post-s433.md` section 4 (lines 16-23 new, line 2 out, numbers stable); DECIDED
+  `## s556`; the session log's head; CLAUDE.md's index line (the file is 16 characters under its limit)
+  and the REFERENCE entry.  `--done method-review --session s556 --commit cf1112a50` run.
+- **A slip of mine, 20:50:** a command began with `cd` into s556w's worktree and the shell stayed there; seen from
+  the harness's note at the next command, no harm (nothing was written).  It is change 5 of the review (#8453) and
+  line 22 of the list.
+- NEXT FREE task id: 8460.

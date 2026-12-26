@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-26",
+   "description" : "FILED s556 (2026-12-26, the reviewing session) from `docs/method-review-s556.md` \"What changes\", line 9.  WHY: 64 of the 201 tasks the fix batches closed in the period carry `rare` (40 silent wrongs), while the frozen target counts ordinary ones; the rule allows it in two cases and the records cannot say which case each was (section 3, answer point 7).  WHAT: one sentence in `briefs-and-rules-for-claude-subagents/s473/COMMON.md` (the brief's side and the report's side) and in `docs/supported-subset.md` where the rare rule is stated; `tools/where-we-are.pl ratio` prints the split when the input file has the column.",
+   "found_by" : "review (the fourth method review, s556)",
+   "id" : 8459,
+   "mechanism" : "tooling",
+   "mechanism_reason" : "no piece of the compiler or runtime",
+   "status" : "pending",
+   "subject" : "METHOD (method review s556, change 9): a brief that names a RARE task says why it is in the batch (\"the same line as #N\" / \"the structural batch's own piece\"), and the report counts its rare closes under each",
+   "triage" : "tooling",
+   "triage_reason" : "how the work is done: a brief, a recipe, a rule"
+}

@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-26",
+   "description" : "FILED s556 (2026-12-26, the reviewing session) from `docs/method-review-s556.md` \"What changes\", line 7.  WHY: every sample admits a program only if three perl runs agree byte for byte, so a program that prints a reference's address is in no sample; #6921 (`sprintf(\"%s\", $aref)` printed the elements) could not have been shown by 1,600 programs (`docs/method-review-s553.md` section 8).  #6881 was closed without it.  WHAT: the mask in `tools/rosetta-corpus` (admission and compare), as ONE change of the recipe recorded in `docs/rosetta-plan.md`; then how many refused programs of each existing corpus it admits, and one confined run of those as a census (new causes filed).",
+   "found_by" : "review (the fourth method review, s556)",
+   "id" : 8456,
+   "mechanism" : "tooling",
+   "mechanism_reason" : "no piece of the compiler or runtime",
+   "status" : "pending",
+   "subject" : "TOOLING (method review s556, change 7): mask addresses (`0x[0-9a-f]+`) on both sides at a sample's ADMISSION and comparison, and one run of what that admits (promise 8b of the third review)",
+   "triage" : "tooling",
+   "triage_reason" : "an instrument or a helper of the reviewing session"
+}

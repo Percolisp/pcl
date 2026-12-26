@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-26",
+   "description" : "FILED s556 (2026-12-26, the reviewing session) from `docs/method-review-s556.md` \"What changes\", line 8.  The sources (section 12): Rosetta is drawn out; half A has 3,987 admissible-by-filter programs behind the cap of five per author; half B is RESERVED for the exit check; SYNOPSIS blocks and one-liners were named in `docs/method-review-s545.md` 8 and never drawn.  WHAT: (a) a fresh-draw brief (model `s553/s553d-prompt.md`): the draw rule (at most two more per author, by the existing hash order), about 300 programs, thresholds as PWC-FED's written BEFORE the run -- this is exit criterion 2's check for scripts; (b) after it, a CENSUS of one-liners and switches (`-n -p -i -l -a -0 -F -e`, perlrun's and perlfaq's examples): how many there are by the admission rule, then one confined run.",
+   "found_by" : "review (the fourth method review, s556)",
+   "id" : 8458,
+   "mechanism" : "tooling",
+   "mechanism_reason" : "no piece of the compiler or runtime",
+   "status" : "pending",
+   "subject" : "METHOD (method review s556, change 8): the next kind-1 FRESH DRAW is half A of the Weekly Challenge behind the per-author cap; one-liners and command-line switches are a kind of their own, never sampled",
+   "triage" : "tooling",
+   "triage_reason" : "how the work is done: a brief, a recipe, a rule"
+}

@@ -2,6 +2,20 @@
 
 Append new entries at the top. One section per session.
 
+## Session s556 (Fable, the reviewing session, started 2026-12-26 20:37) -- IN PROGRESS: nine agents on the owner's word; the fourth method review written
+
+**The start.**  From `session-start.md` and `s555/resume-after-stop.md`.  CI green on the tip, the PPI pull request
+unchanged, the calendar guard red on sixteen rows and graced for s556 with the reason (the round runs once, on the
+tip the five stopped batches leave).  The owner gave the whole machine to the session: the five stopped batches of
+s555 resumed in place (s555ac member 4, s555ae, s555aa, s555af, s555ad member 3), the instruments batch s556i, the
+method review's collecting half s556w, and two fix batches from the held list -- s556a (#7402 #8331, the
+interpolation scanner) and s556b (#7742 #8143 #8209, places).  The running notes: `s556/PAUSE-s556.md`.
+
+**The fourth method review** (`docs/method-review-s556.md`; evidence by s556w in twelve minutes, the answer and
+"what changes" by the reviewing session).  The loop finds and closes the ordinary bugs as fast as they come; it has no
+number that says when to stop.  Ten tasks filed for its changes (#8450 .. #8459), THE ONE LIST of the owner's
+decisions rebuilt (eight new lines, one answered line out), `baselines/batch-cost.tsv` started.
+
 ## Session s555 (Fable, the reviewing session, 2026-12-24 21:28 .. 2026-12-26 02:15) -- MAIN-READY-167 .. -190 merged; two rounds; the heap from the machine approved and built; ended by the owner with six batches stopped mid-way
 
 **What it was.**  A review session that became a fix train: 24 numbered merges (MAIN-READY-167 .. -190), three fresh

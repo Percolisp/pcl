@@ -11,6 +11,19 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s556 (2026-12-26, the reviewing session) -- the fourth method review: what changes in how we work
+
+- **method review, fourth; are we working the right way** -- yes for the work, no for knowing when to stop: `docs/method-review-s556.md` (answer in section 1, evidence in 2-12, tables in `baselines/method-review-s556/`).
+- **a review's promise is a TASK the same day** -- every line of "What changes" has a number (#8450 .. #8459) or is done in the session; a line without one is not a record (five promises of the third review were lost that way).
+- **sample canary, merge gate, regressions the per-batch bars pass** -- proposed with its measurement first: would a ten-minute draw of passing sample files have held #7740 #7741 #7742 at their merges (#8450).
+- **the round rolls; a round row is not graced twice running** -- relaunched at the last one's merge, a priority ticket in `heavy.sh` (#8451).
+- **what a batch costs** -- `baselines/batch-cost.tsv`, a row when a report is read: tokens, tool calls, agent seconds, tasks fixed (#8452 for the merge helper's check).
+- **THE ONE LIST, the owner's open decisions** -- `docs/plan-post-s433.md` section 4, rebuilt: line numbers are stable and never reused, new lines on top (16-23 from the s555 hand-over); a hand-over note quotes its first five lines and carries no list of its own; a task that waits for a BATCH is not a line.
+- **"batches per distribution" (third review, 3c)** -- DROPPED: nobody used the record in two reviews.  The walk and the closure weight (3a, 3b) become steps of the next closure census (#8455).
+- **the next kind-1 fresh draw** -- half A of the Weekly Challenge behind the cap of five per author (at most two more per author); half B stays reserved for the exit check; one-liners and command-line switches are a kind no sample has touched (#8458).
+- **a rare task in a fix batch** -- the brief gives its reason (the same line as #N / the structural batch's own piece) and the report counts rare closes under each (#8459); 64 of 201 fixed tasks of the period were rare.
+- **owner's word of 2026-12-26 (s556 start)** -- the machine is the session's alone: as many agents as fill it; read as lifting, for s556, the two-at-a-time default and the no-new-batches word of 2026-12-25.  The decisions that are the owner's own stay on THE ONE LIST.
+
 ## s555v, the fix batch (2026-12-25, Opus agent) -- a list nobody reads is not built, and four contexts that were wrong (#8114 #6951 #5706 #5750 #5798 #8112); generation v2-24600
 
 - **`map` / `grep` / `sort` / `keys` / `values` whose value is discarded or is one scalar build no list** (#8114): ONE table, `ExprToCL::%LIST_BUILDER_IN`, picks the head by the node's annotated context -> ir-spec "A DISCARDED LIST IS NOT BUILT".  This replaces #2772's "the counting form is NOT built" (s510p).

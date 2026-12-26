@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-26",
+   "description" : "FILED s556 (2026-12-26, the reviewing session) from `docs/method-review-s556.md` \"What changes\", line 3.  WHY: 0 of 28 merge notes of s554 and s555 carry the launcher's three numbers, promised at the third review (its section 8), so a fix's cost is wall time only (section 6).  DONE TODAY by hand: the file exists and gets a row whenever a report is read (s556w first).  OWED: `~/pcl-agent-scratch/s555/review/status-bump.pl` (the reviewing session's merge helper) refuses a merge label that has no row in the file; a `where-we-are.pl` sub-command `cost` that prints tokens and hours per fixed task.",
+   "found_by" : "review (the fourth method review, s556)",
+   "id" : 8452,
+   "mechanism" : "tooling",
+   "mechanism_reason" : "no piece of the compiler or runtime",
+   "status" : "pending",
+   "subject" : "TOOLING (method review s556, change 3): the merge helper asks for the batch's cost row -- `baselines/batch-cost.tsv` (tokens, tool calls, agent wall time, tasks fixed)",
+   "triage" : "tooling",
+   "triage_reason" : "an instrument or a helper of the reviewing session"
+}
