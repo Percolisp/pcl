@@ -11,10 +11,13 @@ MEASURED answer is kept and updated; `tools/review-calendar.pl` brings it up eve
 - **The question**, paraphrased: the parser and the compiler are more or less done, what is left is details;
   everything thought of has been tried and a fix still seems to find another bug -- how is this solved?
 - **The task**: #8504 (the plan), with eight studies #8505 .. #8512.  Each study is a measurement, no fix.
-- **Done**: study 1 (section 2, where the bugs come from) and study 2 (section 3, how many are left).
-  **Running** (s556): 3 (is the parser finished: section 4), 4 (perl's operator table as a generated matrix:
-  section 5), 5 (feature interactions: section 6).  **Not started**: 6 (perl's own suite as a ranked worklist;
-  after #8502 #8503), 7 (one answerer per question: the structural rank).  Study 8 (what "done" means, what each
+- **Done**: study 1 (section 2, where the bugs come from), study 2 (section 3, how many are left), study 4
+  (section 5, perl's operator table as a generated matrix: 20 operators, 10,711 cells, 88.6 % identical, 5 new
+  causes of which 1 ordinary).  **Running** (s556): 3 (is the parser finished: section 4), 5 (feature
+  interactions: section 6), 7 (one answerer per question: the structural rank, section 8).  **Not started**: 6
+  (perl's own suite as a ranked worklist; waits for the hygiene batch s556u, #8502 #8503).
+  **Found on the way and in a fix batch (s556e)**: two ordinary silent wrongs, #8527 (`return X or Y`) and #8540
+  (a file name is characters, not bytes).  Study 8 (what "done" means, what each
   channel costs: section 9) is written by the reviewing session when the plan is put together.
 - **NOT YET WRITTEN: section 1, THE PLAN** -- the split by class with shares, the forecast per kind, ONE method
   per class with the number that says the class is done, what stops, the order as batches, and the owner's
