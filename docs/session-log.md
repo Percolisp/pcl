@@ -2,6 +2,12 @@
 
 Append new entries at the top. One section per session.
 
+## Session s556p3 (Opus 5.6 agent, 2026-12-27) -- plan study 3 (#8507): PCL's operator grouping against perl's own, 200 files, nothing run
+
+13,683 statements of 190 files (10 perl cannot compile alone): 1 difference, Deparse's rewriting of `index(...) >= 0`; 0 of PCL's.  17 false reports at first contact were the comparer's, corrected; 41 of 41 files with a planted grouping error were reported.
+Filed #8527 (`return X or Y` returns the value of `X or Y`; ordinary, silent), found by the comparer's hand-written smoke program, not by the files.
+The write-up is `docs/details-plan-s556.md` section 4; the comparer stays in the worktree's `scratch/s556p3/` (PclTree.pm, one.pl, run.sh) until the plan decides.
+
 ## Session s556p4 (Opus 5.6 agent, 2026-12-27) -- plan study 4 (#8508): the semantic surface as a matrix
 
 422 ops of `regen/opcodes` classed (34 internal, 291 with operands; 66 of those in no closed-set table, 34 more only with an overloaded operand).

@@ -342,6 +342,129 @@ name the module and the task or the closure line does, and the hand reading was 
 - **Kind 1 for unread authors**: only the reserved part can say; it was not read, counted or listed.
 - **The depth behind the first cause**: the walk with stand-ins (`docs/method-review-s553.md` 3), done once (Mojolicious) and never as a census step.
 
+## 4. Is the parser finished: PCL's grouping against perl's own (study s556p3, #8507)
+
+A feasibility measurement on 200 files and ONE fact, how operators and list operators group.  Taken 2026-12-27 on
+MAIN-READY-194 (`4b876416d`).  One row per file: `baselines/details-plan-s556/parse-compare.tsv`.
+
+**In short.**  It can be measured, and cheaply.  **13,683 statements of 190 files were compared; 1 differs, and the difference is
+Deparse's own rewriting; 0 are PCL's.**  With 95 % confidence that is fewer than 0.22 mis-groupings per 1,000 statements of code like this.
+"Finished" does not follow: the comparer's own smoke program, written by hand, held an ordinary silent mis-grouping that none of the
+200 files contains (`return X or Y`, #8527), and of five known open wrongs of nesting it saw one and a half.
+
+### How it compares
+
+`docs/method-review-s545.md` 4 found whole trees not comparable: Deparse's text and PCL's are too far apart.  That holds for comparing
+the two texts.  Here **both sides are perl's text**: PCL's tree is written back into the SOURCE as parentheses, and `perl -MO=Deparse,-p,-l`
+prints the file with and without them.  Where PCL groups as perl does, the parentheses change nothing and the two texts are equal, so every
+rewriting of Deparse (folded constants, turned modifiers) cancels.  No table of normalisations, nothing tied to the emitted Lisp.
+
+- PCL's side: a module loaded into `pl2cl` from outside (`-MPclTree`, nothing under `Pl/` changed) sees each expression node that is
+  LOWERED, finds its tokens' places in the file, and puts `( )` around each operator with its operands and around a list operator's arguments.
+- The s545 prototype compares decisions (which word is a call, `/` as division) through about 40 rules tied to the emitter, and is blind to nesting.
+  This one compares nesting.  They complement each other.
+
+### The files, and how much of them is compared
+
+The rule, written before the draw: 50 files of each stratum by SHA-256 of `s556p3:<stratum>:<path>`, at most 5 per board distribution, none replaced.
+
+| | Rosetta | PWC-A | PCL's `lib/` | board dists' `lib/` | all |
+|---|---:|---:|---:|---:|---:|
+| files | 50 | 50 | 50 | 50 | 200 |
+| perl cannot compile it standing alone | 0 | 0 | 5 | 5 | 10 |
+| statements compared (perl's count) | 1,294 | 960 | 5,589 | 5,840 | 13,683 |
+| parentheses written from PCL's trees | 1,210 | 805 | 4,860 | 4,485 | 11,360 |
+| operators in those files | 1,261 | 644 | 4,053 | 3,512 | 9,470 |
+| ... grouped by a tree and compared | 996 | 432 | 2,907 | 2,260 | 6,595 |
+| ... `=` split off at the statement level | 187 | 178 | 1,085 | 1,215 | 2,665 |
+| ... not compared | 78 | 34 | 61 | 37 | 210 |
+| **statements that differ** | 0 | 0 | 0 | 1 | **1** |
+
+- The ten: 3 need a newer compiled module than the box has, 2 a module not installed, 5 are shims with constructs only PCL has.
+- perl's two outputs had the same number of statements in all 190 files, so they align without a rule.
+- A right side after a statement-level `=` is parenthesised as one unit (1,789, all files).  Not compared: `foreach` ranges (85), statement-level `OP=`, and
+  a few `use constant` bodies.  One file (names outside ASCII) gave no tree positions; its 12 statements count as compared but carry no parentheses.
+
+### Every disagreement, read
+
+| pass | what was shown | count | verdict |
+|---|---|---:|---|
+| first two | the program missed the end of `map {...} qw(...)`: perl refused the text | 12 | the comparer: fixed |
+| | a missed ternary; `bless({}, $c)->m` read past its `)` | 2 | the comparer: fixed |
+| | only the `#line` number moved; addresses of code references in `%^H` | 3 | the comparer: fixed |
+| last | `index(...) >= 0` as a condition | 1 | **Deparse's rewriting**: it prints `!= -1` and an extra pair of parentheses |
+| all | a grouping of PCL's that is wrong | 0 | -- |
+| the smoke program | `return X or die` | 1 | **PCL wrong: #8527**, ordinary, silent |
+
+#8527: perl reads `(return X) or Y`; PCL returns the value of `X or Y`.  Five of the held copies of Test::Builder's `_is_dualvar` have it
+(`return $numval != 0 and ...`), and a line search of the held source found no other harmful one: ordinary code, but not frequent.
+
+### Would it have seen an error?
+
+**Planted errors.**  The compiler's own tables were bent in memory and the 150 files of the three foreign strata run again (144 can report a difference; 5 cannot compile, 1 has no tree):
+
+| planted | files whose grouping changed | of them reported | reported statements |
+|---|---:|---:|---:|
+| `||` binds tighter than `+` | 17 | 17 | 25, and 3 refused by perl |
+| `defined` takes a list | 11 | 11 | 30, and 1 refused |
+| `ref` takes a list | 9 | 9 | 30 |
+| `.` binds tighter than `*` | 2 | 2 | 2 |
+| `scalar` takes a list | 2 | 2 | 2 |
+| `&&` looser than `||`; `eq` tighter than `==` | 0 | -- | -- |
+
+**All 41 were reported.**  The last row is the warning: in 144 files no statement mixes `&&` and `||` without parentheses, so an error there
+would have been invisible.  A sample measures the shapes it holds.  (A sixth plant, `==` below `?:`, sent the bent compiler out of memory; void.)
+
+**Known open wrongs of nesting**, one line each: seen #6309 and half of #8202 (`$#$r--`, not `$#{ $r }++`); not seen #404 (filetests
+through parentheses), #5700 = #7781 (`&$c->(...)`), #1692 (`=~` over a ternary).  The reasons: a postfix chain's own nesting is taken from the text, not from
+PCL's tree, and a tree built from made-up tokens has no place in the file.  The first can be written out (`(&$c)->(...)`); the second is a blind spot.
+
+### The other facts of the task
+
+| fact | perl's side | PCL's side | sites in the 200 files |
+|---|---|---|---:|
+| grouping of operators | parentheses of `Deparse -p` | the tree | 10,321; measured above |
+| where a list operator ends | the same | the call node's last argument | 2,546; measured above (2,423 written out) |
+| `/ % & * <` operator or term | the same; a wrong reading does not compile | the operator node | 867; measured where PCL says operator |
+| what a bareword became | `f()`, `'f'`, `'F'->`, a handle | funcall, string, class, filehandle node | 750; same device: respell it as `f()`, `'f'`, `F::->`, `*F` |
+| block or anonymous hash | `+{` against a block | `hash_init` or a compiled block | 346; same device: write `+{` or `{;` |
+| the context of a call | flags in `B::Concise`; no spelling in the source | the node's context | 7,826; `scalar(...)` covers one direction only, the rest needs `Concise` and a match by line and name |
+
+The sites are token counts (upper bounds) over all 200 files.  The last three rows are designs, NOT measured.
+
+### What it adds to the prior work
+
+- The #2610 detector (`docs/detector-measurement-s513d.md`) works at RUN time and only for a sub installed while compiling.  Here perl has
+  run the `use` lines before it prints, so a wrong extent from a missing prototype shows with nothing run beyond compilation, for every operator.
+- Of the families in `docs/static-parse-limits-review-s512.md` it should show A, B, C and F where they change a grouping (argued, not measured); not D (the filtered
+  text is another text), not E, and not string evals.  Code inside an interpolated string is not compared.
+
+### All held source: what it would cost and show (an ESTIMATE from the 200)
+
+| | |
+|---|---|
+| held `.pl .pm .t`, unique by content (the samples, their closures, the board's build directories, `lib/`, `perl-tests/`, `everyday/`) | 16,124 files, 1.50 M code lines |
+| statements, at 0.80 per code line | about 1.2 M |
+| time, at 1.13 s a file (0.94 PCL, 0.19 perl; shared box, confined) | about 5 hours in one process |
+| differences by Deparse's rewriting, at 0.07 per 1,000 | about 90, probably of few kinds |
+| mis-groupings of PCL | none expected from this sample; at most about 260 (95 %), about 440 if only the foreign strata count |
+| the comparer's own errors | 17 in 13,683 at first contact, 0 after the corrections; new shapes will bring more |
+
+The 200 files are half scripts by count and mostly modules by statement; two thirds of the held files are tests (`.t`), a stratum not sampled.
+
+### Which way it points
+
+- **"Parsing is done" can be stated with a number** -- so many statements compared, so many differ, each listed -- for grouping and list-operator
+  extent.  Today's number is 13,683 / 1 / 0.  It is a number about the shapes held, not about the grammar.
+- **For the round**: it needs no expected output and no table that follows the emitter, and 200 files take four minutes.  What it lacks is what a
+  tool needs: a baseline of read rows, the postfix chain written out, the bareword and block facts.
+- **Its yield on held code looks low**; its first find came from a program written for the grammar.  The device takes any source, so
+  generated statements (perl's own `perly.y` productions crossed) can be its input as well as files.
+- It says nothing about lowering: a right tree lowered wrongly is the matrix's question (section 5).
+
+**Not measurable here**: the rate in test files (draw a stratum of them); bareword, block and context disagreements (the table's designs built);
+trees with no place in the file (PExpr would have to keep the origin of the tokens it makes).
+
 ## 5. The semantic surface as a matrix (study s556p4, #8508)
 
 perl's operator table x operand value x context, twenty operators of it generated and run against perl.  Taken on

@@ -1,0 +1,207 @@
+# parse-compare.tsv -- plan study 3 (#8507, s556p3, 2026-12-27): PCL's operator grouping against perl's, 200 files, tree MAIN-READY-194 (4b876416d).
+# Made by scratch/s556p3 (untracked): draw.pl (the rule: SHA-256 of 's556p3:<stratum>:<path>', 50 per stratum, board at most 5 per distribution),
+#   PclTree.pm (loaded into pl2cl with -MPclTree: PExpr's lowered trees -> parentheses at the source's token positions), one.pl (perl -MO=Deparse,-p,-l on both texts), tsv.pl.
+# statements = perl's (one per #line of Deparse); operators = binary operator tokens (no comma, arrow, `?:`, prefix or postfix operator); in-tree = those whose grouping PCL's tree gave and was written out;
+# stmt-assign = `=` that PCL splits at the statement level (its right side is wrapped as one unit); other = foreach ranges, statement-level OP=, use constant bodies: not compared;
+# differ = statements whose two Deparse texts differ; verdict: PERL-CANNOT <why> = perl does not compile the file standing alone, else the reading of each difference.
+id	stratum	path	statements	parentheses	operators	in-tree	stmt-assign	other	differ	verdict
+rosetta-01	rosetta	1514-Variable-length-quantity.pl	19	23	12	12	0	0	0	
+rosetta-02	rosetta	0869-Mosaic-matrix.pl	3	13	7	6	1	0	0	
+rosetta-03	rosetta	1308-Sort-numbers-lexicographically.pl	2	6	3	3	0	0	0	
+rosetta-04	rosetta	0018-Abbreviations-easy.pl	16	32	23	23	0	0	0	
+rosetta-05	rosetta	0073-Arithmetic-geometric-mean-Calculate-Pi.pl	13	15	19	12	5	2	0	
+rosetta-06	rosetta	0697-Jewels-and-stones.pl	10	6	2	0	1	1	0	
+rosetta-07	rosetta	0029-Achilles-numbers.pl	53	75	62	47	8	7	0	
+rosetta-08	rosetta	1327-Sorting-algorithms-Merge-sort.pl	14	25	13	12	1	0	0	
+rosetta-09	rosetta	0977-Parse-an-IP-Address.pl	49	49	42	30	11	1	0	
+rosetta-10	rosetta	0782-Loops-Do-while.pl	5	5	3	2	1	0	0	
+rosetta-11	rosetta	0407-Ethiopian-multiplication.pl	22	13	10	6	4	0	0	
+rosetta-12	rosetta	0034-Ackermann-function.pl	18	29	24	17	7	0	0	
+rosetta-13	rosetta	1214-SHA-256.pl	4	4	2	1	1	0	0	
+rosetta-14	rosetta	0523-FizzBuzz.pl	2	6	6	4	0	2	0	
+rosetta-15	rosetta	0108-Base58Check-encoding.pl	13	5	7	2	4	1	0	
+rosetta-16	rosetta	0211-Church-numerals.pl	176	7	289	288	1	0	0	
+rosetta-17	rosetta	0536-Formal-power-series.pl	98	73	70	38	24	8	0	
+rosetta-18	rosetta	1376-String-length.pl	9	3	2	1	1	0	0	
+rosetta-19	rosetta	1118-Quine.pl	3	1	0	0	0	0	0	
+rosetta-20	rosetta	1499-Unicode-variable-names.pl	12	0	0	0	0	0	0	NO TREE (the raw bytes of non-ASCII names do not tokenize alone: the comparer)
+rosetta-21	rosetta	0719-L-system.pl	16	12	6	2	3	1	0	
+rosetta-22	rosetta	0595-Hash-join.pl	16	10	5	3	2	0	0	
+rosetta-23	rosetta	0478-Fibonacci-word.pl	23	21	14	9	4	1	0	
+rosetta-24	rosetta	0228-Combinations-and-permutations.pl	41	35	39	20	11	8	0	
+rosetta-25	rosetta	1565-Zebra-puzzle.pl	67	65	41	34	6	1	0	
+rosetta-26	rosetta	0443-Extreme-floating-point-values.pl	16	15	4	0	4	0	0	
+rosetta-27	rosetta	1437-Terminal-control-Ringing-the-terminal-be.pl	2	1	0	0	0	0	0	
+rosetta-28	rosetta	1343-Square-but-not-cube.pl	10	21	9	9	0	0	0	
+rosetta-29	rosetta	1519-Variables.pl	9	5	2	1	1	0	0	
+rosetta-30	rosetta	1023-Pernicious-numbers.pl	20	17	10	6	2	2	0	
+rosetta-31	rosetta	0637-ISBN13-check-digit.pl	12	13	12	7	2	2	0	
+rosetta-32	rosetta	1511-Van-der-Corput-sequence.pl	13	10	12	8	2	2	0	
+rosetta-33	rosetta	1261-Shortest-common-supersequence.pl	29	35	32	22	9	1	0	
+rosetta-34	rosetta	0749-Levenshtein-distance.pl	13	17	17	12	3	2	0	
+rosetta-35	rosetta	1456-Topic-variable.pl	7	3	2	0	0	2	0	
+rosetta-36	rosetta	0629-Hopcroft-Karp-Algorithm.pl	90	61	64	35	14	15	0	
+rosetta-37	rosetta	0588-Happy-numbers.pl	12	12	9	6	3	0	0	
+rosetta-38	rosetta	1224-Scope-modifiers.pl	11	3	1	0	1	0	0	
+rosetta-39	rosetta	0887-N-body-problem.pl	53	93	80	64	6	10	0	
+rosetta-40	rosetta	0813-Lyndon-word.pl	21	15	17	12	5	0	0	
+rosetta-41	rosetta	1159-Regular-expressions.pl	4	4	3	3	0	0	0	
+rosetta-42	rosetta	0716-Kolakoski-sequence.pl	23	32	22	21	1	0	0	
+rosetta-43	rosetta	0116-Bernstein-basis-polynomials.pl	67	104	92	83	9	0	0	
+rosetta-44	rosetta	0036-Addition-chains.pl	80	101	78	69	6	3	0	
+rosetta-45	rosetta	1392-Substring.pl	7	6	1	0	1	0	0	
+rosetta-46	rosetta	0545-Fractran.pl	18	11	8	5	2	1	0	
+rosetta-47	rosetta	1500-Unique-characters-in-each-string.pl	5	4	2	2	0	0	0	
+rosetta-48	rosetta	0729-Largest-product-in-a-grid.pl	7	8	6	5	1	0	0	
+rosetta-49	rosetta	0714-Knapsack-problem-Unbounded.pl	40	55	54	36	16	2	0	
+rosetta-50	rosetta	1362-Stirling-numbers-of-the-first-kind.pl	21	31	23	18	3	2	0	
+pwc-01	pwc	pwc/01498-c050-sol-demuth-ch-1.pl	15	25	19	16	3	0	0	
+pwc-02	pwc	pwc/06233-c048-sol-demuth-ch-2.pl	41	45	33	21	12	0	0	
+pwc-03	pwc	pwc/00064-c153-polettix-ch-1.pl	21	13	12	10	2	0	0	
+pwc-04	pwc	pwc/06663-c263-princy-perl-ch-2.pl	9	7	4	4	0	0	0	
+pwc-05	pwc	pwc/02303-c215-carlos-oliveira-ch-1.pl	17	11	5	4	1	0	0	
+pwc-06	pwc	pwc/00296-c114-adam-russell-ch-1.pl	14	8	6	3	3	0	0	
+pwc-07	pwc	pwc/00229-c048-alicia-bielsa-ch-1.pl	15	18	17	10	6	1	0	
+pwc-08	pwc	pwc/02667-c217-avery-adams-ch-1.pl	23	18	6	6	0	0	0	
+pwc-09	pwc	pwc/00720-c068-walt-mankowski-ch-1.pl	28	19	15	9	2	4	0	
+pwc-10	pwc	pwc/08262-c126-belmark-caday-ch-2.pl	24	28	21	16	5	0	0	
+pwc-11	pwc	pwc/04287-c147-sgreen-ch-2.pl	25	28	27	18	8	1	0	
+pwc-12	pwc	pwc/02257-c044-andrezgz-ch-1.pl	18	23	20	14	4	2	0	
+pwc-13	pwc	pwc/00198-c261-matthias-muth-ch-2.pl	16	5	3	1	1	0	0	
+pwc-14	pwc	pwc/03015-c126-kai-burgdorf-ch-1.pl	7	5	4	1	2	1	0	
+pwc-15	pwc	pwc/05586-c148-abigail-ch-1.pl	9	4	1	1	0	0	0	
+pwc-16	pwc	pwc/00782-c109-mohammad-anwar-ch-2.pl	34	30	25	16	8	1	0	
+pwc-17	pwc	pwc/03378-c170-sgreen-ch-1.pl	20	11	9	5	2	2	0	
+pwc-18	pwc	pwc/01644-c048-user-person-ch-1.pl	12	23	16	12	4	0	0	
+pwc-19	pwc	pwc/07889-c189-tim-potapov-ch-1.pl	12	6	5	3	2	0	0	
+pwc-20	pwc	pwc/02281-c051-javier-luque-ch-2.pl	7	21	21	18	0	3	0	
+pwc-21	pwc	pwc/03262-c156-pokgopun-ch-2.pl	46	32	30	18	11	1	0	
+pwc-22	pwc	pwc/00235-c275-atschneid-ch-1.pl	16	16	10	8	2	0	0	
+pwc-23	pwc	pwc/00663-c137-olivier-delouya-ch-1.pl	4	10	7	7	0	0	0	
+pwc-24	pwc	pwc/04484-c351-matt-martini-ch-2.pl	25	18	15	11	4	0	0	
+pwc-25	pwc	pwc/03346-c188-spazm-ch-2.pl	28	22	19	11	6	2	0	
+pwc-26	pwc	pwc/00567-c127-bruce-gray-ch-1.pl	20	14	10	10	0	0	0	
+pwc-27	pwc	pwc/00006-c271-packy-anderson-ch-2.pl	25	15	10	9	1	0	0	
+pwc-28	pwc	pwc/01021-c126-cristian-heredia-ch-1.pl	7	3	4	1	2	1	0	
+pwc-29	pwc	pwc/01049-c190-steve-g-lynn-ch-1.pl	9	6	2	1	1	0	0	
+pwc-30	pwc	pwc/00520-c354-packy-anderson-ch-1.pl	33	25	16	10	6	0	0	
+pwc-31	pwc	pwc/05849-c141-paul-fajman-ch-1.pl	10	11	8	5	3	0	0	
+pwc-32	pwc	pwc/00547-c133-steven-wilson-ch-1.pl	16	14	17	11	5	1	0	
+pwc-33	pwc	pwc/01041-c133-ulrich-rieke-ch-2.pl	56	36	33	19	11	3	0	
+pwc-34	pwc	pwc/04402-c158-andrezgz-ch-1.pl	14	9	7	3	2	2	0	
+pwc-35	pwc	pwc/01997-c180-steven-wilson-ch-2.pl	17	14	10	6	4	0	0	
+pwc-36	pwc	pwc/04234-c084-nunovieira220-ch-1.pl	7	11	11	7	4	0	0	
+pwc-37	pwc	pwc/00185-c057-ruben-westerberg-ch-2.pl	9	13	7	6	0	1	0	
+pwc-38	pwc	pwc/02912-c045-andrezgz-ch-2.pl	14	10	5	4	1	0	0	
+pwc-39	pwc	pwc/08726-c095-pavel-kuptsov-ch-1.pl	13	5	6	5	1	0	0	
+pwc-40	pwc	pwc/00659-c229-andreas-voegele-ch-2.pl	24	0	4	0	2	2	0	
+pwc-41	pwc	pwc/01741-c191-steve-g-lynn-ch-1.pl	10	11	5	5	0	0	0	
+pwc-42	pwc	pwc/07241-c301-brunoramoslu-ch-2.pl	26	12	13	5	7	1	0	
+pwc-43	pwc	pwc/02601-c174-steve-g-lynn-alt-ch-1.pl	12	9	12	7	2	3	0	
+pwc-44	pwc	pwc/04122-c044-saiftynet-ch-1.pl	12	9	8	5	2	1	0	
+pwc-45	pwc	pwc/06892-c051-phillip-harris-ch-1.pl	21	24	18	12	6	0	0	
+pwc-46	pwc	pwc/03582-c188-vamsi-meenavilli-ch-2.pl	16	13	8	6	2	0	0	
+pwc-47	pwc	pwc/02491-c244-ianrifkin-ch-1.pl	33	27	19	15	4	0	0	
+pwc-48	pwc	pwc/08286-c204-tyler-bird-ch-2.pl	26	22	25	12	13	0	0	
+pwc-49	pwc	pwc/00777-c371-jchamml-ch-1.pl	30	36	29	20	9	0	0	
+pwc-50	pwc	pwc/02627-c048-alexander-karelas-ch-1.pl	14	10	7	5	2	0	0	
+lib-01	lib	bigint.pm	100	84	62	50	12	0	0	
+lib-02	lib	version.pm	149	167	130	94	33	3	0	
+lib-03	lib	Unicode/Normalize.pm	204	149	90	59	31	0	0	
+lib-04	lib	Hash/Util/FieldHash.pm	89	47	28	17	11	0	0	
+lib-05	lib	Digest/SHA.pm	329	409	434	335	86	13	0	
+lib-06	lib	Cwd.pm	-	41	28	23	5	0	-	PERL-CANNOT a PCL-only construct
+lib-07	lib	mro.pm	73	38	33	20	13	0	0	
+lib-08	lib	Test/More.pm	-	1	1	1	0	0	-	PERL-CANNOT a PCL-only construct
+lib-09	lib	constant.pm	32	26	20	14	6	0	0	
+lib-10	lib	Package/Stash/PP.pm	126	122	88	64	23	0	0	
+lib-11	lib	File/Spec/Functions.pm	58	4	4	4	0	0	0	
+lib-12	lib	charnames.pm	22	2	2	1	1	0	0	
+lib-13	lib	Time/HiRes.pm	68	32	28	19	9	0	0	
+lib-14	lib	Encode.pm	372	508	365	272	91	2	0	
+lib-15	lib	PCL/Facts/IO/Socket/UNIX.pm	2	0	0	0	0	0	0	
+lib-16	lib	PCL/Facts/Capture/Tiny.pm	4	2	2	2	0	0	0	
+lib-17	lib	attributes.pm	-	62	47	40	7	0	-	PERL-CANNOT a PCL-only construct
+lib-18	lib	PerlIO/encoding.pm	4	4	4	4	0	0	0	
+lib-19	lib	Hash/Util.pm	267	132	85	48	36	1	0	
+lib-20	lib	Data/Dumper.pm	412	559	463	363	97	2	0	
+lib-21	lib	PCL/Facts/IO/Compress/Zip/Constants.pm	3	1	1	1	0	0	0	
+lib-22	lib	diagnostics.pm	14	3	3	3	0	0	0	
+lib-23	lib	Compress/Raw/Zlib.pm	527	422	316	229	85	2	0	
+lib-24	lib	indirect.pm	9	1	1	1	0	0	0	
+lib-25	lib	PCL/Facts/IO/Compress/Zlib/Constants.pm	3	1	1	1	0	0	0	
+lib-26	lib	English.pm	248	151	86	57	29	0	0	
+lib-27	lib	Errno.pm	140	3	3	3	0	0	0	
+lib-28	lib	PCL/Facts/Moo/_Utils.pm	2	0	0	0	0	0	0	
+lib-29	lib	Math/BigInt/Calc.pm	1270	1381	1346	928	391	27	0	
+lib-30	lib	Digest/MD5.pm	101	46	40	25	13	2	0	
+lib-31	lib	bignum.pm	59	17	12	5	7	0	0	
+lib-32	lib	multidimensional.pm	9	1	1	1	0	0	0	
+lib-33	lib	PCL/Facts/File/Glob.pm	4	2	2	2	0	0	0	
+lib-34	lib	Clone.pm	38	41	33	24	9	0	0	
+lib-35	lib	PCL/Facts/IO/Compress/Gzip/Constants.pm	3	1	1	1	0	0	0	
+lib-36	lib	Sub/Util.pm	-	30	24	17	7	0	-	PERL-CANNOT a PCL-only construct
+lib-37	lib	IO.pm	109	61	50	39	10	1	0	
+lib-38	lib	PCL/Facts/File/Path.pm	2	0	0	0	0	0	0	
+lib-39	lib	PCL/Facts/Text/Wrap.pm	2	0	0	0	0	0	0	
+lib-40	lib	Carp.pm	158	106	76	51	25	0	0	
+lib-41	lib	List/Util.pm	292	175	132	89	39	4	0	
+lib-42	lib	PCL/Facts/Mojo/Util.pm	2	0	0	0	0	0	0	
+lib-43	lib	B.pm	-	197	155	99	35	21	-	PERL-CANNOT a PCL-only construct
+lib-44	lib	Test/Builder/Module.pm	33	19	13	9	4	0	0	
+lib-45	lib	warnings.pm	38	12	8	5	3	0	0	
+lib-46	lib	PCL/Facts/Sub/Quote.pm	2	0	0	0	0	0	0	
+lib-47	lib	Try/Tiny.pm	69	57	36	28	7	1	0	
+lib-48	lib	B/Hooks/EndOfScope.pm	41	20	14	11	3	0	0	
+lib-49	lib	File/Glob.pm	90	50	39	27	11	1	0	
+lib-50	lib	bigrat.pm	10	4	1	1	0	0	0	
+board-01	board	Moo-2.005005-0/lib/Moo/HandleMoose.pm	131	100	65	49	15	0	0	
+board-02	board	Template-Toolkit-3.106-0/lib/Template/Plugin/Directory.pm	67	36	34	21	13	0	0	
+board-03	board	Log-Log4perl-1.58-0/lib/Log/Log4perl/JavaMap/RollingFileAppender.pm	-	38	28	13	15	0	-	PERL-CANNOT Can't locate Log/Dispatch/FileRotate.pm
+board-04	board	URI-5.34-0/lib/URI/file.pm	57	40	40	27	13	0	0	
+board-05	board	URI-5.34-0/lib/URI/file/Base.pm	53	27	28	19	9	0	0	
+board-06	board	YAML-PP-v0.39.0-0/lib/YAML/PP/Parser.pm	929	522	490	215	274	1	0	
+board-07	board	Log-Log4perl-1.58-0/lib/Log/Log4perl/Appender/TestArrayBuffer.pm	10	8	8	7	1	0	0	
+board-08	board	Path-Tiny-0.150-0/lib/Path/Tiny.pm	848	838	609	416	192	1	0	
+board-09	board	Pod-Simple-3.47-0/lib/Pod/Simple/SimpleTree.pm	31	27	20	13	3	0	0	
+board-10	board	Log-Log4perl-1.58-0/lib/Log/Log4perl/NDC.pm	24	11	6	4	2	0	0	
+board-11	board	IO-Compress-2.214-0/lib/IO/Compress/Gzip.pm	-	83	73	47	26	0	-	PERL-CANNOT Compress::Raw::Zlib version 2.214 required
+board-12	board	JSON-PP-4.18-0/lib/JSON/PP/Boolean.pm	12	5	5	5	0	0	0	
+board-13	board	Log-Log4perl-1.58-0/lib/Log/Log4perl/JavaMap/JDBCAppender.pm	25	19	18	6	12	0	0	
+board-14	board	YAML-PP-v0.39.0-0/lib/YAML/PP/Schema/Tie/IxHash.pm	19	7	6	4	2	0	0	
+board-15	board	Log-Log4perl-1.58-0/lib/Log/Log4perl/Layout/PatternLayout/Multiline.pm	12	7	6	4	2	0	0	
+board-16	board	Pod-Simple-3.47-0/lib/Pod/Simple/Progress.pm	55	34	25	19	6	0	0	
+board-17	board	Template-Toolkit-3.106-0/lib/Template/Plugin/Pod.pm	-	3	3	1	2	0	-	PERL-CANNOT Can't locate Pod/POM.pm
+board-18	board	Moo-2.005005-0/lib/Method/Generate/BuildAll.pm	22	18	17	13	4	0	0	
+board-19	board	Pod-Simple-3.47-0/lib/Pod/Simple/TextContent.pm	27	12	9	7	2	0	0	
+board-20	board	Mojo-DOM58-3.002-0/lib/Mojo/DOM58.pm	330	208	163	114	49	0	0	
+board-21	board	URI-5.34-0/lib/URI/data.pm	52	46	41	26	14	1	0	
+board-22	board	Pod-Simple-3.47-0/lib/Pod/Simple/XHTML.pm	425	292	246	194	52	0	0	
+board-23	board	URI-5.34-0/lib/URI/tn3270.pm	7	1	1	1	0	0	0	
+board-24	board	Pod-Simple-3.47-0/lib/Pod/Simple/TranscodeDumb.pm	30	0	8	0	4	4	0	
+board-25	board	URI-5.34-0/lib/URI/file/Mac.pm	73	53	53	40	13	0	0	
+board-26	board	Template-Toolkit-3.106-0/lib/Template/Plugin/File.pm	52	50	39	29	10	0	0	
+board-27	board	Scalar-List-Utils-1.70-0/lib/Sub/Util.pm	13	4	5	4	1	0	0	
+board-28	board	IO-Compress-2.214-0/lib/IO/Compress/Zip.pm	-	443	333	246	78	9	-	PERL-CANNOT Compress::Raw::Zlib version 2.214 required
+board-29	board	YAML-PP-v0.39.0-0/lib/YAML/PP/Schema/Merge.pm	9	3	3	2	1	0	0	
+board-30	board	HTTP-Message-7.01-0/lib/HTTP/Request/Common.pm	191	122	106	68	36	2	1	Deparse rewrites index(...) >= 0 to != -1 and drops the parentheses
+board-31	board	Template-Toolkit-3.106-0/lib/Template/Plugin/View.pm	12	5	5	2	3	0	0	
+board-32	board	Moo-2.005005-0/lib/Moo.pm	142	156	119	87	25	6	0	
+board-33	board	YAML-PP-v0.39.0-0/lib/YAML/PP/Lexer.pm	610	556	393	213	175	5	0	
+board-34	board	HTTP-Message-7.01-0/lib/HTTP/Headers/Util.pm	51	30	26	18	5	1	0	
+board-35	board	IO-Compress-2.214-0/lib/IO/Uncompress/Bunzip2.pm	-	34	31	18	13	0	-	PERL-CANNOT Compress::Raw::Bzip2 version 2.214 required
+board-36	board	YAML-PP-v0.39.0-0/lib/YAML/PP/Reader.pm	53	24	21	12	9	0	0	
+board-37	board	Template-Toolkit-3.106-0/lib/Template/Plugin/Procedural.pm	26	16	13	10	3	0	0	
+board-38	board	IO-Compress-2.214-0/lib/IO/Compress/Base.pm	451	421	315	203	110	2	0	
+board-39	board	Mojo-DOM58-3.002-0/lib/Mojo/DOM58/Entities.pm	38	36	24	19	5	0	0	
+board-40	board	IO-Compress-2.214-0/lib/IO/Compress/Zlib/Constants.pm	25	3	3	3	0	0	0	
+board-41	board	Try-Tiny-0.32-0/lib/Try/Tiny.pm	80	68	44	37	6	1	0	
+board-42	board	Moo-2.005005-0/lib/Moo/Object.pm	46	36	22	15	7	0	0	
+board-43	board	Role-Tiny-2.002004-0/lib/Role/Tiny.pm	302	266	187	131	52	4	0	
+board-44	board	Data-Dump-1.25-0/lib/Data/Dump/Filtered.pm	22	9	10	6	4	0	0	
+board-45	board	Data-Dump-1.25-0/lib/Data/Dump/Trace.pm	173	133	102	60	42	0	0	
+board-46	board	Sub-Uplevel-0.2800-0/lib/Sub/Uplevel.pm	74	68	51	36	14	1	0	
+board-47	board	Class-Inspector-1.36-0/lib/Class/Inspector/Functions.pm	20	6	6	5	1	0	0	
+board-48	board	Moo-2.005005-0/lib/Method/Generate/DemolishAll.pm	23	17	13	9	4	0	0	
+board-49	board	Scalar-List-Utils-1.70-0/lib/Scalar/List/Utils.pm	4	2	2	2	0	0	0	
+board-50	board	HTTP-Message-7.01-0/lib/HTTP/Config.pm	184	143	105	85	20	0	0	
