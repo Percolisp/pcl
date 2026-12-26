@@ -1,0 +1,1164 @@
+# place-cross.tsv -- plan study 5 (s556p5, #8509): every cell of the place FORM x place POSITION cross product on which PCL differs from perl 5.40, with its cause.
+# Made 2026-12-27 on tree 323f4fbdf (v2-25150, s556b in): tools/closed-set/place-cross.pl gen DIR; run DIR --jobs 2 --batched; the causes by a rule list over (form, position), checked by reading one cell of each.
+# 7,452 cells; perl refuses 1,326; 4,966 of 6,126 equal; 1,160 here.  Cause: an open task, NS:id, NEW-n (rare, no task; docs/details-plan-s556.md section 6 names it) or ARTEFACT (the grammar names one place twice in a statement).
+# class	form	position	cause	perl	PCL
+SILENT	hslicem	rscalar	#1353	R='U' P={k='12',zz=U}	R='U' P={k='12'}
+SILENT	asgslice	rscalar	#1206	R=''2'' P={j='6',k='5'}	R=''5'' P={j='6',k='5'}
+LOUD	asgasg.my	assign	#8421	R=U P='7'	 RC
+LOUD	asgasg.helem	assign	#8421	R=U P={j='3',k='7'}	 RC
+LOUD	asgasg.hmiss	assign	#8421	R=U P={j='3',zz='7'}	 RC
+LOUD	asgasg.chain	assign	#8421	R=U P={l=['7','5']}	 RC
+LOUD	asgslice	assign	#7850	R=U P={j=U,k='7'}	 RC
+LOUD	asglist	assign	#7850	R=U P='7'{k=U}	 RC
+LOUD	arrlist	assign	NEW-7	R=U P=('7'){k=U}	 RC
+LOUD	asgasg.my	chained	#8421	R='('7')' P='7'	 RC
+LOUD	asgasg.helem	chained	#8421	R='('7')' P={j='3',k='7'}	 RC
+LOUD	asgasg.hmiss	chained	#8421	R='('7')' P={j='3',zz='7'}	 RC
+LOUD	asgasg.chain	chained	#8421	R='('7')' P={l=['7','5']}	 RC
+SILENT	rep.helem	chained	ARTEFACT	R='(U,U)' P={j='3',k=U}	R='('7',U)' P={j='3',k=U}
+SILENT	rep.hmiss	chained	ARTEFACT	R='(U,U)' P={j='3',zz=U}	R='('7',U)' P={j='3',zz=U}
+SILENT	rep.chain	chained	ARTEFACT	R='(U,U)' P={l=[U,'5']}	R='('7',U)' P={l=[U,'5']}
+SILENT	aslice	chained	NEW-8	R='('7',U)' P=('7',U,'3')	R='('7')' P=('7',U,'3')
+SILENT	hslice	chained	NEW-8	R='('7',U)' P={j=U,k='7'}	R='('7')' P={j=U,k='7'}
+SILENT	hslicem	chained	NEW-8	R='('7',U)' P={k='7',zz=U}	R='('7')' P={k='7',zz=U}
+SILENT	aslicer	chained	NEW-8	R='('7',U)' P=['7',U,'3']	R='('7')' P=['7',U,'3']
+SILENT	hslicer	chained	NEW-8	R='('7',U)' P={j=U,k='7'}	R='('7')' P={j=U,k='7'}
+SILENT	hslicep	chained	NEW-8	R='('7',U)' P={j=U,k='7'}	R='('7')' P={j=U,k='7'}
+SILENT	ternsl	chained	NEW-3	R='('7',U)' P=('7',U){k='3'}	R='('7')' P=('7',U){k='3'}
+LOUD	asgslice	chained	#7850	R='('7',U)' P={j=U,k='7'}	 RC
+LOUD	asglist	chained	#7850	R='('7',U)' P='7'{k=U}	 RC
+LOUD	arrlist	chained	NEW-7	R='('7',U)' P=('7'){k=U}	 RC
+LOUD	list2.helem	ascat	NEW-11	R=U P={j='3',k='127'}'34'	 RC
+LOUD	list2.hmiss	ascat	NEW-11	R=U P={j='3',zz='7'}'34'	 RC
+LOUD	list2.chain	ascat	NEW-11	R=U P={l=['127','5']}'34'	 RC
+LOUD	mylist	ascat	NEW-10	R=U P=U'7'	ALONE 
+LOUD	asgarr	ascat	NEW-2	R=U P=('5','6')	ALONE 
+LOUD	asghash	ascat	NEW-2	R=U P={k='5'}	ALONE 
+LOUD	asgslice	ascat	NEW-2	R=U P={j='6',k='5'}	ALONE 
+LOUD	asgmyarr	ascat	NEW-2	R=U P=('1','12')('1','12')	 RC
+LOUD	arrlist	ascat	NEW-11	R=U P=('1','12'){k='37'}	 RC
+LOUD	locarr	ascat	NEW-2	R=U P=('5','6')	 RC
+LOUD	list2.helem	asadd	NEW-11	R=U P={j='3',k='19'}'34'	 RC
+LOUD	list2.hmiss	asadd	NEW-11	R=U P={j='3',zz='7'}'34'	 RC
+LOUD	list2.chain	asadd	NEW-11	R=U P={l=['19','5']}'34'	 RC
+LOUD	mylist	asadd	NEW-10	R=U P=U'7'	ALONE 
+LOUD	ternsl	asadd	NEW-3	R=U P=('1','19'){k='3'}	ALONE 
+LOUD	asgarr	asadd	NEW-2	R=U P=('5','6')	 RC
+LOUD	asghash	asadd	NEW-2	R=U P={k='5'}	 RC
+LOUD	asgslice	asadd	NEW-2	R=U P={j='6',k='5'}	 RC
+LOUD	asgmyarr	asadd	NEW-2	R=U P=('1','12')('1','12')	 RC
+LOUD	arrlist	asadd	NEW-11	R=U P=('1','12'){k='10'}	 RC
+LOUD	locarr	asadd	NEW-2	R=U P=('5','6')	 RC
+LOUD	list2.hmiss	asor	NEW-11	R=U P={j='3',zz='7'}'34'	 RC
+LOUD	mylist	asor	NEW-10	R=U P=U'7'	ALONE 
+LOUD	list2.hmiss	asdor	NEW-11	R=U P={j='3',zz='7'}'34'	 RC
+LOUD	mylist	asdor	NEW-10	R=U P=U'7'	ALONE 
+LOUD	asgasg.my	lone	#8421	R=U P='7'	 RC
+LOUD	asgasg.helem	lone	#8421	R=U P={j='3',k='7'}	 RC
+LOUD	asgasg.hmiss	lone	#8421	R=U P={j='3',zz='7'}	 RC
+LOUD	asgasg.chain	lone	#8421	R=U P={l=['7','5']}	 RC
+SILENT	orasg.my	lone	NEW-9	R=U P='8'	R=U P='7'
+SILENT	orasg.helem	lone	NEW-9	R=U P={j='3',k='8'}	R=U P={j='3',k='7'}
+SILENT	orasg.hmiss	lone	NEW-9	R=U P={j='3',zz='8'}	R=U P={j='3',zz='7'}
+SILENT	orasg.chain	lone	NEW-9	R=U P={l=['8','5']}	R=U P={l=['7','5']}
+LOUD	asgslice	lone	#7850	R=U P={j='8',k='7'}	 RC
+LOUD	asglist	lone	#7850	R=U P='7'{k='8'}	 RC
+LOUD	arrlist	lone	NEW-7	R=U P=('7','8'){k=U}	 RC
+LOUD	asgasg.my	lfirst	#8421	R=U P='7' w='8'	 RC
+LOUD	asgasg.helem	lfirst	#8421	R=U P={j='3',k='7'} w='8'	 RC
+LOUD	asgasg.hmiss	lfirst	#8421	R=U P={j='3',zz='7'} w='8'	 RC
+LOUD	asgasg.chain	lfirst	#8421	R=U P={l=['7','5']} w='8'	 RC
+SILENT	ternarr	lfirst	NS:ns-ternary-array-lvalue	R=U P=('7','8')('3') w=U	R=U P=('7')('3') w='8'
+SILENT	ternsl	lfirst	NEW-3	R=U P=('7','8'){k='3'} w=U	R=U P=('7',U){k='3'} w='8'
+LOUD	asgslice	lfirst	#7850	R=U P={j='8',k='7'} w=U	 RC
+LOUD	asglist	lfirst	#7850	R=U P='7'{k='8'} w=U	 RC
+LOUD	arrlist	lfirst	NEW-7	R=U P=('7','8'){k=U} w=U	 RC
+LOUD	asgasg.my	llast	#8421	R=U P='8' w='7'	 RC
+LOUD	asgasg.helem	llast	#8421	R=U P={j='3',k='8'} w='7'	 RC
+LOUD	asgasg.hmiss	llast	#8421	R=U P={j='3',zz='8'} w='7'	 RC
+LOUD	asgasg.chain	llast	#8421	R=U P={l=['8','5']} w='7'	 RC
+LOUD	asgslice	llast	#7850	R=U P={j=U,k='8'} w='7'	 RC
+LOUD	asglist	llast	#7850	R=U P='8'{k=U} w='7'	 RC
+LOUD	arrlist	llast	NEW-7	R=U P=('8'){k=U} w='7'	 RC
+SILENT	mysite	lswap	ARTEFACT	R=U P=U w=U	R=U P='9' w=U
+LOUD	asgasg.my	lswap	#8421	R=U P='9' w='6'	 RC
+LOUD	asgasg.helem	lswap	#8421	R=U P={j='3',k='9'} w='6'	 RC
+LOUD	asgasg.hmiss	lswap	#8421	R=U P={j='3',zz='9'} w='6'	 RC
+LOUD	asgasg.chain	lswap	#8421	R=U P={l=['9','5']} w='6'	 RC
+SILENT	opasg.my	lswap	ARTEFACT	R=U P='9' w='1255'	R=U P='9' w='125'
+SILENT	opasg.helem	lswap	ARTEFACT	R=U P={j='3',k='9'} w='1255'	R=U P={j='3',k='9'} w='125'
+SILENT	opasg.hmiss	lswap	ARTEFACT	R=U P={j='3',zz='9'} w='55'	R=U P={j='3',zz='9'} w='5'
+SILENT	opasg.chain	lswap	ARTEFACT	R=U P={l=['9','5']} w='1255'	R=U P={l=['9','5']} w='125'
+LOUD	locasg.my	lswap	ARTEFACT	R=U P='9' w='5'	 RC
+LOUD	locasg.helem	lswap	ARTEFACT	R=U P={j='3',k='9'} w='5'	 RC
+LOUD	locasg.hmiss	lswap	ARTEFACT	R=U P={j='3',zz='9'} w='5'	 RC
+LOUD	locasg.chain	lswap	ARTEFACT	R=U P={l=['9','5']} w='5'	 RC
+SILENT	mylist	lswap	ARTEFACT	R=U P=UU w=U	R=U P='9'U w=U
+SILENT	myarr	lswap	ARTEFACT	R=U P=() w=U	R=U P=('9') w=U
+SILENT	ternarr	lswap	NS:ns-ternary-array-lvalue	R=U P=('9','1','12')('3') w=U	R=U P=('9')('3') w='1'
+SILENT	ternsl	lswap	NEW-3	R=U P=('9','1'){k='3'} w='12'	R=U P=('9',U){k='3'} w='1'
+SILENT	asgarr	lswap	ARTEFACT	 RC	R=U P=('9','5') w='6'
+SILENT	asghash	lswap	ARTEFACT	 RC	R=U P={k='k'} w='5'
+LOUD	asgslice	lswap	ARTEFACT	R=U P={j='5',k='9'} w='6'	 RC
+LOUD	asglist	lswap	ARTEFACT	R=U P='9'{k='5'} w='6'	 RC
+SILENT	asgmyarr	lswap	ARTEFACT	R=U P=('1','12')('1','12') w='12'	R=U P=('1','12')('9','1') w='12'
+SILENT	asgmy	lswap	ARTEFACT	R=U P='12''12' w='12'	R=U P='12''9' w='12'
+SILENT	asgmyl	lswap	ARTEFACT	R=U P=('1','12')'1''12' w='12'	R=U P=('1','12')'9''1' w='12'
+LOUD	arrlist	lswap	NEW-7	R=U P=('9','1','12','3'){k=U} w=U	 RC
+LOUD	locarr	lswap	ARTEFACT	R=U P=('9','5') w='6'	 RC
+LOUD	ternasg.my	ternpos	NEW-4	R=U P='7''34' w='9'	 RC
+LOUD	ternasg.helem	ternpos	NEW-4	R=U P={j='3',k='7'}'34' w='9'	 RC
+LOUD	ternasg.hmiss	ternpos	NEW-4	R=U P={j='3',zz='7'}'34' w='9'	 RC
+LOUD	ternasg.chain	ternpos	NEW-4	R=U P={l=['7','5']}'34' w='9'	 RC
+LOUD	orasg.my	ternpos	NEW-4	R=U P='7' w='9'	 RC
+LOUD	orasg.helem	ternpos	NEW-4	R=U P={j='3',k='7'} w='9'	 RC
+LOUD	orasg.hmiss	ternpos	NEW-4	R=U P={j='3',zz='7'} w='9'	 RC
+LOUD	orasg.chain	ternpos	NEW-4	R=U P={l=['7','5']} w='9'	 RC
+SILENT	amiss	local	NS:ns-local-rare-forms	R='('1',U,'7')' P=('1',U)	R='('1',U,'7')' P=('1')
+DROP	substr	local	#7096	R=''734'' P='734'	 RC
+SILENT	ternel.helem	local	#7100	R='{j='3',k='7'}{e='34'}' P={j='3',k='12'}{e='34'}	R='{j='3',k='12'}{e='34'}' P={j='3',k='12'}{e='34'}
+SILENT	ternel.hmiss	local	#7100	R='{j='3',zz='7'}{e='34'}' P={j='3'}{e='34'}	R='{j='3'}{e='34'}' P={j='3'}{e='34'}
+SILENT	ternel.chain	local	#7100	R='{l=['7','5']}{e='34'}' P={l=['12','5']}{e='34'}	R='{l=['12','5']}{e='34'}' P={l=['12','5']}{e='34'}
+DROP	asg.my	local	NS:ns-local-rare-forms	R=''7'' P='7'	 RC
+LOUD	asg.helem	local	NS:ns-local-rare-forms	R='{j='3',k='7'}' P={j='3',k='7'}	 RC
+LOUD	asg.hmiss	local	NS:ns-local-rare-forms	R='{j='3',zz='7'}' P={j='3',zz='7'}	 RC
+LOUD	asg.chain	local	NS:ns-local-rare-forms	R='{l=['7','5']}' P={l=['7','5']}	 RC
+DROP	asgasg.my	local	NS:ns-local-rare-forms	R=''7'' P='7'	 RC
+DROP	asgasg.helem	local	NS:ns-local-rare-forms	R='{j='3',k='7'}' P={j='3',k='7'}	 RC
+DROP	asgasg.hmiss	local	NS:ns-local-rare-forms	R='{j='3',zz='7'}' P={j='3',zz='7'}	 RC
+DROP	asgasg.chain	local	NS:ns-local-rare-forms	R='{l=['7','5']}' P={l=['7','5']}	 RC
+DROP	opasg.my	local	NS:ns-local-rare-forms	R=''7'' P='7'	 RC
+SILENT	opasg.helem	local	NS:ns-local-rare-forms	R='{j='3',k='7'}' P={j='3',k='7'}	R='{j='3',k='7'}' P={j='3',k='12'}
+SILENT	opasg.hmiss	local	NS:ns-local-rare-forms	R='{j='3',zz='7'}' P={j='3',zz='7'}	R='{j='3',zz='7'}' P={j='3'}
+SILENT	opasg.chain	local	NS:ns-local-rare-forms	R='{l=['7','5']}' P={l=['7','5']}	R='{l='7'}' P={l=['12','5']}
+DROP	orasg.my	local	NS:ns-local-rare-forms	R=''7'' P='7'	 RC
+SILENT	orasg.helem	local	NS:ns-local-rare-forms	R='{j='3',k='7'}' P={j='3',k='7'}	R='{j='3',k='7'}' P={j='3',k='12'}
+SILENT	orasg.hmiss	local	NS:ns-local-rare-forms	R='{j='3',zz='7'}' P={j='3',zz='7'}	R='{j='3',zz='7'}' P={j='3'}
+SILENT	orasg.chain	local	NS:ns-local-rare-forms	R='{l=['7','5']}' P={l=['7','5']}	R='{l='7'}' P={l=['12','5']}
+DROP	locasg.my	local	NS:ns-local-rare-forms	R=''7'' P='12'	 RC
+LOUD	locasg.helem	local	NS:ns-local-rare-forms	R='{j='3',k='7'}' P={j='3',k='12'}	 RC
+LOUD	locasg.hmiss	local	NS:ns-local-rare-forms	R='{j='3',zz='7'}' P={j='3'}	 RC
+LOUD	locasg.chain	local	NS:ns-local-rare-forms	R='{l=['7','5']}' P={l=['12','5']}	 RC
+SILENT	ternsl	local	NEW-3	R='('7',U){k='3'}' P=('1','12'){k='3'}	R='('1','12'){k='3'}' P=('1','12'){k='3'}
+DROP	asgarr	local	NS:ns-local-rare-forms	R='('7',U)' P=('7',U)	 RC
+DROP	asghash	local	NS:ns-local-rare-forms	R='{k=U}' P={k=U}	 RC
+LOUD	asgslice	local	NS:ns-local-rare-forms	R='{j=U,k='7'}' P={j=U,k='7'}	 RC
+DROP	asglist	local	NS:ns-local-rare-forms	R=''7'{k=U}' P='7'{k=U}	 RC
+DROP	locarr	local	NS:ns-local-rare-forms	R='('7',U)' P=('1','12')	 RC
+SILENT	arylen	undef	#1480 #1871	R=U P=('1')	R=U P=('1','12','3')
+SILENT	substr	undef	#7095	R=U P='34'	R=U P='1234'
+SILENT	ternsl	undef	NEW-3	R=U P=('1',U){k='3'}	R=U P=('1','12'){k='3'}
+SILENT	asgarr	undef	NEW-2	R=U P=('5','6')	R=U P=()
+LOUD	asgslice	undef	NEW-2	R=U P={j='6',k='5'}	 RC
+SILENT	asgmyarr	undef	NEW-2	R=U P=('1','12')('1','12')	R=U P=('1','12')()
+SILENT	locarr	undef	NEW-2	R=U P=('5','6')	R=U P=()
+SILENT	arylen	formy	#1480 #1871	R=U P=('1','12','3',U,U,U,U,U)	R=U P=('1','12','3')
+SILENT	asgasg.my	formy	#8421	R=U P='7'	R=U P='6'
+SILENT	asgasg.helem	formy	#8421	R=U P={j='3',k='7'}	R=U P={j='3',k='6'}
+SILENT	asgasg.hmiss	formy	#8421	R=U P={j='3',zz='7'}	R=U P={j='3',zz='6'}
+SILENT	asgasg.chain	formy	#8421	R=U P={l=['7','5']}	R=U P={l=['6','5']}
+SILENT	incr.my	formy	NEW-12	R=U P='7'	R=U P='13'
+SILENT	do.my	formy	#1008	R=U P='7'	R=U P='12'
+SILENT	do.helem	formy	#1008	R=U P={j='3',k='7'}	R=U P={j='3',k='12'}
+SILENT	do.hmiss	formy	#1008	 RC	R=U P={j='3'}
+SILENT	do.chain	formy	#1008	R=U P={l=['7','5']}	R=U P={l=['12','5']}
+SILENT	and.hmiss	formy	#165 #8422	 RC	R=U P={j='3',zz='7'}
+LOUD	local.my	formy	NS:ns-local-rare-forms	R=U P='7'	 RC
+LOUD	local.helem	formy	NS:ns-local-rare-forms	R=U P={j='3',k='7'}	 RC
+LOUD	local.hmiss	formy	NS:ns-local-rare-forms	R=U P={j='3',zz='7'}	 RC
+LOUD	local.chain	formy	NS:ns-local-rare-forms	R=U P={l=['7','5']}	 RC
+LOUD	locasg.my	formy	NS:ns-local-rare-forms	R=U P='7'	 RC
+LOUD	locasg.helem	formy	NS:ns-local-rare-forms	R=U P={j='3',k='7'}	 RC
+LOUD	locasg.hmiss	formy	NS:ns-local-rare-forms	R=U P={j='3',zz='7'}	 RC
+LOUD	locasg.chain	formy	NS:ns-local-rare-forms	R=U P={l=['7','5']}	 RC
+SILENT	lslice.helem	formy	#8141	R=U P={j='3',k='7'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	lslice.hmiss	formy	#8141	 RC	R=U P={j='3'}'34'
+SILENT	lslice.chain	formy	#8141	R=U P={l=['7','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	rep.helem	formy	#7873	R=U P={j='3',k='7'}	R=U P={j='3',k='12'}
+SILENT	rep.hmiss	formy	#7873	R=U P={j='3',zz='7'}	R=U P={j='3'}
+SILENT	rep.chain	formy	#7873	R=U P={l=['7','5']}	R=U P={l=['12','5']}
+SILENT	asgslice	formy	#7850	R=U P={j='7',k='7'}	R=U P={j='6',k='5'}
+SILENT	asglist	formy	#7850	R=U P='7'{k='7'}	R=U P='7'{k='6'}
+LOUD	locarr	formy	NS:ns-local-rare-forms	R=U P=('7','7')	 RC
+SILENT	arylen	fortopic	#1480 #1871	R=U P=('1')	R=U P=('1','12','3')
+SILENT	asgasg.my	fortopic	#8421	R=U P='z6'	R=U P='6'
+SILENT	asgasg.helem	fortopic	#8421	R=U P={j='3',k='z6'}	R=U P={j='3',k='6'}
+SILENT	asgasg.hmiss	fortopic	#8421	R=U P={j='3',zz='z6'}	R=U P={j='3',zz='6'}
+SILENT	asgasg.chain	fortopic	#8421	R=U P={l=['z6','5']}	R=U P={l=['6','5']}
+SILENT	incr.my	fortopic	NEW-12	R=U P='z13'	R=U P='13'
+SILENT	do.my	fortopic	#1008	R=U P='z12'	R=U P='12'
+SILENT	do.helem	fortopic	#1008	R=U P={j='3',k='z12'}	R=U P={j='3',k='12'}
+SILENT	do.hmiss	fortopic	#1008	 RC	R=U P={j='3'}
+SILENT	do.chain	fortopic	#1008	R=U P={l=['z12','5']}	R=U P={l=['12','5']}
+SILENT	and.hmiss	fortopic	#165 #8422	 RC	R=U P={j='3',zz='z'}
+SILENT	lslice.helem	fortopic	#8141	R=U P={j='3',k='z12'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	lslice.hmiss	fortopic	#8141	 RC	R=U P={j='3'}'34'
+SILENT	lslice.chain	fortopic	#8141	R=U P={l=['z12','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	rep.helem	fortopic	#7873	R=U P={j='3',k='zz12'}	R=U P={j='3',k='12'}
+SILENT	rep.hmiss	fortopic	#7873	R=U P={j='3',zz='zz'}	R=U P={j='3'}
+SILENT	rep.chain	fortopic	#7873	R=U P={l=['zz12','5']}	R=U P={l=['12','5']}
+SILENT	asgslice	fortopic	#7850	R=U P={j='z6',k='z5'}	R=U P={j='6',k='5'}
+SILENT	asglist	fortopic	#7850	R=U P='z5'{k='z6'}	R=U P='z5'{k='6'}
+SILENT	arylen	forpost	#1480 #1871	R=U P=('1','12','3',U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U)	R=U P=('1','12','3')
+SILENT	asgasg.my	forpost	#8421	R=U P='67'	R=U P='6'
+SILENT	asgasg.helem	forpost	#8421	R=U P={j='3',k='67'}	R=U P={j='3',k='6'}
+SILENT	asgasg.hmiss	forpost	#8421	R=U P={j='3',zz='67'}	R=U P={j='3',zz='6'}
+SILENT	asgasg.chain	forpost	#8421	R=U P={l=['67','5']}	R=U P={l=['6','5']}
+SILENT	incr.my	forpost	NEW-12	R=U P='137'	R=U P='13'
+SILENT	do.my	forpost	#1008	R=U P='127'	R=U P='12'
+SILENT	do.helem	forpost	#1008	R=U P={j='3',k='127'}	R=U P={j='3',k='12'}
+SILENT	do.hmiss	forpost	#1008	 RC	R=U P={j='3'}
+SILENT	do.chain	forpost	#1008	R=U P={l=['127','5']}	R=U P={l=['12','5']}
+SILENT	and.hmiss	forpost	#165 #8422	 RC	R=U P={j='3',zz='7'}
+SILENT	lslice.helem	forpost	#8141	R=U P={j='3',k='127'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	lslice.hmiss	forpost	#8141	 RC	R=U P={j='3'}'34'
+SILENT	lslice.chain	forpost	#8141	R=U P={l=['127','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	rep.helem	forpost	#7873	R=U P={j='3',k='1277'}	R=U P={j='3',k='12'}
+SILENT	rep.hmiss	forpost	#7873	R=U P={j='3',zz='77'}	R=U P={j='3'}
+SILENT	rep.chain	forpost	#7873	R=U P={l=['1277','5']}	R=U P={l=['12','5']}
+SILENT	asgslice	forpost	#7850	R=U P={j='67',k='57'}	R=U P={j='6',k='5'}
+SILENT	asglist	forpost	#7850	R=U P='57'{k='67'}	R=U P='57'{k='6'}
+SILENT	arylen	formixed	#1480 #1871	R=U P=('1','12','3',U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U) w='97'	R=U P=('1','12','3') w='97'
+SILENT	asgasg.my	formixed	#8421	R=U P='67' w='97'	R=U P='6' w='97'
+SILENT	asgasg.helem	formixed	#8421	R=U P={j='3',k='67'} w='97'	R=U P={j='3',k='6'} w='97'
+SILENT	asgasg.hmiss	formixed	#8421	R=U P={j='3',zz='67'} w='97'	R=U P={j='3',zz='6'} w='97'
+SILENT	asgasg.chain	formixed	#8421	R=U P={l=['67','5']} w='97'	R=U P={l=['6','5']} w='97'
+SILENT	do.my	formixed	#1008	R=U P='127' w='97'	R=U P='12' w='97'
+SILENT	do.helem	formixed	#1008	R=U P={j='3',k='127'} w='97'	R=U P={j='3',k='12'} w='97'
+SILENT	do.hmiss	formixed	#1008	 RC	R=U P={j='3'} w='97'
+SILENT	do.chain	formixed	#1008	R=U P={l=['127','5']} w='97'	R=U P={l=['12','5']} w='97'
+SILENT	or.helem	formixed	#165 #8422	R=U P={j='3',k='127'}'34' w='97'	R=U P={j='3',k='12'}'34' w='97'
+SILENT	or.chain	formixed	#165 #8422	R=U P={l=['127','5']}'34' w='97'	R=U P={l=['12','5']}'34' w='97'
+SILENT	and.helem	formixed	#165 #8422	R=U P={j='3',k='127'} w='97'	R=U P={j='3',k='12'} w='97'
+SILENT	and.hmiss	formixed	#165 #8422	 RC	R=U P={j='3'} w='97'
+SILENT	and.chain	formixed	#165 #8422	R=U P={l=['127','5']} w='97'	R=U P={l=['12','5']} w='97'
+SILENT	dor.helem	formixed	#165 #8422	R=U P={j='3',k='127'}'34' w='97'	R=U P={j='3',k='12'}'34' w='97'
+SILENT	dor.chain	formixed	#165 #8422	R=U P={l=['127','5']}'34' w='97'	R=U P={l=['12','5']}'34' w='97'
+LOUD	local.my	formixed	NS:ns-local-rare-forms	R=U P='7' w='97'	 RC
+LOUD	local.helem	formixed	NS:ns-local-rare-forms	R=U P={j='3',k='7'} w='97'	 RC
+LOUD	local.hmiss	formixed	NS:ns-local-rare-forms	R=U P={j='3',zz='7'} w='97'	 RC
+LOUD	local.chain	formixed	NS:ns-local-rare-forms	R=U P={l=['7','5']} w='97'	 RC
+LOUD	locasg.my	formixed	NS:ns-local-rare-forms	R=U P='57' w='97'	 RC
+LOUD	locasg.helem	formixed	NS:ns-local-rare-forms	R=U P={j='3',k='57'} w='97'	 RC
+LOUD	locasg.hmiss	formixed	NS:ns-local-rare-forms	R=U P={j='3',zz='57'} w='97'	 RC
+LOUD	locasg.chain	formixed	NS:ns-local-rare-forms	R=U P={l=['57','5']} w='97'	 RC
+SILENT	lslice.helem	formixed	#8141	R=U P={j='3',k='127'}'34' w='97'	R=U P={j='3',k='12'}'34' w='97'
+SILENT	lslice.hmiss	formixed	#8141	 RC	R=U P={j='3'}'34' w='97'
+SILENT	lslice.chain	formixed	#8141	R=U P={l=['127','5']}'34' w='97'	R=U P={l=['12','5']}'34' w='97'
+SILENT	rep.helem	formixed	#7873	R=U P={j='3',k='1277'} w='97'	R=U P={j='3',k='12'} w='97'
+SILENT	rep.hmiss	formixed	#7873	R=U P={j='3',zz='77'} w='97'	R=U P={j='3'} w='97'
+SILENT	rep.chain	formixed	#7873	R=U P={l=['1277','5']} w='97'	R=U P={l=['12','5']} w='97'
+SILENT	asgslice	formixed	#7850	R=U P={j='67',k='57'} w='97'	R=U P={j='6',k='5'} w='97'
+SILENT	asglist	formixed	#7850	R=U P='57'{k='67'} w='97'	R=U P='57'{k='6'} w='97'
+LOUD	locarr	formixed	NS:ns-local-rare-forms	R=U P=('57','67') w='97'	 RC
+SILENT	arylen	forparen	#1480 #1871	R=U P=('1','12','3',U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U) w='97'	R=U P=('1','12','3') w='97'
+SILENT	asgasg.my	forparen	#8421	R=U P='67' w='97'	R=U P='6' w='97'
+SILENT	asgasg.helem	forparen	#8421	R=U P={j='3',k='67'} w='97'	R=U P={j='3',k='6'} w='97'
+SILENT	asgasg.hmiss	forparen	#8421	R=U P={j='3',zz='67'} w='97'	R=U P={j='3',zz='6'} w='97'
+SILENT	asgasg.chain	forparen	#8421	R=U P={l=['67','5']} w='97'	R=U P={l=['6','5']} w='97'
+SILENT	do.my	forparen	#1008	R=U P='127' w='97'	R=U P='12' w='97'
+SILENT	do.helem	forparen	#1008	R=U P={j='3',k='127'} w='97'	R=U P={j='3',k='12'} w='97'
+SILENT	do.hmiss	forparen	#1008	 RC	R=U P={j='3'} w='97'
+SILENT	do.chain	forparen	#1008	R=U P={l=['127','5']} w='97'	R=U P={l=['12','5']} w='97'
+SILENT	or.helem	forparen	#165 #8422	R=U P={j='3',k='127'}'34' w='97'	R=U P={j='3',k='12'}'34' w='97'
+SILENT	or.chain	forparen	#165 #8422	R=U P={l=['127','5']}'34' w='97'	R=U P={l=['12','5']}'34' w='97'
+SILENT	and.helem	forparen	#165 #8422	R=U P={j='3',k='127'} w='97'	R=U P={j='3',k='12'} w='97'
+SILENT	and.hmiss	forparen	#165 #8422	 RC	R=U P={j='3'} w='97'
+SILENT	and.chain	forparen	#165 #8422	R=U P={l=['127','5']} w='97'	R=U P={l=['12','5']} w='97'
+SILENT	dor.helem	forparen	#165 #8422	R=U P={j='3',k='127'}'34' w='97'	R=U P={j='3',k='12'}'34' w='97'
+SILENT	dor.chain	forparen	#165 #8422	R=U P={l=['127','5']}'34' w='97'	R=U P={l=['12','5']}'34' w='97'
+LOUD	local.my	forparen	NS:ns-local-rare-forms	R=U P='7' w='97'	 RC
+LOUD	local.helem	forparen	NS:ns-local-rare-forms	R=U P={j='3',k='7'} w='97'	 RC
+LOUD	local.hmiss	forparen	NS:ns-local-rare-forms	R=U P={j='3',zz='7'} w='97'	 RC
+LOUD	local.chain	forparen	NS:ns-local-rare-forms	R=U P={l=['7','5']} w='97'	 RC
+LOUD	locasg.my	forparen	NS:ns-local-rare-forms	R=U P='57' w='97'	 RC
+LOUD	locasg.helem	forparen	NS:ns-local-rare-forms	R=U P={j='3',k='57'} w='97'	 RC
+LOUD	locasg.hmiss	forparen	NS:ns-local-rare-forms	R=U P={j='3',zz='57'} w='97'	 RC
+LOUD	locasg.chain	forparen	NS:ns-local-rare-forms	R=U P={l=['57','5']} w='97'	 RC
+SILENT	lslice.helem	forparen	#8141	R=U P={j='3',k='127'}'34' w='97'	R=U P={j='3',k='12'}'34' w='97'
+SILENT	lslice.hmiss	forparen	#8141	 RC	R=U P={j='3'}'34' w='97'
+SILENT	lslice.chain	forparen	#8141	R=U P={l=['127','5']}'34' w='97'	R=U P={l=['12','5']}'34' w='97'
+SILENT	rep.helem	forparen	#7873	R=U P={j='3',k='1277'} w='97'	R=U P={j='3',k='12'} w='97'
+SILENT	rep.hmiss	forparen	#7873	R=U P={j='3',zz='77'} w='97'	R=U P={j='3'} w='97'
+SILENT	rep.chain	forparen	#7873	R=U P={l=['1277','5']} w='97'	R=U P={l=['12','5']} w='97'
+SILENT	asgslice	forparen	#7850	R=U P={j='67',k='57'} w='97'	R=U P={j='6',k='5'} w='97'
+SILENT	asglist	forparen	#7850	R=U P='57'{k='67'} w='97'	R=U P='57'{k='6'} w='97'
+LOUD	locarr	forparen	NS:ns-local-rare-forms	R=U P=('57','67') w='97'	 RC
+SILENT	arylen	forgrep	#1480 #1871	R=U P=('1','12','3',U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U)	R=U P=('1','12','3')
+SILENT	asgasg.my	forgrep	#8421	R=U P='67'	R=U P='6'
+SILENT	asgasg.helem	forgrep	#8421	R=U P={j='3',k='67'}	R=U P={j='3',k='6'}
+SILENT	asgasg.hmiss	forgrep	#8421	R=U P={j='3',zz='67'}	R=U P={j='3',zz='6'}
+SILENT	asgasg.chain	forgrep	#8421	R=U P={l=['67','5']}	R=U P={l=['6','5']}
+SILENT	do.my	forgrep	#1008	R=U P='127'	R=U P='12'
+SILENT	do.helem	forgrep	#1008	R=U P={j='3',k='127'}	R=U P={j='3',k='12'}
+SILENT	do.hmiss	forgrep	#1008	 RC	R=U P={j='3'}
+SILENT	do.chain	forgrep	#1008	R=U P={l=['127','5']}	R=U P={l=['12','5']}
+SILENT	or.helem	forgrep	#165 #8422	R=U P={j='3',k='127'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	or.chain	forgrep	#165 #8422	R=U P={l=['127','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	and.helem	forgrep	#165 #8422	R=U P={j='3',k='127'}	R=U P={j='3',k='12'}
+SILENT	and.hmiss	forgrep	#165 #8422	 RC	R=U P={j='3'}
+SILENT	and.chain	forgrep	#165 #8422	R=U P={l=['127','5']}	R=U P={l=['12','5']}
+SILENT	dor.helem	forgrep	#165 #8422	R=U P={j='3',k='127'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	dor.chain	forgrep	#165 #8422	R=U P={l=['127','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	lslice.helem	forgrep	#8141	R=U P={j='3',k='127'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	lslice.hmiss	forgrep	#8141	 RC	R=U P={j='3'}'34'
+SILENT	lslice.chain	forgrep	#8141	R=U P={l=['127','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	rep.helem	forgrep	#7873	R=U P={j='3',k='1277'}	R=U P={j='3',k='12'}
+SILENT	rep.hmiss	forgrep	#7873	R=U P={j='3',zz='77'}	R=U P={j='3'}
+SILENT	rep.chain	forgrep	#7873	R=U P={l=['1277','5']}	R=U P={l=['12','5']}
+SILENT	asgslice	forgrep	#7850	R=U P={j='67',k='57'}	R=U P={j='6',k='5'}
+SILENT	asglist	forgrep	#7850	R=U P='57'{k='67'}	R=U P='57'{k='6'}
+SILENT	rep.hmiss	formap	#7873	R=U P={j='3',zz=U}	R=U P={j='3'}
+SILENT	amiss	forsort	#8422	 RC	R=U P=('1',U,'7') w='97'
+SILENT	hmiss	forsort	#8422	 RC	R=U P={j='3',zz='7'} w='97'
+SILENT	nested	forsort	#8422	 RC	R=U P={a=[U,{b='7'}]} w='97'
+SILENT	chmiss	forsort	#8422	 RC	R=U P={j='3',q={w='7'}} w='97'
+SILENT	paren.hmiss	forsort	#8422	 RC	R=U P={j='3',zz='7'} w='97'
+SILENT	ternt.hmiss	forsort	#8422	 RC	R=U P={j='3',zz='7'}'34' w='97'
+SILENT	ternf.hmiss	forsort	#8422	 RC	R=U P={j='3',zz='7'}'34' w='97'
+SILENT	ternel.hmiss	forsort	#8422	 RC	R=U P={j='3',zz='7'}{e='34'} w='97'
+SILENT	asg.helem	forsort	#8422	R=U P={j='3',k='57'} w='97'	R=U P={j='3',k='5'} w='97'
+SILENT	asg.hmiss	forsort	#8422	R=U P={j='3',zz='57'} w='97'	R=U P={j='3',zz='5'} w='97'
+SILENT	asg.chain	forsort	#8422	R=U P={l=['57','5']} w='97'	R=U P={l=['5','5']} w='97'
+SILENT	ternasg.helem	forsort	#8422	R=U P={j='3',k='57'}'34' w='97'	R=U P={j='3',k='5'}'34' w='97'
+SILENT	ternasg.hmiss	forsort	#8422	R=U P={j='3',zz='57'}'34' w='97'	R=U P={j='3',zz='5'}'34' w='97'
+SILENT	ternasg.chain	forsort	#8422	R=U P={l=['57','5']}'34' w='97'	R=U P={l=['5','5']}'34' w='97'
+SILENT	asgasg.my	forsort	#8421	R=U P='67' w='97'	R=U P='6' w='97'
+SILENT	asgasg.helem	forsort	#8421	R=U P={j='3',k='67'} w='97'	R=U P={j='3',k='6'} w='97'
+SILENT	asgasg.hmiss	forsort	#8421	R=U P={j='3',zz='67'} w='97'	R=U P={j='3',zz='6'} w='97'
+SILENT	asgasg.chain	forsort	#8421	R=U P={l=['67','5']} w='97'	R=U P={l=['6','5']} w='97'
+SILENT	opasg.helem	forsort	#8422	R=U P={j='3',k='1257'} w='97'	R=U P={j='3',k='125'} w='97'
+SILENT	opasg.hmiss	forsort	#8422	R=U P={j='3',zz='57'} w='97'	R=U P={j='3',zz='5'} w='97'
+SILENT	opasg.chain	forsort	#8422	R=U P={l=['1257','5']} w='97'	R=U P={l=['125','5']} w='97'
+SILENT	orasg.helem	forsort	#8422	R=U P={j='3',k='127'} w='97'	R=U P={j='3',k='12'} w='97'
+SILENT	orasg.hmiss	forsort	#8422	R=U P={j='3',zz='57'} w='97'	R=U P={j='3',zz='5'} w='97'
+SILENT	orasg.chain	forsort	#8422	R=U P={l=['127','5']} w='97'	R=U P={l=['12','5']} w='97'
+SILENT	do.my	forsort	#1008	R=U P='127' w='97'	R=U P='12' w='97'
+SILENT	do.helem	forsort	#1008	R=U P={j='3',k='127'} w='97'	R=U P={j='3',k='12'} w='97'
+SILENT	do.hmiss	forsort	#1008	 RC	R=U P={j='3'} w='97'
+SILENT	do.chain	forsort	#1008	R=U P={l=['127','5']} w='97'	R=U P={l=['12','5']} w='97'
+SILENT	and.hmiss	forsort	#8422	 RC	R=U P={j='3',zz='7'} w='97'
+SILENT	list.helem	forsort	#8422	R=U P={j='3',k='127'}'347' w='97'	R=U P={j='3',k='12'}'347' w='97'
+SILENT	list.hmiss	forsort	#8422	 RC	R=U P={j='3'}'347' w='97'
+SILENT	list.chain	forsort	#8422	R=U P={l=['127','5']}'347' w='97'	R=U P={l=['12','5']}'347' w='97'
+SILENT	list2.helem	forsort	#8422	R=U P={j='3',k='127'}'347' w='97'	R=U P={j='3',k='12'}'347' w='97'
+SILENT	list2.hmiss	forsort	#8422	 RC	R=U P={j='3'}'347' w='97'
+SILENT	list2.chain	forsort	#8422	R=U P={l=['127','5']}'347' w='97'	R=U P={l=['12','5']}'347' w='97'
+SILENT	lslice.my	forsort	#8141	R=U P='127''34' w='97'	R=U P='12''34' w='97'
+SILENT	lslice.helem	forsort	#8141	R=U P={j='3',k='127'}'34' w='97'	R=U P={j='3',k='12'}'34' w='97'
+SILENT	lslice.hmiss	forsort	#8141	 RC	R=U P={j='3'}'34' w='97'
+SILENT	lslice.chain	forsort	#8141	R=U P={l=['127','5']}'34' w='97'	R=U P={l=['12','5']}'34' w='97'
+SILENT	rep.helem	forsort	#7873	R=U P={j='3',k='1277'} w='97'	R=U P={j='3',k='12'} w='97'
+SILENT	rep.hmiss	forsort	#7873	 RC	R=U P={j='3'} w='97'
+SILENT	rep.chain	forsort	#7873	R=U P={l=['1277','5']} w='97'	R=U P={l=['12','5']} w='97'
+SILENT	scalar.my	forsort	#8422	R=U P='127' w='97'	R=U P='12' w='97'
+SILENT	scalar.helem	forsort	#8422	R=U P={j='3',k='127'} w='97'	R=U P={j='3',k='12'} w='97'
+SILENT	scalar.hmiss	forsort	#8422	 RC	R=U P={j='3'} w='97'
+SILENT	scalar.chain	forsort	#8422	R=U P={l=['127','5']} w='97'	R=U P={l=['12','5']} w='97'
+SILENT	hslicem	forsort	#8422	 RC	R=U P={k='127',zz='7'} w='97'
+SILENT	asgslice	forsort	#8422	R=U P={j='67',k='57'} w='97'	R=U P={j='6',k='5'} w='97'
+SILENT	asglist	forsort	#8422	R=U P='57'{k='67'} w='97'	R=U P='57'{k='6'} w='97'
+SILENT	arrlist	forsort	#8422	R=U P=('17','127'){k='37'} w='97'	R=U P=('17','127'){k='3'} w='97'
+SILENT	arylen	map	#1480 #1871	R='('27')' P=('1','12','3',U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U)	R='('27')' P=('1','12','3')
+SILENT	asgasg.my	map	#8421	R='('67')' P='67'	R='('67')' P='6'
+SILENT	asgasg.helem	map	#8421	R='('67')' P={j='3',k='67'}	R='('67')' P={j='3',k='6'}
+SILENT	asgasg.hmiss	map	#8421	R='('67')' P={j='3',zz='67'}	R='('67')' P={j='3',zz='6'}
+SILENT	asgasg.chain	map	#8421	R='('67')' P={l=['67','5']}	R='('67')' P={l=['6','5']}
+SILENT	do.my	map	#1008	R='('127')' P='127'	R='('127')' P='12'
+SILENT	do.helem	map	#1008	R='('127')' P={j='3',k='127'}	R='('127')' P={j='3',k='12'}
+SILENT	do.hmiss	map	#1008	 RC	R='('7')' P={j='3'}
+SILENT	do.chain	map	#1008	R='('127')' P={l=['127','5']}	R='('127')' P={l=['12','5']}
+SILENT	or.my	map	#165 #8422	R='('127')' P='127''34'	R='('127')' P='12''34'
+SILENT	or.helem	map	#165 #8422	R='('127')' P={j='3',k='127'}'34'	R='('127')' P={j='3',k='12'}'34'
+SILENT	or.hmiss	map	#165 #8422	R='('347')' P={j='3'}'347'	R='('347')' P={j='3'}'34'
+SILENT	or.chain	map	#165 #8422	R='('127')' P={l=['127','5']}'34'	R='('127')' P={l=['12','5']}'34'
+SILENT	and.my	map	#165 #8422	R='('127')' P='127'	R='('127')' P='12'
+SILENT	and.helem	map	#165 #8422	R='('127')' P={j='3',k='127'}	R='('127')' P={j='3',k='12'}
+SILENT	and.hmiss	map	#165 #8422	 RC	R='('7')' P={j='3'}
+SILENT	and.chain	map	#165 #8422	R='('127')' P={l=['127','5']}	R='('127')' P={l=['12','5']}
+SILENT	dor.my	map	#165 #8422	R='('127')' P='127''34'	R='('127')' P='12''34'
+SILENT	dor.helem	map	#165 #8422	R='('127')' P={j='3',k='127'}'34'	R='('127')' P={j='3',k='12'}'34'
+SILENT	dor.hmiss	map	#165 #8422	R='('347')' P={j='3'}'347'	R='('347')' P={j='3'}'34'
+SILENT	dor.chain	map	#165 #8422	R='('127')' P={l=['127','5']}'34'	R='('127')' P={l=['12','5']}'34'
+LOUD	local.my	map	NS:ns-local-rare-forms	R='('7')' P='7'	 RC
+LOUD	local.helem	map	NS:ns-local-rare-forms	R='('7')' P={j='3',k='7'}	 RC
+LOUD	local.hmiss	map	NS:ns-local-rare-forms	R='('7')' P={j='3',zz='7'}	 RC
+LOUD	local.chain	map	NS:ns-local-rare-forms	R='('7')' P={l=['7','5']}	 RC
+LOUD	locasg.my	map	NS:ns-local-rare-forms	R='('57')' P='57'	 RC
+LOUD	locasg.helem	map	NS:ns-local-rare-forms	R='('57')' P={j='3',k='57'}	 RC
+LOUD	locasg.hmiss	map	NS:ns-local-rare-forms	R='('57')' P={j='3',zz='57'}	 RC
+LOUD	locasg.chain	map	NS:ns-local-rare-forms	R='('57')' P={l=['57','5']}	 RC
+SILENT	lslice.helem	map	#8141	R='('127')' P={j='3',k='127'}'34'	R='('127')' P={j='3',k='12'}'34'
+SILENT	lslice.hmiss	map	#8141	 RC	R='('7')' P={j='3'}'34'
+SILENT	lslice.chain	map	#8141	R='('127')' P={l=['127','5']}'34'	R='('127')' P={l=['12','5']}'34'
+SILENT	rep.my	map	#7873	R='('127','1277')' P='1277'	R='('127','127')' P='12'
+SILENT	rep.helem	map	#7873	R='('127','1277')' P={j='3',k='1277'}	R='('127','127')' P={j='3',k='12'}
+SILENT	rep.hmiss	map	#7873	R='('7','77')' P={j='3',zz='77'}	R='('7','7')' P={j='3'}
+SILENT	rep.chain	map	#7873	R='('127','1277')' P={l=['1277','5']}	R='('127','127')' P={l=['12','5']}
+SILENT	asgslice	map	#7850	R='('57','67')' P={j='67',k='57'}	R='('57','67')' P={j='6',k='5'}
+SILENT	asglist	map	#7850	R='('57','67')' P='57'{k='67'}	R='('57','67')' P='57'{k='6'}
+LOUD	locarr	map	NS:ns-local-rare-forms	R='('57','67')' P=('57','67')	 RC
+SILENT	arylen	mapexpr	#1480 #1871	R='('27')' P=('1','12','3',U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U)	R='('27')' P=('1','12','3')
+SILENT	asgasg.my	mapexpr	#8421	R='('67')' P='67'	R='('67')' P='6'
+SILENT	asgasg.helem	mapexpr	#8421	R='('67')' P={j='3',k='67'}	R='('67')' P={j='3',k='6'}
+SILENT	asgasg.hmiss	mapexpr	#8421	R='('67')' P={j='3',zz='67'}	R='('67')' P={j='3',zz='6'}
+SILENT	asgasg.chain	mapexpr	#8421	R='('67')' P={l=['67','5']}	R='('67')' P={l=['6','5']}
+SILENT	do.my	mapexpr	#1008	R='('127')' P='127'	R='('127')' P='12'
+SILENT	do.helem	mapexpr	#1008	R='('127')' P={j='3',k='127'}	R='('127')' P={j='3',k='12'}
+SILENT	do.hmiss	mapexpr	#1008	 RC	R='('7')' P={j='3'}
+SILENT	do.chain	mapexpr	#1008	R='('127')' P={l=['127','5']}	R='('127')' P={l=['12','5']}
+SILENT	or.my	mapexpr	#165 #8422	R='('127')' P='127''34'	R='('127')' P='12''34'
+SILENT	or.helem	mapexpr	#165 #8422	R='('127')' P={j='3',k='127'}'34'	R='('127')' P={j='3',k='12'}'34'
+SILENT	or.hmiss	mapexpr	#165 #8422	R='('347')' P={j='3'}'347'	R='('347')' P={j='3'}'34'
+SILENT	or.chain	mapexpr	#165 #8422	R='('127')' P={l=['127','5']}'34'	R='('127')' P={l=['12','5']}'34'
+SILENT	and.my	mapexpr	#165 #8422	R='('127')' P='127'	R='('127')' P='12'
+SILENT	and.helem	mapexpr	#165 #8422	R='('127')' P={j='3',k='127'}	R='('127')' P={j='3',k='12'}
+SILENT	and.hmiss	mapexpr	#165 #8422	 RC	R='('7')' P={j='3'}
+SILENT	and.chain	mapexpr	#165 #8422	R='('127')' P={l=['127','5']}	R='('127')' P={l=['12','5']}
+SILENT	dor.my	mapexpr	#165 #8422	R='('127')' P='127''34'	R='('127')' P='12''34'
+SILENT	dor.helem	mapexpr	#165 #8422	R='('127')' P={j='3',k='127'}'34'	R='('127')' P={j='3',k='12'}'34'
+SILENT	dor.hmiss	mapexpr	#165 #8422	R='('347')' P={j='3'}'347'	R='('347')' P={j='3'}'34'
+SILENT	dor.chain	mapexpr	#165 #8422	R='('127')' P={l=['127','5']}'34'	R='('127')' P={l=['12','5']}'34'
+LOUD	local.my	mapexpr	NS:ns-local-rare-forms	R='('7')' P='7'	 RC
+LOUD	local.helem	mapexpr	NS:ns-local-rare-forms	R='('7')' P={j='3',k='7'}	 RC
+LOUD	local.hmiss	mapexpr	NS:ns-local-rare-forms	R='('7')' P={j='3',zz='7'}	 RC
+LOUD	local.chain	mapexpr	NS:ns-local-rare-forms	R='('7')' P={l=['7','5']}	 RC
+LOUD	locasg.my	mapexpr	NS:ns-local-rare-forms	R='('57')' P='57'	 RC
+LOUD	locasg.helem	mapexpr	NS:ns-local-rare-forms	R='('57')' P={j='3',k='57'}	 RC
+LOUD	locasg.hmiss	mapexpr	NS:ns-local-rare-forms	R='('57')' P={j='3',zz='57'}	 RC
+LOUD	locasg.chain	mapexpr	NS:ns-local-rare-forms	R='('57')' P={l=['57','5']}	 RC
+SILENT	lslice.helem	mapexpr	#8141	R='('127')' P={j='3',k='127'}'34'	R='('127')' P={j='3',k='12'}'34'
+SILENT	lslice.hmiss	mapexpr	#8141	 RC	R='('7')' P={j='3'}'34'
+SILENT	lslice.chain	mapexpr	#8141	R='('127')' P={l=['127','5']}'34'	R='('127')' P={l=['12','5']}'34'
+SILENT	rep.my	mapexpr	#7873	R='('127','1277')' P='1277'	R='('127','127')' P='12'
+SILENT	rep.helem	mapexpr	#7873	R='('127','1277')' P={j='3',k='1277'}	R='('127','127')' P={j='3',k='12'}
+SILENT	rep.hmiss	mapexpr	#7873	R='('7','77')' P={j='3',zz='77'}	R='('7','7')' P={j='3'}
+SILENT	rep.chain	mapexpr	#7873	R='('127','1277')' P={l=['1277','5']}	R='('127','127')' P={l=['12','5']}
+SILENT	asgslice	mapexpr	#7850	R='('57','67')' P={j='67',k='57'}	R='('57','67')' P={j='6',k='5'}
+SILENT	asglist	mapexpr	#7850	R='('57','67')' P='57'{k='67'}	R='('57','67')' P='57'{k='6'}
+LOUD	locarr	mapexpr	NS:ns-local-rare-forms	R='('57','67')' P=('57','67')	 RC
+SILENT	arylen	mapparen	#1480 #1871	R='('27','97')' P=('1','12','3',U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,	R='('27','97')' P=('1','12','3') w='97'
+SILENT	asgasg.my	mapparen	#8421	R='('67','97')' P='67' w='97'	R='('67','97')' P='6' w='97'
+SILENT	asgasg.helem	mapparen	#8421	R='('67','97')' P={j='3',k='67'} w='97'	R='('67','97')' P={j='3',k='6'} w='97'
+SILENT	asgasg.hmiss	mapparen	#8421	R='('67','97')' P={j='3',zz='67'} w='97'	R='('67','97')' P={j='3',zz='6'} w='97'
+SILENT	asgasg.chain	mapparen	#8421	R='('67','97')' P={l=['67','5']} w='97'	R='('67','97')' P={l=['6','5']} w='97'
+SILENT	do.my	mapparen	#1008	R='('127','97')' P='127' w='97'	R='('127','97')' P='12' w='97'
+SILENT	do.helem	mapparen	#1008	R='('127','97')' P={j='3',k='127'} w='97'	R='('127','97')' P={j='3',k='12'} w='97'
+SILENT	do.hmiss	mapparen	#1008	 RC	R='('7','97')' P={j='3'} w='97'
+SILENT	do.chain	mapparen	#1008	R='('127','97')' P={l=['127','5']} w='97'	R='('127','97')' P={l=['12','5']} w='97'
+SILENT	or.my	mapparen	#165 #8422	R='('127','97')' P='127''34' w='97'	R='('127','97')' P='12''34' w='97'
+SILENT	or.helem	mapparen	#165 #8422	R='('127','97')' P={j='3',k='127'}'34' w='97'	R='('127','97')' P={j='3',k='12'}'34' w='97'
+SILENT	or.hmiss	mapparen	#165 #8422	R='('347','97')' P={j='3'}'347' w='97'	R='('347','97')' P={j='3'}'34' w='97'
+SILENT	or.chain	mapparen	#165 #8422	R='('127','97')' P={l=['127','5']}'34' w='97'	R='('127','97')' P={l=['12','5']}'34' w='97'
+SILENT	and.my	mapparen	#165 #8422	R='('127','97')' P='127' w='97'	R='('127','97')' P='12' w='97'
+SILENT	and.helem	mapparen	#165 #8422	R='('127','97')' P={j='3',k='127'} w='97'	R='('127','97')' P={j='3',k='12'} w='97'
+SILENT	and.hmiss	mapparen	#165 #8422	 RC	R='('7','97')' P={j='3'} w='97'
+SILENT	and.chain	mapparen	#165 #8422	R='('127','97')' P={l=['127','5']} w='97'	R='('127','97')' P={l=['12','5']} w='97'
+SILENT	dor.my	mapparen	#165 #8422	R='('127','97')' P='127''34' w='97'	R='('127','97')' P='12''34' w='97'
+SILENT	dor.helem	mapparen	#165 #8422	R='('127','97')' P={j='3',k='127'}'34' w='97'	R='('127','97')' P={j='3',k='12'}'34' w='97'
+SILENT	dor.hmiss	mapparen	#165 #8422	R='('347','97')' P={j='3'}'347' w='97'	R='('347','97')' P={j='3'}'34' w='97'
+SILENT	dor.chain	mapparen	#165 #8422	R='('127','97')' P={l=['127','5']}'34' w='97'	R='('127','97')' P={l=['12','5']}'34' w='97'
+LOUD	local.my	mapparen	NS:ns-local-rare-forms	R='('7','97')' P='7' w='97'	 RC
+LOUD	local.helem	mapparen	NS:ns-local-rare-forms	R='('7','97')' P={j='3',k='7'} w='97'	 RC
+LOUD	local.hmiss	mapparen	NS:ns-local-rare-forms	R='('7','97')' P={j='3',zz='7'} w='97'	 RC
+LOUD	local.chain	mapparen	NS:ns-local-rare-forms	R='('7','97')' P={l=['7','5']} w='97'	 RC
+LOUD	locasg.my	mapparen	NS:ns-local-rare-forms	R='('57','97')' P='57' w='97'	 RC
+LOUD	locasg.helem	mapparen	NS:ns-local-rare-forms	R='('57','97')' P={j='3',k='57'} w='97'	 RC
+LOUD	locasg.hmiss	mapparen	NS:ns-local-rare-forms	R='('57','97')' P={j='3',zz='57'} w='97'	 RC
+LOUD	locasg.chain	mapparen	NS:ns-local-rare-forms	R='('57','97')' P={l=['57','5']} w='97'	 RC
+SILENT	lslice.helem	mapparen	#8141	R='('127','97')' P={j='3',k='127'}'34' w='97'	R='('127','97')' P={j='3',k='12'}'34' w='97'
+SILENT	lslice.hmiss	mapparen	#8141	 RC	R='('7','97')' P={j='3'}'34' w='97'
+SILENT	lslice.chain	mapparen	#8141	R='('127','97')' P={l=['127','5']}'34' w='97'	R='('127','97')' P={l=['12','5']}'34' w='97'
+SILENT	rep.my	mapparen	#7873	R='('127','1277','97')' P='1277' w='97'	R='('127','127','97')' P='12' w='97'
+SILENT	rep.helem	mapparen	#7873	R='('127','1277','97')' P={j='3',k='1277'} w='97'	R='('127','127','97')' P={j='3',k='12'} w='97'
+SILENT	rep.hmiss	mapparen	#7873	R='('7','77','97')' P={j='3',zz='77'} w='97'	R='('7','7','97')' P={j='3'} w='97'
+SILENT	rep.chain	mapparen	#7873	R='('127','1277','97')' P={l=['1277','5']} w='97'	R='('127','127','97')' P={l=['12','5']} w='97'
+SILENT	asgslice	mapparen	#7850	R='('57','67','97')' P={j='67',k='57'} w='97'	R='('57','67','97')' P={j='6',k='5'} w='97'
+SILENT	asglist	mapparen	#7850	R='('57','67','97')' P='57'{k='67'} w='97'	R='('57','67','97')' P='57'{k='6'} w='97'
+LOUD	locarr	mapparen	NS:ns-local-rare-forms	R='('57','67','97')' P=('57','67') w='97'	 RC
+SILENT	arylen	mapref	#1480 #1871	R=U P=('1','12','3',U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U)	R=U P=('1','12','3')
+SILENT	asgasg.my	mapref	#8421	R=U P='67'	R=U P='6'
+SILENT	asgasg.helem	mapref	#8421	R=U P={j='3',k='67'}	R=U P={j='3',k='6'}
+SILENT	asgasg.hmiss	mapref	#8421	R=U P={j='3',zz='67'}	R=U P={j='3',zz='6'}
+SILENT	asgasg.chain	mapref	#8421	R=U P={l=['67','5']}	R=U P={l=['6','5']}
+SILENT	do.my	mapref	#1008	R=U P='127'	R=U P='12'
+SILENT	do.helem	mapref	#1008	R=U P={j='3',k='127'}	R=U P={j='3',k='12'}
+SILENT	do.hmiss	mapref	#1008	 RC	R=U P={j='3'}
+SILENT	do.chain	mapref	#1008	R=U P={l=['127','5']}	R=U P={l=['12','5']}
+SILENT	or.helem	mapref	#165 #8422	R=U P={j='3',k='127'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	or.chain	mapref	#165 #8422	R=U P={l=['127','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	and.helem	mapref	#165 #8422	R=U P={j='3',k='127'}	R=U P={j='3',k='12'}
+SILENT	and.hmiss	mapref	#165 #8422	 RC	R=U P={j='3'}
+SILENT	and.chain	mapref	#165 #8422	R=U P={l=['127','5']}	R=U P={l=['12','5']}
+SILENT	dor.helem	mapref	#165 #8422	R=U P={j='3',k='127'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	dor.chain	mapref	#165 #8422	R=U P={l=['127','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	lslice.helem	mapref	#8141	R=U P={j='3',k='127'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	lslice.hmiss	mapref	#8141	 RC	R=U P={j='3'}'34'
+SILENT	lslice.chain	mapref	#8141	R=U P={l=['127','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	rep.helem	mapref	#7873	R=U P={j='3',k='1277'}	R=U P={j='3',k='12'}
+SILENT	rep.hmiss	mapref	#7873	R=U P={j='3',zz='77'}	R=U P={j='3'}
+SILENT	rep.chain	mapref	#7873	R=U P={l=['1277','5']}	R=U P={l=['12','5']}
+SILENT	asgslice	mapref	#7850	R=U P={j='67',k='57'}	R=U P={j='6',k='5'}
+SILENT	asglist	mapref	#7850	R=U P='57'{k='67'}	R=U P='57'{k='6'}
+SILENT	arylen	grep	#1480 #1871	R='('27')' P=('1','12','3',U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U)	R='('27')' P=('1','12','3')
+SILENT	asgasg.my	grep	#8421	R='('67')' P='67'	R='('67')' P='6'
+SILENT	asgasg.helem	grep	#8421	R='('67')' P={j='3',k='67'}	R='('67')' P={j='3',k='6'}
+SILENT	asgasg.hmiss	grep	#8421	R='('67')' P={j='3',zz='67'}	R='('67')' P={j='3',zz='6'}
+SILENT	asgasg.chain	grep	#8421	R='('67')' P={l=['67','5']}	R='('67')' P={l=['6','5']}
+SILENT	do.my	grep	#1008	R='('127')' P='127'	R='('127')' P='12'
+SILENT	do.helem	grep	#1008	R='('127')' P={j='3',k='127'}	R='('127')' P={j='3',k='12'}
+SILENT	do.hmiss	grep	#1008	 RC	R='('7')' P={j='3'}
+SILENT	do.chain	grep	#1008	R='('127')' P={l=['127','5']}	R='('127')' P={l=['12','5']}
+SILENT	or.my	grep	#165 #8422	R='('127')' P='127''34'	R='('127')' P='12''34'
+SILENT	or.helem	grep	#165 #8422	R='('127')' P={j='3',k='127'}'34'	R='('127')' P={j='3',k='12'}'34'
+SILENT	or.hmiss	grep	#165 #8422	R='('347')' P={j='3'}'347'	R='('347')' P={j='3'}'34'
+SILENT	or.chain	grep	#165 #8422	R='('127')' P={l=['127','5']}'34'	R='('127')' P={l=['12','5']}'34'
+SILENT	and.my	grep	#165 #8422	R='('127')' P='127'	R='('127')' P='12'
+SILENT	and.helem	grep	#165 #8422	R='('127')' P={j='3',k='127'}	R='('127')' P={j='3',k='12'}
+SILENT	and.hmiss	grep	#165 #8422	 RC	R='('7')' P={j='3'}
+SILENT	and.chain	grep	#165 #8422	R='('127')' P={l=['127','5']}	R='('127')' P={l=['12','5']}
+SILENT	dor.my	grep	#165 #8422	R='('127')' P='127''34'	R='('127')' P='12''34'
+SILENT	dor.helem	grep	#165 #8422	R='('127')' P={j='3',k='127'}'34'	R='('127')' P={j='3',k='12'}'34'
+SILENT	dor.hmiss	grep	#165 #8422	R='('347')' P={j='3'}'347'	R='('347')' P={j='3'}'34'
+SILENT	dor.chain	grep	#165 #8422	R='('127')' P={l=['127','5']}'34'	R='('127')' P={l=['12','5']}'34'
+LOUD	local.my	grep	NS:ns-local-rare-forms	R='('7')' P='7'	 RC
+LOUD	local.helem	grep	NS:ns-local-rare-forms	R='('7')' P={j='3',k='7'}	 RC
+LOUD	local.hmiss	grep	NS:ns-local-rare-forms	R='('7')' P={j='3',zz='7'}	 RC
+LOUD	local.chain	grep	NS:ns-local-rare-forms	R='('7')' P={l=['7','5']}	 RC
+LOUD	locasg.my	grep	NS:ns-local-rare-forms	R='('57')' P='57'	 RC
+LOUD	locasg.helem	grep	NS:ns-local-rare-forms	R='('57')' P={j='3',k='57'}	 RC
+LOUD	locasg.hmiss	grep	NS:ns-local-rare-forms	R='('57')' P={j='3',zz='57'}	 RC
+LOUD	locasg.chain	grep	NS:ns-local-rare-forms	R='('57')' P={l=['57','5']}	 RC
+SILENT	lslice.helem	grep	#8141	R='('127')' P={j='3',k='127'}'34'	R='('127')' P={j='3',k='12'}'34'
+SILENT	lslice.hmiss	grep	#8141	 RC	R='('7')' P={j='3'}'34'
+SILENT	lslice.chain	grep	#8141	R='('127')' P={l=['127','5']}'34'	R='('127')' P={l=['12','5']}'34'
+SILENT	rep.my	grep	#7873	R='('1277','1277')' P='1277'	R='('127','127')' P='12'
+SILENT	rep.helem	grep	#7873	R='('1277','1277')' P={j='3',k='1277'}	R='('127','127')' P={j='3',k='12'}
+SILENT	rep.hmiss	grep	#7873	R='('77','77')' P={j='3',zz='77'}	R='('7','7')' P={j='3'}
+SILENT	rep.chain	grep	#7873	R='('1277','1277')' P={l=['1277','5']}	R='('127','127')' P={l=['12','5']}
+SILENT	asgslice	grep	#7850	R='('57','67')' P={j='67',k='57'}	R='('57','67')' P={j='6',k='5'}
+SILENT	asglist	grep	#7850	R='('57','67')' P='57'{k='67'}	R='('57','67')' P='57'{k='6'}
+LOUD	locarr	grep	NS:ns-local-rare-forms	R='('57','67')' P=('57','67')	 RC
+SILENT	arylen	grepparen	#1480 #1871	R='('27','97')' P=('1','12','3',U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,	R='('27','97')' P=('1','12','3') w='97'
+SILENT	asgasg.my	grepparen	#8421	R='('67','97')' P='67' w='97'	R='('67','97')' P='6' w='97'
+SILENT	asgasg.helem	grepparen	#8421	R='('67','97')' P={j='3',k='67'} w='97'	R='('67','97')' P={j='3',k='6'} w='97'
+SILENT	asgasg.hmiss	grepparen	#8421	R='('67','97')' P={j='3',zz='67'} w='97'	R='('67','97')' P={j='3',zz='6'} w='97'
+SILENT	asgasg.chain	grepparen	#8421	R='('67','97')' P={l=['67','5']} w='97'	R='('67','97')' P={l=['6','5']} w='97'
+SILENT	do.my	grepparen	#1008	R='('127','97')' P='127' w='97'	R='('127','97')' P='12' w='97'
+SILENT	do.helem	grepparen	#1008	R='('127','97')' P={j='3',k='127'} w='97'	R='('127','97')' P={j='3',k='12'} w='97'
+SILENT	do.hmiss	grepparen	#1008	 RC	R='('7','97')' P={j='3'} w='97'
+SILENT	do.chain	grepparen	#1008	R='('127','97')' P={l=['127','5']} w='97'	R='('127','97')' P={l=['12','5']} w='97'
+SILENT	or.my	grepparen	#165 #8422	R='('127','97')' P='127''34' w='97'	R='('127','97')' P='12''34' w='97'
+SILENT	or.helem	grepparen	#165 #8422	R='('127','97')' P={j='3',k='127'}'34' w='97'	R='('127','97')' P={j='3',k='12'}'34' w='97'
+SILENT	or.hmiss	grepparen	#165 #8422	R='('347','97')' P={j='3'}'347' w='97'	R='('347','97')' P={j='3'}'34' w='97'
+SILENT	or.chain	grepparen	#165 #8422	R='('127','97')' P={l=['127','5']}'34' w='97'	R='('127','97')' P={l=['12','5']}'34' w='97'
+SILENT	and.my	grepparen	#165 #8422	R='('127','97')' P='127' w='97'	R='('127','97')' P='12' w='97'
+SILENT	and.helem	grepparen	#165 #8422	R='('127','97')' P={j='3',k='127'} w='97'	R='('127','97')' P={j='3',k='12'} w='97'
+SILENT	and.hmiss	grepparen	#165 #8422	 RC	R='('7','97')' P={j='3'} w='97'
+SILENT	and.chain	grepparen	#165 #8422	R='('127','97')' P={l=['127','5']} w='97'	R='('127','97')' P={l=['12','5']} w='97'
+SILENT	dor.my	grepparen	#165 #8422	R='('127','97')' P='127''34' w='97'	R='('127','97')' P='12''34' w='97'
+SILENT	dor.helem	grepparen	#165 #8422	R='('127','97')' P={j='3',k='127'}'34' w='97'	R='('127','97')' P={j='3',k='12'}'34' w='97'
+SILENT	dor.hmiss	grepparen	#165 #8422	R='('347','97')' P={j='3'}'347' w='97'	R='('347','97')' P={j='3'}'34' w='97'
+SILENT	dor.chain	grepparen	#165 #8422	R='('127','97')' P={l=['127','5']}'34' w='97'	R='('127','97')' P={l=['12','5']}'34' w='97'
+LOUD	local.my	grepparen	NS:ns-local-rare-forms	R='('7','97')' P='7' w='97'	 RC
+LOUD	local.helem	grepparen	NS:ns-local-rare-forms	R='('7','97')' P={j='3',k='7'} w='97'	 RC
+LOUD	local.hmiss	grepparen	NS:ns-local-rare-forms	R='('7','97')' P={j='3',zz='7'} w='97'	 RC
+LOUD	local.chain	grepparen	NS:ns-local-rare-forms	R='('7','97')' P={l=['7','5']} w='97'	 RC
+LOUD	locasg.my	grepparen	NS:ns-local-rare-forms	R='('57','97')' P='57' w='97'	 RC
+LOUD	locasg.helem	grepparen	NS:ns-local-rare-forms	R='('57','97')' P={j='3',k='57'} w='97'	 RC
+LOUD	locasg.hmiss	grepparen	NS:ns-local-rare-forms	R='('57','97')' P={j='3',zz='57'} w='97'	 RC
+LOUD	locasg.chain	grepparen	NS:ns-local-rare-forms	R='('57','97')' P={l=['57','5']} w='97'	 RC
+SILENT	lslice.helem	grepparen	#8141	R='('127','97')' P={j='3',k='127'}'34' w='97'	R='('127','97')' P={j='3',k='12'}'34' w='97'
+SILENT	lslice.hmiss	grepparen	#8141	 RC	R='('7','97')' P={j='3'}'34' w='97'
+SILENT	lslice.chain	grepparen	#8141	R='('127','97')' P={l=['127','5']}'34' w='97'	R='('127','97')' P={l=['12','5']}'34' w='97'
+SILENT	rep.my	grepparen	#7873	R='('1277','1277','97')' P='1277' w='97'	R='('127','127','97')' P='12' w='97'
+SILENT	rep.helem	grepparen	#7873	R='('1277','1277','97')' P={j='3',k='1277'} w='97'	R='('127','127','97')' P={j='3',k='12'} w='97'
+SILENT	rep.hmiss	grepparen	#7873	R='('77','77','97')' P={j='3',zz='77'} w='97'	R='('7','7','97')' P={j='3'} w='97'
+SILENT	rep.chain	grepparen	#7873	R='('1277','1277','97')' P={l=['1277','5']} w='97'	R='('127','127','97')' P={l=['12','5']} w='97'
+SILENT	asgslice	grepparen	#7850	R='('57','67','97')' P={j='67',k='57'} w='97'	R='('57','67','97')' P={j='6',k='5'} w='97'
+SILENT	asglist	grepparen	#7850	R='('57','67','97')' P='57'{k='67'} w='97'	R='('57','67','97')' P='57'{k='6'} w='97'
+LOUD	locarr	grepparen	NS:ns-local-rare-forms	R='('57','67','97')' P=('57','67') w='97'	 RC
+SILENT	ternt.my	first	#8423	R=U P='127''34'	R=U P='12''34'
+SILENT	ternf.my	first	#8423	R=U P='127''34'	R=U P='12''34'
+SILENT	ternel.my	first	#8423	R=U P='127'{e='34'}	R=U P='12'{e='34'}
+SILENT	ternasg.helem	first	#8421	R=U P={j='3',k='57'}'34'	R=U P={j='3',k='5'}'34'
+SILENT	ternasg.hmiss	first	#8421	R=U P={j='3',zz='57'}'34'	R=U P={j='3',zz='5'}'34'
+SILENT	ternasg.chain	first	#8421	R=U P={l=['57','5']}'34'	R=U P={l=['5','5']}'34'
+SILENT	asgasg.my	first	#8421	R=U P='67'	R=U P='6'
+SILENT	asgasg.helem	first	#8421	R=U P={j='3',k='67'}	R=U P={j='3',k='6'}
+SILENT	asgasg.hmiss	first	#8421	R=U P={j='3',zz='67'}	R=U P={j='3',zz='6'}
+SILENT	asgasg.chain	first	#8421	R=U P={l=['67','5']}	R=U P={l=['6','5']}
+SILENT	do.my	first	#1008	R=U P='127'	R=U P='12'
+SILENT	do.helem	first	#1008	R=U P={j='3',k='127'}	R=U P={j='3',k='12'}
+SILENT	do.hmiss	first	#1008	 RC	R=U P={j='3'}
+SILENT	do.chain	first	#1008	R=U P={l=['127','5']}	R=U P={l=['12','5']}
+SILENT	or.my	first	#165 #8422	R=U P='127''34'	R=U P='12''34'
+SILENT	or.hmiss	first	#165 #8422	R=U P={j='3'}'347'	R=U P={j='3'}'34'
+SILENT	and.my	first	#165 #8422	R=U P='127'	R=U P='12'
+SILENT	and.hmiss	first	#165 #8422	 RC	R=U P={j='3',zz='7'}
+SILENT	dor.my	first	#165 #8422	R=U P='127''34'	R=U P='12''34'
+SILENT	dor.hmiss	first	#165 #8422	R=U P={j='3'}'347'	R=U P={j='3'}'34'
+LOUD	local.my	first	NS:ns-local-rare-forms	R=U P='7'	 RC
+LOUD	local.helem	first	NS:ns-local-rare-forms	R=U P={j='3',k='7'}	 RC
+LOUD	local.hmiss	first	NS:ns-local-rare-forms	R=U P={j='3',zz='7'}	 RC
+LOUD	local.chain	first	NS:ns-local-rare-forms	R=U P={l=['7','5']}	 RC
+LOUD	locasg.my	first	NS:ns-local-rare-forms	R=U P='57'	 RC
+LOUD	locasg.helem	first	NS:ns-local-rare-forms	R=U P={j='3',k='57'}	 RC
+LOUD	locasg.hmiss	first	NS:ns-local-rare-forms	R=U P={j='3',zz='57'}	 RC
+LOUD	locasg.chain	first	NS:ns-local-rare-forms	R=U P={l=['57','5']}	 RC
+SILENT	list.my	first	#8423	R=U P='127''347'	R=U P='12''34'
+SILENT	list.helem	first	#8423	R=U P={j='3',k='127'}'347'	R=U P={j='3',k='12'}'34'
+SILENT	list.hmiss	first	#8423	R=U P={j='3',zz='7'}'347'	R=U P={j='3'}'34'
+SILENT	list.chain	first	#8423	R=U P={l=['127','5']}'347'	R=U P={l=['12','5']}'34'
+SILENT	list2.my	first	#8423	R=U P='127''347'	R=U P='12''34'
+SILENT	list2.helem	first	#8423	R=U P={j='3',k='127'}'347'	R=U P={j='3',k='12'}'34'
+SILENT	list2.hmiss	first	#8423	R=U P={j='3',zz='7'}'347'	R=U P={j='3'}'34'
+SILENT	list2.chain	first	#8423	R=U P={l=['127','5']}'347'	R=U P={l=['12','5']}'34'
+SILENT	lslice.my	first	#8141	R=U P='127''34'	R=U P='12''34'
+SILENT	lslice.helem	first	#8141	R=U P={j='3',k='127'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	lslice.hmiss	first	#8141	 RC	R=U P={j='3'}'34'
+SILENT	lslice.chain	first	#8141	R=U P={l=['127','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	rep.my	first	#7873	R=U P='1277'	R=U P='12'
+SILENT	rep.helem	first	#7873	R=U P={j='3',k='1277'}	R=U P={j='3',k='12'}
+SILENT	rep.hmiss	first	#7873	R=U P={j='3',zz='77'}	R=U P={j='3'}
+SILENT	rep.chain	first	#7873	R=U P={l=['1277','5']}	R=U P={l=['12','5']}
+SILENT	asgslice	first	#7850	R=U P={j='67',k='57'}	R=U P={j='6',k='5'}
+SILENT	asglist	first	#7850	R=U P='57'{k='67'}	R=U P='57'{k='6'}
+SILENT	arrlist	first	#8423	R=U P=('17','127'){k='37'}	R=U P=('17','127'){k='3'}
+LOUD	locarr	first	NS:ns-local-rare-forms	R=U P=('57','67')	 RC
+SILENT	ternasg.helem	arg	#8421	R=U P={j='3',k='7'}'34'	R=U P={j='3',k='5'}'34'
+SILENT	ternasg.hmiss	arg	#8421	R=U P={j='3',zz='7'}'34'	R=U P={j='3',zz='5'}'34'
+SILENT	ternasg.chain	arg	#8421	R=U P={l=['7','5']}'34'	R=U P={l=['5','5']}'34'
+SILENT	asgasg.my	arg	#8421	R=U P='7'	R=U P='6'
+SILENT	asgasg.helem	arg	#8421	R=U P={j='3',k='7'}	R=U P={j='3',k='6'}
+SILENT	asgasg.hmiss	arg	#8421	R=U P={j='3',zz='7'}	R=U P={j='3',zz='6'}
+SILENT	asgasg.chain	arg	#8421	R=U P={l=['7','5']}	R=U P={l=['6','5']}
+SILENT	do.my	arg	#1008	R=U P='7'	R=U P='12'
+SILENT	do.helem	arg	#1008	R=U P={j='3',k='7'}	R=U P={j='3',k='12'}
+SILENT	do.hmiss	arg	#1008	 RC	R=U P={j='3'}
+SILENT	do.chain	arg	#1008	R=U P={l=['7','5']}	R=U P={l=['12','5']}
+SILENT	and.hmiss	arg	#165 #8422	 RC	R=U P={j='3',zz='7'}
+SILENT	list.helem	arg	#8423	R=U P={j='3',k='7'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	list.hmiss	arg	#8423	R=U P={j='3',zz='7'}'34'	R=U P={j='3'}'34'
+SILENT	list.chain	arg	#8423	R=U P={l=['7','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	lslice.helem	arg	#8141	R=U P={j='3',k='7'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	lslice.hmiss	arg	#8141	 RC	R=U P={j='3'}'34'
+SILENT	lslice.chain	arg	#8141	R=U P={l=['7','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	rep.helem	arg	#7873	R=U P={j='3',k='7'}	R=U P={j='3',k='12'}
+SILENT	rep.hmiss	arg	#7873	R=U P={j='3',zz='7'}	R=U P={j='3'}
+SILENT	rep.chain	arg	#7873	R=U P={l=['7','5']}	R=U P={l=['12','5']}
+SILENT	asgslice	arg	#7850	R=U P={j='6',k='7'}	R=U P={j='6',k='5'}
+SILENT	ternasg.helem	argsecond	#8421	R=U P={j='3',k='7'}'34' w='9'	R=U P={j='3',k='5'}'34' w='9'
+SILENT	ternasg.hmiss	argsecond	#8421	R=U P={j='3',zz='7'}'34' w='9'	R=U P={j='3',zz='5'}'34' w='9'
+SILENT	ternasg.chain	argsecond	#8421	R=U P={l=['7','5']}'34' w='9'	R=U P={l=['5','5']}'34' w='9'
+SILENT	asgasg.my	argsecond	#8421	R=U P='7' w='9'	R=U P='6' w='9'
+SILENT	asgasg.helem	argsecond	#8421	R=U P={j='3',k='7'} w='9'	R=U P={j='3',k='6'} w='9'
+SILENT	asgasg.hmiss	argsecond	#8421	R=U P={j='3',zz='7'} w='9'	R=U P={j='3',zz='6'} w='9'
+SILENT	asgasg.chain	argsecond	#8421	R=U P={l=['7','5']} w='9'	R=U P={l=['6','5']} w='9'
+SILENT	do.my	argsecond	#1008	R=U P='7' w='9'	R=U P='12' w='9'
+SILENT	do.helem	argsecond	#1008	R=U P={j='3',k='7'} w='9'	R=U P={j='3',k='12'} w='9'
+SILENT	do.hmiss	argsecond	#1008	 RC	R=U P={j='3'} w='9'
+SILENT	do.chain	argsecond	#1008	R=U P={l=['7','5']} w='9'	R=U P={l=['12','5']} w='9'
+SILENT	and.hmiss	argsecond	#165 #8422	 RC	R=U P={j='3',zz='7'} w='9'
+SILENT	list.helem	argsecond	#8423	R=U P={j='3',k='7'}'34' w='9'	R=U P={j='3',k='12'}'34' w='9'
+SILENT	list.hmiss	argsecond	#8423	R=U P={j='3',zz='7'}'34' w='9'	R=U P={j='3'}'34' w='9'
+SILENT	list.chain	argsecond	#8423	R=U P={l=['7','5']}'34' w='9'	R=U P={l=['12','5']}'34' w='9'
+SILENT	lslice.helem	argsecond	#8141	R=U P={j='3',k='7'}'34' w='9'	R=U P={j='3',k='12'}'34' w='9'
+SILENT	lslice.hmiss	argsecond	#8141	 RC	R=U P={j='3'}'34' w='9'
+SILENT	lslice.chain	argsecond	#8141	R=U P={l=['7','5']}'34' w='9'	R=U P={l=['12','5']}'34' w='9'
+SILENT	rep.helem	argsecond	#7873	R=U P={j='3',k='7'} w='9'	R=U P={j='3',k='12'} w='9'
+SILENT	rep.hmiss	argsecond	#7873	R=U P={j='3',zz='7'} w='9'	R=U P={j='3'} w='9'
+SILENT	rep.chain	argsecond	#7873	R=U P={l=['7','5']} w='9'	R=U P={l=['12','5']} w='9'
+SILENT	asgslice	argsecond	#7850	R=U P={j='6',k='7'} w='9'	R=U P={j='6',k='5'} w='9'
+SILENT	ternasg.helem	argparen	#8421	R=U P={j='3',k='7'}'34'	R=U P={j='3',k='5'}'34'
+SILENT	ternasg.hmiss	argparen	#8421	R=U P={j='3',zz='7'}'34'	R=U P={j='3',zz='5'}'34'
+SILENT	ternasg.chain	argparen	#8421	R=U P={l=['7','5']}'34'	R=U P={l=['5','5']}'34'
+SILENT	asgasg.my	argparen	#8421	R=U P='7'	R=U P='6'
+SILENT	asgasg.helem	argparen	#8421	R=U P={j='3',k='7'}	R=U P={j='3',k='6'}
+SILENT	asgasg.hmiss	argparen	#8421	R=U P={j='3',zz='7'}	R=U P={j='3',zz='6'}
+SILENT	asgasg.chain	argparen	#8421	R=U P={l=['7','5']}	R=U P={l=['6','5']}
+SILENT	do.my	argparen	#1008	R=U P='7'	R=U P='12'
+SILENT	do.helem	argparen	#1008	R=U P={j='3',k='7'}	R=U P={j='3',k='12'}
+SILENT	do.hmiss	argparen	#1008	 RC	R=U P={j='3'}
+SILENT	do.chain	argparen	#1008	R=U P={l=['7','5']}	R=U P={l=['12','5']}
+SILENT	and.hmiss	argparen	#165 #8422	 RC	R=U P={j='3',zz='7'}
+SILENT	list.helem	argparen	#8423	R=U P={j='3',k='7'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	list.hmiss	argparen	#8423	R=U P={j='3',zz='7'}'34'	R=U P={j='3'}'34'
+SILENT	list.chain	argparen	#8423	R=U P={l=['7','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	lslice.helem	argparen	#8141	R=U P={j='3',k='7'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	lslice.hmiss	argparen	#8141	 RC	R=U P={j='3'}'34'
+SILENT	lslice.chain	argparen	#8141	R=U P={l=['7','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	rep.helem	argparen	#7873	R=U P={j='3',k='7'}	R=U P={j='3',k='12'}
+SILENT	rep.hmiss	argparen	#7873	R=U P={j='3',zz='7'}	R=U P={j='3'}
+SILENT	rep.chain	argparen	#7873	R=U P={l=['7','5']}	R=U P={l=['12','5']}
+SILENT	asgslice	argparen	#7850	R=U P={j='6',k='7'}	R=U P={j='6',k='5'}
+SILENT	ternasg.helem	argamp	#8421	R=U P={j='3',k='7'}'34'	R=U P={j='3',k='5'}'34'
+SILENT	ternasg.hmiss	argamp	#8421	R=U P={j='3',zz='7'}'34'	R=U P={j='3',zz='5'}'34'
+SILENT	ternasg.chain	argamp	#8421	R=U P={l=['7','5']}'34'	R=U P={l=['5','5']}'34'
+SILENT	asgasg.my	argamp	#8421	R=U P='7'	R=U P='6'
+SILENT	asgasg.helem	argamp	#8421	R=U P={j='3',k='7'}	R=U P={j='3',k='6'}
+SILENT	asgasg.hmiss	argamp	#8421	R=U P={j='3',zz='7'}	R=U P={j='3',zz='6'}
+SILENT	asgasg.chain	argamp	#8421	R=U P={l=['7','5']}	R=U P={l=['6','5']}
+SILENT	do.my	argamp	#1008	R=U P='7'	R=U P='12'
+SILENT	do.helem	argamp	#1008	R=U P={j='3',k='7'}	R=U P={j='3',k='12'}
+SILENT	do.hmiss	argamp	#1008	 RC	R=U P={j='3'}
+SILENT	do.chain	argamp	#1008	R=U P={l=['7','5']}	R=U P={l=['12','5']}
+SILENT	and.hmiss	argamp	#165 #8422	 RC	R=U P={j='3',zz='7'}
+SILENT	list.helem	argamp	#8423	R=U P={j='3',k='7'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	list.hmiss	argamp	#8423	R=U P={j='3',zz='7'}'34'	R=U P={j='3'}'34'
+SILENT	list.chain	argamp	#8423	R=U P={l=['7','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	lslice.helem	argamp	#8141	R=U P={j='3',k='7'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	lslice.hmiss	argamp	#8141	 RC	R=U P={j='3'}'34'
+SILENT	lslice.chain	argamp	#8141	R=U P={l=['7','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	rep.helem	argamp	#7873	R=U P={j='3',k='7'}	R=U P={j='3',k='12'}
+SILENT	rep.hmiss	argamp	#7873	R=U P={j='3',zz='7'}	R=U P={j='3'}
+SILENT	rep.chain	argamp	#7873	R=U P={l=['7','5']}	R=U P={l=['12','5']}
+SILENT	asgslice	argamp	#7850	R=U P={j='6',k='7'}	R=U P={j='6',k='5'}
+SILENT	ternasg.helem	argcode	#8421	R=U P={j='3',k='7'}'34'	R=U P={j='3',k='5'}'34'
+SILENT	ternasg.hmiss	argcode	#8421	R=U P={j='3',zz='7'}'34'	R=U P={j='3',zz='5'}'34'
+SILENT	ternasg.chain	argcode	#8421	R=U P={l=['7','5']}'34'	R=U P={l=['5','5']}'34'
+SILENT	asgasg.my	argcode	#8421	R=U P='7'	R=U P='6'
+SILENT	asgasg.helem	argcode	#8421	R=U P={j='3',k='7'}	R=U P={j='3',k='6'}
+SILENT	asgasg.hmiss	argcode	#8421	R=U P={j='3',zz='7'}	R=U P={j='3',zz='6'}
+SILENT	asgasg.chain	argcode	#8421	R=U P={l=['7','5']}	R=U P={l=['6','5']}
+SILENT	do.my	argcode	#1008	R=U P='7'	R=U P='12'
+SILENT	do.helem	argcode	#1008	R=U P={j='3',k='7'}	R=U P={j='3',k='12'}
+SILENT	do.hmiss	argcode	#1008	 RC	R=U P={j='3'}
+SILENT	do.chain	argcode	#1008	R=U P={l=['7','5']}	R=U P={l=['12','5']}
+SILENT	or.my	argcode	#165 #8422	R=U P='7''34'	R=U P='12''34'
+SILENT	or.hmiss	argcode	#165 #8422	R=U P={j='3'}'7'	R=U P={j='3'}'34'
+SILENT	and.my	argcode	#165 #8422	R=U P='7'	R=U P='12'
+SILENT	and.hmiss	argcode	#165 #8422	 RC	R=U P={j='3',zz='7'}
+SILENT	dor.my	argcode	#165 #8422	R=U P='7''34'	R=U P='12''34'
+SILENT	dor.hmiss	argcode	#165 #8422	R=U P={j='3'}'7'	R=U P={j='3'}'34'
+SILENT	list.my	argcode	#8423	R=U P='7''34'	R=U P='12''34'
+SILENT	list.helem	argcode	#8423	R=U P={j='3',k='7'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	list.hmiss	argcode	#8423	R=U P={j='3',zz='7'}'34'	R=U P={j='3'}'34'
+SILENT	list.chain	argcode	#8423	R=U P={l=['7','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	list2.my	argcode	#8423	R=U P='12''7'	R=U P='12''34'
+SILENT	list2.helem	argcode	#8423	R=U P={j='3',k='12'}'7'	R=U P={j='3',k='12'}'34'
+SILENT	list2.hmiss	argcode	#8423	R=U P={j='3'}'7'	R=U P={j='3'}'34'
+SILENT	list2.chain	argcode	#8423	R=U P={l=['12','5']}'7'	R=U P={l=['12','5']}'34'
+SILENT	lslice.my	argcode	#8141	R=U P='7''34'	R=U P='12''34'
+SILENT	lslice.helem	argcode	#8141	R=U P={j='3',k='7'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	lslice.hmiss	argcode	#8141	 RC	R=U P={j='3'}'34'
+SILENT	lslice.chain	argcode	#8141	R=U P={l=['7','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	rep.my	argcode	#7873	R=U P='7'	R=U P='12'
+SILENT	rep.helem	argcode	#7873	R=U P={j='3',k='7'}	R=U P={j='3',k='12'}
+SILENT	rep.hmiss	argcode	#7873	R=U P={j='3',zz='7'}	R=U P={j='3'}
+SILENT	rep.chain	argcode	#7873	R=U P={l=['7','5']}	R=U P={l=['12','5']}
+SILENT	asgslice	argcode	#7850	R=U P={j='6',k='7'}	R=U P={j='6',k='5'}
+SILENT	ternasg.helem	argmeth	#8421	R=U P={j='3',k='7'}'34'	R=U P={j='3',k='5'}'34'
+SILENT	ternasg.hmiss	argmeth	#8421	R=U P={j='3',zz='7'}'34'	R=U P={j='3',zz='5'}'34'
+SILENT	ternasg.chain	argmeth	#8421	R=U P={l=['7','5']}'34'	R=U P={l=['5','5']}'34'
+SILENT	asgasg.my	argmeth	#8421	R=U P='7'	R=U P='6'
+SILENT	asgasg.helem	argmeth	#8421	R=U P={j='3',k='7'}	R=U P={j='3',k='6'}
+SILENT	asgasg.hmiss	argmeth	#8421	R=U P={j='3',zz='7'}	R=U P={j='3',zz='6'}
+SILENT	asgasg.chain	argmeth	#8421	R=U P={l=['7','5']}	R=U P={l=['6','5']}
+SILENT	do.my	argmeth	#1008	R=U P='7'	R=U P='12'
+SILENT	do.helem	argmeth	#1008	R=U P={j='3',k='7'}	R=U P={j='3',k='12'}
+SILENT	do.hmiss	argmeth	#1008	 RC	R=U P={j='3'}
+SILENT	do.chain	argmeth	#1008	R=U P={l=['7','5']}	R=U P={l=['12','5']}
+SILENT	or.my	argmeth	#165 #8422	R=U P='7''34'	R=U P='12''34'
+SILENT	or.hmiss	argmeth	#165 #8422	R=U P={j='3'}'7'	R=U P={j='3'}'34'
+SILENT	and.my	argmeth	#165 #8422	R=U P='7'	R=U P='12'
+SILENT	and.hmiss	argmeth	#165 #8422	 RC	R=U P={j='3',zz='7'}
+SILENT	dor.my	argmeth	#165 #8422	R=U P='7''34'	R=U P='12''34'
+SILENT	dor.hmiss	argmeth	#165 #8422	R=U P={j='3'}'7'	R=U P={j='3'}'34'
+SILENT	list.my	argmeth	#8423	R=U P='7''34'	R=U P='12''34'
+SILENT	list.helem	argmeth	#8423	R=U P={j='3',k='7'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	list.hmiss	argmeth	#8423	R=U P={j='3',zz='7'}'34'	R=U P={j='3'}'34'
+SILENT	list.chain	argmeth	#8423	R=U P={l=['7','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	list2.my	argmeth	#8423	R=U P='12''7'	R=U P='12''34'
+SILENT	list2.helem	argmeth	#8423	R=U P={j='3',k='12'}'7'	R=U P={j='3',k='12'}'34'
+SILENT	list2.hmiss	argmeth	#8423	R=U P={j='3'}'7'	R=U P={j='3'}'34'
+SILENT	list2.chain	argmeth	#8423	R=U P={l=['12','5']}'7'	R=U P={l=['12','5']}'34'
+SILENT	lslice.my	argmeth	#8141	R=U P='7''34'	R=U P='12''34'
+SILENT	lslice.helem	argmeth	#8141	R=U P={j='3',k='7'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	lslice.hmiss	argmeth	#8141	 RC	R=U P={j='3'}'34'
+SILENT	lslice.chain	argmeth	#8141	R=U P={l=['7','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	rep.my	argmeth	#7873	R=U P='7'	R=U P='12'
+SILENT	rep.helem	argmeth	#7873	R=U P={j='3',k='7'}	R=U P={j='3',k='12'}
+SILENT	rep.hmiss	argmeth	#7873	R=U P={j='3',zz='7'}	R=U P={j='3'}
+SILENT	rep.chain	argmeth	#7873	R=U P={l=['7','5']}	R=U P={l=['12','5']}
+SILENT	asgslice	argmeth	#7850	R=U P={j='6',k='7'}	R=U P={j='6',k='5'}
+SILENT	ternasg.my	argproto	#2876	R=U P='7''34'	R=U P='5''34'
+SILENT	ternasg.helem	argproto	#2876	R=U P={j='3',k='7'}'34'	R=U P={j='3',k='5'}'34'
+SILENT	ternasg.hmiss	argproto	#2876	R=U P={j='3',zz='7'}'34'	R=U P={j='3',zz='5'}'34'
+SILENT	ternasg.chain	argproto	#2876	R=U P={l=['7','5']}'34'	R=U P={l=['5','5']}'34'
+SILENT	incr.my	argproto	#2876	R=U P='7'	R=U P='13'
+SILENT	incr.helem	argproto	#2876	R=U P={j='3',k='7'}	R=U P={j='3',k='13'}
+SILENT	incr.hmiss	argproto	#2876	R=U P={j='3',zz='7'}	R=U P={j='3',zz='1'}
+SILENT	incr.chain	argproto	#2876	R=U P={l=['7','5']}	R=U P={l=['13','5']}
+SILENT	do.my	argproto	#1008	R=U P='7'	R=U P='12'
+SILENT	do.helem	argproto	#1008	R=U P={j='3',k='7'}	R=U P={j='3',k='12'}
+SILENT	do.hmiss	argproto	#1008	 RC	R=U P={j='3'}
+SILENT	do.chain	argproto	#1008	R=U P={l=['7','5']}	R=U P={l=['12','5']}
+SILENT	or.my	argproto	#165 #8422	R=U P='7''34'	R=U P='12''34'
+SILENT	and.my	argproto	#165 #8422	R=U P='7'	R=U P='12'
+SILENT	and.hmiss	argproto	#165 #8422	 RC	R=U P={j='3',zz='7'}
+SILENT	dor.my	argproto	#165 #8422	R=U P='7''34'	R=U P='12''34'
+SILENT	list.my	argproto	#2876	R=U P='12''7'	R=U P='12''34'
+SILENT	list.helem	argproto	#2876	R=U P={j='3',k='12'}'7'	R=U P={j='3',k='12'}'34'
+SILENT	list.hmiss	argproto	#2876	R=U P={j='3'}'7'	R=U P={j='3'}'34'
+SILENT	list.chain	argproto	#2876	R=U P={l=['12','5']}'7'	R=U P={l=['12','5']}'34'
+SILENT	list2.my	argproto	#2876	R=U P='7''34'	R=U P='12''34'
+SILENT	list2.helem	argproto	#2876	R=U P={j='3',k='7'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	list2.hmiss	argproto	#2876	R=U P={j='3',zz='7'}'34'	R=U P={j='3'}'34'
+SILENT	list2.chain	argproto	#2876	R=U P={l=['7','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	lslice.helem	argproto	#8141	R=U P={j='3',k='7'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	lslice.hmiss	argproto	#8141	 RC	R=U P={j='3'}'34'
+SILENT	lslice.chain	argproto	#8141	R=U P={l=['7','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	aslice	argproto	#2876	R=U P=('1','7','3')	R=U P=('1','12','3')
+SILENT	aslice1	argproto	#2876	R=U P=('1','7','3')	R=U P=('1','12','3')
+SILENT	hslice	argproto	#2876	R=U P={j='7',k='12'}	R=U P={j='3',k='12'}
+SILENT	hslicem	argproto	#2876	R=U P={k='12',zz='7'}	R=U P={k='12',zz=U}
+SILENT	aslicer	argproto	#2876	R=U P=['1','7','3']	R=U P=['1','12','3']
+SILENT	hslicer	argproto	#2876	R=U P={j='7',k='12'}	R=U P={j='3',k='12'}
+SILENT	hslicep	argproto	#2876	R=U P={j='7',k='12'}	R=U P={j='3',k='12'}
+SILENT	mylist	argproto	#2876	R=U P=U'7'	R=U P=UU
+SILENT	ternsl	argproto	#2876	R=U P=('1','7'){k='3'}	R=U P=('1','12'){k='3'}
+SILENT	arrlist	argproto	#2876	R=U P=('1','12'){k='7'}	R=U P=('1','12'){k='3'}
+SILENT	asgasg.my	postinc	NEW-2	R=''1'' P='6'	R=''6'' P='6'
+SILENT	asgasg.helem	postinc	NEW-2	R=''1'' P={j='3',k='6'}	R=''6'' P={j='3',k='6'}
+SILENT	asgasg.hmiss	postinc	NEW-2	R=''1'' P={j='3',zz='6'}	R=''6'' P={j='3',zz='6'}
+SILENT	asgasg.chain	postinc	NEW-2	R=''1'' P={l=['6','5']}	R=''6'' P={l=['6','5']}
+SILENT	ternsl	postinc	NEW-3	R=''12'' P=('1','13'){k='3'}	R=''1'' P=('1','12'){k='3'}
+SILENT	asgarr	postinc	NEW-2	R=''2'' P=('5','6')	R=''5'' P=('5','6')
+SILENT	asghash	postinc	NEW-2	R=''2'' P={k='5'}	R=''k'' P={k='5'}
+SILENT	asgslice	postinc	NEW-2	R=''2'' P={j='6',k='5'}	R=''5'' P={j='6',k='5'}
+SILENT	asglist	postinc	NEW-2	R=''2'' P='5'{k='6'}	R=''5'' P='5'{k='6'}
+SILENT	asgmyarr	postinc	NEW-2	R=''2'' P=('1','12')('1','12')	R=''1'' P=('1','12')('1','12')
+SILENT	asgmyl	postinc	NEW-2	R=''2'' P=('1','12')'1''12'	R=''1'' P=('1','12')'1''12'
+SILENT	locarr	postinc	NEW-2	R=''2'' P=('5','6')	R=''5'' P=('5','6')
+LOUD	local.my	preinc	NS:ns-local-rare-forms	R=''1'' P='1'	 RC
+LOUD	local.helem	preinc	NS:ns-local-rare-forms	R=''1'' P={j='3',k='1'}	 RC
+LOUD	local.hmiss	preinc	NS:ns-local-rare-forms	R=''1'' P={j='3',zz='1'}	 RC
+LOUD	local.chain	preinc	NS:ns-local-rare-forms	R=''1'' P={l=['1','5']}	 RC
+LOUD	locasg.my	preinc	NS:ns-local-rare-forms	R=''6'' P='6'	 RC
+LOUD	locasg.helem	preinc	NS:ns-local-rare-forms	R=''6'' P={j='3',k='6'}	 RC
+LOUD	locasg.hmiss	preinc	NS:ns-local-rare-forms	R=''6'' P={j='3',zz='6'}	 RC
+LOUD	locasg.chain	preinc	NS:ns-local-rare-forms	R=''6'' P={l=['6','5']}	 RC
+SILENT	ternsl	preinc	NEW-3	R=''13'' P=('1','13'){k='3'}	R=''3'' P=('1','12'){k='3'}
+SILENT	asgslice	preinc	NEW-2	R=''3'' P={j='6',k='5'}	R=''1'' P={j='6',k='5'}
+LOUD	locarr	preinc	NS:ns-local-rare-forms	R=''3'' P=('5','6')	 RC
+SILENT	list.hmiss	subst	NEW-11	R='''' P={j='3',zz=U}'34'	R='''' P={j='3'}'34'
+LOUD	list2.helem	subst	NEW-11	R=''1'' P={j='3',k='a2'}'34'	 RC
+SILENT	list2.hmiss	subst	NEW-11	R='''' P={j='3',zz=U}'34'	R='''' P={j='3'}'34'
+LOUD	list2.chain	subst	NEW-11	R=''1'' P={l=['a2','5']}'34'	 RC
+SILENT	hslicem	subst	#1353	R='''' P={k='12',zz=U}	R='''' P={k='12'}
+LOUD	asgarr	subst	NEW-2	R='''' P=('5','6')	 RC
+LOUD	asgslice	subst	NEW-2	R='''' P={j='6',k='5'}	 RC
+LOUD	asgmyarr	subst	NEW-2	R='''' P=('1','12')('1','12')	 RC
+LOUD	locarr	subst	NEW-2	R='''' P=('5','6')	 RC
+SILENT	amiss	trans	#7098	R=''0'' P=('1')	R=''0'' P=('1',U,'')
+SILENT	hmiss	trans	#7098	R=''0'' P={j='3'}	R=''0'' P={j='3',zz=''}
+SILENT	nested	trans	#7098	R=''0'' P={a=[U,{}]}	R=''0'' P={a=[U,{b=''}]}
+SILENT	chmiss	trans	#7098	R=''0'' P={j='3',q={}}	R=''0'' P={j='3',q={w=''}}
+SILENT	mysite	trans	#7098	R=''0'' P=U	R=''0'' P=''
+SILENT	paren.hmiss	trans	#7098	R=''0'' P={j='3'}	R=''0'' P={j='3',zz=''}
+SILENT	ternt.hmiss	trans	#7098	R=''0'' P={j='3'}'34'	R=''0'' P={j='3',zz=''}'34'
+SILENT	ternf.hmiss	trans	#7098	R=''0'' P={j='3'}'34'	R=''0'' P={j='3',zz=''}'34'
+SILENT	ternel.hmiss	trans	#7098	R=''0'' P={j='3'}{e='34'}	R=''0'' P={j='3',zz=''}{e='34'}
+SILENT	local.my	trans	#7098	R=''0'' P=U	R=''0'' P=''
+SILENT	local.helem	trans	#7098	R=''0'' P={j='3',k=U}	R=''0'' P={j='3',k=''}
+SILENT	local.hmiss	trans	#7098	R=''0'' P={j='3',zz=U}	R=''0'' P={j='3',zz=''}
+SILENT	local.chain	trans	#7098	R=''0'' P={l=[U,'5']}	R=''0'' P={l=['','5']}
+SILENT	list.hmiss	trans	#7098	R=''0'' P={j='3',zz=U}'34'	R=''0'' P={j='3'}'34'
+LOUD	list2.helem	trans	NEW-11	R=''1'' P={j='3',k='z2'}'34'	 RC
+LOUD	list2.chain	trans	NEW-11	R=''1'' P={l=['z2','5']}'34'	 RC
+SILENT	hslicem	trans	#7098	R=''0'' P={k='12',zz=U}	R=''0'' P={k='12',zz=''}
+SILENT	mylist	trans	#7098	R=''0'' P=UU	R=''0'' P=U''
+LOUD	asgarr	trans	NEW-2	R=''0'' P=('5','6')	 RC
+LOUD	asgslice	trans	NEW-2	R=''0'' P={j='6',k='5'}	 RC
+LOUD	asgmyarr	trans	NEW-2	R=''0'' P=('1','12')('1','12')	 RC
+LOUD	locarr	trans	NEW-2	R=''0'' P=('5','6')	 RC
+SILENT	hslicem	chomp	#7172	R='0' P={k='12',zz=U}	R='0' P={k='12',zz=''}
+SILENT	hslicem	chomplist	#7172	R=U P={k='12',zz=U} w='9'	R=U P={k='12',zz=''} w='9'
+SILENT	amiss	chop	#7098	R='' P=('1',U,U)	R='' P=('1',U,'')
+SILENT	hmiss	chop	#7098	R='' P={j='3',zz=U}	R='' P={j='3',zz=''}
+SILENT	nested	chop	#7098	R='' P={a=[U,{b=U}]}	R='' P={a=[U,{b=''}]}
+SILENT	chmiss	chop	#7098	R='' P={j='3',q={w=U}}	R='' P={j='3',q={w=''}}
+SILENT	arylen	chop	#1480 #1871	R='2' P=('1')	R='' P=('1','12','3')
+SILENT	substr	chop	#7095	R='2' P='134'	R='' P='1234'
+SILENT	mysite	chop	#7098	R='' P=U	R='' P=''
+SILENT	paren.hmiss	chop	#7098	R='' P={j='3',zz=U}	R='' P={j='3',zz=''}
+SILENT	ternt.hmiss	chop	#7098	R='' P={j='3',zz=U}'34'	R='' P={j='3',zz=''}'34'
+SILENT	ternf.hmiss	chop	#7098	R='' P={j='3',zz=U}'34'	R='' P={j='3',zz=''}'34'
+SILENT	ternel.hmiss	chop	#7098	R='' P={j='3',zz=U}{e='34'}	R='' P={j='3',zz=''}{e='34'}
+SILENT	asgasg.my	chop	#8421	R='6' P=''	R='6' P='6'
+SILENT	asgasg.helem	chop	#8421	R='6' P={j='3',k=''}	R='6' P={j='3',k='6'}
+SILENT	asgasg.hmiss	chop	#8421	R='6' P={j='3',zz=''}	R='6' P={j='3',zz='6'}
+SILENT	asgasg.chain	chop	#8421	R='6' P={l=['','5']}	R='6' P={l=['6','5']}
+SILENT	local.my	chop	#7098	R='' P=U	R='' P=''
+SILENT	local.helem	chop	#7098	R='' P={j='3',k=U}	R='' P={j='3',k=''}
+SILENT	local.hmiss	chop	#7098	R='' P={j='3',zz=U}	R='' P={j='3',zz=''}
+SILENT	local.chain	chop	#7098	R='' P={l=[U,'5']}	R='' P={l=['','5']}
+SILENT	list.hmiss	chop	#7098	R='4' P={j='3',zz=U}'3'	R='4' P={j='3',zz=''}'3'
+SILENT	list2.hmiss	chop	#7098	R='' P={j='3',zz=U}'3'	R='' P={j='3',zz=''}'3'
+SILENT	hslicem	chop	#7098	R='' P={k='1',zz=U}	R='' P={k='1',zz=''}
+SILENT	mylist	chop	#7098	R='' P=UU	R='' P=''''
+SILENT	asgslice	chop	#7097	R='6' P={j='',k=''}	R='6' P={j='6',k='5'}
+SILENT	asglist	chop	#7097	R='6' P=''{k=''}	R='6' P=''{k='6'}
+SILENT	and.hmiss	pushd	#2404	 RC	R=U P={j='3'}
+SILENT	local.my	pushd	#2404	 RC	R=U P=['7']
+SILENT	local.helem	pushd	#2404	 RC	R=U P={j='3',k=['7']}
+SILENT	local.hmiss	pushd	#2404	 RC	R=U P={j='3',zz=['7']}
+SILENT	local.chain	pushd	#2404	 RC	R=U P={l=[['7'],'5']}
+SILENT	lslice.hmiss	pushd	#2404	 RC	R=U P={j='3',zz=['7']}'34'
+SILENT	scalar.hmiss	pushd	#4783	R=U P={j='3',zz=['7']}	R=U P={j='3',zz=U}
+SILENT	arr	pushd	NEW-1	 RC	R=U P=('1','12','7')
+SILENT	arrd	pushd	NEW-1	 RC	R=U P=['1','12','7']
+SILENT	arrdb	pushd	NEW-1	 RC	R=U P={l=['12','5','7']}
+SILENT	arrpost	pushd	NEW-1	 RC	R=U P=['1','12','7']
+SILENT	hslicem	pushd	#2404	 RC	R=U P={k='12',zz=['7']}
+SILENT	ternarr	pushd	NEW-1	 RC	R=U P=('1','12','7')('3')
+SILENT	asgarr	pushd	NEW-1	 RC	R=U P=('5','6','7')
+SILENT	locarr	pushd	NEW-1	 RC	R=U P=('5','6','7')
+SILENT	my	vivelem	#2103	 RC	R=U P='12'
+SILENT	our	vivelem	#2103	 RC	R=U P='12'
+SILENT	capt	vivelem	#2103	 RC	R=U P='12'
+SILENT	topic	vivelem	#2103	 RC	R=U P='12'
+SILENT	arg	vivelem	#2103	 RC	R=U P='12'
+SILENT	aelem	vivelem	#2103	 RC	R=U P=('1','12','3')
+SILENT	aneg	vivelem	#2103	 RC	R=U P=('1','12','3')
+SILENT	avar	vivelem	#2103	 RC	R=U P=('1','12','3')
+SILENT	helem	vivelem	#2103	 RC	R=U P={j='3',k='12'}
+SILENT	hvar	vivelem	#2103	 RC	R=U P={j='3',k='12'}
+SILENT	ohelem	vivelem	#2103	 RC	R=U P={k='12'}
+SILENT	deref	vivelem	#2103	 RC	R=U P='12'
+SILENT	derefb	vivelem	#2103	 RC	R=U P='12'
+SILENT	arrow	vivelem	#2103	 RC	R=U P=['1','12']
+SILENT	ddelem	vivelem	#2103	 RC	R=U P=['1','12']
+SILENT	harrow	vivelem	#2103	 RC	R=U P={k='12'}
+SILENT	hblock	vivelem	#2103	 RC	R=U P={k='12'}
+SILENT	chain	vivelem	#2103	 RC	R=U P={l=['12','5']}
+SILENT	callel	vivelem	#2103	 RC	R=U P={k='12'}
+SILENT	arylen	vivelem	#2103	 RC	R=U P=('1','12','3')
+SILENT	substr	vivelem	#2103	 RC	R=U P='1234'
+SILENT	paren.my	vivelem	#2103	 RC	R=U P='12'
+SILENT	paren.helem	vivelem	#2103	 RC	R=U P={j='3',k='12'}
+LOUD	paren.hmiss	vivelem	NEW-5	R=U P={j='3',zz={x='7'}}	 RC
+SILENT	paren.chain	vivelem	#2103	 RC	R=U P={l=['12','5']}
+SILENT	ternt.my	vivelem	#2103	 RC	R=U P='12''34'
+SILENT	ternt.helem	vivelem	#2103	 RC	R=U P={j='3',k='12'}'34'
+LOUD	ternt.hmiss	vivelem	#7100	R=U P={j='3',zz={x='7'}}'34'	 RC
+SILENT	ternt.chain	vivelem	#2103	 RC	R=U P={l=['12','5']}'34'
+SILENT	ternf.my	vivelem	#2103	 RC	R=U P='12''34'
+SILENT	ternf.helem	vivelem	#2103	 RC	R=U P={j='3',k='12'}'34'
+LOUD	ternf.hmiss	vivelem	#7100	R=U P={j='3',zz={x='7'}}'34'	 RC
+SILENT	ternf.chain	vivelem	#2103	 RC	R=U P={l=['12','5']}'34'
+SILENT	ternel.my	vivelem	#2103	 RC	R=U P='12'{e='34'}
+SILENT	ternel.helem	vivelem	#2103	 RC	R=U P={j='3',k='12'}{e='34'}
+LOUD	ternel.hmiss	vivelem	#7100	R=U P={j='3',zz={x='7'}}{e='34'}	 RC
+SILENT	ternel.chain	vivelem	#2103	 RC	R=U P={l=['12','5']}{e='34'}
+SILENT	asg.my	vivelem	#2103	 RC	R=U P='5'
+SILENT	asg.helem	vivelem	#2103	 RC	R=U P={j='3',k='5'}
+SILENT	asg.hmiss	vivelem	#2103	 RC	R=U P={j='3',zz='5'}
+SILENT	asg.chain	vivelem	#2103	 RC	R=U P={l=['5','5']}
+SILENT	ternasg.my	vivelem	#2103	 RC	R=U P='5''34'
+SILENT	ternasg.helem	vivelem	#2103	 RC	R=U P={j='3',k='5'}'34'
+SILENT	ternasg.hmiss	vivelem	#2103	 RC	R=U P={j='3',zz='5'}'34'
+SILENT	ternasg.chain	vivelem	#2103	 RC	R=U P={l=['5','5']}'34'
+SILENT	asgasg.my	vivelem	#2103	 RC	R=U P='6'
+SILENT	asgasg.helem	vivelem	#2103	 RC	R=U P={j='3',k='6'}
+SILENT	asgasg.hmiss	vivelem	#2103	 RC	R=U P={j='3',zz='6'}
+SILENT	asgasg.chain	vivelem	#2103	 RC	R=U P={l=['6','5']}
+SILENT	opasg.my	vivelem	#2103	 RC	R=U P='125'
+SILENT	opasg.helem	vivelem	#2103	 RC	R=U P={j='3',k='125'}
+SILENT	opasg.hmiss	vivelem	#2103	 RC	R=U P={j='3',zz='5'}
+SILENT	opasg.chain	vivelem	#2103	 RC	R=U P={l=['125','5']}
+SILENT	orasg.my	vivelem	#2103	 RC	R=U P='12'
+SILENT	orasg.helem	vivelem	#2103	 RC	R=U P={j='3',k='12'}
+SILENT	orasg.hmiss	vivelem	#2103	 RC	R=U P={j='3',zz='5'}
+SILENT	orasg.chain	vivelem	#2103	 RC	R=U P={l=['12','5']}
+SILENT	incr.my	vivelem	#2103	 RC	R=U P='13'
+SILENT	incr.helem	vivelem	#2103	 RC	R=U P={j='3',k='13'}
+SILENT	incr.hmiss	vivelem	#2103	 RC	R=U P={j='3',zz='1'}
+SILENT	incr.chain	vivelem	#2103	 RC	R=U P={l=['13','5']}
+SILENT	do.my	vivelem	#2103	 RC	R=U P='12'
+SILENT	do.helem	vivelem	#2103	 RC	R=U P={j='3',k='12'}
+LOUD	do.hmiss	vivelem	#1008	R=U P={j='3',zz={x='7'}}	 RC
+SILENT	do.chain	vivelem	#2103	 RC	R=U P={l=['12','5']}
+SILENT	or.my	vivelem	#2103	 RC	R=U P='12''34'
+SILENT	or.helem	vivelem	#2103	 RC	R=U P={j='3',k='12'}'34'
+SILENT	or.hmiss	vivelem	#2103	 RC	R=U P={j='3'}'34'
+SILENT	or.chain	vivelem	#2103	 RC	R=U P={l=['12','5']}'34'
+SILENT	and.my	vivelem	#2103	 RC	R=U P='12'
+SILENT	and.helem	vivelem	#2103	 RC	R=U P={j='3',k='12'}
+SILENT	and.chain	vivelem	#2103	 RC	R=U P={l=['12','5']}
+SILENT	dor.my	vivelem	#2103	 RC	R=U P='12''34'
+SILENT	dor.helem	vivelem	#2103	 RC	R=U P={j='3',k='12'}'34'
+SILENT	dor.hmiss	vivelem	#2103	 RC	R=U P={j='3'}'34'
+SILENT	dor.chain	vivelem	#2103	 RC	R=U P={l=['12','5']}'34'
+SILENT	local.my	vivelem	#2103	 RC	R=U P={x='7'}
+SILENT	locasg.my	vivelem	#2103	 RC	R=U P='5'
+SILENT	locasg.helem	vivelem	#2103	 RC	R=U P={j='3',k='5'}
+SILENT	locasg.hmiss	vivelem	#2103	 RC	R=U P={j='3',zz='5'}
+SILENT	locasg.chain	vivelem	#2103	 RC	R=U P={l=['5','5']}
+SILENT	list.my	vivelem	#2103	 RC	R=U P='12''34'
+SILENT	list.helem	vivelem	#2103	 RC	R=U P={j='3',k='12'}'34'
+SILENT	list.hmiss	vivelem	#2103	 RC	R=U P={j='3'}'34'
+SILENT	list.chain	vivelem	#2103	 RC	R=U P={l=['12','5']}'34'
+SILENT	list2.my	vivelem	#2103	 RC	R=U P='12''34'
+SILENT	list2.helem	vivelem	#2103	 RC	R=U P={j='3',k='12'}'34'
+LOUD	list2.hmiss	vivelem	NEW-5	R=U P={j='3',zz={x='7'}}'34'	 RC
+SILENT	list2.chain	vivelem	#2103	 RC	R=U P={l=['12','5']}'34'
+SILENT	lslice.my	vivelem	#2103	 RC	R=U P='12''34'
+SILENT	lslice.helem	vivelem	#2103	 RC	R=U P={j='3',k='12'}'34'
+SILENT	lslice.chain	vivelem	#2103	 RC	R=U P={l=['12','5']}'34'
+SILENT	rep.my	vivelem	#2103	 RC	R=U P='12'
+SILENT	rep.helem	vivelem	#2103	 RC	R=U P={j='3',k='12'}
+SILENT	rep.hmiss	vivelem	#2103	 RC	R=U P={j='3'}
+SILENT	rep.chain	vivelem	#2103	 RC	R=U P={l=['12','5']}
+SILENT	scalar.my	vivelem	#2103	 RC	R=U P='12'
+SILENT	scalar.helem	vivelem	#2103	 RC	R=U P={j='3',k='12'}
+LOUD	scalar.hmiss	vivelem	NEW-5	R=U P={j='3',zz={x='7'}}	 RC
+SILENT	scalar.chain	vivelem	#2103	 RC	R=U P={l=['12','5']}
+SILENT	values	vivelem	#2103	 RC	ALONE R=U P={k='12'} | 
+LOUD	mylist	vivelem	NEW-10	R=U P=U{x='7'}	ALONE 
+SILENT	ternsl	vivelem	#2103	 RC	ALONE R=U P=('1','12'){k='3'} | 
+SILENT	asghash	vivelem	#2103	 RC	R=U P={k='5'}
+SILENT	asglist	vivelem	#2103	 RC	R=U P='5'{k='6'}
+SILENT	asgmy	vivelem	#2103	 RC	R=U P='12''12'
+SILENT	asgmyl	vivelem	#2103	 RC	R=U P=('1','12')'1''12'
+SILENT	arrlist	vivelem	#2103	 RC	R=U P=('1','12'){k='3'}
+SILENT	asgasg.my	ref	#8421	R=U P='7'	R=U P='6'
+SILENT	asgasg.helem	ref	#8421	R=U P={j='3',k='7'}	R=U P={j='3',k='6'}
+SILENT	asgasg.hmiss	ref	#8421	R=U P={j='3',zz='7'}	R=U P={j='3',zz='6'}
+SILENT	asgasg.chain	ref	#8421	R=U P={l=['7','5']}	R=U P={l=['6','5']}
+SILENT	do.my	ref	#1008	R=U P='7'	R=U P='12'
+SILENT	do.helem	ref	#1008	R=U P={j='3',k='7'}	R=U P={j='3',k='12'}
+SILENT	do.hmiss	ref	#1008	 RC	R=U P={j='3'}
+SILENT	do.chain	ref	#1008	R=U P={l=['7','5']}	R=U P={l=['12','5']}
+SILENT	or.helem	ref	#165 #8422	R=U P={j='3',k='7'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	or.chain	ref	#165 #8422	R=U P={l=['7','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	and.helem	ref	#165 #8422	R=U P={j='3',k='7'}	R=U P={j='3',k='12'}
+SILENT	and.hmiss	ref	#165 #8422	 RC	R=U P={j='3'}
+SILENT	and.chain	ref	#165 #8422	R=U P={l=['7','5']}	R=U P={l=['12','5']}
+SILENT	dor.helem	ref	#165 #8422	R=U P={j='3',k='7'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	dor.chain	ref	#165 #8422	R=U P={l=['7','5']}'34'	R=U P={l=['12','5']}'34'
+LOUD	list.my	ref	#1683 #7813	R=U P='12''7'	 RC
+LOUD	list.helem	ref	#1683 #7813	R=U P={j='3',k='12'}'7'	 RC
+LOUD	list.hmiss	ref	#1683 #7813	R=U P={j='3',zz=U}'7'	 RC
+LOUD	list.chain	ref	#1683 #7813	R=U P={l=['12','5']}'7'	 RC
+LOUD	list2.my	ref	#1683 #7813	R=U P='7''34'	 RC
+LOUD	list2.helem	ref	#1683 #7813	R=U P={j='3',k='7'}'34'	 RC
+LOUD	list2.hmiss	ref	#1683 #7813	R=U P={j='3',zz='7'}'34'	 RC
+LOUD	list2.chain	ref	#1683 #7813	R=U P={l=['7','5']}'34'	 RC
+SILENT	lslice.hmiss	ref	#8141	 RC	R=U P={j='3',zz='7'}'34'
+SILENT	rep.my	ref	#7873	R=U P='7'	R=U P='12'
+SILENT	rep.helem	ref	#7873	R=U P={j='3',k='7'}	R=U P={j='3',k='12'}
+SILENT	rep.hmiss	ref	#7873	R=U P={j='3',zz='7'}	R=U P={j='3',zz=U}
+SILENT	rep.chain	ref	#7873	R=U P={l=['7','5']}	R=U P={l=['12','5']}
+SILENT	values	ref	#1683 #7813	R=U P={k='7'}	R=U P={k='12'}
+LOUD	mylist	ref	#1683 #7813	R=U P=U'7'	 RC
+LOUD	asgarr	ref	#1683 #7813	R=U P=('5','7')	 RC
+SILENT	asghash	ref	#1683 #7813	R=U P={k='7'}	R=U P={k='5'}
+LOUD	asgslice	ref	#7850	R=U P={j='7',k='5'}	 RC
+SILENT	asglist	ref	#7850	R=U P='5'{k='7'}	R=U P='5'{k='6'}
+LOUD	asgmyarr	ref	#1683 #7813	R=U P=('1','12')('1','7')	 RC
+SILENT	asgmyl	ref	#1683 #7813	R=U P=('1','12')'1''7'	R=U P=('1','12')'1''12'
+LOUD	doarr	ref	#1683 #7813	R=U P=('1','7')	 RC
+LOUD	arrlist	ref	#1683 #7813	R=U P=('1','12'){k='7'}	 RC
+LOUD	locarr	ref	#1683 #7813	R=U P=('5','7')	 RC
+SILENT	asgasg.my	refparen	#8421	R=U P='7'	R=U P='6'
+SILENT	asgasg.helem	refparen	#8421	R=U P={j='3',k='7'}	R=U P={j='3',k='6'}
+SILENT	asgasg.hmiss	refparen	#8421	R=U P={j='3',zz='7'}	R=U P={j='3',zz='6'}
+SILENT	asgasg.chain	refparen	#8421	R=U P={l=['7','5']}	R=U P={l=['6','5']}
+SILENT	do.my	refparen	#1008	R=U P='7'	R=U P='12'
+SILENT	do.helem	refparen	#1008	R=U P={j='3',k='7'}	R=U P={j='3',k='12'}
+SILENT	do.hmiss	refparen	#1008	 RC	R=U P={j='3'}
+SILENT	do.chain	refparen	#1008	R=U P={l=['7','5']}	R=U P={l=['12','5']}
+SILENT	or.helem	refparen	#165 #8422	R=U P={j='3',k='7'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	or.chain	refparen	#165 #8422	R=U P={l=['7','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	and.helem	refparen	#165 #8422	R=U P={j='3',k='7'}	R=U P={j='3',k='12'}
+SILENT	and.hmiss	refparen	#165 #8422	 RC	R=U P={j='3'}
+SILENT	and.chain	refparen	#165 #8422	R=U P={l=['7','5']}	R=U P={l=['12','5']}
+SILENT	dor.helem	refparen	#165 #8422	R=U P={j='3',k='7'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	dor.chain	refparen	#165 #8422	R=U P={l=['7','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	list.my	refparen	#7813 #6664	R=U P='7''7'	R=U P='12''7'
+SILENT	list.helem	refparen	#7813 #6664	R=U P={j='3',k='7'}'7'	R=U P={j='3',k='12'}'7'
+SILENT	list.hmiss	refparen	#7813 #6664	R=U P={j='3',zz='7'}'7'	R=U P={j='3',zz=U}'7'
+SILENT	list.chain	refparen	#7813 #6664	R=U P={l=['7','5']}'7'	R=U P={l=['12','5']}'7'
+SILENT	list2.my	refparen	#7813 #6664	R=U P='7''7'	R=U P='7''34'
+SILENT	list2.helem	refparen	#7813 #6664	R=U P={j='3',k='7'}'7'	R=U P={j='3',k='7'}'34'
+SILENT	list2.hmiss	refparen	#7813 #6664	R=U P={j='3',zz='7'}'7'	R=U P={j='3',zz='7'}'34'
+SILENT	list2.chain	refparen	#7813 #6664	R=U P={l=['7','5']}'7'	R=U P={l=['7','5']}'34'
+SILENT	lslice.hmiss	refparen	#8141	 RC	R=U P={j='3',zz='7'}'34'
+SILENT	rep.my	refparen	#7873	R=U P='7'	R=U P='12'
+SILENT	rep.helem	refparen	#7873	R=U P={j='3',k='7'}	R=U P={j='3',k='12'}
+SILENT	rep.hmiss	refparen	#7873	R=U P={j='3',zz='7'}	R=U P={j='3',zz=U}
+SILENT	rep.chain	refparen	#7873	R=U P={l=['7','5']}	R=U P={l=['12','5']}
+SILENT	scalar.my	refparen	#4783	R=U P='7'	R=U P='12'
+SILENT	scalar.helem	refparen	#4783	R=U P={j='3',k='7'}	R=U P={j='3',k='12'}
+SILENT	scalar.hmiss	refparen	#4783	R=U P={j='3',zz='7'}	R=U P={j='3',zz=U}
+SILENT	scalar.chain	refparen	#4783	R=U P={l=['7','5']}	R=U P={l=['12','5']}
+SILENT	hash	refparen	#7813 #6664	R=U P={k='7'}	R=U P={k='12'}
+LOUD	arrd	refparen	#7813 #6664	R=U P=['7','7']	 RC
+LOUD	arrdb	refparen	#7813 #6664	R=U P={l=['7','7']}	 RC
+LOUD	arrpost	refparen	#7813 #6664	R=U P=['7','7']	 RC
+LOUD	hashd	refparen	#7813 #6664	R=U P={k='7'}	 RC
+SILENT	mylist	refparen	#7813 #6664	R=U P='7''7'	R=U P=U'7'
+SILENT	ternsl	refparen	NEW-3	R=U P=('7','7'){k='3'}	R=U P=('1','7'){k='3'}
+LOUD	asgarr	refparen	#7813 #6664	R=U P=('7','7')	 RC
+SILENT	asghash	refparen	#7813 #6664	R=U P={k='7'}	R=U P={k='5'}
+LOUD	asgslice	refparen	#7850	R=U P={j='7',k='7'}	 RC
+SILENT	asglist	refparen	#7850	R=U P='7'{k='7'}	R=U P='5'{k='6'}
+LOUD	asgmyarr	refparen	#7813 #6664	R=U P=('1','12')('7','7')	 RC
+SILENT	asgmyl	refparen	#7813 #6664	R=U P=('1','12')'7''7'	R=U P=('1','12')'1''12'
+LOUD	doarr	refparen	#7813 #6664	R=U P=('7','7')	 RC
+SILENT	arrlist	refparen	#7813 #6664	 RC	R=U P=('1','12'){k='7'}
+LOUD	locarr	refparen	#7813 #6664	R=U P=('7','7')	 RC
+SILENT	asg.helem	substr4	NEW-6	R=U P={j='3',k='z'}	R=U P={j='3',k='5'}
+SILENT	asg.hmiss	substr4	NEW-6	R=U P={j='3',zz='z'}	R=U P={j='3',zz='5'}
+SILENT	asg.chain	substr4	NEW-6	R=U P={l=['z','5']}	R=U P={l=['5','5']}
+SILENT	ternasg.helem	substr4	NEW-6	R=U P={j='3',k='z'}'34'	R=U P={j='3',k='5'}'34'
+SILENT	ternasg.hmiss	substr4	NEW-6	R=U P={j='3',zz='z'}'34'	R=U P={j='3',zz='5'}'34'
+SILENT	ternasg.chain	substr4	NEW-6	R=U P={l=['z','5']}'34'	R=U P={l=['5','5']}'34'
+SILENT	opasg.helem	substr4	NEW-6	R=U P={j='3',k='z25'}	R=U P={j='3',k='125'}
+SILENT	opasg.hmiss	substr4	NEW-6	R=U P={j='3',zz='z'}	R=U P={j='3',zz='5'}
+SILENT	opasg.chain	substr4	NEW-6	R=U P={l=['z25','5']}	R=U P={l=['125','5']}
+SILENT	orasg.helem	substr4	NEW-6	R=U P={j='3',k='z2'}	R=U P={j='3',k='12'}
+SILENT	orasg.hmiss	substr4	NEW-6	R=U P={j='3',zz='z'}	R=U P={j='3',zz='5'}
+SILENT	orasg.chain	substr4	NEW-6	R=U P={l=['z2','5']}	R=U P={l=['12','5']}
+SILENT	do.my	substr4	#1008	R=U P='z2'	R=U P='12'
+SILENT	do.helem	substr4	#1008	R=U P={j='3',k='z2'}	R=U P={j='3',k='12'}
+SILENT	do.hmiss	substr4	#1008	 RC	R=U P={j='3'}
+SILENT	do.chain	substr4	#1008	R=U P={l=['z2','5']}	R=U P={l=['12','5']}
+SILENT	or.helem	substr4	#165 #8422	R=U P={j='3',k='z2'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	or.chain	substr4	#165 #8422	R=U P={l=['z2','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	and.helem	substr4	#165 #8422	R=U P={j='3',k='z2'}	R=U P={j='3',k='12'}
+SILENT	and.hmiss	substr4	#165 #8422	 RC	R=U P={j='3'}
+SILENT	and.chain	substr4	#165 #8422	R=U P={l=['z2','5']}	R=U P={l=['12','5']}
+SILENT	dor.helem	substr4	#165 #8422	R=U P={j='3',k='z2'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	dor.chain	substr4	#165 #8422	R=U P={l=['z2','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	list2.helem	substr4	NEW-11	R=U P={j='3',k='z2'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	list2.hmiss	substr4	NEW-11	R=U P={j='3',zz='z'}'34'	R=U P={j='3'}'34'
+SILENT	list2.chain	substr4	NEW-11	R=U P={l=['z2','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	lslice.my	substr4	#8141	R=U P='z2''34'	R=U P='12''34'
+SILENT	lslice.helem	substr4	#8141	R=U P={j='3',k='z2'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	lslice.hmiss	substr4	#8141	 RC	R=U P={j='3'}'34'
+SILENT	lslice.chain	substr4	#8141	R=U P={l=['z2','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	scalar.my	substr4	#4783	R=U P='z2'	R=U P='12'
+SILENT	scalar.helem	substr4	#4783	R=U P={j='3',k='z2'}	R=U P={j='3',k='12'}
+SILENT	scalar.hmiss	substr4	#4783	R=U P={j='3',zz='z'}	R=U P={j='3'}
+SILENT	scalar.chain	substr4	#4783	R=U P={l=['z2','5']}	R=U P={l=['12','5']}
+SILENT	myarr	substr4	NEW-2	 RC	R=U P=()
+SILENT	arrlist	substr4	NEW-11	R=U P=('1','12'){k='z'}	R=U P=('1','12'){k='3'}
+SILENT	asg.helem	substrl	NEW-6	R=U P={j='3',k='z'}	R=U P={j='3',k='5'}
+SILENT	asg.hmiss	substrl	NEW-6	R=U P={j='3',zz='z'}	R=U P={j='3',zz='5'}
+SILENT	asg.chain	substrl	NEW-6	R=U P={l=['z','5']}	R=U P={l=['5','5']}
+SILENT	ternasg.helem	substrl	NEW-6	R=U P={j='3',k='z'}'34'	R=U P={j='3',k='5'}'34'
+SILENT	ternasg.hmiss	substrl	NEW-6	R=U P={j='3',zz='z'}'34'	R=U P={j='3',zz='5'}'34'
+SILENT	ternasg.chain	substrl	NEW-6	R=U P={l=['z','5']}'34'	R=U P={l=['5','5']}'34'
+SILENT	opasg.helem	substrl	NEW-6	R=U P={j='3',k='z25'}	R=U P={j='3',k='125'}
+SILENT	opasg.hmiss	substrl	NEW-6	R=U P={j='3',zz='z'}	R=U P={j='3',zz='5'}
+SILENT	opasg.chain	substrl	NEW-6	R=U P={l=['z25','5']}	R=U P={l=['125','5']}
+SILENT	orasg.helem	substrl	NEW-6	R=U P={j='3',k='z2'}	R=U P={j='3',k='12'}
+SILENT	orasg.hmiss	substrl	NEW-6	R=U P={j='3',zz='z'}	R=U P={j='3',zz='5'}
+SILENT	orasg.chain	substrl	NEW-6	R=U P={l=['z2','5']}	R=U P={l=['12','5']}
+SILENT	list2.helem	substrl	NEW-11	R=U P={j='3',k='z2'}'34'	R=U P={j='3',k='12'}'34'
+SILENT	list2.hmiss	substrl	NEW-11	R=U P={j='3',zz='z'}'34'	R=U P={j='3'}'34'
+SILENT	list2.chain	substrl	NEW-11	R=U P={l=['z2','5']}'34'	R=U P={l=['12','5']}'34'
+SILENT	arrlist	substrl	NEW-11	R=U P=('1','12'){k='z'}	R=U P=('1','12'){k='3'}

@@ -619,6 +619,132 @@ ordinary find is one find**: its 95 % interval is 0.03 to 5.6 per twenty operato
 `gen.pl` (pool, contexts, cells; it runs on `tools/closed-set/ClosedSet.pm`: 219 batches, none lost), `diffs.pl` and
 `key.pl` (causes), `opwalk2.pl`, `pclmap.pl` and `subj.pl` (the operator table), `size.pl`.
 
+## 6. Feature interactions: the two fuzzers, and a cross product for one cluster (study s556p5, #8509)
+
+Taken on 2026-12-27, tree `323f4fbdf` (generation v2-25150), perl 5.40.3.  **s556b's place fixes of 2026-12-26 are in
+this tree**; a second run is of `dfb63fda3`, before them.  The grammar: `tools/closed-set/place-cross.pl` (not in
+`run-all`).  Data: `baselines/details-plan-s556/place-cross-lists.tsv` (the two lists, written before the first run) and
+`place-cross.tsv` (every differing cell with its cause).
+
+**In short.**  The two old fuzzers are used up: the whole list of one and a CPU-hour of the other show nothing new.  The cross product of place
+forms and place positions finds much and nothing ordinary: 1,160 of 6,126 cells differ, from 37 causes, 12 of them new
+and all 12 rare.  On the tree before s556b the same lists show both bugs that batch was made for.  So a cross product is
+a good COVERAGE number and guard for a cluster under repair; in this cluster it is not a source of ordinary bugs.
+
+### The two fuzzers we have
+
+| | programs | cases | differ | causes | new | CPU |
+|---|---|---|---|---|---|---|
+| `difftest-ops.pl` (a fixed list) | 1,060 | 1,060 | 1 | 1 (`ns-split-lhs-limit`) | 0 | 0.10 h, the whole list |
+| `difftest-eval.pl` (random, seeds 1 to 276) | 276 | 110,400 | 0 | 0 | 0 | 1.00 h |
+
+- The first has no second hour: its list is fixed, and 11 more snippets are refused by perl.
+- The second repeats itself.  With names and numbers erased it knows 163 shapes; 104 come with the first seed, all 163
+  within twenty seeds, none in the next eighty.  Its seven axes are seven templates.
+- Noise: none.  Both compare a value printed in brackets or behind a tag, and references are masked.
+- Both ran confined, one process at a time.
+
+### The grammar of place-lowering
+
+138 forms x 54 positions = 7,452 cells, generated, 50 to a program.
+
+- **Forms**: 26 atoms (`my`, `our`, a captured variable, `$_`, `$_[0]`, elements, missing elements, dereference chains,
+  `$#a`, `substr`); 21 wrappers (parentheses, three ternaries, an assignment, one in a ternary arm, one assigned again,
+  `.=`, `||=`, `++`, `do`, `||`, `&&`, `//`, `local`, `local` with a value, two lists, a list slice, `x`, `scalar`), each on
+  4 atoms; 28 aggregates, slices and lists.
+- **Positions**: 3 reads, 11 assignments, `local`, `undef`, 9 `foreach`, 7 `map` / `grep` / `first`, 7 arguments, `++`, `=~`,
+  `chomp`, `chop`, `push`, `splice`, `->{x} =`, `\`, `substr`.
+
+| | cells |
+|---|---|
+| perl refuses the cell | 1,326 |
+| **equal to perl** | **4,966 of 6,126 (81.1 %)** |
+| differ | 1,160: 925 silent, 222 loud, 13 dropped statements |
+| ... of a known open task (23 causes) | 886 |
+| ... listed in `not-supported.md` (2 causes) | 118 |
+| ... **new (12 causes)** | **134** |
+| ... noise: the cell names one place twice in a statement | 22 |
+
+18 of the 53 open tasks of the cluster come out of the lists unaided.  Eight causes hold two thirds of the
+cells: a wrapper that hands on a copy fails in every position that writes (`||` / `&&` / `//` 138, a third store #8421 137,
+a refused `local` 116, strict refs #2103 100, `do { }` #1008 97, `x` #7873 77, a list slice #8141 73, #7850 46).
+
+**The new causes, all rare:**
+
+| cause | cells | |
+|---|---|---|
+| a list or aggregate assignment as the operand of a modifying operator: `(@a = (5, 6)) .= 7` dies, `(@h{"k","j"} = (5, 6))++` counts wrong | 35 | both |
+| `substr($h{k} = "abc", 0, 1) = "z"` writes a copy (a plain variable is right) | 24 | silent |
+| a list as a scalar operand: `($y, ($h{k})) .= 7` dies; perl takes the last item | 24 | both |
+| a ternary of SLICES as a target or operand | 9 | silent |
+| `($c ? ($x \|\|= 5) : $y) = 7`, and an assigning ternary, inside another ternary target: dies | 8 | loud |
+| `push @{ @a }, 7`: perl dies under strict refs, PCL pushes | 7 | silent |
+| `(@a, $h{k}) = (7, 8)`: an element or slice after an array dies with a Lisp type error (a plain variable is right) | 6 | loud |
+| `my @l = (@a[0, 1] = (7))` gives one item, perl two | 6 | silent |
+| `my ($m, $o) .= 7` refuses the whole program with an internal message | 5 | loud |
+| `(($h{k} \|\|= 5)) = (7, 8)` stores 7, perl 8 | 4 | silent |
+| `($h{k})->{x} = 7` with the element missing dies; without the parentheses it is right | 3 | loud |
+| `for (++$x) { $_ = 7 }` on a `my` scalar writes a copy | 3 | silent |
+
+"Rare" was checked and not assumed: patterns for the shapes that look like code somebody writes (`s/^\s+// for ($h{a}, $h{b}) =
+split ...`, which is #7850, the same over a slice, `chomp` of either, `substr` of an assignment, `(@a, $h{k}) =`,
+`($h{k})->{x} =`, `\(my (...))`, `for (++$x)`) hit their control lines and no place in the samples' sources, the
+installed perl libraries and the CPAN build directories.  **No task was filed.**
+
+### Would it have found s556b's bugs?
+
+| | |
+|---|---|
+| s556b's 147 probe forms: the grammar makes the same tree | 63 |
+| ... the same wrapper and position on a sibling atom or operator | 35 |
+| ... not made | 49 |
+| cells of the `places` table inside the cross product | 532 of 1,416 |
+| cells that differ on `dfb63fda3` and are right today | 450 |
+| cells that are right on `dfb63fda3` and differ today | 3 (`((P = 5) = 6)->{x} = 7`: perl dies, PCL now lives) |
+
+- **Both of the batch's bugs are in the 450**: #7742 (an assigning ternary as a target) and #8143 (a parenthesised `map` / `grep` list),
+  the second in every element form.  The three tasks (#7742 #8143 #8234) are marked rare.
+- The 49 not made: two wrappers at once 11, a reading block 9, statement modifiers and string evals 8, scalar or tail
+  context 6, tied 5, the untaken arm 4, evaluation counts 3, others 3.  Two wrappers at once would be about 95,000 cells and 2 CPU-hours.
+- The mapping of the 147 is by hand and was done once.  The author had read the batch's summary, not its probes, before
+  writing the lists: "unaided" is meant with that limit.
+
+### The yield
+
+| finder | new causes | ordinary | machine | agent |
+|---|---|---|---|---|
+| `difftest-ops.pl`, all of it | 0 | 0 | 0.10 CPU-h | minutes |
+| `difftest-eval.pl` | 0 | 0 | 1.00 CPU-h | minutes |
+| **the cross product** | **12** | **0** | 0.14 CPU-h | about 0.4 h, lists and causes included |
+| the operator matrix (section 5) | 5 | 1 | 0.22 CPU-h | about 0.7 h |
+| fresh draws of CPAN kinds, four together | 53 | 28 | 3.0 h of legs | not recorded for all |
+| ... CPAN-R3 alone (s555c) | 16 | 7 | 0.67 h of leg | about 2.3 h |
+| fresh draw PWC-A2 (s556d) | 0 | 0 | not recorded | 0.6 h |
+
+Per CPU-hour the cross product gives 84 new causes, per agent-hour 30, ordinary none.  The rates are not a speed that lasts: the
+product is finite, and a second run finds nothing.  A CPAN draw gives 9 ordinary ones per hour of leg.  Zero ordinary of twelve
+leaves, at 95 %, a share of up to 22 %.
+
+### What it says for the plan
+
+- **Interactions CAN be generated**: 37 causes from two lists, where the ten tables had caught one interaction in all.
+- **It is a method for closing a cluster, not for finding ordinary bugs.**  Its finds go to the rare list, which the plan
+  wants shorter.  Its use is the number: *every place form in every place position, 4,966 of 6,126 equal*.  A structural
+  fix (one `lvalue -> place` function, `docs/mechanism-clusters-s553.md`) should move it by hundreds of cells, and 450
+  moved with one batch.
+- **The two fuzzers can stop.**  Neither earns a place in the calendar; the first is a cheap guard (6 minutes).
+- **Which cluster next**, if any: the clusters with the most ordinary interactions in section 2's data are `lexical-cell-identity` (9
+  interactions, 3 ordinary, all silent), `bareword-resolution` and `phase-model` (6 and 3 each).  `place-lowering` had 7 and 1.
+
+### What it cannot say
+
+- Whether another cluster would give ordinary finds: one cluster was measured.
+- Warnings: 147 cells differ on stderr alone and were not read; 143 of them are deaths with another text or line.
+- Every cell runs in a sub, on `my` containers mostly.  File scope, `our` and tied containers are one atom or none.
+- One cell per cause was read closely, the rest assigned by a rule over form and position (40 drawn at random: 39 right, the other
+  corrected); a second cause hidden under a
+  known one would not show.
+
 ## 7. Perl's own suite as a worklist (study s556p6, #8510)
 
 Records first, 2026-12-27, tree `b15d9d008` (the code of MAIN-READY-195), then 26 one-file runs (`tools/run-perl-suite.pl --jobs 1`) of

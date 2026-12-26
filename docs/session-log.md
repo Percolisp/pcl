@@ -2,6 +2,12 @@
 
 Append new entries at the top. One section per session.
 
+## Session s556p5 (Opus 5.6 agent, 2026-12-27) -- plan study 5 (#8509): the two fuzzers, and a cross product of place forms and place positions
+
+Both old fuzzers are exhausted (1,060 snippets: one known difference; 110,400 eval cases of 163 shapes: 0).  The cross product differs in 1,160 of 6,126 cells: 23 open tasks, 2 listed limits, 12 new causes, all rare.
+On `dfb63fda3`, before s556b, 450 more cells differ, both of that batch's bugs among them; of its 147 probe forms the grammar makes 63, and 35 more on a sibling atom.
+No code changed, no task filed.  Section 6 of `docs/details-plan-s556.md`; the grammar is `tools/closed-set/place-cross.pl`.
+
 ## Session s556p6 (Opus 5.6 agent, 2026-12-27) -- plan study 6 (#8510): perl's own suite as a worklist
 
 The records keyed to tasks, then 26 one-file runs: 87 IN tasks own 12,093 rows, two of them 92 %; the recorded stop was wrong for 1,126 of the 1,618 hidden rows run; nothing fixed, no baseline row edited.

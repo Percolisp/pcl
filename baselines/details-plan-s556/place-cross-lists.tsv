@@ -1,0 +1,194 @@
+# place-cross-lists.tsv -- the two lists of the grammar (138 place forms, 54 positions), written before the first run (2026-12-27 00:08, s556p5).  Made by tools/closed-set/place-cross.pl lists.
+# kind	id	place or code	setup	reader
+FORM	my	$x	my $x = 12;	d($x)
+FORM	our	$os	$os = 12;	d($os)
+FORM	capt	$x	my $x = 12; my $get = sub { $x };	d($get->())
+FORM	topic	$_	local $_ = 12;	d($_)
+FORM	arg	$_[0]	my $v = 12;	d($v)
+FORM	aelem	$a[1]	my @a = (1, 12, 3);	dl(@a)
+FORM	aneg	$a[-2]	my @a = (1, 12, 3);	dl(@a)
+FORM	avar	$a[$i]	my @a = (1, 12, 3); my $i = 1;	dl(@a)
+FORM	amiss	$a[2]	my @a = (1);	dl(@a)
+FORM	helem	$h{k}	my %h = (k => 12, j => 3);	dh(%h)
+FORM	hvar	$h{$k}	my %h = (k => 12, j => 3); my $k = "k";	dh(%h)
+FORM	hmiss	$h{zz}	my %h = (j => 3);	dh(%h)
+FORM	ohelem	$oh{k}	%oh = (k => 12);	dh(%oh)
+FORM	nested	$n{a}[1]{b}	my %n;	dh(%n)
+FORM	deref	$$sr	my $x = 12; my $sr = \$x;	d($x)
+FORM	derefb	${$sr}	my $x = 12; my $sr = \$x;	d($x)
+FORM	arrow	$ar->[1]	my $ar = [1, 12];	d($ar)
+FORM	ddelem	$$ar[1]	my $ar = [1, 12];	d($ar)
+FORM	harrow	$hr->{k}	my $hr = {k => 12};	d($hr)
+FORM	hblock	${$hr}{k}	my $hr = {k => 12};	d($hr)
+FORM	chain	$hr->{l}[0]	my $hr = {l => [12, 5]};	d($hr)
+FORM	chmiss	$hr->{q}{w}	my $hr = {j => 3};	d($hr)
+FORM	callel	$g->()->{k}	my $hr = {k => 12}; my $g = sub { $hr };	d($hr)
+FORM	arylen	$#a	my @a = (1, 12, 3);	dl(@a)
+FORM	substr	substr($x, 0, 2)	my $x = "1234";	d($x)
+FORM	mysite	my $m		d($m)
+FORM	paren.my	($x)	my $x = 12;	d($x)
+FORM	paren.helem	($h{k})	my %h = (k => 12, j => 3);	dh(%h)
+FORM	paren.hmiss	($h{zz})	my %h = (j => 3);	dh(%h)
+FORM	paren.chain	($hr->{l}[0])	my $hr = {l => [12, 5]};	d($hr)
+FORM	ternt.my	($c ? $x : $y)	my $x = 12; my $c = 1; my $y = 34;	d($x) . d($y)
+FORM	ternt.helem	($c ? $h{k} : $y)	my %h = (k => 12, j => 3); my $c = 1; my $y = 34;	dh(%h) . d($y)
+FORM	ternt.hmiss	($c ? $h{zz} : $y)	my %h = (j => 3); my $c = 1; my $y = 34;	dh(%h) . d($y)
+FORM	ternt.chain	($c ? $hr->{l}[0] : $y)	my $hr = {l => [12, 5]}; my $c = 1; my $y = 34;	d($hr) . d($y)
+FORM	ternf.my	($c ? $y : $x)	my $x = 12; my $c = 0; my $y = 34;	d($x) . d($y)
+FORM	ternf.helem	($c ? $y : $h{k})	my %h = (k => 12, j => 3); my $c = 0; my $y = 34;	dh(%h) . d($y)
+FORM	ternf.hmiss	($c ? $y : $h{zz})	my %h = (j => 3); my $c = 0; my $y = 34;	dh(%h) . d($y)
+FORM	ternf.chain	($c ? $y : $hr->{l}[0])	my $hr = {l => [12, 5]}; my $c = 0; my $y = 34;	d($hr) . d($y)
+FORM	ternel.my	($c ? $x : $g{f})	my $x = 12; my $c = 1; my %g = (e => 34);	d($x) . dh(%g)
+FORM	ternel.helem	($c ? $h{k} : $g{f})	my %h = (k => 12, j => 3); my $c = 1; my %g = (e => 34);	dh(%h) . dh(%g)
+FORM	ternel.hmiss	($c ? $h{zz} : $g{f})	my %h = (j => 3); my $c = 1; my %g = (e => 34);	dh(%h) . dh(%g)
+FORM	ternel.chain	($c ? $hr->{l}[0] : $g{f})	my $hr = {l => [12, 5]}; my $c = 1; my %g = (e => 34);	d($hr) . dh(%g)
+FORM	asg.my	($x = 5)	my $x = 12;	d($x)
+FORM	asg.helem	($h{k} = 5)	my %h = (k => 12, j => 3);	dh(%h)
+FORM	asg.hmiss	($h{zz} = 5)	my %h = (j => 3);	dh(%h)
+FORM	asg.chain	($hr->{l}[0] = 5)	my $hr = {l => [12, 5]};	d($hr)
+FORM	ternasg.my	($c ? $x = 5 : $y)	my $x = 12; my $c = 1; my $y = 34;	d($x) . d($y)
+FORM	ternasg.helem	($c ? $h{k} = 5 : $y)	my %h = (k => 12, j => 3); my $c = 1; my $y = 34;	dh(%h) . d($y)
+FORM	ternasg.hmiss	($c ? $h{zz} = 5 : $y)	my %h = (j => 3); my $c = 1; my $y = 34;	dh(%h) . d($y)
+FORM	ternasg.chain	($c ? $hr->{l}[0] = 5 : $y)	my $hr = {l => [12, 5]}; my $c = 1; my $y = 34;	d($hr) . d($y)
+FORM	asgasg.my	(($x = 5) = 6)	my $x = 12;	d($x)
+FORM	asgasg.helem	(($h{k} = 5) = 6)	my %h = (k => 12, j => 3);	dh(%h)
+FORM	asgasg.hmiss	(($h{zz} = 5) = 6)	my %h = (j => 3);	dh(%h)
+FORM	asgasg.chain	(($hr->{l}[0] = 5) = 6)	my $hr = {l => [12, 5]};	d($hr)
+FORM	opasg.my	($x .= 5)	my $x = 12;	d($x)
+FORM	opasg.helem	($h{k} .= 5)	my %h = (k => 12, j => 3);	dh(%h)
+FORM	opasg.hmiss	($h{zz} .= 5)	my %h = (j => 3);	dh(%h)
+FORM	opasg.chain	($hr->{l}[0] .= 5)	my $hr = {l => [12, 5]};	d($hr)
+FORM	orasg.my	($x ||= 5)	my $x = 12;	d($x)
+FORM	orasg.helem	($h{k} ||= 5)	my %h = (k => 12, j => 3);	dh(%h)
+FORM	orasg.hmiss	($h{zz} ||= 5)	my %h = (j => 3);	dh(%h)
+FORM	orasg.chain	($hr->{l}[0] ||= 5)	my $hr = {l => [12, 5]};	d($hr)
+FORM	incr.my	(++$x)	my $x = 12;	d($x)
+FORM	incr.helem	(++$h{k})	my %h = (k => 12, j => 3);	dh(%h)
+FORM	incr.hmiss	(++$h{zz})	my %h = (j => 3);	dh(%h)
+FORM	incr.chain	(++$hr->{l}[0])	my $hr = {l => [12, 5]};	d($hr)
+FORM	do.my	do { $x }	my $x = 12;	d($x)
+FORM	do.helem	do { $h{k} }	my %h = (k => 12, j => 3);	dh(%h)
+FORM	do.hmiss	do { $h{zz} }	my %h = (j => 3);	dh(%h)
+FORM	do.chain	do { $hr->{l}[0] }	my $hr = {l => [12, 5]};	d($hr)
+FORM	or.my	($x || $y)	my $x = 12; my $y = 34;	d($x) . d($y)
+FORM	or.helem	($h{k} || $y)	my %h = (k => 12, j => 3); my $y = 34;	dh(%h) . d($y)
+FORM	or.hmiss	($h{zz} || $y)	my %h = (j => 3); my $y = 34;	dh(%h) . d($y)
+FORM	or.chain	($hr->{l}[0] || $y)	my $hr = {l => [12, 5]}; my $y = 34;	d($hr) . d($y)
+FORM	and.my	($c && $x)	my $x = 12; my $c = 1;	d($x)
+FORM	and.helem	($c && $h{k})	my %h = (k => 12, j => 3); my $c = 1;	dh(%h)
+FORM	and.hmiss	($c && $h{zz})	my %h = (j => 3); my $c = 1;	dh(%h)
+FORM	and.chain	($c && $hr->{l}[0])	my $hr = {l => [12, 5]}; my $c = 1;	d($hr)
+FORM	dor.my	($x // $y)	my $x = 12; my $y = 34;	d($x) . d($y)
+FORM	dor.helem	($h{k} // $y)	my %h = (k => 12, j => 3); my $y = 34;	dh(%h) . d($y)
+FORM	dor.hmiss	($h{zz} // $y)	my %h = (j => 3); my $y = 34;	dh(%h) . d($y)
+FORM	dor.chain	($hr->{l}[0] // $y)	my $hr = {l => [12, 5]}; my $y = 34;	d($hr) . d($y)
+FORM	local.my	(local $os)	$os = 12;	d($os)
+FORM	local.helem	(local $h{k})	my %h = (k => 12, j => 3);	dh(%h)
+FORM	local.hmiss	(local $h{zz})	my %h = (j => 3);	dh(%h)
+FORM	local.chain	(local $hr->{l}[0])	my $hr = {l => [12, 5]};	d($hr)
+FORM	locasg.my	(local $os = 5)	$os = 12;	d($os)
+FORM	locasg.helem	(local $h{k} = 5)	my %h = (k => 12, j => 3);	dh(%h)
+FORM	locasg.hmiss	(local $h{zz} = 5)	my %h = (j => 3);	dh(%h)
+FORM	locasg.chain	(local $hr->{l}[0] = 5)	my $hr = {l => [12, 5]};	d($hr)
+FORM	list.my	($x, $y)	my $x = 12; my $y = 34;	d($x) . d($y)
+FORM	list.helem	($h{k}, $y)	my %h = (k => 12, j => 3); my $y = 34;	dh(%h) . d($y)
+FORM	list.hmiss	($h{zz}, $y)	my %h = (j => 3); my $y = 34;	dh(%h) . d($y)
+FORM	list.chain	($hr->{l}[0], $y)	my $hr = {l => [12, 5]}; my $y = 34;	d($hr) . d($y)
+FORM	list2.my	($y, ($x))	my $x = 12; my $y = 34;	d($x) . d($y)
+FORM	list2.helem	($y, ($h{k}))	my %h = (k => 12, j => 3); my $y = 34;	dh(%h) . d($y)
+FORM	list2.hmiss	($y, ($h{zz}))	my %h = (j => 3); my $y = 34;	dh(%h) . d($y)
+FORM	list2.chain	($y, ($hr->{l}[0]))	my $hr = {l => [12, 5]}; my $y = 34;	d($hr) . d($y)
+FORM	lslice.my	($x, $y)[0]	my $x = 12; my $y = 34;	d($x) . d($y)
+FORM	lslice.helem	($h{k}, $y)[0]	my %h = (k => 12, j => 3); my $y = 34;	dh(%h) . d($y)
+FORM	lslice.hmiss	($h{zz}, $y)[0]	my %h = (j => 3); my $y = 34;	dh(%h) . d($y)
+FORM	lslice.chain	($hr->{l}[0], $y)[0]	my $hr = {l => [12, 5]}; my $y = 34;	d($hr) . d($y)
+FORM	rep.my	(($x) x 2)	my $x = 12;	d($x)
+FORM	rep.helem	(($h{k}) x 2)	my %h = (k => 12, j => 3);	dh(%h)
+FORM	rep.hmiss	(($h{zz}) x 2)	my %h = (j => 3);	dh(%h)
+FORM	rep.chain	(($hr->{l}[0]) x 2)	my $hr = {l => [12, 5]};	d($hr)
+FORM	scalar.my	scalar($x)	my $x = 12;	d($x)
+FORM	scalar.helem	scalar($h{k})	my %h = (k => 12, j => 3);	dh(%h)
+FORM	scalar.hmiss	scalar($h{zz})	my %h = (j => 3);	dh(%h)
+FORM	scalar.chain	scalar($hr->{l}[0])	my $hr = {l => [12, 5]};	d($hr)
+FORM	arr	@a	my @a = (1, 12);	dl(@a)
+FORM	hash	%h	my %h = (k => 12);	dh(%h)
+FORM	arrd	@$ar	my $ar = [1, 12];	d($ar)
+FORM	arrdb	@{ $hr->{l} }	my $hr = {l => [12, 5]};	d($hr)
+FORM	arrpost	$ar->@*	my $ar = [1, 12];	d($ar)
+FORM	hashd	%$hr	my $hr = {k => 12};	d($hr)
+FORM	aslice	@a[0, 1]	my @a = (1, 12, 3);	dl(@a)
+FORM	aslice1	@a[1]	my @a = (1, 12, 3);	dl(@a)
+FORM	hslice	@h{"k", "j"}	my %h = (k => 12, j => 3);	dh(%h)
+FORM	hslicem	@h{"k", "zz"}	my %h = (k => 12);	dh(%h)
+FORM	aslicer	@$ar[0, 1]	my $ar = [1, 12, 3];	d($ar)
+FORM	hslicer	@{$hr}{"k", "j"}	my $hr = {k => 12, j => 3};	d($hr)
+FORM	hslicep	$hr->@{"k", "j"}	my $hr = {k => 12, j => 3};	d($hr)
+FORM	values	values(%h)	my %h = (k => 12);	dh(%h)
+FORM	mylist	my ($m, $o)		d($m) . d($o)
+FORM	myarr	my @m		dl(@m)
+FORM	ternarr	($c ? @a : @b)	my @a = (1, 12); my @b = (3); my $c = 1;	dl(@a) . dl(@b)
+FORM	ternsl	($c ? @a[0, 1] : @h{"k"})	my @a = (1, 12); my %h = (k => 3); my $c = 1;	dl(@a) . dh(%h)
+FORM	asgarr	(@a = (5, 6))	my @a = (1, 12);	dl(@a)
+FORM	asghash	(%h = (k => 5))	my %h = (k => 12);	dh(%h)
+FORM	asgslice	(@h{"k", "j"} = (5, 6))	my %h = (k => 12);	dh(%h)
+FORM	asglist	(($x, $h{k}) = (5, 6))	my ($x, %h) = (12);	d($x) . dh(%h)
+FORM	asgmyarr	(my @m = @a)	my @a = (1, 12);	dl(@a) . dl(@m)
+FORM	asgmy	(my $m = $x)	my $x = 12;	d($x) . d($m)
+FORM	asgmyl	(my ($m, $o) = @a)	my @a = (1, 12);	dl(@a) . d($m) . d($o)
+FORM	doarr	do { @a }	my @a = (1, 12);	dl(@a)
+FORM	arrlist	(@a, $h{k})	my @a = (1, 12); my %h = (k => 3);	dl(@a) . dh(%h)
+FORM	locarr	(local @oa = (5, 6))	@oa = (1, 12);	dl(@oa)
+POSITION	rscalar	$R = d(scalar(PLACE));		
+POSITION	rlist	my @l = PLACE; $R = dl(@l);		
+POSITION	rsub	$R = dl(sub { PLACE }->());		
+POSITION	assign	PLACE = 7;		
+POSITION	chained	$R = dl(PLACE = 7);		
+POSITION	ascat	PLACE .= 7;		
+POSITION	asadd	PLACE += 7;		
+POSITION	asor	PLACE ||= 7;		
+POSITION	asdor	PLACE //= 7;		
+POSITION	lone	(PLACE) = (7, 8);		
+POSITION	lfirst	(PLACE, $w) = (7, 8);		
+POSITION	llast	($w, PLACE) = (7, 8);		
+POSITION	lswap	(PLACE, $w) = ($w, PLACE);		
+POSITION	ternpos	($w ? PLACE : $R) = 7;		
+POSITION	local	{ local PLACE = 7; $R = READ; }		
+POSITION	undef	undef PLACE;		
+POSITION	formy	for my $e (PLACE) { $e = 7 }		
+POSITION	fortopic	for (PLACE) { s/^/z/ }		
+POSITION	forpost	$_ .= 7 for PLACE;		
+POSITION	formixed	for my $e ($w, PLACE) { $e .= 7 }		
+POSITION	forparen	for my $e ((PLACE), $w) { $e .= 7 }		
+POSITION	forvar	for PLACE (7, 8) { $R .= READ }		
+POSITION	forgrep	$_ .= 7 for grep { 1 } PLACE;		
+POSITION	formap	$_ .= 7 for map { $_ } PLACE;		
+POSITION	forsort	$_ .= 7 for sort { $a cmp $b } PLACE, $w;		
+POSITION	map	my @j = map { $_ .= 7 } PLACE; $R = dl(@j);		
+POSITION	mapexpr	my @j = map($_ .= 7, PLACE); $R = dl(@j);		
+POSITION	mapparen	my @j = map { $_ .= 7 } (PLACE, $w); $R = dl(@j);		
+POSITION	mapref	$$_ .= 7 for map { \$_ } PLACE;		
+POSITION	grep	my @j = grep { $_ .= 7 } PLACE; $R = dl(@j);		
+POSITION	grepparen	my @j = grep { $_ .= 7 } (PLACE, $w); $R = dl(@j);		
+POSITION	first	List::Util::first { $_ .= 7; 0 } PLACE;		
+POSITION	arg	aw(PLACE);		
+POSITION	argsecond	aw2($w, PLACE);		
+POSITION	argparen	aw((PLACE));		
+POSITION	argamp	&aw(PLACE);		
+POSITION	argcode	$cr->(PLACE);		
+POSITION	argmeth	main->mw(PLACE);		
+POSITION	argproto	pw(PLACE);		
+POSITION	postinc	$R = d(PLACE++);		
+POSITION	preinc	$R = d(++PLACE);		
+POSITION	subst	$R = d(PLACE =~ s/1/a/);		
+POSITION	trans	$R = d(PLACE =~ tr/1/z/);		
+POSITION	chomp	$R = chomp(PLACE);		
+POSITION	chomplist	chomp(PLACE, $w);		
+POSITION	chop	$R = chop(PLACE);		
+POSITION	push	push PLACE, 7;		
+POSITION	pushd	push @{ PLACE }, 7;		
+POSITION	splice	splice(PLACE, 0, 1, 7);		
+POSITION	vivelem	PLACE->{x} = 7;		
+POSITION	ref	my $ref = \PLACE; $$ref = 7;		
+POSITION	refparen	my @r = \(PLACE); $$_ = 7 for @r;		
+POSITION	substr4	substr(PLACE, 0, 1, "z");		
+POSITION	substrl	substr(PLACE, 0, 1) = "z";		

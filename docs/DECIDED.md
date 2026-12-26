@@ -11,6 +11,9 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s556p5 (2026-12-27, Opus agent) -- plan study 5 (#8509): feature interactions
+- fuzzers, cross product, place forms x place positions: `difftest-ops.pl` and `difftest-eval.pl` are used up (0 new in 1.00 CPU-h and the whole list); 138 forms x 54 positions = 4,966 of 6,126 cells equal, 37 causes, 12 new, none ordinary; a cross product is the coverage number of a cluster under repair, not a finder of ordinary bugs -> `docs/details-plan-s556.md` 6, `tools/closed-set/place-cross.pl`.
+
 ## s556p6 (2026-12-27, Opus agent) -- plan study 6 (#8510): perl's own suite as a worklist
 - **which IN tasks would pass or expose the most rows of perl's t/; does the suite serve the exit criteria**: 87 IN tasks own 12,093 rows, #6760 (6,891) and #1693 (4,192) 92 % of them, the rest a median of 4; 79 of the 87 were never met by a held program, no ordinary silent wrong open that morning has a row; 1,126 hidden rows stood behind ANOTHER stop than recorded (#1720: a ruled code block) -> `docs/details-plan-s556.md` 7, `baselines/details-plan-s556/suite-worklist.tsv`
 
