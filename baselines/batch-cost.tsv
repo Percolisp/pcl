@@ -16,3 +16,4 @@ s556i	s556	2026-12-27	284001	138	13448	0	-	the instruments batch on -190: calend
 s556t	s556	2026-12-27	260548	99	6205	2	-	#8454 (queue waiting measured, tools/queue-waiting.pl) #8450 (the sample canary: measured no, not built); fast-forwarded, no gate (tools + docs)
 s556p4	s556	2026-12-27	310591	67	1847	1	-	plan study 4 (#8508): the generated operator matrix, 20 operators 10,711 cells 88.6 % identical; #8540 filed (ordinary); #8537 #8538 filed by the reviewing session; cherry-picked
 s556p3	s556	2026-12-27	315997	78	2538	1	-	plan study 3 (#8507): the parse compared with perl`s own (Deparse -p both sides), 13,683 statements of 190 files, 0 of PCL`s differ; #8527 filed (ordinary, from its smoke program); cherry-picked
+s556p7	s556	2026-12-27	346721	54	742	0	-	plan study 7 (#8511): the structural changes ranked (377 tasks, 21 changes, five hold 97); did the earlier structural batches pay; cherry-picked

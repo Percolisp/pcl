@@ -14,8 +14,9 @@ MEASURED answer is kept and updated; `tools/review-calendar.pl` brings it up eve
 - **Done**: study 1 (section 2, where the bugs come from), study 2 (section 3, how many are left), study 3
   (section 4, the parse compared with perl's own: 13,683 statements of 190 files, none of PCL's groups an
   operator differently -- below 0.22 per 1,000), study 4 (section 5, perl's operator table as a generated matrix:
-  20 operators, 10,711 cells, 88.6 % identical, 5 new causes of which 1 ordinary).  **Running** (s556): 5
-  (feature interactions: section 6), 7 (one answerer per question: the structural rank, section 8).  **Not
+  20 operators, 10,711 cells, 88.6 % identical, 5 new causes of which 1 ordinary), study 7 (section 8, one
+  answerer per question: 21 structural changes ranked, five of them hold 97 of the 203 tasks one change would
+  have made impossible).  **Running** (s556): 5 (feature interactions: section 6).  **Not
   started**: 6 (perl's own suite as a ranked worklist; waits for the hygiene batch s556u, #8502 #8503).
   **Found on the way and in a fix batch (s556e)**: two ordinary silent wrongs, #8527 (`return X or Y`) and #8540
   (a file name is characters, not bytes).  Study 8 (what "done" means, what each
@@ -44,8 +45,14 @@ MEASURED answer is kept and updated; `tools/review-calendar.pl` brings it up eve
     line, and bareword, block-or-hash and call-context decisions were not compared.
   - Generating cells from perl's own operator table works and is cheap (study 4), and finds mostly RARE causes:
     it can replace hand tables and neighbour probes, not the draw of real programs.
-  - Not known yet: whether any class is running dry (studies 5 and 7 give the remaining denominators) and whether
-    the CPAN rate falls (two or three draws are not a trend).
+  - A structural change PAYS when every asker of the question is moved, and not otherwise (study 7): overload
+    dispatch as one function took its cluster from 10 of 194 filed tasks to 2 of 490, with no ordinary silent
+    wrong since; the builtin class table did not lower its cluster (11 of 198 -> 23 of 486), because readers
+    remain that never ask the table (`return` is one: #8527).  So a structural batch's bar is the list of
+    askers before and after, plus a guard against a new one.  The rank: place (#7072), bareword (#7073), the
+    binding record (#7302), the term reducer (#7670; perl has it as data, `perly.y`), the import record (#7300).
+  - Not known yet: whether the interaction class is running dry (study 5) and whether the CPAN rate falls (two
+    or three draws are not a trend).
 
 ## 2. Where the bugs come from (study s556p1, #8505)
 
