@@ -89,7 +89,7 @@ for my $c (qw(podman docker)) {
 plan skip_all => "no container runtime: probed `podman info` then `docker info`, "
                . "neither answered" unless $RT;
 
-plan tests => 17;
+plan tests => 20;
 
 diag("container runtime: $RT");
 
@@ -200,7 +200,32 @@ SH
 
 # ========================================================== (b) a normal user
 # The shape a person actually has: not root, installing into $HOME/.local.
+#
+# heap.sh (task #5518) asks the installed pcl for the command line it starts a
+# program with, then asks THIS image's SBCL, on the installed core, for the
+# collector parameters: at 1,024 MB, at the machine's size as SBCL sets them,
+# and at that size after the nursery form.  The form names three symbols that
+# another SBCL may not have, so the 2.5.2 leg is what proves it there.
 {
+    open my $hs, '>', "$legs/heap.sh" or die $!;
+    print $hs <<'SH';
+set -eu
+pcl="$HOME/.local/bin/pcl"
+line=$("$pcl" --verbose -e 'print "ran\n"' 2>&1)
+printf '%s\n' "$line" | grep '^ran$'
+mb=$(printf '%s\n' "$line" | perl -ne 'print $1 if /--dynamic-space-size (\d+)/')
+core=$(printf '%s\n' "$line" | perl -ne 'print $1 if /--core (\S+)/')
+form=$(perl -I/src/tools/lib -MPCLSbcl -e 'print PCLSbcl::nursery_form($ARGV[0])' "$mb")
+case "$line" in *"$form"*) echo "HEAP flag=$mb form=carried";; *) echo "HEAP flag=$mb form=MISSING";; esac
+ask='(format t "~D~{ ~D~}~%" (sb-ext:bytes-consed-between-gcs) (loop for g below sb-vm:+pseudo-static-generation+ collect (sb-ext:generation-bytes-consed-between-gcs g)))'
+run() { size=$1; shift; sbcl --core "$core" --dynamic-space-size "$size" --noinform --non-interactive "$@" --eval "$ask"; }
+sbcl --version
+echo "GC base:   $(run 1024)"
+echo "GC larger: $(run "$mb")"
+echo "GC pinned: $(run "$mb" --eval "$form")"
+SH
+    close $hs;
+    chmod 0755, "$legs/heap.sh";
     my ($out, $rc) = leg('legb', <<'SH');
 set -euo pipefail
 su - "$CUSER" -c '
@@ -210,6 +235,7 @@ su - "$CUSER" -c '
   echo "--- installed, now running as $(id -un) ---"
   "$HOME/.local/bin/pcl" -e "print 40 + 2, qq{\n}"
   echo "print 1;" | "$HOME/.local/bin/pl2cl" > /dev/null && echo "pl2cl ok"
+  bash /legs/heap.sh
 '
 SH
     is($rc, 0, '(b) a NON-ROOT user can install into $HOME/.local')
@@ -217,6 +243,16 @@ SH
     like($out, qr{export PATH="\Q$CHOME\E/\.local/bin:\$PATH"},
          '(b) and is told the exact line that puts it on PATH') or diag(tail($out, 20));
     like($out, qr/^42$/m, '(b) and the installed pcl runs from that user\'s shell');
+    my ($flag) = $out =~ /^HEAP flag=(\d+) form=carried$/m;
+    ok(($flag // 0) > 1024 && $out =~ /^ran$/m,
+       '(b) the installed pcl starts a program with the machine\'s heap and the nursery form (#5518)')
+        or diag(tail($out, 20));
+    my %gc = $out =~ /^GC (\w+):\s+(\d+(?: \d+)+)$/mg;
+    is($gc{pinned} // 'no answer', $gc{base} // 'no base',
+       '(b) ... and that form gives this SBCL the collector parameters of a 1,024 MB heap')
+        or diag(tail($out, 20));
+    isnt($gc{larger} // 'no answer', $gc{base} // 'no answer', '(b) ... which it does not have without the form');
+    diag("(b) $_") for $out =~ /^((?:SBCL|HEAP|GC) .*)$/mg;
 }
 
 # ================================================ (c) + (d) a SHARED install
