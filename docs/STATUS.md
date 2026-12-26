@@ -98,7 +98,7 @@ is [`not-supported.md`](not-supported.md). The main items:
 | perl 5.38 `class`/`field`/`method` | refused when the feature is provably in use; planned |
 | taint mode | not supported |
 | very deep recursion | a call chain more than about 15,000 calls deep (about 10,000 through an anonymous sub or a sub with `local`, about 6,700 through a recursive `sort` comparator) ends the program with one line, `PCL: recursion too deep ...`, exit status 1; `eval` cannot trap it. perl has no fixed limit. An accepted limit ([`ns-deep-recursion`](not-supported.md#ns-deep-recursion)) |
-| memory | on Linux a program may use the machine's memory, up to 16 GB (`PCL_DYNAMIC_SPACE_MB=N` sets another ceiling; `pcl --cache-info` prints the number); on other systems SBCL's default heap, as before, until the macOS leg of the install matrix exists. A program that needs more ends with SBCL`s own `Heap exhausted` report, several lines and not a tidy one. perl grows until the machine refuses |
+| memory | on Linux a program may use the machine's memory, up to 16 GB (`PCL_DYNAMIC_SPACE_MB=N` sets another ceiling; `pcl --cache-info` prints the number); on other systems SBCL's default heap, as before, until the macOS leg of the install matrix exists. A program that needs more ends with SBCL`s own `Heap exhausted` report, some forty lines and not a tidy one (#8501). perl grows until the machine refuses |
 | warnings | PCL emits no warnings-gated diagnostics; `use warnings` is accepted and has no effect |
 | exact error-message text | not a goal; error *behaviour* (`die`, `$@`, exit status) is |
 | indirect object syntax with a scalar invocant (`method $obj LIST`) | maybe later; `new Foo(...)` with a class name works, `method $obj ...` is dropped with a message |

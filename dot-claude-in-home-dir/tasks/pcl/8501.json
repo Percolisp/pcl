@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-26",
+   "description" : "FOUND s556 (2026-12-26, the reviewing session), writing the `memory` row of docs/STATUS.md at the merge of s555af (MAIN-READY-193).  Not new: the same report as at SBCL's 1 GB before #5518; a `pcl` run on Linux now has the machine's memory, so it is met later.\n\n    PCL_DYNAMIC_SPACE_MB=600 ./pcl big.pl    # my @a; push @a, \"x\" x 1000 for 1 .. 3_000_000;\n    -> 43 lines: `Heap exhausted during garbage collection: 640 bytes available, 4016 requested.`, the generation table, `fatal error encountered in SBCL pid ...: Heap exhausted, game over.`, a backtrace of frames; exit status 1.\n    PCL_DYNAMIC_SPACE_MB=600 ./pcl big2.pl   # my $s = \"x\" x 400_000_000; my $t = $s . $s;\n    -> `Heap exhausted during allocation: 600834048 bytes available, 1600000016 requested.` and the same table.\n\nperl: `Out of memory!` (one line) or the kernel's kill.  THE RULE it breaks: errors are TIDY, one line, never a Lisp backtrace (CLAUDE.md, Standing rules).  TWO CASES, to separate before a fix: (a) exhausted DURING ALLOCATION of one large object is a Lisp condition (`sb-kernel:heap-exhausted-error`, a `storage-condition`) and can be turned into one line `Out of memory!` + exit by the top-level handler -- the cheap measurement: does the top-level handler see it today, and what prints the table (SBCL prints it from the allocator before signalling: can `sb-ext:*gc-...*` / the runtime's `gc_heap_exhausted_error_or_lose` be made quiet, or is stderr redirected for that moment)?  (b) exhausted DURING GARBAGE COLLECTION is fatal inside SBCL's C runtime (`lose`): no Lisp code runs; a tidy line would need a wrapper process or a soft limit below the hard one (a GC trigger that dies tidily at, say, 95 %% of the dynamic space: `sb-ext:*after-gc-hooks*` reading `(sb-kernel:dynamic-usage)`).  NOT TRIED: either.",
+   "found_by" : "probe (the reviewing session, while writing a status row at a merge)",
+   "frequency" : "rare",
+   "frequency_reason" : "needs more memory than the machine has (Linux) or than SBCL's default elsewhere",
+   "id" : 8501,
+   "mechanism" : "location-caller-warnings",
+   "mechanism_reason" : "the failure experience, as #2108: what a fatal end prints",
+   "status" : "pending",
+   "subject" : "NOT TIDY (loud, rare since #5518): a program that exhausts its heap ends with SBCL's own report -- `Heap exhausted during garbage collection` / `during allocation`, the generation table and a Lisp backtrace, 43 lines -- where every other fatal end is one line",
+   "triage" : "in",
+   "triage_reason" : "the tidy-error rule; no value is wrong"
+}
