@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FOUND by s556e while reading t/op/magic.t beside #8540; MADE by #8540's sink rule being applied to %ENV as well.\n\n  use utf8; $ENV{X} = \"caf\\xe9 as a letter\"; print length $ENV{X}, $ENV{X} eq THE STRING; and a child prints it\n  perl 5.40.3: 4, equal, child gets 63 61 66 e9.  BASE (2931ae94f..52e54e599): 4, equal, child gets c3 a9.  TREE (s556e): 5, NOT equal, child gets c3 a9.\n\nperl's %ENV does not depend on the UTF-8 flag: it downgrades key and value when it can, so the rule is exact from the content alone: every character below 256 -> one octet each; any above 255 -> the UTF-8 octets of the whole string.\n\nTHE FIX is written: branch s556e-env (one commit over the batch): %p-env-bytes in the %ENV layer (read, store, remove, exists, local) instead of %p-sys-bytes.",
+   "found_by" : "s556e (companion row read)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "a decoded value stored in %ENV and read or compared in the same program",
+   "id" : "8569",
+   "mechanism" : "byte-strings",
+   "mechanism_reason" : "the sink rule for file names used where perl has another rule",
+   "status" : "pending",
+   "subject" : "%ENV: a value or key of text whose letters are all below 256 is exported and read back as UTF-8 octets; perl downgrades it",
+   "triage" : "in",
+   "triage_reason" : "silent wrong in core %ENV"
+}

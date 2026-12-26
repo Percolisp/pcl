@@ -28,13 +28,14 @@ MEASURED answer is kept and updated; `tools/review-calendar.pl` brings it up eve
   every place position, 4,966 of 6,126 cells equal perl = 81.1 %, 12 new causes, all rare; the two old fuzzers
   found nothing in 111,460 cases).  **ALL SEVEN MEASURING STUDIES ARE IN** (2026-12-27 01:38).
   **Found on the way and in a fix batch (s556e)**: two ordinary silent wrongs, #8527 (`return X or Y`) and #8540
-  (a file name is characters, not bytes).  Study 8 (what "done" means, what each
-  channel costs: section 9) is written by the reviewing session when the plan is put together.
-- **NOT YET WRITTEN: section 1, THE VERDICT AND THE PLAN** -- first the verdict per kind (possible / not, on
-  which numbers, what would overturn it), then the split by class with shares, the forecast per kind, ONE method
-  per class with the number that says the class is done, what stops, the order as batches, and the owner's
-  decisions.  It is written by the reviewing session from the studies and brought to the owner BEFORE any of
-  its batches is launched.  Until it exists, the short answer is the next paragraph.
+  (a file name is characters, not bytes).  Study 8 (what "done" means, what each channel costs) is section 9.
+- **WRITTEN 2026-12-27: section 1, THE VERDICT AND THE WAY THERE, and section 9 (what "done" means, what a channel
+  costs).  It is a PROPOSAL: section 1e lists six decisions that are the owner's, and none of the plan's batches
+  is launched before they are answered.**  THE VERDICT IN TWO LINES: PCL is possible as a Perl for programs that
+  need core Perl and pure-Perl modules -- reached for scripts to within its list of limits, a bounded amount of
+  work for pure-Perl CPAN code to a stated RATE, never "everything"; it is NOT possible, on this road, as "a Perl
+  that runs CPAN", because two thirds of CPAN reaches compiled (XS) code and no detail fixing moves that.  The
+  paragraph below is the evidence in short; section 1 is the text to read.
 - **The short answer so far** (studies 1 and 2; `docs/method-review-s556.md` section 1):
   - "A bug for every one we fix" is true as a COUNT (0.82 found per fixed) and false for ORDINARY bugs (0.22 and
     falling): what grows is the list of RARE differences (133 -> 210 open), and our own probes and tables file
@@ -77,6 +78,147 @@ MEASURED answer is kept and updated; `tools/review-calendar.pl` brings it up eve
     generation is how a class is shown finished and kept finished.
   - Not known yet: whether the CPAN rate falls (two or three draws are not a trend) -- the verdict for code with
     dependencies turns on it.
+
+## 1. THE VERDICT, AND THE WAY THERE (the reviewing session, 2026-12-27; a PROPOSAL until the owner has ruled on 1e)
+
+Written from sections 2 to 9.  Every number names its section; nothing here was measured again.  The verdict is given
+per kind of program because the measurements differ by kind, and a "no" is written as plainly as a "yes".
+
+### 1a. The verdict
+
+**PCL is possible as a Perl for programs that need core Perl and pure-Perl modules.  It is not possible, by the road
+this project is on, as "a Perl that runs CPAN".**  The first is close for scripts and a bounded, countable amount of
+work for pure-Perl CPAN code, to a stated RATE and never to "everything".  The second is stopped by compiled (XS)
+code, not by details: no amount of detail fixing moves it.
+
+| kind of program | today | verdict | it rests on | what would overturn it |
+|---|---|---|---|---|
+| 1. plain scripts | 96.5 - 97.0 % identical to perl (Rosetta 627 of 650, PWC-A 458 of 472, PWC-A2 120 of 124) | **POSSIBLE, and reached to within its list** | the last fresh draw found NO new cause in 124 programs (3a: 0, interval 0 - 3.0 per 100); what still differs is almost all LISTED (36 of 41 failures in s553's reading; 3 of PWC-A2's 4) | a fresh draw from a DIFFERENT source finding 3 or more new ordinary silent wrongs in 100 |
+| 2. scripts with input | 97.3 - 97.9 % (PWC-IN 237 of 242, PWC-FED 290 of 298) | **POSSIBLE, one or two draws from shown** | 1 new ordinary silent wrong in 125 unread programs (3a: 0.8, 0.02 - 4.5) | the same |
+| 3. CPAN, core-only dependencies | 75 - 81 % of distributions pass ALL their own tests (CPAN-R 109 of 135; fresh draws 95 of 127, 98 of 128) | **POSSIBLE TO A RATE; "a draw finds nothing" is not in sight** | 2.7 new ordinary silent wrongs per 100 unread distributions (3a: 1.1 - 5.7); at least 151 causes of ours left in that population, 25 seen (3c: 63 - 435); every cause read so far is a detail, none a wall (2, 7h) | three further draw-and-fix rounds after which the rate is not lower (1c gives the rule that ends this without waiting for a trend) |
+| 4. CPAN, pure-Perl closure | 64 - 68 % (CPAN-D 60 of 94; fresh 63 of 93) | **POSSIBLE TO A RATE, further away** | 4.3 per 100 (3a: 1.2 - 11.0); at least 77 causes left, 21 seen (3c: 38 - 210); 49 % of the once-met causes sit in the distribution's own code, 37 % in a dependency few others load (3e) | the same; and a widely loaded module whose SECOND cause is a wall (not seen by any count here: 3e) |
+| 5. CPAN, XS in the closure | 73 - 74 of 100 pass, but only 38 - 39 of the 59 whose tests load their own code | **NOT POSSIBLE by fixing details** | 56 % of CPAN reaches an XS distribution and 10 % is XS itself (`docs/where-we-are-s553.md` Q2); a random distribution works in about 18 % of draws today and about 25 % with EVERY open task fixed; of those perl could judge with nothing compiled, 31 - 52 % work | a working XS bridge (`pclxs`, parked) or a decision to shim the few XS modules most closures load -- a different project, whose size nothing here measures |
+
+**Three things the question assumed, measured:**
+- **"The parser is finished": TRUE for what could be measured.**  PCL groups operators and list operators as perl's
+  own parser does on every one of 13,683 statements of 190 held files (4: below 0.22 per 1,000 at 95 %).  Not measured:
+  barewords, block-or-hash, call context; and the one parse bug the study found came from a hand-written line.
+- **"What is left is details": TRUE, and "details" is three things, not one.**  Of 465 wrong behaviours found since s545
+  (2): 45 % a missing case of something perl has as a CLOSED SET, 20 % an INTERACTION of two features that each work,
+  14 % ONE QUESTION ANSWERED IN TWO PLACES (29 % of the ordinary silent ones).  Lexing is 8 %, limits we chose 8 %.
+- **"We find a bug for every one we fix": TRUE AS A COUNT, FALSE FOR WHAT MATTERS.**  Ordinary bugs: 0.22 found per fixed,
+  4 open.  Rare spellings: the list grows (133 -> 214) and OUR OWN finders feed it -- neighbour probes filed 45 % of it
+  (2), and every generating method tried this session found rare causes almost only (5, 6, 7).  The mountain is the list
+  of rare differences; it is not a queue and it never empties, by construction.
+
+**What "possible" does not include, and never will on this design** (each is a LISTED limit, `docs/not-supported.md`, and
+each is a choice of representation, class 4 of 2): `DESTROY` at program exit and not at scope exit; no UTF-8 flag on a
+string; recursion about 15,000 deep; 8,192 thread-local slots; perl's regex engine reproduced by translation (code
+blocks, backtracking control).  They are 8 % of the wrong behaviours found and almost all of what still differs in
+scripts.  A program that depends on one of them does not run right, and no plan below changes that; changing one is
+its own decision (the DESTROY one is the owner's open decision #2370).
+
+**Not evaluated here:** speed and memory (`docs/cpan-runtime-comparison-s541.md`: the board's run phase is 4.2 times
+perl's; `docs/scaling-review-s552.md`).  Nothing in them was read as "impossible", and nothing in this plan improves them.
+
+### 1b. Why fixing has felt endless, in one paragraph
+
+Two different flows were counted as one.  The flow that decides whether a program runs right -- ordinary bugs -- is found
+by RUNNING PROGRAMS WE DID NOT WRITE (57 % of what programs find is ordinary; 3.0 ordinary causes per agent-hour on a
+CPAN draw) and it falls.  The flow that makes the task count grow is found by OUR OWN ENUMERATION (tables 11 %
+ordinary, neighbour probes 18 %, the operator matrix 1 in 5, the cross product 0 in 12, perl's own suite about 1 in 16)
+and it is, for practical purposes, infinite: perl is defined by its implementation, and every enumeration of a corner
+finds differences nobody's program has.  Each fix batch probed its neighbours and filed what it found, so each fix
+"found" bugs.  The cure is not a better finder.  It is to stop treating the second flow as work to be finished.
+
+### 1c. The way there
+
+**(1) The finders are split by what they are for.**
+- **DRAWS FIND.**  The main loop stays the sample of a kind (`docs/rosetta-plan.md`): draw by a fixed rule, one confined
+  run, census, fix every ordinary silent wrong and every cause that breaks two or more units.  It moves to WHERE THE RATE
+  IS: kinds 3 and 4.  Kinds 1 and 2 get one more fresh draw each from a source not yet read, and then only the round's
+  re-run.  Added to the census (3g): the walk with stand-ins for a distribution that stops at a dependency, so the
+  causes BEHIND the first are seen.
+- **GENERATION SHOWS A CLASS FINISHED AND KEEPS IT FINISHED.**  It replaces hand tables and neighbour probes.  The
+  operator matrix (5) is run once whole (about 2.3 CPU-hours and 4 agent-hours; forecast about 60 new causes, about 12
+  ordinary with the interval 0 - 67) and then stands in the round as a coverage number per operator.  The place cross
+  product (6) is the GUARD of the place change below.  The parse comparer (4) joins the round (four minutes).  What a
+  generated table finds that no program has met is a ROW OF THAT TABLE with its cause, not a task.
+- **STRUCTURE PREVENTS.**  One answerer per question, in the order of 8b taken by what PROGRAMS met: the bareword
+  (#7073), the binding record (#7302), the import record (#7300), the place (#7072), the term reducer (#7670; perl has
+  it as data, `perly.y`).  Together they hold 25 of the period's 83 ordinary silent wrongs.  ONE at a time, beside the
+  draws.  THE BAR of such a batch (8a, 8e): the list of every asker of the question before and after, all moved, and a
+  guard that refuses a new asker -- overload dispatch met that bar and its cluster went from 6 ordinary silent wrongs
+  to 0; the builtin class table did not (a reader of `return` never asked it: #8527) and its cluster did not fall.
+
+**(2) What stops.**  New hand tables.  Neighbour probes beyond "the same missing line" (already the rule; now also: a
+rare neighbour is NOT filed as a task unless it is silent AND a generated table cannot hold it).  The two old fuzzers
+(6: 111,460 cases, nothing new; the eval fuzzer knows 163 shapes).  Perl's own suite as a worklist (7): only #6760 and
+the two harness fixes (#8561 #8562) serve anything but its own number.  The sample canary (#8450: measured no).
+
+**(3) The rare list is a LIST.**  A rare difference is listed with an example (a row of a generated table, or an entry
+of `docs/not-supported.md`) and is fixed in three cases only: a program meets it (then it is ordinary), a structural
+change makes it free, or it is silent and costs a line.  Its count leaves the status line; what is reported is the
+coverage number of each table.
+
+**(4) The finish line is a number per kind, and the CPAN line has a rule that ENDS** (section 9 has the table).
+- Kinds 1 and 2: two consecutive fresh draws, from different sources, with no new ordinary silent wrong.  Kind 1 has
+  one of the two.
+- Kinds 3 and 4: a RATE -- fewer than 3 new ordinary silent wrongs per 100 unread distributions, shown at 95 %: 100 with
+  none or 158 with one (3f).  Because a falling rate cannot be shown in any affordable number of draws (3g: about 1,900
+  units a side), the rule is a BUDGET and not a trend: **four draw-and-fix rounds per kind, about 100 unread
+  distributions each; the last round and a half is the measurement.**  If it shows the rate, the claim for that kind is
+  made WITH the rate.  If it does not, the rate it shows is written into `docs/STATUS.md` as what a user can expect, and
+  the owner decides whether that product is worth more rounds.  Either way it ends.
+- Kind 5 is outside the claim.  Its number is reported, counted on the distributions whose tests load their own code.
+
+**(5) The order, as batches.**  Nothing below is launched before the owner's answers to 1e.
+1. NOW RUNNING, unaffected: the fix batch of the two ordinary silent wrongs the studies found (s556e: #8527, #8540);
+   s555ae (the last two of this morning's four).  After them criterion 1 reads 0 for the first time, if nothing new lands.
+2. The round on the merged tip (owed), with the parse comparer added.
+3. Draw round 1 of kind 3 and of kind 4 (two batches side by side), each followed by its fix batch.
+4. The first structural batch: the bareword (#7073), with the asker-list bar.
+5. The operator matrix whole, once (one batch: run, key every differing cell, file only the ordinary).
+6. Draw rounds 2 to 4 with a structural batch between each pair: binding, import, place (with the cross product as
+   its guard), term reducer.
+7. One fresh draw each for kinds 1 and 2 from a new source (the meta review picks it).
+8. The harness fixes of perl's own suite (#8562, #8561) and #6760, as one batch when a slot is free: they are the only
+   lines of that worklist that serve the exit criteria or expose rows nobody has seen (324,376 of them).
+
+**(6) What it costs, as far as the records say** (section 9).  A fix batch closes a task in a median of 0.83 hours of
+wall time (26 batches); a draw with its census is 0.6 to 2.3 agent-hours; a study or a structural design about 300,000
+tokens.  Four rounds for two kinds with their fix batches, five structural batches and the matrix are of the order of
+25 to 35 batches: about what s555 and s556 merged together.  **That is two to four sessions like this one to the END of
+the rule in (4)**, not to "CPAN works".  The hopeful reading of 3a (the rate falls as causes are fixed) puts a clean
+kind-3 draw at the 8th further draw (2nd to 18th): the budget of four rounds will most likely end on a stated rate, not
+on zero.  That is the expected outcome and it is said here in advance.
+
+### 1d. What would change this verdict
+
+- **For the better:** a fresh draw of kind 3 or 4 after two rounds with no new ordinary silent wrong; the operator
+  matrix whole finding few ordinary causes (the surface is then nearly covered); a structural batch whose cluster goes
+  to zero as overload's did.
+- **For the worse:** a cause BEHIND a first cause, in a module many closures load, that needs something listed as a
+  limit (scope-exit `DESTROY` is the candidate: `Scope::Guard`-shaped code, file handles closed by a destructor);
+  the rate of kinds 3 and 4 the same after the budget; a kind-1 draw from a new source well below 96 %.
+- **Not by any of this:** kind 5.  It changes only with compiled code or shims.
+
+### 1e. The owner's decisions
+
+1. **Is the product "core Perl and pure-Perl modules, to a stated rate"?**  It is what the evidence says is reachable.
+   If the product must be "CPAN", the work that decides it is the XS bridge, and this plan is the wrong plan.
+2. **The finish line per kind as worded in 1c (4) and section 9** -- in particular the BUDGET for kinds 3 and 4 (four
+   rounds each, then the rate is published and the question "more rounds?" is the owner's), replacing exit criterion 2's
+   "a held-out sample finds no new silent wrong" for those kinds (line 23 of THE ONE LIST).
+3. **Rare differences are LISTED, not queued** (1c (3)): the count of rare silent wrongs leaves the status line; a rare
+   neighbour is no longer filed as a task when a generated table holds it.
+4. **The order of the structural changes** (by what programs met: bareword, binding, import, place, term reducer) and
+   that they run ONE at a time with the asker-list bar.
+5. **Scope-exit `DESTROY`** (#2370, open since s539) is the one listed limit that could turn a "possible to a rate"
+   into a wall for kind 4.  Recommendation: decide it AFTER draw round 1 of kind 4 has been walked with stand-ins, on
+   the count of distributions that stop for it -- a number that does not exist today.
+6. **What to do with kind 5**: report its number and leave it, or start the separate evaluation of the XS road (which
+   modules, a bridge or shims, what size).  Not part of this plan either way.
 
 ## 2. Where the bugs come from (study s556p1, #8505)
 
@@ -1007,3 +1149,58 @@ module cache; its table does not exist either.  The guard moves no product code.
 - Uses are not effort: the arms inside `p-setf` and the emission a change moves are not in the count (`def_lines` in the data file is a second reading: place 980, `local` 2,070).
 - Whether the batches of s555 paid: take rows `done` again after about 200 more filed tasks, the size of overload's "before".
 - The open tasks older than December (most of the stock) were not judged; classing them by the same rule would say how much stock each change drains.
+
+## 9. What "done" means, and what each finding channel costs (study 8, #8512; the reviewing session, 2026-12-27)
+
+Written from sections 2 to 8, `baselines/batch-cost.tsv` (one evening: 18 rows) and `docs/method-review-s556.md` 6.
+Nothing was run.  One question per row; the recommendation comes first and is the owner's to accept or change (1e).
+
+### 9a. The stop rule per class, as a number, and what it says today
+
+| what | recommended wording of "done" | today | met? |
+|---|---|---|---|
+| plain scripts (kind 1) | two consecutive fresh draws from DIFFERENT sources with no new ordinary silent wrong | PWC-A2: 0 in 124 (3a) | one of two |
+| scripts with input (kind 2) | the same | PWC-FED: 1 in 125 | none of two |
+| CPAN, core only (kind 3) | fewer than 3 new ordinary silent wrongs per 100 unread distributions at 95 % (100 with none, 158 with one), measured on the last round and a half of a BUDGET of four draw-and-fix rounds; if not shown, the measured rate is published and the owner decides on more rounds | 7 in 255 = 2.7 (1.1 - 5.7) | no: the point estimate is below 3, the interval is not |
+| CPAN, pure closure (kind 4) | the same | 4 in 93 = 4.3 (1.2 - 11.0) | no |
+| CPAN, XS closure (kind 5) | outside the claim; its number is reported on the distributions whose tests load their own code | 38 - 39 of 59 | -- |
+| closed sets (45 % of the wrong behaviours) | per operator of perl's table: every generated cell agrees with perl or carries a key (a task, an `ns-` id); the number reported is operators done of operators that can be run | 20 of 238 run; 5 of the 20 done, 5 more differ only by #1391 (5); 66 of 291 operators have no cell anywhere | no |
+| interactions (20 %) | per cluster that has a grammar: every cell of the cross product agrees or carries a key | one cluster: 4,966 of 6,126 = 81.1 %, 37 causes, 12 of them without a key (6) | no |
+| two answerers (14 %; 29 % of the ordinary silent) | per QUESTION: one answerer, the list of askers before and after, a guard that refuses a new one | of two done batches judged, one met it (overload), one did not (the class table) (8a); 21 questions ranked, none of the first five started | no |
+| the parser | the comparer of section 4 in the round: no statement of the drawn files groups differently from perl | 0 of 13,683 | yes, for grouping |
+| rare differences | LISTED with an example, not queued; fixed when a program meets one, when a structural change makes it free, or when it is silent and costs a line; no ceiling, and the count is not a status number | 214 open tasks marked rare silent | a decision, not a measurement |
+| exit criterion 1 (no open ordinary silent wrong) | unchanged | 4 open, all four in running batches (s555ae, s556e) | no |
+
+**What each rule would have said on the way here.**  Kind 1's rule would have read "none of two" until tonight (PWC-A's
+second half was spent as a tuning set: `docs/method-review-s556.md` 4).  The rate rule for kinds 3 to 5 together reads
+"below 4.4 shown" today (3f) and could not have read "below 3" on any single draw of about 100 unless it found at most
+one.  The closed-set rule did not exist: the hand tables counted cells identical (`CLOSED-SETS: N of 10,796`) with no
+denominator from perl.  The two-answerer rule would have stopped the class-table batch from being called done.
+
+### 9b. What a channel costs per ordinary cause
+
+| channel | ordinary causes per agent-hour | share of what it finds that is ordinary | source |
+|---|---:|---:|---|
+| a fresh CPAN draw with its census (CPAN-R3) | 3.0 | 7 of 16 | 5 "The yield" |
+| the four CPAN fresh draws together | 28 ordinary in 3.0 hours of legs | 28 of 53 | 6 "The yield" |
+| a fresh draw of plain scripts (PWC-A2) | 0 | 0 of 0: nothing new at all | 5; 3a |
+| the operator matrix, twenty operators | 1.4 | 1 of 5 | 5 |
+| a hand table (s555e) | 0.6 | 1 of 12 | 5 |
+| the place cross product | 0 | 0 of 12 | 6 |
+| the two fuzzers | 0 | 0 of 0 in 111,460 cases | 6 |
+| perl's own suite, its unexplained and re-keyed rows | not timed | about 1 of 16 | 7f |
+| neighbour probes of fix batches | not timed | 18 % | 2, Table 1 |
+| programs, all channels of that kind | not timed | 57 % | 2, Table 1 |
+
+**Per ordinary cause CLOSED**: a median of 0.83 hours of wall time per fixed task over 26 batches (method review 6); a
+third of what those batches closed was rare (its 7), so about 1.2 hours per ordinary one.  In tokens, from tonight's
+rows only: the five fix batches that merged closed 13 tasks for 849,345 tokens of their resuming or executing agents,
+65,000 a task, with a range of 35,000 to 231,000; a measuring study cost 300,000 to 350,000.  **These are 18 rows of one
+evening**: enough to say a draw is the cheapest way to an ordinary bug by a factor of two or more, not enough for a
+budget in tokens.
+
+### 9c. What this section cannot say
+
+- The cost of a STRUCTURAL batch: none has a row in the cost table; 8b gives its size as functions and uses, not hours.
+- Whether a rare difference is cheaper listed than fixed, per difference: nobody has timed the listing.
+- Agent-hours of a draw are read from commit times (5), CPU time of draws and hand tables is in no record.
