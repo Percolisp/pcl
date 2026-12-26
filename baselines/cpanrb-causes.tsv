@@ -124,7 +124,7 @@ cpanrb/Sub-ScopeFinalizer/t/03-disable.t	DIFF	4	LOUD	NS:ns-destroy-gc -- [listed
 
 cpanrb/Sub-SmartMatch/t/basic.t	DIFF	2	NOT-SUPPORTED	NS:ns-given-when -- [listed; tidy] given / when and ~~
 
-cpanrb/Template-Alloy/t/01_coverage.t	DIFF	8	EXHAUSTED	UNREDUCED #6372 -- [open-key; loud] the compile of one big sub of the template parser exhausts the heap
+cpanrb/Template-Alloy/t/01_coverage.t	DIFF	8	EXHAUSTED	UNREDUCED #6372 -- [open-key; loud] the compile of one big sub of the template parser exhausts the heap; on the 3 GB heap of a sample (s555af) it takes 42 to 53 s to exhaust it, so a loaded box reads TIMEOUT at the 60 s limit
 
 cpanrb/Template-Alloy/t/10_tt_includes.t	DIFF	6	EXHAUSTED	UNREDUCED #6372 -- [open-key; loud] the compile of one big sub of the template parser exhausts the heap (it was behind #6706, fixed s552i; the base exhausts it too on `require Template::Alloy::Velocity`)
 
