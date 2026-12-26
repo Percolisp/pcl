@@ -135,3 +135,168 @@ than a missing-case fix; the lexing row rests on three fixes.
 
 Table 1 again: `perl -F'\t' -lane 'next if /^#/; $n{$F[1]}{$F[2]}++; END { for $c (sort keys %n) { print join " ", $c, map { "$_=$n{$c}{$_}" } sort keys %{$n{$c}} } }' baselines/details-plan-s556/found-by-class.tsv`
 (the file's header names the columns; the classes are hand work and live only there).
+
+## 3. How many are left: a forecast from the draws (#8506, s556p2, 2026-12-27)
+
+**Records only; nothing was run.**  Every number is a row of `baselines/details-plan-s556/forecast.tsv`, made by
+`tools/draw-forecast.pl` (tree `33d8ca4a4`; the task store of 2026-12-27) from the cause tables AS THEIR CENSUS WROTE THEM
+(`git show`, because later edits take fixed rows out), the manifests and the tasks' own silent / frequency marks.  The tool is
+in `tools/` because the rate below has to be taken again at every draw: a new draw is one line of its table.
+A unit is a program (kinds 1, 2) or a distribution (3 to 5); a cause is a key of the cause column, duplicates merged, harness rows left out.
+Intervals are 95 %.
+
+### 3a. The answer, per kind
+
+"New" = an ordinary silent wrong the census of a draw FILED, with a row of its own or found behind one.
+
+| kind | newest draws | new ordinary silent wrongs per 100 units | chance that one more draw is clean at that rate | forecast |
+|---|---|---:|---:|---|
+| 1 plain scripts | PWC-A2: 0 in 124 | 0 (0 - 3.0) | 74 % of 100 programs | **more likely clean than not; it already was once** |
+| 2 input scripts | PWC-FED: 1 in 125 unseen programs | 0.8 (0.02 - 4.5) | 41 % of 100 | about even; one find is no rate |
+| 1 + 2 | 1 in 249 | 0.4 (0.01 - 2.2) | 60 % of 100 | |
+| 3 CPAN, core only | R2 + R3: 7 in 255 | **2.7 (1.1 - 5.7)** | 5 % of 128 | **not in sight at this rate** |
+| 4 CPAN, pure closure | D2: 4 in 93 | **4.3 (1.2 - 11.0)** | 4 % of 93 | **not in sight at this rate** |
+| 5 CPAN, XS closure | X2: 0 in 100 | 0 (0 - 3.7) | 71 % of 100 | not forecastable: one clean draw, and 41 of its 100 distributions are admitted by files that load none of their code |
+| 3 to 5 | 11 in 448 | 2.5 (1.2 - 4.4) | 10 % of 100 | X2's 0 is no evidence of a lower rate than the others' (chance 9 %) |
+
+**Is the CPAN rate falling?  The records cannot say.**  The first draws of kinds 3 to 5 filed 15 in 330 units (4.5 per 100; 2.5 -
+7.5), the later ones 11 in 448 (2.5; 1.2 - 4.4): lower, with overlapping intervals (one-sided chance about 9 %), and three of the 15 were
+PCL's own Test::More.  Kind 3 alone reads 5.9, 1.6, 3.9.  Two or three draws of a kind are not a trend.
+
+**How many draws away, then?**  It rests on an assumption the data do not test.  If the rate stays: never, except by luck (about one draw in
+twenty for kinds 3 and 4).  If it falls as 1 / (units read), which is what a long flat tail gives when every cause met is fixed and none is
+added (the hopeful assumption), the first draw as likely clean as not is the **8th further one for kind 3 (interval: 2nd to 18th)**, the **7th for kind 4 (1st to
+20th)**, and the 1st to the 7th for kind 5.
+
+### 3b. The discovery curves: how many causes after how many units
+
+In the order the rule drew the units (Rosetta: the task's number); in brackets the mean over random orders.
+
+| draw | units | after 1/4 | 1/2 | 3/4 | all | of all: ordinary silent |
+|---|---:|---:|---:|---:|---:|---:|
+| Rosetta | 650 | 21 (20) | 34 (33) | 42 (43) | 51 | 30 |
+| PWC-A | 472 | 4 (8) | 11 (12) | 17 (16) | 19 | 6 |
+| CPAN-R | 137 | 9 (14) | 20 (24) | 32 (32) | 39 | 8 |
+| CPAN-R2 | 132 | 13 (11) | 20 (20) | 31 (29) | 37 | 2 |
+| CPAN-R3 | 134 | 14 (10) | 19 (19) | 24 (27) | 35 | 5 |
+| CPAN-D | 94 | 6 (12) | 17 (20) | 30 (28) | 35 | 3 |
+| CPAN-D2 | 93 | 10 (10) | 21 (20) | 26 (28) | 35 | 3 |
+| CPAN-X | 100 | 11 (10) | 22 (18) | 29 (25) | 31 | 4 |
+| CPAN-X2 | 100 | 6 (6) | 12 (11) | 16 (15) | 19 | 0 |
+
+PWC-A2, PWC-IN and PWC-FED (3, 7 and 6 causes) are in the data file.  No CPAN curve bends inside a draw by more than a random order would: the
+last quarter of the units still brings 2 to 11 causes.
+
+### 3c. Seen once, seen twice, and the estimate of the unseen
+
+Chao = the bias-corrected incidence form, S + ((m-1)/m) Q1(Q1-1) / (2(Q2+1)); a LOWER bound by construction.  Good-Turing = Q1/m, the
+unseen causes the next units meet.  "Ours" = tasks; the listed entries are apart.
+
+| draw | causes met in 1 / 2 / 3+ units | f1/n: next meeting is a new cause | ours seen | ours in all, at least | unseen causes per 100 further units, ours | listed |
+|---|---|---:|---:|---:|---:|---:|
+| Rosetta | 29 / 10 / 12 | 26 % | 46 | 84 (61 - 144) | 4.3 | 0.2 |
+| PWC-A | 10 / 6 / 3 | 12 % | 12 | 17 (13 - 40) | 1.5 | 0.6 |
+| PWC-A2 | 2 / 1 / 0 | too few | 1 | no estimate | 0.8 | 0.8 |
+| PWC-IN | 5 / 1 / 1 | 42 % | 3 | 4 (3 - 18) | 0.8 | 1.2 |
+| PWC-FED | 4 / 0 / 2 | 31 % | 2 | no estimate | 0.3 | 1.0 |
+| CPAN-R | 27 / 5 / 7 | 30 % | 22 | 45 (28 - 104) | 10 | 10 |
+| CPAN-R2 | 32 / 3 / 2 | 71 % | 22 | 85 (41 - 229) | 16 | 9 |
+| CPAN-R3 | 30 / 3 / 2 | 71 % | 25 | 151 (63 - 435) | 18 | 5 |
+| CPAN-D | 27 / 4 / 4 | 40 % | 24 | 58 (34 - 137) | 18 | 11 |
+| CPAN-D2 | 29 / 4 / 2 | 63 % | 21 | 77 (38 - 210) | 20 | 11 |
+| CPAN-X | 22 / 8 / 1 | 54 % | 26 | 41 (31 - 74) | 17 | 5 |
+| CPAN-X2 | 13 / 5 / 1 | 50 % | 14 | 25 (17 - 61) | 10 | 3 |
+
+Read: in the later draws of kinds 3 and 4 about two of three failures are by a cause met once.  The heads are gone; what is left has no repeats to select by.
+
+**The split (tasks only), causes seen, of them met once:**
+
+| draw | ordinary silent | ordinary loud | rare silent | rare loud |
+|---|---:|---:|---:|---:|
+| CPAN-R | 8, 6 | 13, 8 | 0 | 1, 0 |
+| CPAN-R2 | 2, 1 | 10, 9 | 4, 4 | 6, 6 |
+| CPAN-R3 | 5, 5 | 3, 3 | 10, 8 | 7, 7 |
+| CPAN-D | 3, 2 | 14, 9 | 5, 5 | 2, 1 |
+| CPAN-D2 | 3, 2 | 11, 10 | 2, 2 | 5, 5 |
+| CPAN-X | 4, 2 | 16, 9 | 4, 4 | 2, 2 |
+| CPAN-X2 | 0 | 7, 3 | 4, 4 | 3, 3 |
+
+**An estimate of the ordinary silent wrongs left is not forecastable from these records**: per draw it rests on 0 to 6 causes met once
+(CPAN-R3: 15 in all, interval 7 to 59).  It would take a draw that meets several of them twice; no CPAN draw met more than two.
+
+**What the estimators assume, and why it is shaky here.**
+- *Units are independent.*  They are not.  With the AUTHOR as the unit PWC-A's estimate goes from 25 to 38 causes (24 - 91), so a
+  script estimate is too low by about a third.  The closures of kinds 4 and 5 share most of their code (3e).
+- *One population.*  Each draw is of other code than the draw before.  A cause fixed between two draws cannot be met twice, so draws must NOT
+  be pooled for f1 and f2; every estimate above is within one draw.
+- *A failing unit shows all its causes.*  It shows the first per file.  Causes that entered a table AFTER its census, by edit, against
+  the census's own: CPAN-D 29 beside 35, CPAN-R 15 beside 39, CPAN-X 10 beside 31; scripts 0 to 4.  Some are regressions and re-keyings.
+  For CPAN every count here is therefore low once more, for kind 4 by up to a factor near two.
+- *The marks are today's*, and frequency was given more freely as `rare` from CPAN-R2 on (0 rare silent in CPAN-R, 10 in CPAN-R3): the
+  fall of the ORDINARY rate after the first draw may be partly the mark.
+
+### 3d. Does the estimate hold?  Scored on the draw that followed
+
+The causes the second draw should show that the first did not (Good-Toulmin), and what it showed:
+
+| pair | predicted, all | shown | predicted, ours | shown | predicted, listed | shown |
+|---|---:|---:|---:|---:|---:|---:|
+| PWC-A -> A2 | 2.2 +- 1.7 | 2 | 1.6 +- 1.4 | 1 | 0.6 +- 0.9 | 1 |
+| PWC-IN -> FED (125 unseen programs) | 2.4 +- 2.3 | 3 | 1.1 +- 1.4 | 2 | 1.3 +- 1.8 | 1 |
+| CPAN-R -> R2 | 23.9 +- 10.9 | 31 | 11.9 +- 8.1 | 22 | 12.0 +- 7.4 | 9 |
+| CPAN-R2 -> R3 | 29.0 +- 11.9 | 29 | 18.0 +- 9.2 | 23 | 11.0 +- 7.6 | 6 |
+| CPAN-D -> D2 | 24.8 +- 11.4 | 27 | 15.9 +- 9.4 | 19 | 8.9 +- 6.4 | 8 |
+| CPAN-X -> X2 | 15.0 +- 10.9 | 13 | 10.0 +- 10.0 | 10 | 5.0 +- 4.4 | 3 |
+
+**For all causes together it holds in six pairs of six** (the four CPAN pairs: 93 predicted, 100 shown), so f1 is a usable forecast of the
+next draw's TOTAL.  For our own causes it reads low (56 predicted, 74 shown in the CPAN pairs; CPAN-R -> R2 outside its interval), and for the ordinary silent ones it fails (R2 -> R3: 0
+predicted, 5 shown).  It also says that the work between two draws from other sources (the board, tables, probes) did not visibly thin what the next draw finds.
+**The listed entries are a small set**: they are seldom fixed, so two draws are close to a clean recapture (Chapman): about 34 to 40 entries in kind 3,
+25 in kind 4, 11 in kind 5 (15, 14 and 5 seen in one draw).
+
+### 3e. Where the unseen mass sits: the dependencies against the distribution's own code
+
+Kind 3 has no dependency but core perl.  For kinds 4 and 5 each (distribution, cause) pair was read by hand
+(`forecast-where.tsv`; the rule: the innermost perl file, not PCL's, whose statement goes wrong).
+
+| draw | all meetings: own / closure / core / unknown | causes met ONCE: own / closure / core / unknown |
+|---|---:|---:|
+| CPAN-D | 20 / 41 / 6 / 1 | 16 / 10 / 0 / 1 |
+| CPAN-D2 | 23 / 13 / 3 / 7 | 11 / 10 / 3 / 5 |
+| CPAN-X | 14 / 20 / 6 / 1 | 11 / 9 / 1 / 1 |
+| CPAN-X2 | 12 / 12 / 1 / 1 | 7 / 5 / 1 / 0 |
+| all | 69 / 86 / 16 / 10 (48 % closure) | 45 / 34 / 5 / 7 (**37 % closure, 49 % own**) |
+
+**The weight**: over the 387 closures of the four manifests, how many load the culprit.  In the first draws 6 of 18 and 6 of 14 culprits are loaded by ten closures
+or more (Moo 93, Package-Stash 79, B-Hooks-EndOfScope 61, Type-Tiny 48, Sub-Exporter 34, Mojolicious 25); in the second 1 of 11
+(strictures 14) and 2 of 10 (URI 63, a listed cause; Class-Data-Inheritable 21).  The median culprit is loaded by 3 to 7.  384 of the 707
+dependencies stand in one closure only, but a dependency that a further closure loads is one no closure held in only 9 % of the loads.
+So the widely loaded modules have been met and their first causes found; the unseen mass is the distributions' own code and
+dependencies few others load.  A cause BEHIND the first one in a widely loaded module is not seen by this count.
+
+**The check of the hand reading.**  One reader; NOT classed twice blind before the rest, which departs from the frame.  In its place a
+program classed every pair from the census note alone: 146 of 171 agree (85 %).  The 25 others were read again; in most the note does not
+name the module and the task or the closure line does, and the hand reading was kept.  Ten pairs are `unknown`.
+
+### 3f. What it says for exit criterion 2 (line 23 of THE ONE LIST)
+
+- **Kinds 1 and 2**: "a draw finds none" is a form that can be met, and kind 1 met it once.  With the two draws together the rate is below 2.2 per 100.
+- **Kinds 3 to 5**: "a draw finds none" would be met by luck or after many draws.  A RATE can be measured.  The units it takes to
+  show one with 95 % confidence (one-sided):
+
+| the rate to be shown | units when none is found | when one is found |
+|---|---:|---:|
+| below 5 per 100 | 60 | 95 |
+| below 3 per 100 | 100 | 158 |
+| below 2 per 100 | 150 | 237 |
+| below 1 per 100 | 300 | 474 |
+
+  Today's records already show kinds 3 to 5 together below 4.4 per 100; one draw of about 100 can show nothing lower than 3.
+
+### 3g. What is not forecastable from these records, and what would make it so
+
+- **Whether the CPAN rate falls**: one more draw per kind does not settle it.  To tell 2.5 per 100 from half of it (80 % power, two-sided 5 %)
+  takes about 1,900 units on each side; to tell 4.5 from 2.5, about 1,370.  A decision that waits for a trend waits for ever.
+- **Kind 5's rate**: a second draw of 100 counted on the distributions whose tests load their own code.
+- **Kind 1 for unread authors**: only the reserved part can say; it was not read, counted or listed.
+- **The depth behind the first cause**: the walk with stand-ins (`docs/method-review-s553.md` 3), done once (Mojolicious) and never as a census step.

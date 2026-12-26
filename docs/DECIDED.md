@@ -14,6 +14,11 @@ not-supported.md → only then probe.*
 ## s556p1 (2026-12-27, Opus agent) -- plan study 1 (#8505): where the bugs come from
 - root cause of a found task, class x channel: of 465 wrong behaviours found since s545 45 % are a missing case of a closed set, 20 % an interaction, 14 % a second answerer (undercounted while open); the rare list is not one class, neighbour probes filed 45 % of it -> `docs/details-plan-s556.md` 2, `baselines/details-plan-s556/found-by-class.tsv`
 
+## s556p2 (2026-12-27, Opus agent) -- how many causes are left, forecast per kind (#8506)
+
+- **is a clean held-out draw in sight; unseen causes; Chao, Good-Turing; the rate form of exit criterion 2** -- scripts yes (1 new ordinary silent wrong in 249 units), CPAN not at today's rate (11 in 448: 2.5 per 100, 1.2 - 4.4), whether that rate falls is not readable from the records -> `docs/details-plan-s556.md` 3; `tools/draw-forecast.pl` takes it again at the next draw.
+
+
 ## s556b (2026-12-26, Opus agent) -- an assignment as a place (#7742), a parenthesised map / grep / foreach list (#8143), side effects in the places table (#8209); generation v2-25100
 
 - **An assignment to an ELEMENT hands out the element where a place is asked** (`C ? $h{a} = 1 : $h{b} = 2`, `($h{a} = 1) = 2`, `for ($h{a} = 1)`; #7742 #8234): ONE rewrite, the runtime's `%p-assigned-element-form` over `%p-elem-place-form`; no emission change -> ir-spec 6.1, 10d.  The loud death since -178 was #7070's; before it the store was lost in silence.

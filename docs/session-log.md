@@ -8,6 +8,13 @@ Records only.  554 rows in `baselines/details-plan-s556/found-by-class.tsv`; a r
 Wrong behaviours 465: closed-set 208, interaction 92, second-answerer 64, representation 36, lexing 35, defect 30; beside them speed-size 67, harness 22.
 Ordinary is 57 % of what programs find, 18 % of what neighbour probes find; the write-up is `docs/details-plan-s556.md` section 2.
 
+## Session s556p2 (Opus 5.6 agent, 2026-12-27) -- plan study 2 (#8506): how many causes are left, a forecast per kind from the twelve readable draws
+
+Records only.  The number of causes a CPAN draw shows is forecast well by the causes the draw before met once (93 predicted, 100 shown over
+four pairs); the number of ordinary silent wrongs is not.  Scripts: 1 new in 249 units.  CPAN: 11 in 448, no trend readable.  37 % of the
+causes met once stand in a dependency, 49 % in the distribution's own code.  `docs/details-plan-s556.md` 3, `tools/draw-forecast.pl`.
+
+
 ## Session s556b (Opus 5.6 agent, 2026-12-26) -- an assignment as a place (#7742 #8234), parenthesised lists under map / grep / foreach (#8143, the ternary half of #8141), the places table counts evaluations (#8209); generation v2-25100
 
 **Member 1, #7742.**  The merge that moved it is MAIN-READY-178 (s555w member 0, `1b723595b`): before it the inner
