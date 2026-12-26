@@ -155,3 +155,16 @@ v2-24600.
   s556/review/{merge-gate.sh,status-bump.pl,archive-wt.sh,close-task.pl}` (the last is new: it refuses a task that
   a baseline row is still keyed on).
 - OWED for -191: the quiet-window timing of `p191/t.pl` (a `local` of a punctuation scalar, base against tree).
+
+## 22:20 -- pushed -191; s555ac's worktrees removed; s555af: the machine policy ships for LINUX ONLY
+
+- Pushed `9b29e2668`; its CI run is read before -192.  `agent-ae3a94013d4527551` and its inner `m4` archived and
+  removed, both branches deleted.
+- **RULED, s555af:** its diff read (`tools/lib/PCLSbcl.pm`: one resolver `resolve_heap`, the policy `machine_heap`
+  a pure function with a row per arm, `nursery_form`, two cores per runtime at most).  The macOS / BSD arm reads
+  `sysctl` and was run on no such machine; CI has no leg there (#2196, line 8 of the list).  By the portability
+  rule the policy ships for Linux only: `machine_facts` does not spawn `sysctl` yet, so elsewhere the answer is "no
+  flag", as before; the arm is switched on by #2196's macOS leg.  And the floor: `nursery_form` names three SBCL
+  symbols never run on 2.5.2 -- the agent runs `install-container.t` plain and with `SBCL_VERSION=2.5.2` as
+  bounded legs (my earlier word that the container test is mine is withdrawn: it knows what the test starts).
+  I rebased its branch onto -191 (`685795ab6`, no conflict) before the message.
