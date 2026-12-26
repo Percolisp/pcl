@@ -8,7 +8,7 @@
    "id" : 8450,
    "mechanism" : "tooling",
    "mechanism_reason" : "no piece of the compiler or runtime",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "TOOLING (method review s556, change 1): a SAMPLE CANARY in the merge gate -- a fixed draw of passing CPAN sample files run confined at every merge; a file that leaves PASS stops the merge",
    "triage" : "tooling",
    "triage_reason" : "an instrument or a helper of the reviewing session"

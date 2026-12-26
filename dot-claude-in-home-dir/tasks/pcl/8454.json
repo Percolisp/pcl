@@ -8,7 +8,7 @@
    "id" : 8454,
    "mechanism" : "tooling",
    "mechanism_reason" : "no piece of the compiler or runtime",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "TOOLING (method review s556, change 6): MEASURE the queue's waiting -- ticket-to-slot time per label and the time an exclusive waiter held bounded legs back, from HEAVY.queue; then decide exclusive legs in a window",
    "triage" : "tooling",
    "triage_reason" : "an instrument or a helper of the reviewing session"
