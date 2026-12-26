@@ -7,7 +7,7 @@
    "id" : "5101",
    "mechanism" : "phase-model",
    "mechanism_reason" : "compile-phase code writes no location",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "Compile-phase code writes no location: a caller()/runtime die in a BEGIN / END / CHECK / INIT body or an import reached by use says '-' line 0 (an END body: the main program's last line); perl names the body's / the use line",
    "triage" : "in",
    "triage_reason" : "compile-phase code writes no location (s543a residue)"

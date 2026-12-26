@@ -197,3 +197,109 @@ v2-24600.
 - Filed by the batch: **#8461, ORDINARY (speed)**: one round of `local *S = *glob; *S = REF` costs PCL 4 to 15
   microseconds, perl 0.15 to 0.4 (about 30x; Text::Template does it per variable per `fill_in`); a loaded box, not
   profiled.  A candidate for the next fix batch after s556a lands (#7402 is the same module's other face).
+
+## 22:32 .. 22:36 -- CI of -191 GREEN; s556b TRAIN-READY; gate 192 running = s555aa (`e1a8b7c6e`, v2-24800)
+
+- CI run 52002633714 (the push of -191): success.  The records and s556c's row pushed (`6f6a724a8`); then main
+  fast-forwarded to s555aa's tip rebased by me (`e1a8b7c6e`, 15 commits) and the gate `fable-gate192` queued at
+  the front.
+- **s556b TRAIN-READY `60ee98fa8`** (v2-25100; 165,667 tokens, 179 calls, 6,372 s), bars on -191: sweep 18,851,
+  0 new, GATE clean; prove 132 files / 6,809 rows; ir-conform 337 / 0 / 0; everyday 116 -> 116 (warm); `Pl/`
+  unchanged (the fix is one runtime rewrite over `%p-elem-place-form`).
+  - #7742 fixed (+ #8234): the regression came with `1b723595b` (-178); before it the second store was lost
+    silently.  73 probe forms, 36 differed on the base, 3 still do (#3370; `${\ 1}` not read-only, UNFILED: mine to
+    file; #8421).  Guard `elem-assign-lvalue-01.t` row 9.
+  - #8143 fixed (+ the ternary half of #8141); `foreach` had the same hole.  74 forms, 51 differed, 7 still do,
+    all keyed (#8422 #8423 #8141 #7873).  Guards `foreach-aliasing-01.t` rows 37 38.  `ns-ternary-elem-alias`
+    retired.  A behaviour change: `map` over a string-valued `$str->{k}` dies under strict refs, as perl.
+  - #8209 done: `places` 1,299 of 1,405 cells, NEW 0; 12 cells of one cause keyed on #8204 (`${ f() }` answers the
+    value, not the box; rare).  `CLOSED-SETS: 9750 of 10973` is a SUM of last runs, not one run: the status line
+    keeps 10,796 until the round measures.
+  - CLOSE at its merge: #7742 (its IIIF row left: the file equals perl) #8143 #8234 #8209, and #8201 after MY
+    probe (the agent says s555ac fixed it by reading).  Filed: #8420 .. #8423, all rare.
+  - Told at 22:34 to rebase onto `e1a8b7c6e` (the artifacts, the generation line, the records' tops) and run one
+    bounded leg; no second sweep.
+- THE MERGE ORDER NOW: -192 s555aa (gate running), then s555af (container legs), s556b (v2-25100), then whoever
+  comes -- s556a (v2-25000) and s555ad member 3 (v2-24900) renumber above main's at their merge, as s555ae
+  (v2-24700) does.
+
+## 22:36 -- s555af TRAIN-READY again, `4be894bb5` (two commits on my rebase `685795ab6`; 231,038 tokens, 19 + 56 calls)
+
+- Linux only (`5c4426bb0`): `machine_facts` spawns no `sysctl`; two rows in `tools/t/sbcl-prefix.t` (darwin,
+  freebsd) with a fake `sysctl` first in PATH, so a call would fail the row; the docs, the help text and DECIDED
+  say Linux; #2196 has the note.
+- The nursery form on the floor: three new rows in `tools/t/install-container.t` (the installed `pcl` starts with
+  the machine's heap and the form; the form gives the collector the 1,024 MB settings; without it they differ).
+  SBCL 2.5.2 and 2.6.0 alike at 13,224 MB: nursery 53,687,091 bytes with the form, 693,318,451 without.
+- Legs: container ubuntu:24.04 / SBCL 2.6.0 20 of 20 (END rc=0 22:21:34); ubuntu:22.04 / SBCL 2.5.2 20 of 20
+  (22:25:30); prove 56 files / 2,970 tests PASS (22:35:03).
+- MERGES AS -193 when gate 192 is green: its gate runs while the CI of -192's push runs; -193 is pushed only after
+  that CI run is read.  The merge gate exports `PCL_DYNAMIC_SPACE_MB=3072` from -193 on (ruling A, my part).
+  The REFERENCE and STATUS lines say "on Linux".
+
+## 22:46 .. 22:52 -- s556b probed by me and TRAIN-READY on s555aa's tip (`ee7c02cc7`, v2-25100)
+
+- MY PROBES (scratchpad `p194/a.pl`, `b.pl`; perl -> main at s555aa's tip -> the tree): `b.pl` (the two tasks' own
+  shapes: `$k ? $h{a} = 1 : $h{b} = 2` both ways and on an array, map / grep over parenthesised lists of
+  elements, a slice, foreach) -- main DIES at line 2 ("Modification of a read-only value"), the tree equals perl
+  on 9 of 10 lines; `a.pl` (13 lines: #8201's shapes, `($h{a} = V) =~ s///`, `($l[1] = 9)++`, a ternary inside a
+  map / for list, an index evaluated once) -- main wrong on one (`map { $_ = "m" } (0 ? $h{a} : $h{b})` does not
+  create b), the tree equals perl on all 13.  #8201 prints perl's answers on main: CLOSE with s556b's merge.
+- The tenth line of `b.pl` is NOT the batch's: a CHAINED element read through a string (`$o->{s}->{k}` with
+  `$o->{s}` a string) lives under `use strict` where perl dies, on main and on an s555 base alike, as a plain
+  `my $v = ...` too.  ns-strict-refs says every element read dies: true only for a variable base.  Noted in #2403
+  (the vivifying-chain family; lives where perl dies).
+- s556b after its rebase onto `e1a8b7c6e`: prove 134 files / 6,851 rows PASS; ir-conform 337 / 0 / 0; its probe
+  tables unmoved (3 of 73, 7 of 74).  Its leg's rc=1 is its own byte compare tripping on a path in a notice.
+  (175,811 tokens, 190 calls, 7,213 s.)
+
+## 22:46 -- GATE 192 rc=1: ONE row, `Pl/t/parser-leak-01.t` row 1 (a self-referential closure in the compiler)
+
+- 385 files / 13,658 rows, one failure: s555aa's `_use_import_line` (`Pl/Parser.pm` 9338) recurses through
+  `my $walk; $walk = sub { ... $walk->(...) }` -- a reference cycle, the closure and its pad leak per call (the
+  s406c guard).  The batch's targeted list did not hold `parser-leak-01.t`.  THE FIX (mine, two lines, no emission
+  change: `use v5.20` has `current_sub`): `my $walk = sub { ... __SUB__->(...) }`, as `Pl/Parser2.pm` 15941 does.
+  Applied AFTER the gate script ends (its Rosetta and everyday runs read main's tree; they stand: the emission is
+  the same), then the full gate once more on the fixed tree.  Nothing is pushed in between.
+- LESSON for the frame of a brief: a batch that touches `Pl/*.pm` runs `Pl/t/parser-leak-01.t` (13 s) in its
+  targeted list.
+
+## 22:48 .. 22:50 -- two more batches launched while the gate runs: s556d (the fresh draw PWC-A2) and s556t (tooling)
+
+- **s556d** (`s556/s556d-prompt.md`, ids 8465-8484; agent `a8c971dc4dd54a8f4`): #8458 part a.  Plain scripts of
+  half A behind the author cap: `seen` refused first, a FRESH cap of two per author, the first 300 admitted;
+  descriptor `pwcb`, label `PWC-A2`; ONE run as a BOUNDED leg (no exclusive leg beside the train), time-outs under
+  load re-run alone, both numbers reported.  THRESHOLDS WRITTEN BEFORE THE RUN: 93 % or more = the fixes carry;
+  86 % or less = each draw pays again; between = by the census' origins.  Written before it too: its programs are
+  unread, its AUTHORS are not -- an unread-author draw of this kind exists only in the reserved half B.
+- **s556t** (`s556/s556t-prompt.md`, ids 8485-8499; agent `a5097330d4d1865bc`): #8454 (the queue's waiting,
+  measured from HEAVY.queue and the legs' logs; one recommendation on exclusive legs) and #8450 (the sample
+  canary: the rule written first, the check from history against #7742 #7740 #7741, and only then the tool).
+  It edits nothing outside its worktree: the gate's leg comes as a snippet file for me to paste.
+- NOT launched, with the reason: #8456 (the address mask) and #8457 (the scaling map) touch `tools/rosetta-corpus`
+  / `PCLRosetta.pm` and `tools/scaling-probe.pl`, which s556d, s555af and s556i hold tonight.
+
+## 22:54 .. 22:56 -- gate 192's other halves clean; the closure fix committed (`Pl/Parser.pm`, emission unchanged); gate 192b running
+
+- Gate 192 END rc=1 22:54:01 (the one gate row).  Its Rosetta run: 627 of 650, all buckets 0; everyday 116 of 122
+  on both runs, all buckets 0 (both on v2-24800; the history rows are committed).
+- THE FIX, mine: `_use_import_line`'s walker is `my $walk = sub { ... __SUB__->(...) }`.  `./pl2cl` of a nested
+  multi-line `use` list is byte-identical before and after; `prove Pl/t/parser-leak-01.t Pl/t/die-location-01.t`
+  PASS (19 tests).  The full gate again as `fable-gate192b` (`review/gate-only.sh`: the gate alone -- the Rosetta
+  and everyday runs stand, the emission is the same).
+- FILED #8500 (rare, mine): `caller` in an `import` names the map block's line, not the last term's, when a
+  multi-line `use` list holds `map({ ... } ...)` followed by an element with an anonymous sub (perl 6, PCL 3;
+  each half alone is right).  A residue of s555aa, not a regression (the base said `- line 0`).  NEXT FREE id: 8501.
+
+## 23:08 .. 23:14 -- MAIN-READY-192 = s555aa + my closure fix, `2b22ce4a6` (v2-24800): gate 385 / 13,658 PASS, Rosetta 627, everyday 116 twice
+
+- Gate 192b END rc=0 23:08:02 (`review/merge-gate-192b.log`): 385 files / 13,658 rows, `Result: PASS`.  Rosetta
+  and everyday from gate 192 (same emission): 627 of 650 and 116 of 122 twice, every bucket 0.
+- CLOSED #5101 #1360 #7700 #4942 (`close-task.pl` got its `--rows-ok ID`: what still names #5101 / #1360 in the
+  baselines is comment lines and two rows keyed on OTHER tasks that say "was #5101" / "NOT #1360" -- read row by
+  row).  #2109 and #5102 stay open.  Triage: 3 ordinary + 214 rare.
+- Records: the status paragraph (the known limit of `caller` now reads "except a die in an `elsif` condition
+  (#5102)"; CLAUDE.md 39,9xx characters, guards PASS), STATUS's sweep number 18,856, the cost-flag line in
+  REFERENCE (0.42 % emitted bytes; run time not separated from the noise: a quiet-box figure owed), the cost row.
+- OWED in the quiet window now: `p191/t.pl` (local of punctuation), s555aa's cost, s556b's `map` over a list,
+  s555ad's cost table, s553q, s555ab's and s555y's timings.

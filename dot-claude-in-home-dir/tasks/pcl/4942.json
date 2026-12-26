@@ -7,7 +7,7 @@
    "id" : "4942",
    "mechanism" : "location-caller-warnings",
    "mechanism_reason" : "eval's file name in :loc constant",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "an explicit die inside a string eval reports `at - line N.` where perl reports `at (eval N) line N.` -- the :loc constant names the compile-time file, and an eval has none",
    "triage" : "in",
    "triage_reason" : "the location of a die inside a string eval (one task with #1360: merge)"

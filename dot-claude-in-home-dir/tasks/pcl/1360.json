@@ -7,7 +7,7 @@
    "id" : 1360,
    "mechanism" : "location-caller-warnings",
    "mechanism_reason" : "die location in a string eval",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "an EXPLICIT `die` inside a string eval reports `at - line 1.` where perl reports `at (eval N) line M.`",
    "triage" : "in",
    "triage_reason" : "the location of a die inside a string eval (s543a residue)"

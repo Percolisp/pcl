@@ -10,7 +10,7 @@
    "id" : "7700",
    "mechanism" : "phase-model",
    "mechanism_reason" : "a phase block binds no call frame",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare): `caller` inside a BEGIN / INIT / END block sees no frame of the block -- caller(0) is empty, perl answers 11 fields with `main::BEGIN`",
    "triage" : "in",
    "triage_reason" : "valid perl; silent"

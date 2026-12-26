@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-26",
+   "description" : "FOUND s556 (2026-12-26, the reviewing session), probing s555aa (MAIN-READY-192, v2-24800) beyond its rows; scratchpad p192/v4.pl.\n\n    use P192\n      map({ $_ } (3,\n                  4)),\n      [ sub { 1 },\n        \"x\" ];\n\nwith `sub import { my @c = caller(0); print \"line $c[2]\\n\" }`: perl 6 (the line of \"x\": the anonymous sub's block forgets the terms before it), PCL 3 (the line of the map block).  Each half alone is right (`map({ $_ } (3, 4)), 5` -> 4 on both; `1, [ sub { 1 }, \"x\" ]` -> 5 on both; an anonymous hash before the `[ sub ...]` element is right too).  WHERE: `Pl::Parser::_use_import_line` (the port of perly.y's rule, ir-spec 6.3b).  NOT MEASURED: why the `sub {` block inside the constructor does not reset after a `map(` block -- the cheap measurement is a dump of what `_use_import_arg_tokens` hands the walker for this statement (does the block of `sub` arrive with `sub` as its previous sibling?).  The base before s555aa answered `- line 0` for every such `use`, so this is a residue, not a regression.",
+   "found_by" : "probe (the reviewing session, a review probe of s555aa beyond its rows)",
+   "frequency" : "rare",
+   "frequency_reason" : "a multi-line use list with a map block AND an anonymous sub: seen in no sample",
+   "id" : 8500,
+   "mechanism" : "location-caller-warnings",
+   "mechanism_reason" : "the same piece as #5102: where a location is written",
+   "status" : "pending",
+   "subject" : "RARE: `caller` in an `import` names the wrong line of a MULTI-LINE `use` list when a `map({ ... } ...)` is followed by an element holding an anonymous sub: perl the last term's line, PCL the map block's",
+   "triage" : "in",
+   "triage_reason" : "caller in an import is IN; only the line of a rare multi-line shape differs"
+}
