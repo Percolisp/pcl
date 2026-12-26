@@ -1,0 +1,5 @@
+# pwcb-history.tsv -- one row per whole-sample run of the fresh draw of kind 1 behind the author cap (Perl Weekly
+# Challenge half A; `tools/rosetta-corpus --corpus pwcb run --record`; docs/rosetta-plan.md section 7j; s556d, #8458).
+# The columns are baselines/everyday-history.tsv's.  M is the sample's size (baselines/pwcb-corpus.tsv).  ROW 1 IS THE
+# ONE RUN: the sample measured once, before anyone had looked at a differing program.
+# date	sha	gen	same	total	by-area

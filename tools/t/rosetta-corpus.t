@@ -431,7 +431,7 @@ ok(!-e "$TMP/huge/corpus/h/huge.expect", 'the runner: and no expectation is writ
 # THE SECOND CORPUS (s544c): `--corpus pwc`, a WALKED sample -- the order of
 # SHA-256("<commit>:<path>"), the author cap, the PREFIX chunks, the stop.
 # =========================================================================
-is_deeply([corpora()], [qw(cpand cpandb cpanr cpanrb cpanrc cpanx cpanxb pwc pwcfed pwcin pwcz rosetta)], 'corpora: the twelve descriptors (s547a: cpanr; s551f: cpand; s553d: cpanrb; s553x: cpanx; s554d: pwcz, pwcfed; s555x: cpanxb; s555c: cpanrc; s555d: cpandb)');
+is_deeply([corpora()], [qw(cpand cpandb cpanr cpanrb cpanrc cpanx cpanxb pwc pwcb pwcfed pwcin pwcz rosetta)], 'corpora: the thirteen descriptors (s556d: pwcb; s547a: cpanr; s551f: cpand; s553d: cpanrb; s553x: cpanx; s554d: pwcz, pwcfed; s555x: cpanxb; s555c: cpanrc; s555d: cpandb)');
 is(corpus('rosetta')->{label}, 'ROSETTA', 'the rosetta descriptor keeps its label');
 is(corpus('pwc')->{label}, 'PWC-A', 'the pwc descriptor: its result line is PWC-A');
 is(corpus('pwcin')->{label}, 'PWC-IN', 'the pwcin descriptor (s545d): its result line is PWC-IN');
@@ -1067,6 +1067,78 @@ like($ro, qr/^PWC-Z: 0 of 1 identical/m, 'pwcz run: another $0 is a difference')
 ($ro, $rrc) = tool('--corpus', 'pwcz', 'reduce', '--dir', $ZD, '--pcl', $ZPATH, '--outdir', "$TMP/pwcz-out2");
 like($ro, qr/^\Q$ZID{admitted}\E CONVERGED SILENT: /m, 'pwcz reduce: a candidate starts under the one name too') or diag($ro);
 }   # SKIP: the pwcz build / run rows
+
+# =========================================================================
+# THE FRESH DRAW BEHIND THE AUTHOR CAP (s556d, #8458): `--corpus pwcb` -- pwc's
+# kind, a program an earlier sample names refused by name before the cap, two
+# per author of its own.
+# =========================================================================
+{
+    my ($b, $a) = (corpus('pwcb'), corpus('pwc'));
+    is_deeply([sort grep { ref $b->{$_} ? $b->{$_} != ($a->{$_} // 0) : $b->{$_} ne ($a->{$_} // '') } keys %$b],
+              [sort qw(name label area dir_fn clone_dir_fn half sample cap seen_in seen_first manifest causes history outdir title)],
+              'pwcb: pwc\'s descriptor but for its names, the seen refusal and the cap');
+    is_deeply([@$b{qw(label sample cap static)}, $b->{half}, $b->{seen_in}],
+              ['PWC-A2', 300, 2, \&static_refusal, $a->{half}, [qw(pwc pwcin pwcz pwcfed)]], 'pwcb: 300 at two per author, the first sample\'s kind and half, four earlier samples');
+    local $ENV{PCL_PWCB_DIR} = "$TMP/pwcb-elsewhere/";
+    is(PCLPaths::pwcb_dir(), "$TMP/pwcb-elsewhere", 'pwcb_dir: $PCL_PWCB_DIR wins');
+    local $ENV{PCL_PWCB_DIR} = '';
+    local $ENV{PCL_CACHE_DIR} = "$TMP/cache";
+    is(PCLPaths::pwcb_dir(), "$TMP/cache/pwcb", 'pwcb_dir: else beside the module cache');
+    my @read;
+    my @c = map { { author => 'a', ($_ == 1 || $_ == 4 ? (by_name => 'seen') : ()) } } 0 .. 4;
+    my ($j, $dec, $pend) = plan_chunk(\@c, 0, {}, 0, 9, 2, sub { push @read, $_[0]; return undef });
+    is_deeply([$j, $dec, $pend, scalar @read], [3, [[1, 'static', 'seen']], [0, 2], 2], 'plan_chunk: a candidate refused by name is not read and uses up no place of its author');
+    ($j, $dec) = plan_chunk(\@c, 3, { a => 2 }, 2, 9, 2, sub { die });
+    is_deeply($dec, [[3, 'author-cap', ''], [4, 'static', 'seen']], 'plan_chunk: ... and is asked before the author cap');
+}
+my $BSRC = "$TMP/pwcb-src/perlweeklychallenge-club";
+my %PB = map { ("challenge-00$_/ann/perl/ch-1.pl" => qq{print "program $_\\n";\n}) } 1 .. 5;
+$PB{'challenge-001/ben/perl/ch-1.pl'} = qq{print "in: \@ARGV\\n";\n};
+write_file("$BSRC/$_", $PB{$_}) for keys %PB;
+git_in($BSRC, 'init', '-q', $BSRC);
+git_in($BSRC, 'config', 'uploadpack.allowAnySHA1InWant', 'true');
+git_in($BSRC, 'config', 'uploadpack.allowFilter', 'true');
+my $BSHA;
+for my $try (1 .. 2000) {
+    write_file("$BSRC/README.md", "attempt $try\n");
+    git_in($BSRC, 'add', '-A');
+    git_in($BSRC, 'commit', '-q', '-m', "synthetic $try");
+    (my $sha = git_in($BSRC, 'rev-parse', 'HEAD')) =~ s/\s+//g;
+    next if grep { !in_half($HALF, order_key($sha, $_)) } keys %PB;
+    $BSHA = $sha;
+    last;
+}
+ok($BSHA, 'pwcb: a synthetic commit with every candidate in half A') or BAIL_OUT('no such order in 2000 commits');
+SKIP: {
+skip 'bubblewrap is not available: the pwcb build / run rows are skipped (the descriptor confines)', 1 if !$CAN_CONFINE;
+local $ENV{PCL_PWC_DIR} = "$TMP/pwcb-src-home";
+my $BD = "$TMP/pwcb-dir";
+my $z64 = '0' x 64;
+my ($pos, $ben, @ann) = (0);
+for my $p (sort { order_key($BSHA, $a) cmp order_key($BSHA, $b) } keys %PB) {
+    my $id = pwc_program_id(++$pos, pwc_candidate($p));
+    if ($p =~ /ben/) { $ben = $id } else { push @ann, $id }
+}
+# ann's first is in pwc, the last (behind the cap) in pwcin; the manifests other rows wrote are put back below
+my %was = map { ($_ => (-e $_ ? slurp($_) : undef)) } map { "$ROOT/baselines/$_-corpus.tsv" } qw(pwc pwcin pwcz pwcfed);
+write_file("$ROOT/baselines/pwc-corpus.tsv", "# commit: $BSHA\npwc/$ann[0]\t$z64\t$z64\t0\n");
+write_file("$ROOT/baselines/pwcin-corpus.tsv", "# commit: $BSHA\npwcin/$ann[4]\t$z64\t$z64\t0\n");
+write_file("$ROOT/baselines/$_-corpus.tsv", "# commit: $BSHA\n") for qw(pwcz pwcfed);
+($bo, $brc) = tool('--corpus', 'pwcb', 'build', '--dir', $BD, '--repo', "file://$BSRC", '--commit', $BSHA);
+is($brc, 0, 'pwcb build: exit 0') or diag($bo);
+my %bw = map { my @f = split /\t/, $_, -1; ($f[1] => "$f[2] $f[3]") } grep { !/^#/ } split /\n/, slurp("$BD/WALK.tsv");
+is_deeply(\%bw, { $ann[0] => 'static seen', $ann[1] => 'admitted ', $ann[2] => 'admitted ', $ann[3] => 'author-cap ', $ann[4] => 'static seen', $ben => 'static ARGV' },
+          'pwcb build: the seen ones by name (one of them behind the cap), then two of the author, then the cap; another kind is refused by its word');
+like(slurp("$BD/BUILD-INFO"), qr/^seen\t2 \(candidates an earlier sample names: pwc pwcin pwcz pwcfed\)$/m, 'pwcb build: BUILD-INFO counts the seen ones');
+($mo, $mrc) = tool('--corpus', 'pwcb', 'manifest', '--dir', $BD);
+write_file("$ROOT/baselines/pwcb-corpus.tsv", $mo);
+write_file("$ROOT/baselines/pwcb-causes.tsv", $HEAD);
+write_file("$ROOT/baselines/pwcb-history.tsv", "# date\tsha\tgen\tsame\ttotal\tby-area\n");
+($ro, $rrc) = tool('--corpus', 'pwcb', 'run', '--dir', $BD, '--pcl', $FAKE, '--timeout', 10, '--outdir', "$TMP/pwcb-out");
+like($ro, qr/^PWC-A2: 2 of 2 identical to perl \(100\.0 %\) -- \S+ gen v2-TEST$/m, 'pwcb run: the PWC-A2 line') or diag($ro);
+for my $m (keys %was) { if (defined $was{$m}) { write_file($m, $was{$m}) } else { unlink $m } }
+}   # SKIP: the pwcb build / run rows
 
 # =========================================================================
 # THE FED DRAW OF THE SECOND KIND (s554d, #6881): `--corpus pwcfed` -- pwcin's

@@ -9,7 +9,7 @@ package PCLRosetta;
 # fourth, a third kind -- CPAN distributions' own tests -- s547a;
 # docs/rosetta-plan.md sections 2, 7, 8 and 9).
 # tools/rosetta-corpus is the ONE recipe that applies them (`--corpus
-# rosetta|pwc|pwcin|pwcz|pwcfed|cpanr|cpand|cpanrb|cpanrc|cpandb|cpanx|cpanxb`, default rosetta); Pl/t/verdict-register-01.t reads the
+# rosetta|pwc|pwcin|pwcz|pwcfed|pwcb|cpanr|cpand|cpanrb|cpanrc|cpandb|cpanx|cpanxb`, default rosetta); Pl/t/verdict-register-01.t reads the
 # class list, the corpora and their manifests from here; tools/t/rosetta-corpus.t
 # drives them on synthetic trees.
 #
@@ -258,6 +258,8 @@ sub pwc_program_id {
 #   plan_chunk(\@cands, $i, \%admitted_by_author, $admitted, $sample, $cap, $static)
 #     @cands     the candidates in order: { author => ..., ... }
 #     $i         the index of the first candidate without a verdict
+#                (one with {by_name} is refused `static` with that word before the
+#                cap is asked: it is never read and never uses up a place, s556d)
 #     $static    a code ref: candidate -> undef (it passes) or the refusal
 #                (the word, or 'unreadable'); called ONLY for a candidate the
 #                sequential walk would read
@@ -282,6 +284,7 @@ sub plan_chunk {
     my (@verdicts, @pending, %pend);
     my $j = $i;
     while ($j < @$cands) {
+        if (defined $cands->[$j]{by_name}) { push @verdicts, [$j, 'static', $cands->[$j]{by_name}]; $j++; next }
         my $au   = $cands->[$j]{author};
         my $have = $by_author->{$au} // 0;
         if (defined $cap && $have >= $cap) { push @verdicts, [$j, 'author-cap', '']; $j++; next }
@@ -660,6 +663,9 @@ sub cpanr_dist_reason {
 #             starts it under (the runner's --as), so that `$0` is one text on both sides
 #   seen_in   (optional, s554d; walk) corpora of the same order whose programs
 #             are not unread: a candidate one of their manifests names is `seen`
+#   seen_first  (optional, s556d) 1: `seen` is asked by NAME before the author cap
+#             and before the text is read (the set admitted is the same; the counts
+#             say how many the earlier samples took); absent = after the kind test
 #   vectors   (optional, s554d; walk) the input vectors a program is admitted
 #             under, the first that it READS; its number is the manifest's fifth column
 #   apart     (optional, s554d) a corpus of the same order whose programs are
@@ -899,6 +905,20 @@ $CORPUS{pwcfed} = {
     manifest => 'baselines/pwcfed-corpus.tsv', causes => 'baselines/pwcfed-causes.tsv',
     history  => 'baselines/pwcfed-history.tsv', outdir => '.pwcfed',
     title    => 'the MANIFEST of the FRESH DRAW of the second kind of program, scripts that refer to input, FED: Perl Weekly Challenge half A (tools/rosetta-corpus --corpus pwcfed; docs/rosetta-plan.md section 8)',
+};
+
+# THE FRESH DRAW OF THE FIRST KIND THAT CAN BE READ (s556d, #8458; the rule in
+# briefs-and-rules-for-claude-subagents/s556/s556d-prompt.md, fixed before
+# anything was read or run; docs/rosetta-plan.md section 7j): the FIRST sample's
+# descriptor -- its kind, half, order, admission -- behind its author cap: no
+# program an earlier sample names, a cap of TWO of its own, 300 or all.
+$CORPUS{pwcb} = {
+    %{ $CORPUS{pwc} },
+    name => 'pwcb', label => 'PWC-A2', area => 'pwcb', dir_fn => 'pwcb_dir', clone_dir_fn => 'pwc_dir', half => { %PWC_HALF_A },
+    sample => 300, cap => 2, seen_in => ['pwc', 'pwcin', 'pwcz', 'pwcfed'], seen_first => 1,
+    manifest => 'baselines/pwcb-corpus.tsv', causes => 'baselines/pwcb-causes.tsv',
+    history  => 'baselines/pwcb-history.tsv', outdir => '.pwcb',
+    title    => 'the MANIFEST of the FRESH DRAW of the first kind of program, behind the first sample\'s author cap: Perl Weekly Challenge half A (tools/rosetta-corpus --corpus pwcb; docs/rosetta-plan.md section 7j)',
 };
 
 # unbuilt_failure(STDERR, CODE(MODULE) -> the distribution's name | undef,

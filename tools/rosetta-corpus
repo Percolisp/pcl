@@ -193,6 +193,11 @@
 #        them on both sides) and the manifest's fifth column.  Refused by V1's
 #        reason, or as `input-unread` when every vector gave the no-input
 #        output.  A run counts the programs pwcin holds too apart.
+#   THE FRESH DRAW BEHIND THE CAP (s556d, #8458, `--corpus pwcb`, label PWC-A2;
+#        docs/rosetta-plan.md section 7j): pwc's descriptor -- the same kind, half,
+#        order and admission -- with every program an earlier sample's manifest
+#        names refused as `seen` by name, before the cap, and a cap of TWO per
+#        author of its own; the first 300 admitted, or all.
 #   DIR  defaults to the corpus's home: for rosetta $PCL_ROSETTA_DIR, else
 #        <cache root>/rosetta (normally ~/.pcl-cache/rosetta:
 #        PCLPaths::rosetta_dir); for pwc $PCL_PWC_DIR, else <cache root>/pwc
@@ -986,6 +991,7 @@ sub build_walk {
     # picks out), read lazily: plan_chunk asks only for a candidate the
     # sequential walk reaches (before the stop, its author under the cap).
     my ($seen, %static) = (seen_names());
+    if ($C->{seen_first}) { $_->{by_name} = 'seen' for grep { $seen->{ $_->{id} } } @$c }
     my $static = sub {
         my ($k) = @_;
         return $static{ $k->{pos} } if exists $static{ $k->{pos} };
@@ -1077,7 +1083,7 @@ sub build_walk {
                ['half-candidates' => scalar @$c], ['other-half-candidates' => $n_other]) : ()),
         [sample => $sample_line], [walked => $end], ['stop-position' => $stop], ['ran-out' => $ran_out ? 'yes' : 'no'],
         ['author-cap' => $n{'author-cap'} // 0], ['filtered-static' => $n{static} // 0],
-        ['static-by-word' => $words], ($C->{seen_in} ? ([seen => ($word{seen} // 0) . " (candidates of the kind an earlier sample names: @{ $C->{seen_in} })"]) : ()), ['refused' => $n{refused} // 0], ['refused-by-kind' => $kinds],
+        ['static-by-word' => $words], ($C->{seen_in} ? ([seen => ($word{seen} // 0) . " (candidates@{[ $C->{seen_first} ? q() : q( of the kind) ]} an earlier sample names: @{ $C->{seen_in} })"]) : ()), ['refused' => $n{refused} // 0], ['refused-by-kind' => $kinds],
         ($C->{vectors} ? (['admitted-by-vector' => join(', ', map { "$_=$vec{$_}" } sort keys %vec)]) : ()),
         ($C->{apart} ? (["also-in-$C->{apart}" => scalar grep { $_ eq "also-in-$C->{apart}" } values %{ apart_strata(map { $c->[$_]{id} } @$admitted) }]) : ()),
         [admitted => scalar @$admitted], ['sample-authors' => scalar keys %sa],
@@ -1089,7 +1095,7 @@ sub build_walk {
                    $ran_out ? '; the half RAN OUT' : '', $n{'author-cap'} // 0, $n{static} // 0, $n{refused} // 0, $kinds,
                    scalar @$admitted, scalar keys %sa, scalar keys %sc));
     $say->("static: $words\n");
-    $say->("seen: " . ($word{seen} // 0) . " candidates of the kind are programs of @{ $C->{seen_in} }\n") if $C->{seen_in};
+    $say->("seen: " . ($word{seen} // 0) . " candidates" . ($C->{seen_first} ? "" : " of the kind") . " are programs of @{ $C->{seen_in} }\n") if $C->{seen_in};
     $say->("perl: $^X (" . sprintf('v%vd', $^V) . ")\n");
     return;
 }

@@ -41,6 +41,9 @@ package PCLPaths;
 #   pwcfed_dir — the fresh draw of the third's kind, FED an input
 #   ($PCL_PWCFED_DIR, else beside it; s554d).
 #
+#   pwcb_dir — the fresh draw of the second's own kind, behind its author cap
+#   ($PCL_PWCB_DIR, else beside it; s556d).
+#
 #   cpanr_dir — the fourth, a random sample of pure-Perl CPAN distributions'
 #   own tests ($PCL_CPANR_DIR, else beside it; s547a).
 #
@@ -59,7 +62,7 @@ use Config;
 use Cwd ();
 use File::Basename qw(dirname);
 use Exporter 'import';
-our @EXPORT_OK = qw(perl_suite_t cache_root root root_of program_inc perl_builtin_inc_dirs rosetta_dir pwc_dir pwcin_dir pwcz_dir pwcfed_dir cpanr_dir cpand_dir cpanrb_dir cpanrc_dir cpandb_dir cpanx_dir cpanxb_dir);
+our @EXPORT_OK = qw(perl_suite_t cache_root root root_of program_inc perl_builtin_inc_dirs rosetta_dir pwc_dir pwcin_dir pwcz_dir pwcfed_dir pwcb_dir cpanr_dir cpand_dir cpanrb_dir cpanrc_dir cpandb_dir cpanx_dir cpanxb_dir);
 
 # The t/ directory of the perl BUILD tree matching the running perl.
 #   1. $PCL_PERL_SUITE_T                      — explicit, always wins
@@ -259,6 +262,17 @@ sub pwcfed_dir {
     my $env = $ENV{PCL_PWCFED_DIR};
     return _trim_slashes($env) if defined $env && length $env;
     return cache_root() . '/pwcfed';
+}
+
+# The fresh draw of the first kind of script behind the per-author cap (s556d,
+# #8458; docs/rosetta-plan.md section 7j): `tools/rosetta-corpus --corpus pwcb`.
+# Its clone is pwc_dir's.
+#
+#   $PCL_PWCB_DIR when it is set and non-empty, else <cache_root>/pwcb
+sub pwcb_dir {
+    my $env = $ENV{PCL_PWCB_DIR};
+    return _trim_slashes($env) if defined $env && length $env;
+    return cache_root() . '/pwcb';
 }
 
 # The fourth, a third KIND of program: a random sample of pure-Perl CPAN
