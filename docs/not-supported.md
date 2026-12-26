@@ -7298,7 +7298,7 @@ Example: ``my $ar = [1,2]; my @g = \(@$ar); print scalar(@g), " ", ref $g[0], "\
 <a id="ns-system-string-flag"></a>
 ## A string handed to the system is read by its CONTENT, not by a UTF-8 flag (s556e, listed; #8540)
 
-A file name, an argument of `system` / `exec`, an `%ENV` name or value goes to
+A file name or an argument of `system` / `exec` goes to
 the system as perl's internal bytes, which depend on the string's UTF-8 flag.
 PCL keeps no flag (#1389), so the content decides (ir-spec 2.6b): high characters
 that read as valid UTF-8 are bytes, anything else is text and is written as UTF-8.
@@ -7309,14 +7309,10 @@ Right for undecoded UTF-8, for decoded text and for `use utf8` literals; wrong f
   likewise.  THE ROUND TRIP of a legacy Latin-1 name fails: `readdir` / `glob`
   return it exactly, but the returned string then names another file.  Measured:
   `-e`, `open "<"`, `rename` and `unlink` answer "No such file or directory" (loud
-  when checked), while `open ">"` / `">>"` / `mkdir` SILENTLY create a second,
-  UTF-8 name beside it.  Rename such files to UTF-8 first (`convmv`).
+  when checked), while `open ">"`, `open ">>"` and `mkdir` SILENTLY create a second,
+  UTF-8 name beside it (perl truncates, appends, answers "File exists").  Rename such files to UTF-8 first (`convmv`).
 - **(b) decoded text that happens to read as UTF-8 octets**: `use utf8; open F,
   ">", "Ã©"` writes four bytes in perl and two in PCL.
-- **(c) `%ENV` with text whose letters are all below 256** (#8569): perl DOWNGRADES a
-  stored value and key, so `use utf8; $ENV{X} = "café"` exports four bytes and reads
-  back equal; PCL applies the file-name rule: five bytes, and `$ENV{X} eq "café"` is
-  false.
 
 Also: no `Wide character in setenv` warning; a character above 255 in an `%ENV`
 KEY or in `$0` reads back as octets from `keys %ENV`, as characters from `$0`

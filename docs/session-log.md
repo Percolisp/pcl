@@ -52,6 +52,8 @@ The write-up is `docs/details-plan-s556.md` section 8, the data `baselines/detai
 
 **#8540 + #2685.**  Two hundred source / sink rows under two locales, SBCL 2.6.0, 2.5.2 and source mode.  On the base the decode idiom itself was broken (`decode("UTF-8", $ARGV[0])` gave U+FFFD) and `readdir` over a Latin-1 name died with a Lisp backtrace.  One image-wide setting replaced the UTF-8 decoding of every C string; the sinks share `%p-sys-bytes`, six `run-program` calls became `%p-spawn`.  A checkout, a cache directory and a script in a non-ASCII directory work, with a core and without.  readdir / open / `-e` / `%ENV` / `system` cost the same or less.
 
+**#8569.**  `t/op/magic.t`'s "ENV store downgrades utf8" rows, read against the sweep, showed the file-name rule wrong for `%ENV`: perl downgrades there whatever the flag.  `%p-env-bytes` is that rule; three `magic.t` rows of #1458 (a) leave the baseline.
+
 ## Session s556p4 (Opus 5.6 agent, 2026-12-27) -- plan study 4 (#8508): the semantic surface as a matrix
 
 422 ops of `regen/opcodes` classed (34 internal, 291 with operands; 66 of those in no closed-set table, 34 more only with an overloaded operand).

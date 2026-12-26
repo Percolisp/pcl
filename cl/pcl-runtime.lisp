@@ -9782,6 +9782,14 @@
         (%p-utf8-octets s)
         s)))
 
+(defun %p-env-bytes (s)
+  "The octets of an %ENV key or value S.  perl DOWNGRADES both, so no flag is
+   needed: characters below 256 are one octet each, and a string that holds a
+   character above 255 is its UTF-8 octets (#8569)."
+  (if (some (lambda (c) (> (char-code c) 255)) s)
+      (%p-utf8-octets s)
+      s))
+
 (defmacro %p-with-byte-default (&body body)
   "Run BODY, one SBCL call that converts a system string in the DEFAULT format
    instead of the C-string one (run-program's arguments, sb-posix's readlink,
@@ -11688,7 +11696,7 @@
   "$ENV{K} as perl reads it: the exported string, undef for an absent key or
    for one stored undef (*p-env-undef-keys*), the synthetic
    $ENV{_PCL_RUNTIME_} entry (task #1529)."
-  (let* ((k (%p-sys-bytes k))
+  (let* ((k (%p-env-bytes k))
          (v (sb-posix:getenv k)))
     (cond ((null v)
            (if (%p-runtime-env-synthetic-p k) (%p-pcl-version) *p-undef*))
@@ -11699,7 +11707,7 @@
   "Store VALUE as $ENV{K}: export its string (an undef value exports \"\" and
    is remembered as undef).  Returns what the element now reads -- the
    STRING for a defined value, which is perl's in-place stringification."
-  (let ((k (%p-sys-bytes k))
+  (let ((k (%p-env-bytes k))
         (v (if (p-box-p value) (unbox value) value)))
     (if (or (null v) (eq v *p-undef*))
         (progn (sb-posix:setenv k "" 1)
@@ -11707,7 +11715,7 @@
                *p-undef*)
         ;; a plain atom stringifies as itself (one FETCH for a tied scalar);
         ;; a reference stringifies through its BOX (class, overloading)
-        (let ((s (%p-sys-bytes (to-string (if (or (stringp v) (numberp v)) v value)))))
+        (let ((s (%p-env-bytes (to-string (if (or (stringp v) (numberp v)) v value)))))
           (sb-posix:setenv k s 1)
           (remhash k *p-env-undef-keys*)
           s))))
@@ -11715,7 +11723,7 @@
 (defun %p-env-remove (k)
   "Remove K from the environment (delete, a wholesale `%ENV = LIST`, the
    restore of a `local` on an absent key)."
-  (let ((k (%p-sys-bytes k)))
+  (let ((k (%p-env-bytes k)))
     (remhash k *p-env-undef-keys*)
     (sb-posix:unsetenv k)))
 
@@ -20545,7 +20553,7 @@ which is one of #1140's escape spellings (probed)."
     (%p-when-tied-hash (r h)
                        (return-from %p-exists-p (p-true-p (%p-tie-call r "EXISTS" (%p-tie-key key)))))
     (cond
-      ((eq h '%ENV-MARKER%) (or (not (null (sb-posix:getenv (%p-sys-bytes k))))
+      ((eq h '%ENV-MARKER%) (or (not (null (sb-posix:getenv (%p-env-bytes k))))
                                 ;; the synthetic entry (task #1529)
                                 (%p-runtime-env-synthetic-p k)))
       ((eq h '%INC-MARKER%) (nth-value 1 (gethash k *p-inc-table*)))
@@ -44650,8 +44658,8 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   (when (eq hv '%INC-MARKER%)
     (return-from %p-lhe-save (%p-inc-elem-local kv *p-undef*)))
   (if (eq hv '%ENV-MARKER%)
-      (let ((old (sb-posix:getenv (%p-sys-bytes kv)))
-            (old-undef (gethash (%p-sys-bytes kv) *p-env-undef-keys*))
+      (let ((old (sb-posix:getenv (%p-env-bytes kv)))
+            (old-undef (gethash (%p-env-bytes kv) *p-env-undef-keys*))
             (syn *p-runtime-env-hidden*))
         ;; `local $ENV{_PCL_RUNTIME_}` must hide the SYNTHETIC entry too, or
         ;; the localised key would still read (task #1529); the flag is saved
@@ -44720,8 +44728,8 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
     (return-from %p-lhe-init
       (%p-inc-elem-local kv (if (null init-val) *p-undef* init-val))))
   (if (eq hv '%ENV-MARKER%)
-      (let ((old (sb-posix:getenv (%p-sys-bytes kv)))
-            (old-undef (gethash (%p-sys-bytes kv) *p-env-undef-keys*))
+      (let ((old (sb-posix:getenv (%p-env-bytes kv)))
+            (old-undef (gethash (%p-env-bytes kv) *p-env-undef-keys*))
             (syn *p-runtime-env-hidden*))
         ;; See %p-lhe-save: the synthetic entry is hidden for the local's
         ;; extent (a REAL value assigned here wins over it anyway).

@@ -21,7 +21,7 @@
 
 use strict;
 use warnings;
-use Test::More tests => 22;
+use Test::More tests => 23;
 use File::Temp qw(tempfile);
 use FindBin qw($RealBin);
 use lib $RealBin;
@@ -168,3 +168,6 @@ bytes_row('a module in a non-ASCII directory loads, twice (the second from the c
     qq{mkdir "$cafe"; open my \$f, ">", "$cafe/PclBytesRow.pm"; print \$f "package PclBytesRow; sub f { __FILE__ } 1;"; close \$f; }
   . qq{print v(do { my \$o = `"\$ARGV[0]" -I"$cafe" -MPclBytesRow -e "print PclBytesRow::f()"`; \$o =~ s{.*/(?=caf)}{}s; \$o }), "\\n" for 1 .. 2;},
     "$RealBin/../../pcl");
+bytes_row('#8569: %ENV downgrades text below 256 (a stored value reads back equal), key and local too',
+    qq{my \$p = 'printf "%vd\\n", \$ENV{ZZ}'; use utf8; \$ENV{ZZ} = "$cafe"; print v(\$ENV{ZZ}), \$ENV{ZZ} eq "$cafe" ? " same" : " other", "\\n"; system "perl", "-e", \$p; }
+  . qq{{ local \$ENV{ZZ} = "\x{c3}\x{a9}\x{c3}\x{a9}"; print v(\$ENV{ZZ}), "\\n"; system "perl", "-e", \$p } \$ENV{"Q$cafe"} = 3; print v(grep /^Qc/, keys %ENV), \$ENV{"Q$cafe"}, exists \$ENV{"Q$cafe"} ? 1 : 0, "\\n";});

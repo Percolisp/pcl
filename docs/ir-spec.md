@@ -1615,9 +1615,16 @@ helper, `%p-sys-bytes`:
 
 It never dies and never writes `?`, and it is idempotent.  Its callers: `%p-path-string` (every
 POSIX path operand), `%p-literal-path` (every CL pathname), the filetest operand,
-glob's pattern, `do FILE` / `require FILE`, the `%ENV` layer (a stored value reads
-back as its octets, as perl's does) and `%p-spawn`, the one starter of a child
-process.  What the content cannot tell: `docs/not-supported.md`
+glob's pattern, `do FILE` / `require FILE` and `%p-spawn`, the one starter of a child
+process.  **`%ENV` is NOT one of them: it is its OWN sink
+rule** (`%p-env-bytes`, #8569).  perl downgrades an environment key or value when it
+can (characters below 256 -> one octet each) and writes UTF-8 only for a string with a
+character above 255, so no flag is needed; the element reads back as those octets:
+
+    use utf8; $ENV{X} = "café";    # the child gets 4 octets, 63 61 66 e9
+    print $ENV{X} eq "café";       # 1  (the file-name rule would give 5 octets and "")
+
+What the content cannot tell: `docs/not-supported.md`
 ns-system-string-flag.  A string of a path in a form on an SBCL command line is
 spelled in ASCII (`PCLSbcl::cl_literal`).
 

@@ -1,3 +1,4 @@
+# s556e follow-up (2026-12-27, Opus 5.6, EDITED BY HAND -- two rows LEAVE): magic.t 188 "ENV store downgrades utf8 in setenv" and 189 "... key in setenv" pass (#1458 a, by #8569).
 # s556e (2026-12-27, Opus 5.6, EDITED BY HAND -- one row LEAVES): magic.t 192 "ENV store takes utf8-encoded key in setenv" passes (#1458 a, by #8540: a wide key goes out as its UTF-8 octets).
 # s555w (2026-12-25, EDITED BY HAND; the sweep in scratch/s555w/legs/final.log): OUT split.t 149 150 151 = #7070 (a list assignment as the target of another writes its scalars and arrays).
 # s550e (2026-12-12, Opus 5.5, EDITED BY HAND -- no row LEAVES, two CAUSES shrink): the collapsed unnamed keys of method.t and ref.t lose a member each -- method.t 34 35 (`Can't locate object method "foo" via package "E::F"`: a qualified name found nowhere now dies naming the method and ITS package, #6331) and ref.t 118 (`local(*bar) = *bar` keeps $bar, #6402) pass; one-file sweep runs base 86dd832f vs tree, ~/pcl-agent-scratch/s550/s550e/sweep.log.
@@ -263,8 +264,6 @@ magic.t	137	Can assign to __WARN__	'__warn__'	'main::__warn__'	#1029 (%SIG store
 magic.t	138	Can delete from __WARN__	'__warn__'	'main::__warn__'	#1029 (%SIG stores a bare handler NAME unqualified)
 magic.t	193	ENV key store warns about wide characters			#221 (NS:Warnings-gated diagnostics are absent: "Wide character in setenv")
 magic.t	187	ENV store downgrades utf8 in SV			NS:Unicode semantics differences (the per-scalar utf8 flag: utf8::is_utf8)
-magic.t	188	ENV store downgrades utf8 in setenv	''	'eh zero  '	#1458 (a) (%ENV store does not downgrade a utf8-flagged value before setenv)
-magic.t	189	ENV store downgrades utf8 key in setenv	''	'widekey'	#1458 (a) (%ENV store does not downgrade a utf8-flagged KEY before setenv)
 magic.t	195	ENV store encodes high utf8 in SV	''	'X-Day ᦘ'	#1458 (a) (%ENV store does not encode a wide value before setenv)
 magic.t	185	ENV store of stringified glob	''	'*main::TODO'	#1458 (c) (order-dependent: PASSES in an isolated --jobs 1 sweep on 0d783d24)
 magic.t	186	ENV store of stringified ref	''	'ARRAY(0x3)'	#1458 (c) (order-dependent: PASSES in an isolated --jobs 1 sweep on 0d783d24)
