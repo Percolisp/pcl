@@ -100,3 +100,83 @@ In the order of the STOP file's "OWED", with these rulings:
 In the report, beyond the brief's list: the three TIMEOUT files' verdict with seconds; B's row-by-row proof (sweep,
 40 board files, 12 companion files); the first-run cost as ONE cost-flag line of two sentences with the warm numbers
 beside it; the base sha each number is of.
+
+## s555aa -- #5101 #1360, `caller` in a `use` body (W = `/home/bernt/pcl/.claude/worktrees/agent-a5b8bb781e43c861e`)
+
+Status word: `TRAIN-READY: <sha>` (or `NOT READY` / `QUESTION:` + why).  STOP file: `$W/scratch/s555aa/STOP.md` (its
+first block; the lines under "HISTORY" are older); brief:
+`/home/bernt/pcl/briefs-and-rules-for-claude-subagents/s555/s555aa-prompt.md`.  Task IDs 8173-8189 (8170-8172 are
+used).  Generation **v2-24800** (kept; the section's launch line says which batches are on main before you).
+
+- The steps are the STOP file's "OWED" 1-5: the rebase onto main (alone, read `$?`; `res.pl` for generation-only
+  conflicts), `base.sha` and `basetree2` WRITTEN AFTER the rebase from `git merge-base HEAD main`, the 14 UTF2 rows
+  out of `baselines/cpanrb-causes.tsv` by edit, `leg-fin1.sh` WHOLE on the final base, then THE SWEEP (it was never
+  run on this batch: `HEAVY_BOUNDED=1`, `--jobs 4`, read every bucket and the `TOTAL passing` line).
+- `S/t1` is HACKED (a frame for every anonymous sub): never use it as this batch.  The question behind it is with
+  the owner, unanswered: do nothing on it.
+- `lib/warnings.t` of the companion does not exist: say "not measured" once, do not look for a stand-in.
+
+In the report, beyond the brief's list: the sentence that replaces CLAUDE.md's known-limit sentence on `caller`
+("... except from a BEGIN / END / `use` body (#5101)") as you MEASURED it (which bodies still differ, with one row
+each); the re-keys (12 Moo rows -> #233, Profile-Log -> #6502); the tasks that close WITH THEIR ROWS and the count
+of rows left for each that does not.
+
+## s555af -- #5518, the heap from the machine (W = `/home/bernt/pcl/.claude/worktrees/agent-ab5fa92c94f3de09d`)
+
+Status word: `TRAIN-READY: <sha>` (or `NOT READY` / `QUESTION:` + why).  STOP file: `$W/scratch/s555af/STOP.md`;
+brief: `/home/bernt/pcl/briefs-and-rules-for-claude-subagents/s555/s555af-prompt.md`.  Task IDs 8341-8359 (#8340 is
+used).  NO generation (no emission change).
+
+THE TWO RULINGS the STOP file waits for:
+
+- **A (a program can pass `heavy.sh`'s 4 GB fence and the kernel ends the whole leg): RULED -- the sample legs and
+  the merge gate export `PCL_DYNAMIC_SPACE_MB=3072`; the driver is not touched.**  Yours to do: the export in
+  `tools/rosetta-corpus`'s confined run path IF AND ONLY IF there is one place every sample run passes (say where;
+  an explicit `PCL_DYNAMIC_SPACE_MB` of the caller wins), else one sentence in `docs/rosetta-plan.md` and
+  `docs/caching.md` 1c that a sample leg sets it, and the line for the round's brief in your report.  Either way the
+  records say what a sample number then means: "the program on a 3 GB heap".  The merge gate's script is the
+  reviewing session's.
+- **B (a runaway compile no longer ends at 1 GB): RULED -- LISTED, no second heap.**  The compile runs in the
+  program's own process, so a smaller heap for it is a process boundary or a new poll in the compile path; neither is
+  in this batch.  One sentence in `docs/caching.md` 1c and in the not-supported text you already wrote; a note in
+  #6372 (Template-Alloy: the explosion is the bug, the heap only decided how it ended); the `01_coverage` row
+  DIFF -> TIMEOUT is re-measured under 3,072 MB (ruling A) and its cause row says which it is.
+- The cap stays 16,384 MB (the owner has the question; one constant either way).
+
+Then the STOP file's "Bars OWED" 1-3 on the rebased tree (add the largest max RSS per side to `leg-bars.sh`), and of
+4 only the files whose cause row is keyed on the heap today (`grep -a 5518 baselines/*-causes.tsv`; none = say so).
+`tools/t/install-container.t` and the two CI workflows are the reviewing session's at the merge: do not queue the
+container test.
+
+In the report: the cost-flag line, the REFERENCE / CLAUDE.md / STATUS lines (as text for the reviewing session to
+paste), each leg's END line, the sweep's `TOTAL passing` and buckets, everyday base against tree (second runs, with
+wall), what was never verified (macOS / BSD, strict overcommit, the floor SBCL).
+
+## s555ad MEMBER 3 -- the cost cut of -185's +20 ns (W = `/home/bernt/pcl/.claude/worktrees/agent-a2a4e2e8f98560806`)
+
+Status word: `TRAIN-READY: <sha>` + the cost table (or `NOT READY` / `QUESTION:` + why).  STOP file:
+`$W/scratch/s555ad/STOP.md`; brief: `/home/bernt/pcl/briefs-and-rules-for-claude-subagents/s555/s555ad-prompt.md`.
+Task IDs 8360-8369.
+
+- `git rebase --onto main 756a0a3e1` (alone, read `$?`): member 3 alone on main.
+- **The generation question is RULED: BUMP, to v2-24900** (a changed macro expansion is a changed compiled form;
+  the stricter reading is cheap).  If main's generation is above 24900 at your rebase, take the next hundred above
+  main's and SAY the number.  Then the three artifacts and `tools/ir-host-leak.pl` (a macro expansion changed).
+- **THE COST TABLE IS THE MERGE CONDITION and needs a quiet box**: its leg is EXCLUSIVE (`heavy.sh s555ad-cost bench
+  LOG CMD`), queued when no other exclusive leg waits; main against main is the noise control IN THE SAME LEG, five
+  interleaved rounds, MIN and median per row; point `a=` of `leg-m3.sh` at a worktree of main first.  The table is
+  usable when main against main2 differs by under 5 ns on every row; if it does not, run the leg once more and
+  report BOTH tables.  The verdict is the reviewing session's.
+- Then every bar again on the rebased tree (`leg-bars3.sh`; the sweep with `HEAVY_BOUNDED=1`), and the records the
+  STOP file lists (ir-spec 5.2 one sentence, DECIDED, session log); the line that REPLACES the -185 cost flag in
+  REFERENCE goes into your report as text.
+- At the end: nothing is removed under `~/pcl-agent-scratch/s555ad/` (the reviewing session removes the three
+  worktrees after the merge).
+
+## s553q -- the soak and the tip bench (W = `/home/bernt/pcl/.claude/worktrees/agent-a99931ed0e3fb3ee6`; R = `~/pcl-agent-scratch/s555/s553q`)
+
+Status word: `SOAK-READY` + the pass criterion's line (or `NOT READY` + why).  STOP file: `R/STOP.md`; brief: named
+in the STOP file.  LAUNCHED LAST, when the box is otherwise EMPTY: both legs are exclusive (about 70 minutes and
+about 30).  The section's launch line names the tip (the MAIN-READY the stopped batches left) and the bench base
+(MAIN-READY-173 `0862bb6c9`, the round s555z's sha); move `R/tip` to the tip named there.  The `--done` lines
+(`soak`, `round-bench`) are quoted READY TO RUN with `--session s556 --commit <the tip>`, not run.

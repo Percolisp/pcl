@@ -34,3 +34,11 @@ v2-24600.
   three under `~/pcl-agent-scratch/s555ad/` (until member 3 is merged), s553q's `base` / `tip`.
 - **Generations reserved** (main is v2-24600): s555ac member 4 = v2-24650; s555ae = v2-24700; s555aa = v2-24800;
   s555af none (no emission change); s555ad member 3 = v2-24900 if it changes emission.
+- **LAUNCHED 20:55, two resumes** (`resume-launches.md`, the frame + a section each; committed as `a50c1538d`):
+  s555ac member 4 (v2-24650, merges first) and s555ae (v2-24700; its final rebase waits for -191).  NEXT in the
+  order of the generations: s555aa (v2-24800), s555af (none), s555ad member 3 (v2-24900), then s553q on an empty box.
+- **Rulings written for the resumes** (in the sections): s555af A = the sample legs and the merge gate export
+  `PCL_DYNAMIC_SPACE_MB=3072`, never the driver; s555af B = a runaway compile is LISTED, no second heap (the compile
+  is in the program's process; #6372 is the bug); s555ad member 3 = a generation bump for the changed
+  `p-raw-params` expansion (v2-24900), its cost table from an exclusive leg with main against main as the noise
+  control, usable under 5 ns of noise.
