@@ -2,6 +2,55 @@
 
 Append new entries at the top. One section per session.
 
+## Session s555 (Fable, the reviewing session, 2026-12-24 21:28 .. 2026-12-26 02:15) -- MAIN-READY-167 .. -190 merged; two rounds; the heap from the machine approved and built; ended by the owner with six batches stopped mid-way
+
+**What it was.**  A review session that became a fix train: 24 numbered merges (MAIN-READY-167 .. -190), three fresh
+draws (CPAN-R3, CPAN-D2, CPAN-X2), two audits (not-supported.md run beside perl; the one-question-several-answerers
+sweep, `docs/duplicate-implementations-s555.md`), two rounds (s553r on -162 / -166; s555z on -173 / -179).  Up to
+eleven Opus agents at a time on one box, through the heavy-leg queue.
+
+**Numbers, start -> end.**  Gate 383 files / 13,376 rows -> 385 / 13,646.  Sweep 18,847 -> 18,851.  Board 701 PASS /
+183 PARTIAL / 20 FAIL -> 745 / 138 / 17 (113,285 ok / 1,120 not ok; on -173).  Companion quick 145 OK -> 151.  CPAN-D
+56 -> 60 of 94, CPAN-D2 55 -> 63 of 93, CPAN-R3 94 -> 98 of 128.  Rosetta 627 of 650 and everyday 116 of 122
+throughout.  Ordinary silent wrongs: 5 at the start; the fresh draws and the round filed new ones during the session; 4 at
+the end (#7402 held; #8230, #7562, #7563 fixed in trees that are not merged).
+
+**What merged, by kind.**  Silent wrongs of ordinary code: the glob alias and the foreach / map / grep element
+(s555ac), a parameter that shared a cell with its argument (the regression #7741, s555ad), the lazy accessor
+(s555ab), the import forms (s555o), `local` of a hash element under a tie (s555m), the string buffer that left its
+builder (s555j).  Loud: a Moo constructor of 30+ checked attributes compiles (#6642: the lift of `eval` / `local`
+bodies past 16 scopes; #6883: a comma list written once), the regex branch reset `(?|...)` (s555p), a void `map`
+that kept every value (#8114, s555v).  Structure: the one overload dispatcher's last askers (s555w, s555y).
+
+**Rulings of the owner (paraphrased; each is in DECIDED).**  Test::More is shape B of #7671 (a real module over the
+Lisp kernel).  A transpiler flag is owed only for UGLY code emitted because of a TEMPORARY SBCL bug.  No new batches
+(12-25, about 23:55) -- with one exception approved on 12-26: the heap sized from the machine (#5518).
+
+**The heap from the machine (s555af; committed, not merged).**  Only the driver `pcl` gets the machine's size; the
+instruments keep 1 GB.  Two things the reviewing session's first design missed and the batch found: SBCL sizes its
+nursery as 5 % of the heap (a garbage-only program +63 % cpu, +665 MB at 13 GB), so the collector's parameters are
+pinned to their 1 GB values (rule 5, proven by identical GC-log sequences); and the start step above 1 GB is the
+card table's width -- every code object is patched when the heap needs more card bits than the core was saved with --
+so the driver's core is built at the size it starts with.  The cap is 16 GB, on the line of the written bound.
+
+**What went wrong, and the rule it left.**
+- The queue stood blocked three times by an exclusive waiter nobody meant (a bench ticket; twice a sweep that
+  `heavy.sh` took for a companion run because the sweep script names the runner).  Rule: a sweep leg carries
+  `HEAVY_BOUNDED=1`; after queueing a leg its queue line is read.
+- A timing leg held a slot for 95 minutes on a quadratic in its own batch's fix.  Rule: every timed run is bounded
+  (`timeout 120`); a leg holding a slot three times its stated length is looked at.
+- Two regressions on main passed every instrument (#7740, #7741; found by the round's samples).  The write-up of why
+  is OWED (closed-set generator lines #8209, #8260).
+- Two merges were made on a red CI run that had not been read (a flaky signals row, #8330).
+- A reduced reproducer was taken as proof for a module (#7993 against Text::Template): the real module's own lines
+  would have shown #7402 the first evening.
+- The reviewing session over-applied the owner's SBCL rule to a device that was neither ugly nor temporary.
+
+**How it ended.**  The owner ended the session at 01:53 on 12-26; the quiet-window runs (the round bench, the soak,
+two timing tables, the companion run for s555ae) did not happen and are owed.  Six batches were stopped with a STOP
+file each (s555ac member 4, s555ae, s555aa, s555af, s555ad member 3, s553q); the table is in
+`briefs-and-rules-for-claude-subagents/s555/resume-after-stop.md`.  The next round is due at the start of s556.
+
 ## Session s555v, the fix batch (Opus 5.6 agent, 2026-12-25) -- a void `map` kept every value (#8114); generation v2-24600
 
 * **The finding**: `map { $s .= $_ } @l;` kept a copy of `$s` per element: 20,000 elements ended in a full heap (1.9 s, 831 MB); now 0.55 s and 54 MB, which is the start-up.  The compiler already knew the context of each node; nobody asked it.

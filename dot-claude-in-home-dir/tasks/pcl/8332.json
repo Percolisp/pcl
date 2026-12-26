@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-26",
+   "description" : "FILED by the reviewing session (2026-12-26) from s555v's final report, table p4 (its scratch, archived as `wt-archive/s555v-*`): a list repetition `(c(), 1) x 2;` as a statement gives the call the context V (`wantarray` undef); perl gives S.  Not reduced further, not probed by the reviewing session.  LABEL: rare (a repetition in void context whose operand asks `wantarray`).",
+   "found_by" : "s555v (filed by the reviewing session)",
+   "frequency" : "rare",
+   "frequency_reason" : "found by a batch table, in no corpus",
+   "id" : "8332",
+   "mechanism" : "context-propagation",
+   "mechanism_reason" : "from the batch table, not from the code",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `(c(), 1) x 2` in VOID context calls c in void context where perl calls it in SCALAR context (s555v, table p4)",
+   "triage" : "in",
+   "triage_reason" : "context / caller are ordinary features; this spelling is not"
+}

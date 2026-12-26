@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-26",
+   "description" : "FILED by the reviewing session (2026-12-26) from s555v's final report, table p8 (2 of 67 rows differ, the same on main before the batch): what `caller` answers inside an `eval {}` block -- perl shows the eval as a frame of its own (`(eval)` as the sub name).  Not reduced, not probed by the reviewing session; s555aa (#5101, `caller` in a `use` body) and #233 (a frame for every anonymous sub, with the owner) touch the same machinery: read their notes first.  LABEL: rare.",
+   "found_by" : "s555v (filed by the reviewing session)",
+   "frequency" : "rare",
+   "frequency_reason" : "found by a batch table, in no corpus",
+   "id" : "8333",
+   "mechanism" : "location-caller-warnings",
+   "mechanism_reason" : "from the batch table, not from the code",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `caller` inside an `eval { }` block differs from perl (s555v, table p8; on main before the batch too)",
+   "triage" : "in",
+   "triage_reason" : "context / caller are ordinary features; this spelling is not"
+}

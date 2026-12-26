@@ -2,7 +2,7 @@
    "blockedBy" : [],
    "blocks" : [],
    "created" : "2026-12-23",
-   "description" : "FILED s553c (2026-12-23, Opus 5.6 agent) as a neighbour of #6785.  `keys %h;` before a `while (each)` is the documented iterator reset: O(size) per reset where perl is O(1).  A tail / `return` keeps `(p-keys %h)` because the caller`s context decides at run time; a form that asks *wantarray* there would count only when the caller is scalar.  p-keys-count is the ready target of both.  Never a wrong answer: time only.  BAR: a reset inside a loop over a large hash, linear.\n\n=== DONE (s555v) ===\nThe void reset is p-keys-count, the `return` / tail form p-keys-tail / p-values-tail, which asks the caller's context once.  keys %h in void, 80,000 keys: 0.62 s / 94 MB -> 0.77 s / 71 MB in the whole-process table (the time is start-up and building the hash: noise), and no list is built.\n",
+   "description" : "FILED s553c (2026-12-23, Opus 5.6 agent) as a neighbour of #6785.  `keys %h;` before a `while (each)` is the documented iterator reset: O(size) per reset where perl is O(1).  A tail / `return` keeps `(p-keys %h)` because the caller`s context decides at run time; a form that asks *wantarray* there would count only when the caller is scalar.  p-keys-count is the ready target of both.  Never a wrong answer: time only.  BAR: a reset inside a loop over a large hash, linear.\n\n=== DONE (s555v) ===\nThe void reset is p-keys-count, the `return` / tail form p-keys-tail / p-values-tail, which asks the caller's context once.  keys %h in void, 80,000 keys: 0.62 s / 94 MB -> 0.77 s / 71 MB in the whole-process table (the time is start-up and building the hash: noise), and no list is built.\n\n\n=== CLOSED at MAIN-READY-190 (s555v; code = `64eee2dd3`, the reported `1711bbdfb` rebased, generation v2-24600; 2026-12-26): merge gate 385 files / 13,646 rows Result: PASS, Rosetta 627 of 650 NEW 0, everyday 116 of 122 twice; the batch's sweep TOTAL passing 18,851, 0 new.  The reviewing session's probe (`scratchpad p190/v.pl`, 13 lines: void `map` / `grep` / `sort`, the tail forms, unary `+`, an `eval` block's own context) equals perl on the merged tree at 92 MB; the tree before (MAIN-READY-183) dies at 940 MB on a void `map { $acc .= $_ }` over 20,000 elements.",
    "fixed_by" : "s555v",
    "found_by" : "s553c (the emission table of #6785)",
    "frequency" : "rare",
@@ -10,7 +10,7 @@
    "id" : "6951",
    "mechanism" : "speed",
    "mechanism_reason" : "speed: a void or caller-context keys builds the list",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD (time): `keys %h;` in VOID context (the iterator reset) and `return keys %h` / a tail `keys %h` called in SCALAR context still build the whole key list; the static scalar positions are a count since s553c (#6785)",
    "triage" : "in",
    "triage_reason" : "valid perl; correct answer, slow"

@@ -1684,3 +1684,28 @@ second half: at ROUND-READY.
   #7402 (HELD, no batch: the owner's hold; first candidate when it lifts), #8230 (s555ac B), #7562 #7563 (s555ae).**
 - s555ac merge B: `e32c9e7ec` on `fcde9e464` (v2-24560), sweep running, bars and everyday follow.
 - s555v: bars clean on `1711bbdfb` (sweep 18,851, 0 new, on `ddc24c547`), its 14 probe tables running, then TRAIN-READY.
+
+## 01:48: gate 190 RUNNING = s555v (`64eee2dd3` = reported `1711bbdfb` rebased, code same; v2-24600)
+
+- Its bars: sweep 18,851 0 new (on `ddc24c547`), 94 files / 4,545 PASS, ir-conform 337 / 0, everyday 116; 14 tables,
+  1,965 lines, 0 newly wrong, 189 fixed.  MY PROBE scratchpad/p190/v.pl (13 lines): the merged tree equals perl
+  (92 MB, 1.4 s; warm pcl 0.15 s); the tree before (-183) dies at 940 MB on the void map over 20,000.
+- AT THE BUMP: close #8114 #6951 #5798 #8112; #5750 (15 of 17 cells, 2 re-keyed #8142) and #5706 (5 of 6) STAY
+  OPEN; re-key the five op/grep.t rows 69 71 73 75 76 from #1939 to the DESTROY ns entry; FILE the two unfiled
+  differences (`(c(),1) x 2` in void context gives V not S; `caller` inside an `eval`); no cost flag (void sort
+  of 80,000: 1.83 -> 0.73 s; void map over 20,000: heap death -> 0.55 s / 54 MB).
+- s555j's worktree is STILL LOCKED (the owner resumed that agent from its transcript; it says it is finished);
+  its two tree copies under ~/pcl-agent-scratch removed (plain checkouts, 75 MB each; its scratch is archived).
+
+
+## 02:02 (12-26): MAIN-READY-190 = s555v (`64eee2dd3`, v2-24600): gate 385 / 13,646 PASS, Rosetta 627 NEW 0, everyday 116 twice -- AND THE SESSION'S END
+
+- Closed #8114 #6951 #5798 #8112; #5750 and #5706 stay open on their last cells; filed #8332 (`(c(),1) x 2` in void
+  context) and #8333 (`caller` inside an eval block).  OWED: re-key op/grep.t rows 69 71 73 75 76 from #1939 to the
+  DESTROY entry.
+- **THE OWNER ENDED THE SESSION at 01:53** (first typed into the finished s555j agent's transcript view; that agent
+  relayed it and I did not act on the relay; the word came here a few minutes later).  All batches stopped with a
+  STOP file; no quiet-window run was started.  `resume-after-stop.md` is rewritten whole and is the hand-over.
+- s555af stopped with all four members committed (`6c24a0b9c`): #5518's own series equals perl on the tree; under
+  a 2 GB cap logproc keeps 3.19 M lines (base 1.68 M, perl 7.94 M); #8340 filed (memory per element); two rulings
+  wait (the samples' heap pin; a runaway compile under the machine heap).
