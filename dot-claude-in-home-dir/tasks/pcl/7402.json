@@ -10,7 +10,7 @@
    "id" : "7402",
    "mechanism" : "interpolation-scan",
    "mechanism_reason" : "white space between the sigil and the brace of an interpolated variable is not skipped",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: `\"$ {name}\"` -- white space between the `$` and the `{` in a double-quoted string or a pattern -- is left as text; perl interpolates $name",
    "triage" : "in",
    "triage_reason" : "valid perl; silent"

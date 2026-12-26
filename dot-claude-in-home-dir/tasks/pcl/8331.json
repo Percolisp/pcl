@@ -10,7 +10,7 @@
    "id" : "8331",
    "mechanism" : "interpolation-scan",
    "mechanism_reason" : "the escape of a replacement text is resolved before the variable name is delimited",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare): in an `s///` replacement a numbered match variable followed by an escape that yields a DIGIT -- `s/(a)(b)/$2\\x{31}/` -- is read as a longer variable number (`$21`) and gives the empty string; perl gives \"b1\" (a string and a pattern are right)",
    "triage" : "in",
    "triage_reason" : "a match variable in a replacement is ordinary; the spelling is not"

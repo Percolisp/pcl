@@ -375,3 +375,91 @@ v2-24600.
 - **s556a TRAIN-READY `dd5122d2d` on `7f619c9fb`, v2-25150** (leg END rc=0 23:50:35): prove 125 files / 6,114
   rows PASS; corpus-diff identical over 111 files against the new base, silent drops 5; ir-conform 337 / 0 / 0;
   no probe row moved.  It merges as -195.
+
+## 23:52 .. 23:54 -- -194 recorded (`4b876416d`, NOT pushed: -193's CI still runs); the install matrix dispatched by hand; gate 195 running = s556a
+
+- The install matrix does NOT run on a push that changes `tools/install-pcl` (its push trigger names only its own
+  harness files), and s555af changed that file: dispatched by hand at 23:52 (`gh workflow run install-matrix.yml
+  --ref main`, run 52014058977) on the pushed tip of -193.  The agent's two container legs (24.04 / SBCL 2.6.0
+  and 22.04 / SBCL 2.5.2) were green.  "CI green" for -193 = BOTH runs read.
+- s556a rebased by me onto -194's records (`2931ae94f`, no conflict) and fast-forwarded; `fable-gate195` queued.
+  -194 is pushed BY ITS OWN SHA (`git push origin 4b876416d:main`) when -193's CI is read, and -195 after -194's.
+- MY PROBE of s556a (`scratchpad/p195/a.pl`, 14 lines: the bare forms `"$ x"`, `"$ {x}"`, `"$ x[0]"`, `"$ $r"`,
+  Text::Template's `${"$ {dest}::$name"}`, `$ ` as the anchor in a pattern, a heredoc, `qq`, backticks, a
+  replacement with `US\$10`, `$2\x{31}$1`, `\$1 $2`): perl -> main at -194 -> the tree.  Main is wrong on NINE
+  lines -- among them `s/X/US\$10/` gives "cost: US" and `s/(a)(b)/\$1 $2/` gives "a b": ordinary code, silent --
+  the tree equals perl on all 14.
+
+## 23:55 .. 23:59 -- THE DETAILS PLAN (the owner): #8504 + eight studies filed, three launched; -193's CI green on BOTH workflows; -194 pushed
+
+- **THE OWNER, 23:5x (paraphrased):** parsing and the compiler are more or less finished, what is left is the
+  details; everything thought of has been tried and a fix still seems to find another bug: file a task or a set
+  of tasks to make a plan for solving this.
+- **FILED #8504 (the plan; `docs/details-plan-s556.md` is its deliverable, written by me from the studies and
+  brought to the owner before any of its batches runs) and #8505 .. #8512:** 1 where the bugs come from (root
+  cause x how found), 2 how many are left (discovery curves, unseen-cause estimates per kind), 3 is the parser
+  finished (PCL's grouping against perl's own Deparse / Concise, no run), 4 the semantic surface as a matrix
+  (perl's op table x operand pool x context, generated), 5 feature interactions (the two fuzzers' yield; a
+  cross-product grammar for one cluster), 6 perl's own suite as a ranked worklist (after #8502 #8503), 7 one
+  answerer per question (the structural rank; did the last structural batch lower its cluster's rate?), 8 what
+  "done" means and what each channel costs (prepares the owner's decision).
+- THE PLAN'S FRAME, said to the owner too: "details" is four things with four cures -- a missing case of a closed
+  set (tables / generation), one question with two answerers (structure), an interaction of two working features
+  (generated cross products), a chosen limit (listed).  The count "found per fixed" is 0.82 but its ORDINARY part
+  is 0.22 and falling; what grows is the rare list, filed by our own measuring.  Scripts converge; code with
+  dependencies does not visibly.
+- LAUNCHED 23:58 (frame `s556/s556p-prompt.md`): **s556p1** = #8505 (`ad08e4d573ab768a1`, ids 8513-8519),
+  **s556p2** = #8506 (`aacceda8b5fe29597`, 8520-8526), **s556p3** = #8507 (`a32ff42a677158334`, 8527-8533).
+  Studies 4, 5, 7 follow when 1's shares say which comes first; 6 after the hygiene tasks; 8 after 1 and 2.
+- CI: the run of -193's push GREEN (52011712...), the install matrix dispatched by hand GREEN (52014058977,
+  3m10s).  **-194 pushed by its own sha `4b876416d` at 23:58.**  NEXT FREE id (mine): 8534.
+
+## 00:04 .. 00:06 -- PLAN STUDY 1 IN (s556p1, #8505): closed-set 45 %, interaction 20 %, second answerer 14 % (29 % of the ordinary silent); studies 4 and 5 launched
+
+- `446e6f681` cherry-picked (299,385 tokens, 37 calls, 404 s); worktree removed.  554 tasks found since s545 (262
+  fixed, 292 open); 465 are wrong behaviours (the rest speed / size 67, harness 22).  Of the 465: closed-set 208
+  (45 %), interaction 92 (20 %), second-answerer 64 (14 %), representation 36, lexing 35, other 30.  Of the 83
+  ORDINARY SILENT ones: closed-set 32, second-answerer 24 (29 %), interaction 15, other 6, lexing 4,
+  representation 2.  The double pass: 56 of 60 equal, kappa 0.92 -- NOT blind (one agent, one session): an upper
+  bound.
+- By channel: ordinary bugs are 57 % of what PROGRAMS find, 18 % of what neighbour probes find, 11 % of what the
+  tables find; neighbour probes filed 45 % of the rare list.  The existing tables found 29 of the 208 closed-set
+  bugs and 1 of the 92 interactions.  A second-answerer fix closes 0.20 other tasks, a closed-set fix 0.12 (lower
+  bounds).  Second-answerer is 21 % of the FIXED and 7 % of the open: an undercount of the open (they are found
+  when looked for).
+- WHAT IT POINTS TO: no class is over half, so the plan has THREE roads and not one; per ORDINARY silent wrong the
+  structural road (one answerer) is worth twice its share of the count.  NOT measurable yet: whether a class runs
+  dry (needs the denominators of studies 4, 5, 7).
+- LAUNCHED 00:05: **s556p4** = #8508 (`a9b597778da0d859c`, ids 8540-8546), **s556p5** = #8509
+  (`ad2b609e9c696f7a0`, 8547-8553).  Study 7 (#8511) waits for s556i's report (the clusters' design tasks).
+  My ids: 8534-8539.
+
+## 00:07 -- PLAN STUDY 2 IN (s556p2, #8506): scripts can use "a draw finds none"; CPAN kinds 3 and 4 cannot at today's rate
+
+- `4b85fd36d` cherry-picked (335,690 tokens, 43 calls, 482 s); worktree removed; a tool `tools/draw-forecast.pl`
+  (a new draw is one line of its table).
+- New ORDINARY SILENT wrongs per 100 units, newest draws (95 % intervals), and the chance one more draw is clean:
+  kind 1 plain scripts 0 in 124 (0 - 3.0), 74 %; kind 2 input scripts 1 in 125 (0.02 - 4.5), 41 %; kind 3 CPAN
+  core-only 7 in 255 = 2.7 (1.1 - 5.7), 5 %; kind 4 pure closure 4 in 93 = 4.3 (1.2 - 11.0), 4 %; kind 5 XS
+  closure 0 in 100, not forecastable (41 of the 100 are admitted by files that load none of their own code).
+- The once-met causes predict the next draw's TOTAL well (93 predicted, 100 shown over four CPAN pairs) and fail
+  for ordinary silent wrongs alone (R2 -> R3: 0 predicted, 5 shown).  Causes of our own in all, at least: CPAN-R3
+  151 (63 - 435) with 25 seen; CPAN-D2 77 (38 - 210) with 21 seen.  Of the once-met causes of kinds 4 and 5, 49 %
+  sit in the distribution's own code, 37 % in a dependency.
+- A RATE form is measurable: "below 3 per 100" takes 100 units with none or 158 with one; kinds 3 to 5 together
+  are already below 4.4.  NOT measurable: whether the CPAN rate FALLS (two or three draws; telling 2.5 from half
+  of it takes about 1,900 units a side), and how many ordinary silent wrongs are left (no draw met one twice).
+- Study 8 (#8512: what "done" means, what each channel costs) is NOT launched as an agent: its inputs are in (studies 1, 2) and the cost table is one evening old -- it is written by me as section 9 when I put the plan together.
+
+## 00:10 .. 00:14 -- MAIN-READY-195 = s556a, `2931ae94f` (v2-25150): gate 385 / 13,706 PASS, Rosetta 627, everyday 116 twice; TWO ordinary silent wrongs open
+
+- Gate 195 END rc=0 00:10:16 (`review/merge-gate-195.log`): 385 files / 13,706 rows PASS; Rosetta 627 of 650 and
+  everyday 116 of 122 twice, every bucket 0, on v2-25150.
+- CLOSED #7402 #8331 (#7402's remaining mentions: two comment lines and one row keyed NS:ns-builtin-override that
+  says "was #7402").  Triage: **2 ordinary** (#7562 #7563, both s555ae's) **+ 209 rare**.
+- Records: the status paragraph, the cost-flag line for s556a and s556b in REFERENCE, the cost row.  The push
+  waits for the CI run of -194's push.
+- THE TRAIN OF THE EVENING SO FAR: -191 s555ac m4, -192 s555aa, -193 s555af, -194 s556b + s556d, -195 s556a; s556c
+  and the plan studies 1 and 2 by cherry-pick.  LEFT: s555ae (running its own gate), s555ad member 3 (its cost
+  table in the quiet window), s556i, s556t, s556p3 / p4 / p5; then the round, then the quiet window (s553q and
+  the owed timings).
