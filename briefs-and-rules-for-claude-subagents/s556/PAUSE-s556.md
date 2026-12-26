@@ -451,7 +451,7 @@ v2-24600.
   of it takes about 1,900 units a side), and how many ordinary silent wrongs are left (no draw met one twice).
 - Study 8 (#8512: what "done" means, what each channel costs) is NOT launched as an agent: its inputs are in (studies 1, 2) and the cost table is one evening old -- it is written by me as section 9 when I put the plan together.
 
-## 00:10 .. 00:14 -- MAIN-READY-195 = s556a, `2931ae94f` (v2-25150): gate 385 / 13,706 PASS, Rosetta 627, everyday 116 twice; TWO ordinary silent wrongs open
+## 00:10 .. 00:12 -- MAIN-READY-195 = s556a, `2931ae94f` (v2-25150): gate 385 / 13,706 PASS, Rosetta 627, everyday 116 twice; TWO ordinary silent wrongs open
 
 - Gate 195 END rc=0 00:10:16 (`review/merge-gate-195.log`): 385 files / 13,706 rows PASS; Rosetta 627 of 650 and
   everyday 116 of 122 twice, every bucket 0, on v2-25150.
