@@ -10,7 +10,7 @@
    "id" : "8143",
    "mechanism" : "place-lowering",
    "mechanism_reason" : "the aliasing rewrite of a map / grep item does not enter a parenthesised list",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: `map { $_ .= 1 } ($h{a}, $r->{k})` -- a map / grep over a PARENTHESISED list writes to copies of its hash / array elements; without the parens it writes through",
    "triage" : "in",
    "triage_reason" : "perl hands the block the element itself"

@@ -10,7 +10,7 @@
    "id" : 8234,
    "mechanism" : "place-lowering",
    "mechanism_reason" : "an assignment answers its value where perl answers the place",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: a logical assign as a foreach list is no alias: `for (f()->{q} ||= 1) { $_ = \"loop\" }` writes a copy",
    "triage" : "in",
    "triage_reason" : "plain Perl 5"

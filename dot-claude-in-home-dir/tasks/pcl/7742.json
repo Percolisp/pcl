@@ -10,7 +10,7 @@
    "id" : "7742",
    "mechanism" : "place-lowering",
    "mechanism_reason" : "an assignment used as a place is lowered to `(setf (p-gethash ...))`, whose answer is no box",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "REGRESSION since MAIN-READY-178 (LOUD): `COND ? $h{a} = 1 : $h{b} = 1` dies \"Modification of a read-only value attempted\" when COND is true -- the ELEMENT assignment in the branch hands out its value, not the element; `require ExtUtils::MM` under $^O eq \"MSWin32\" ends so",
    "triage" : "in",
    "triage_reason" : "plain Perl 5"

@@ -7,3 +7,5 @@ s555ac-m4	s556	2026-12-26	133108	25	3683	1	191	the resume agent only (rebase, ba
 s556c	s556	2026-12-26	105055	21	338	1	-	#8460: the flaky timed row becomes a scaling row; cherry-picked, no merge number
 s555aa	s556	2026-12-26	181899	51	6033	4	192	the resume agent only (rebases, bars, the sweep); the members were written in s555
 s555af	s556	2026-12-26	231038	75	5551	1	193	the resume agent (rulings A and B, the Linux-only arm, the floor container legs); #5518
+s556b	s556	2026-12-26	175811	190	7213	5	194	#7742 #8143 #8234 #8209 closed, #8201 found fixed; four rare tasks filed
+s556d	s556	2026-12-26	252992	48	2144	0	194	the fresh draw PWC-A2: 120 of 124; no task filed; merged with s556b

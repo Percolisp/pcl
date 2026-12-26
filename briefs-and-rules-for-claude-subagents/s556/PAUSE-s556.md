@@ -350,3 +350,28 @@ v2-24600.
   scan identical over 638 files, prove 118 files / 5,919 rows, everyday 116 on the second run.  Rows: cpand
   CodeOfConduct 01-basic left; cpanrc Function-Override core.t re-keyed NS:ns-builtin-override.  Filed #8400
   #8401 (rare).  NOT run on top of -192: it rebases (the generation line and the artifacts) -- told below.
+
+## 23:33 .. 23:55 -- MAIN-READY-194 = s556b + s556d, `7f619c9fb` (v2-25100): gate 385 / 13,696 PASS, Rosetta 627, everyday 116 twice; s556a ready as v2-25150
+
+- -193 pushed 23:33 (`d55e442b5` + a notes commit); the CI of -192's push was green before it.
+- s556b rebased by me onto -193 (`7f2b4e423`), s556d onto that: DECIDED.md and the session log conflicted (both
+  add a section at the top) -- resolved by keeping both (`scratchpad/keepboth.pl`), tip `7f619c9fb`.  Checked on
+  that tree before the fast-forward: `prove tools/t/rosetta-corpus.t` + three guards 782 tests PASS,
+  `--corpus pwcb verify` matches 124.
+- Gate 194 END rc=0 23:51:35 (`review/merge-gate-194.log`): 385 files / 13,696 rows PASS; Rosetta 627 of 650
+  and everyday 116 of 122 twice, every bucket 0, on v2-25100.
+- CLOSED #7742 #8143 #8234 #8209 #8201 (#7742's and #8209's remaining mentions are comment lines).  Triage:
+  3 ordinary + 210 rare.  Records: the status paragraph with `PWC-A2 120 of 124 (96.8 %)`, Quick Reference
+  `pwc / pwcb`, a `sample-pwcb` calendar row, `--done fresh-draw-scripts` (commit `44e3437f5`: the run commit as
+  it is on main); CLAUDE.md 39,972 characters after two trims (the SOAK doc pointer, the PPI doc pointer: both
+  are in the Deep-Dives index).
+- FILED by me: #8501 (heap exhaustion prints SBCL's 43-line report), #8502 and #8503 (hygiene of the cause census
+  and of `perl-suite-fails.tsv`, from the owner's question on perl's own suite: answered from the round's run of
+  2026-12-25 and `tools/cause-census.pl --markdown` on today's baselines -- 10,224 failing rows, 70 %
+  not-supported, 2,956 bug, 52 unexplained; nothing was run).  NEXT FREE id: 8504.
+- THE SIX FILES THAT DO NOT TRANSPILE, read for the owner (pl2cl only): base/lex.t (#314 #382), comp/our.t
+  (#1583 #328), op/lvref.t (#4823 #325), op/taint.t (a 98,338-character form over the 64,000 limit), run/runenv.t
+  (#1582), run/switchd-78586.t (a `-d:Mod` line, refused on purpose).
+- **s556a TRAIN-READY `dd5122d2d` on `7f619c9fb`, v2-25150** (leg END rc=0 23:50:35): prove 125 files / 6,114
+  rows PASS; corpus-diff identical over 111 files against the new base, silent drops 5; ir-conform 337 / 0 / 0;
+  no probe row moved.  It merges as -195.

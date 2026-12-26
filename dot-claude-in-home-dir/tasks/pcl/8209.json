@@ -8,7 +8,7 @@
    "id" : "8209",
    "mechanism" : "tooling",
    "mechanism_reason" : "the closed-set generator",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "INSTRUMENT: the closed-set table `places` has no place whose EXPR has a SIDE EFFECT, so a place evaluated twice is invisible to it (#7740 passed all 21 rows)",
    "triage" : "tooling",
    "triage_reason" : "a row of an instrument"

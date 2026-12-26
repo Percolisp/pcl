@@ -10,7 +10,7 @@
    "id" : "8201",
    "mechanism" : "place-lowering",
    "mechanism_reason" : "the single deref element operand of map / grep is lowered as a value",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare): `map { s/a/b/ } $r->{k}` / `grep { $_ .= 9 } $r->{k}` -- a map / grep block that WRITES $_ over a single DEREF element changes a copy; `$h{k}` is right",
    "triage" : "in",
    "triage_reason" : "plain Perl 5"
