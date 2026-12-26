@@ -42,3 +42,27 @@ v2-24600.
   is in the program's process; #6372 is the bug); s555ad member 3 = a generation bump for the changed
   `p-raw-params` expansion (v2-24900), its cost table from an exclusive leg with main against main as the noise
   control, usable under 5 ns of noise.
+
+## 20:45 .. 21:10 -- the owner gives the whole machine; nine agents
+
+- **The owner (about 20:45): the machine is ours alone; start as many tasks as fill its memory and processors.**
+  Read as: the two-at-a-time default does not hold this session, and the no-new-batches word of 2026-12-25 is lifted
+  for s556.  The three questions that are the owner's own (#233's frame for every anonymous sub, the heap cap, the
+  older list) stay open; #7402 was held only by that word and is now a member of s556a.
+- **LAUNCHED, all three remaining resumes that need no empty box** (each on main as it is; each says the base its
+  sweep stood on): s555aa (v2-24800), s555af (no generation; rulings A and B in its section), s555ad member 3
+  (v2-24900; its cost leg is the evening's one exclusive leg, queued before its other bars).
+- **LAUNCHED s556i, the instruments batch** (`s556i-prompt.md`; ids 8370-8389; sample field `none`: the round is a
+  batch of this session).  One addition: for each of the four flagged clusters without a design task
+  (location-caller-warnings, referent-kind, size-limits, phase-model) the counts, the three newest tasks and the ONE
+  piece of PCL they go through -- the design tasks are mine to file from that.
+- **LAUNCHED s556w, the collecting half of the fourth method review** (`s556w-prompt.md`; ids 8390-8399; records
+  only, no slot): eleven tables continuing `docs/method-review-s553.md`; the answer and "what changes" are mine.
+- **LAUNCHED two fix batches from the held list**, briefs made from s555ac's frame: **s556a** (#7402 ordinary +
+  #8331, the interpolation scanner; v2-25000; ids 8400-8419) and **s556b** (#7742 the loud regression of -178 +
+  #8143 map / grep over a parenthesised list + #8209 the `places` table; v2-25100; ids 8420-8449).
+- NOT launched, with the reason: **the round** (after the five resumed merges, on that tip; graced), **s553q** (the
+  soak and the bench need the box EMPTY: last), #7743 (`use DateTime` 14 s warm: the cure is the string-eval cost
+  question #2191, the owner's), #8330 (one flaky CI row, rare).
+- Task ID ranges given out: s555ac 8242-8259, s555aa 8173-8189, s555ae 8300-8329, s555af 8341-8359, s555ad
+  8360-8369, s556i 8370-8389, s556w 8390-8399, s556a 8400-8419, s556b 8420-8449.  NEXT FREE: 8450.
