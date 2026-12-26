@@ -105,6 +105,12 @@ two timing tables, the companion run for s555ae) did not happen and are owed.  S
 file each (s555ac member 4, s555ae, s555aa, s555af, s555ad member 3, s553q); the table is in
 `briefs-and-rules-for-claude-subagents/s555/resume-after-stop.md`.  The next round is due at the start of s556.
 
+## Session s556a (Opus 5.6 agent, 2026-12-26) -- white space behind the `$` of an interpolated reference (#7402); a numbered variable before an escape in a replacement (#8331); generation v2-25150
+
+**Member 1.** The task said that perl leaves `"$ s"` alone and interpolates `/x$ {s}/`; the 133-line table says the opposite of both, and toke.c agrees: S_scan_ident skips the space before it looks at what follows, and a pattern's scan never gets there, since a `$` before a blank is the anchor.  So the fix is the whole rule, a bare name included.  `Pl::InterpScan` reads the reference as if the gap were not there and puts the positions back; the string and pattern lowerings take the reference's text from it.  The larger half was the consumers that read names with regular expressions of their own (closure capture, boxing, renames): the wide ones take the gaps out first (`ungap`), the rename asks the scanner position by position, because in a pattern `x$ s` must not be renamed.  Text::Template 1.61 fills `HASH =>` placeholders as perl does.
+
+**Member 2.** The second answerer was the runtime: a replacement that names only `$1`..`$N` is handed to it as a string, and it looked for the references after the escapes were processed.  Besides `$2\x{31}` it misread an ESCAPED dollar, `s/X/US\$10/`, which is ordinary code.  The compiler now compares what the runtime will read with what the scanner reads, and hands over only where they agree; the runtime is unchanged.
+
 ## Session s555v, the fix batch (Opus 5.6 agent, 2026-12-25) -- a void `map` kept every value (#8114); generation v2-24600
 
 * **The finding**: `map { $s .= $_ } @l;` kept a copy of `$s` per element: 20,000 elements ended in a full heap (1.9 s, 831 MB); now 0.55 s and 54 MB, which is the start-up.  The compiler already knew the context of each node; nobody asked it.

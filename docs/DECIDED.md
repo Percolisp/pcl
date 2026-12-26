@@ -42,6 +42,12 @@ not-supported.md → only then probe.*
 - **a rare task in a fix batch** -- the brief gives its reason (the same line as #N / the structural batch's own piece) and the report counts rare closes under each (#8459); 64 of 201 fixed tasks of the period were rare.
 - **owner's word of 2026-12-26 (s556 start)** -- the machine is the session's alone: as many agents as fill it; read as lifting, for s556, the two-at-a-time default and the no-new-batches word of 2026-12-25.  The decisions that are the owner's own stay on THE ONE LIST.
 
+## s556a (2026-12-26, Opus agent) -- white space behind the `$` in a string (#7402), a numbered variable before an escape in a replacement (#8331); generation v2-25150
+
+- **`"$ {x}"`, `"$ x"`, `"$ $r"`, `"$ 1"` interpolate in every dq text** (toke.c S_scan_ident's skipspace, a `#` comment included), **a bare name too**; `"@ {a}"` is text and in a PATTERN `$ ` is the anchor, `/x$ {s}/` never interpolates (measured, 5.40.3; #7402's text said otherwise) -> ir-spec 3.2b, `docs/interp-scan.md` 13.
+- **A consumer that greps names in interpolating text calls `Pl::InterpScan::ungap` first; one that needs a position asks the event** (`gap`, `ref_text`) -> the same place.
+- **The runtime's `$N` rewrite serves an s/// replacement only when it reads the references the scanner reads** (#8331; `s/X/US\$10/` was read as `$10`): `ExprToCL::_template_reads_right`, any other text takes the lambda -> ir-spec, the s/// replacement paragraph.
+
 ## s555v, the fix batch (2026-12-25, Opus agent) -- a list nobody reads is not built, and four contexts that were wrong (#8114 #6951 #5706 #5750 #5798 #8112); generation v2-24600
 
 - **`map` / `grep` / `sort` / `keys` / `values` whose value is discarded or is one scalar build no list** (#8114): ONE table, `ExprToCL::%LIST_BUILDER_IN`, picks the head by the node's annotated context -> ir-spec "A DISCARDED LIST IS NOT BUILT".  This replaces #2772's "the counting form is NOT built" (s510p).

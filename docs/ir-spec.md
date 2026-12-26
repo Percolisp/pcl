@@ -2358,6 +2358,14 @@ these rules (every one probed on perl 5.40.3):
   print "$$$r"` is `5`; `"@$$a"`, `"$#$$a"`, `"$${s}[0]"` (= `$$s . "[0]"`),
   `/a$$$q/` go the same way; `"$$."`, `"pid $$\n"` are the pid.  `"@::x"` is
   the array `@main::x`, as `"$::x"` is the scalar.
+- **White space behind the `$` is not there (normative, s556a, #7402)**:
+  `"$ {x}"`, `"$ x"`, `"$ $r"`, `"$ x[0]"`, `"$ 1"` are `"${x}"`, `"$x"`,
+  `"$$r"`, `"$x[0]"`, `"$1"`; blanks, tabs, newlines and a `#` comment to the
+  end of its line go (toke.c S_scan_ident's skipspace).  In every double-quoted
+  text: a string, a here-doc, a command, an s/// replacement.  Not after `@`
+  (`"@ {a}"` is text), not inside `$$` / `$#`, and not in a PATTERN, where a
+  `$` before a blank is the anchor (`/x$ {s}/` holds no reference).  Example:
+  `*{"$ {dest}::$name"}` (Text::Template) names the glob `*{"${dest}::$name"}`.
 - `$name` / `@name` continue into a subscript CHAIN — `"$x[1]"`,
   `"$h{k}[0]"`, `"$r->[0]{k}"`, `"@x[0,1]"`, `"@h{'a','b'}"`; an arrow is
   taken only when `[` or `{` follows it (`->@*` only under `postderef_qq`).
@@ -4386,6 +4394,13 @@ In all but the single-quoted form a back-reference may be written `\1`…`\9`,
 and it is one only when NO digit follows: `\12`, `\134` and `\1000` are the
 octal escapes of any double-quoted string (toke.c; #8080, s555p), so
 `s/\134\134/\134/g` writes one backslash and `s/(\d)/\1000/` writes `@0`.
+
+**Where a numbered backref ends, and whether a `$` starts one, is read off the
+replacement AS WRITTEN (normative, s556a, #8331)**, never off the text its
+escapes make: `s/(a)(b)/$2\x{31}/` is `$2` and the character 1, `s/X/US\$10/`
+writes `US$10`.  The plain STRING above therefore serves a replacement only when
+the runtime's rewrite finds in it the references the scanner finds in the source
+(`_template_reads_right`); any other text takes the lambda.
 
 **`&`-sigil calls without an argument list** re-use the caller's `@_` --
 the SAME array, so the callee's `shift` / `push @_` / `@_ = ()` change the
