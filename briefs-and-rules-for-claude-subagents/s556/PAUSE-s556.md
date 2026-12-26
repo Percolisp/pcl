@@ -43,9 +43,9 @@ v2-24600.
   `p-raw-params` expansion (v2-24900), its cost table from an exclusive leg with main against main as the noise
   control, usable under 5 ns of noise.
 
-## 20:45 .. 21:10 -- the owner gives the whole machine; nine agents
+## 20:42 .. 20:46 -- the owner gives the whole machine; nine agents
 
-- **The owner (about 20:45): the machine is ours alone; start as many tasks as fill its memory and processors.**
+- **The owner (about 20:42): the machine is ours alone; start as many tasks as fill its memory and processors.**
   Read as: the two-at-a-time default does not hold this session, and the no-new-batches word of 2026-12-25 is lifted
   for s556.  The three questions that are the owner's own (#233's frame for every anonymous sub, the heap cap, the
   older list) stay open; #7402 was held only by that word and is now a member of s556a.
