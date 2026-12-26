@@ -168,3 +168,21 @@ v2-24600.
   symbols never run on 2.5.2 -- the agent runs `install-container.t` plain and with `SBCL_VERSION=2.5.2` as
   bounded legs (my earlier word that the container test is mine is withdrawn: it knows what the test starts).
   I rebased its branch onto -191 (`685795ab6`, no conflict) before the message.
+
+## 22:23 .. 22:30 -- CI RED once on a records-only push (#8460, s556c launched); s555aa ready and probed; -192 waits for -191's CI
+
+- **CI run 51993993233 (the push of the method review, `e587208dc`, records only) FAILED one row**:
+  `Pl/t/local-glob-slot-01.t` row 13, "#7993 timed: loops of aliased scopes within 8x perl + 0.5 s = 0.57 s (took
+  0.605 s, perl 0.009 s)".  The row came with -189.  Its bound is an absolute half second in disguise (perl takes
+  9 ms), on a runner three times slower.  FILED #8460 with the fix designed (the row guards "a body does not grow
+  with the rounds": N and 4N in one program, t(4N) <= 6 x t(N)); **s556c launched** (a test-file batch, ids
+  8461-8464): the new row must FAIL on `d342162df^`.  The slow operation itself (60 microseconds a round of
+  `local *S = *glob; *S = REF` on CI) gets a speed task from that batch.
+- **s555aa TRAIN-READY again at 22:23, `aeeaf20bf` on `dfb63fda3`** (181,899 tokens, 51 calls, 6,033 s): prove 138
+  files / 6,239 rows PASS; the classifier 7 identical / 104 location forms only / 0 other; ir-conform 337 / 0 / 0.
+- MY PROBE `scratchpad/p192/a.pl` + `lib/P192.pm` (11 groups: `caller` in an `import` called by `use`, in BEGIN
+  and END, a sub called from BEGIN, `croak` at file level and in BEGIN, a string eval's file name, the run-time
+  control): the base is wrong on six groups (`- line 0`, no frames, `at - line 1` for the eval); the tree equals
+  perl on all but the text of `croak`'s long trace (no `()` after a sub's name, no `eval {...}` frames: listed
+  under ns-caller-fidelity, and exact text is not a goal).
+- **-192 is NOT started: the CI run of -191's push is still going (the rule; a watcher is on it).**
