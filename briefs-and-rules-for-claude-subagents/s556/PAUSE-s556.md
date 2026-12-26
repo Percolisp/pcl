@@ -303,3 +303,50 @@ v2-24600.
   REFERENCE (0.42 % emitted bytes; run time not separated from the noise: a quiet-box figure owed), the cost row.
 - OWED in the quiet window now: `p191/t.pl` (local of punctuation), s555aa's cost, s556b's `map` over a list,
   s555ad's cost table, s553q, s555ab's and s555y's timings.
+
+## 23:10 .. 23:25 -- gate 193 running (s555af, `db67dcb9f`); s556b rebased by me and pre-checked; s556d MERGE-READY: PWC-A2 = 120 of 124 (96.8 %)
+
+- -192 pushed 23:09 (`aaa3ecd37`); the CI of the push before it (s556c's scaling row) is GREEN: the row holds on
+  the slow runner.  s555af rebased by me over -192 (10 commits, `db67dcb9f`), my probe of that tree:
+  `pcl --cache-info` says "Heap for this run: 13224 MB (from the machine: the machine's memory)"; a program runs;
+  `PCL_DYNAMIC_SPACE_MB=abc` dies in one line.  Fast-forwarded; `fable-gate193` since 23:10:24 (the helper now
+  exports `PCL_DYNAMIC_SPACE_MB=3072` before the everyday runs).
+- s556b rebased by me over main at that point (`ce6d94e33`, no conflict); `review/pre194.sh` on it END rc=0
+  23:12:18: 10 files / 228 tests PASS (the artifacts, the inventory test, defun-unique, parser-leak, its guards),
+  `tools/ir-inventory.pl` leaves the tree clean.
+- **s556d MERGE-READY `cdad9b2bb`** (4 commits on `5932559d4`; 252,992 tokens, 48 calls, 2,144 s; no task filed).
+  **`PWC-A2: 120 of 124 identical to perl (96.8 %) -- 31da9df24 gen v2-24800`** (the code of -192; one bounded
+  leg at load 15; the one TIMEOUT, 00942, times out alone too).  BY THE THRESHOLDS WRITTEN BEFORE THE RUN: 93 % or
+  more = THE FIXES CARRY to unread scripts of these authors.  N is 124 and not 300: half A RAN OUT (71 authors
+  stand behind the cap; one standard deviation is 2.0 points) -- half A has no further kind-1 draw by this rule.
+  - The four: listed 3 (ns-integers-unbounded 2: 06682 silent, 00942 the time-out, an exact product of
+    1 .. 999999; ns-use-english 1: 00443), open-key 1 (#1685, the old package separator `$main'x`, rare).
+    New 0, fixed-key 0.  Beside PWC-FED's census: open 5, listed 7, new 1.
+  - Build: walked 9,668; seen 840; author cap 5,719; static filter 2,609; refused at admission 376 (perl fails
+    320); admitted 124 of 67 authors.  Drift 0.  A recipe key `seen_first` (refuses `seen` before the cap).
+  - ITS SLIP, reported by itself: an edited copy of 00942 run once under real perl memory-fenced but outside
+    bubblewrap; deleted.  The three admission time-outs are of the 8 s limit on a loaded box, not retried.
+  - MINE at its merge: the Test Status phrase `**PWC-A2 120 of 124 (96.8 %)** (kind 1's FRESH DRAW; 7j)` (size!),
+    Quick Reference `pwc, pwcb`, a `sample-pwcb` calendar row, `--done fresh-draw-scripts --session s556`.
+    It merges with s556b under gate 194 (tools and records only).
+
+## 23:30 .. 23:40 -- MAIN-READY-193 = s555af, `db67dcb9f` (no generation: v2-24800): gate 385 / 13,686 PASS, Rosetta 627, everyday 116 twice; s556a TRAIN-READY
+
+- Gate 193 END rc=0 23:30:31 (`review/merge-gate-193.log`): 385 files / 13,686 rows PASS; Rosetta 627 of 650,
+  buckets 0; everyday 116 of 122 twice (now under the fixed 3,072 MB), buckets 0.
+- CLOSED #5518 (`fixed_by` set by me; the one mention left in `cpand-causes.tsv` is a comment of an old census).
+  Records: the cost-flag line and the Quick Reference block in REFERENCE, CLAUDE.md's caching line ("1c: `pcl`'s
+  heap"), a `memory` row in STATUS's table.  MY PROBE while writing that row: under an explicit 600 MB a program
+  that needs more ends with SBCL's own `Heap exhausted during garbage collection` report and a Lisp backtrace,
+  rc 1 -- not tidy, and not new (the same report as at 1 GB before); the row says so.  UNFILED: mine to file if
+  no task holds it (#2108's family).
+- **s556a TRAIN-READY `f59930f7d`** (v2-25000, four commits on `8c3579029`; 115,878 tokens, 109 calls, 9,955 s):
+  #7402 FIXED (`Pl/InterpScan.pm` reads the gap behind `$`; perl interpolates the bare forms `"$ x"` too, and in
+  a pattern `$ ` is always the anchor: two assumptions of the task were wrong) and #8331 FIXED (the runtime's
+  second reader of `$N` in a replacement: when the two readings differ the replacement is compiled as a
+  double-quoted string).  Text::Template's three `fill_in(HASH => ...)` forms equal perl.  Probes: m1a 54 -> 116
+  of 133, m1b 0 -> 50 of 50, edge 16 -> 39 of 39, m2a 51 -> 78 of 79.  Bars on its base (before -192): corpus-diff
+  IDENTICAL over 111 files, emission-ab 65 SAME, ir-conform 337 / 0 / 0, sweep 18,851 0 new GATE clean, gate-set
+  scan identical over 638 files, prove 118 files / 5,919 rows, everyday 116 on the second run.  Rows: cpand
+  CodeOfConduct 01-basic left; cpanrc Function-Override core.t re-keyed NS:ns-builtin-override.  Filed #8400
+  #8401 (rare).  NOT run on top of -192: it rebases (the generation line and the artifacts) -- told below.

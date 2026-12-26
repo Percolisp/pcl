@@ -208,6 +208,11 @@ prove -j8 Pl/t/
 # PCL_NO_CORE=1 = source mode; PCL_SHOW_SBCL=1 prints which core; `pcl
 # --clear-cache` removes the cores; a failed build leaves <core>.failed (one
 # hour) and falls back to source, LOUDLY.  tools/t/sbcl-prefix.t is its test.
+# THE HEAP (s555af, #5518): `pcl` sizes SBCL's heap from the machine's memory (Linux; at most 16 GB; `pcl --cache-info`
+# prints the number and where it came from); PCL_DYNAMIC_SPACE_MB=N overrides and a value that is no positive integer
+# dies; elsewhere, and for EVERY OTHER RUNNER (the gate, the sweep, the instruments), SBCL's default: a verdict must not
+# depend on the machine.  `tools/rosetta-corpus` runs its samples under 3,072 MB; the merge gate's everyday runs too.
+# docs/caching.md 1c.
 tools/prove-core                 # == prove -j8 Pl/t/ on a FRESH temp core (belt and braces)
 tools/prove-core Pl/t/foo-01.t   # any prove args
 perl tools/sweep-perl-tests.pl --jobs 8          # the full sweep, ALONE on the box (it runs its own gate)
@@ -713,6 +718,7 @@ The measurement behind each line is in `docs/session-log.md` at that batch's mer
 - s555ad (#7741 #2575; MAIN-READY-185): a parameter never shares a cell with its argument -- a reference, object or code value gets a FRESH box (the 64-byte allocation the shared box of s501q had saved).  About +20 ns for each reference or object parameter of a call; CPU ns a call, medians of 5 rounds x 5,000,000 on a LOADED box (main against itself moved up to 5 ns), main -> tree (perl): `$self->{v} + 1` in a method 133 -> 154 (138), an accessor through `my $self = shift` 127 -> 146 (164), `$o->m($x)` 116 -> 135 (138), a sub given an array reference 48 -> 71 (100), a closure factory 51 -> 68 (274), a delegating method 253 -> 291 (230); `$_[0]{name}`, string and number parameters and `fib` unchanged.  The cut (no copy where the parameter cannot be seen to change) is the batch`s member 3; this line is replaced by its three-column table when it merges.
 - The trains -156 .. -173 as a whole (the tip bench s553q, 2026-12-25; base -155): 24 of 79 bench rows slower, 5 faster, geomean +2.5 to +3.3 %; not separated: `feread` / `feread2` since -158..-166 (#7480), `json-rt` `fprint` since -156 (#7481), eight rows of 1 to 9 % (#7484).  Code placement alone moves tight rows by 10 to 40 % (#7482): `endanch`, `arrhash`, `localvar`, `sigarith`, `subste` are layout, no batch's cost.
 - s555aa (-192, v2-24800): compile-phase code writes its location (`(p-loc FILE LINE)` before each `use` / `no` / BEGIN, `(p-line N)` before each statement of a phase block; the text of a string eval reads its file name from the register): the emission grows 0.42 % in bytes over the corpus; run time NOT separated from the noise of a loaded box (best of: cold -1.9 %, warm -7.1 %, where base against base read +26 % / -6.7 %) -- a quiet-box figure is owed with the window's other timings.
+- s555af (-193; #5518): `pcl` starts a program with a heap sized from the machine (Linux, at most 16 GB): on this 13 GB box every `pcl` start costs +8 to +10 ms of CPU and about +20 MB of RSS (15 MB private: the GC card table, about 1 MB per GB of heap, at most 16), one more 70 MB core per checkout and about 8 s once to build it.  The collector's nursery is pinned to its 1,024 MB size (`nursery_form`), so a program that keeps nothing uses what it did.
 
 ## Key Files to Read: the Semantic Deep-Dives
 
