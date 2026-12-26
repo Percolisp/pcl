@@ -351,7 +351,7 @@ v2-24600.
   CodeOfConduct 01-basic left; cpanrc Function-Override core.t re-keyed NS:ns-builtin-override.  Filed #8400
   #8401 (rare).  NOT run on top of -192: it rebases (the generation line and the artifacts) -- told below.
 
-## 23:33 .. 23:55 -- MAIN-READY-194 = s556b + s556d, `7f619c9fb` (v2-25100): gate 385 / 13,696 PASS, Rosetta 627, everyday 116 twice; s556a ready as v2-25150
+## 23:33 .. 23:52 -- MAIN-READY-194 = s556b + s556d, `7f619c9fb` (v2-25100): gate 385 / 13,696 PASS, Rosetta 627, everyday 116 twice; s556a ready as v2-25150
 
 - -193 pushed 23:33 (`d55e442b5` + a notes commit); the CI of -192's push was green before it.
 - s556b rebased by me onto -193 (`7f2b4e423`), s556d onto that: DECIDED.md and the session log conflicted (both
