@@ -64,7 +64,8 @@ not-supported.md → only then probe.*
 - **A larger heap needs its own core AND a pinned nursery**: a core saved smaller has every code object patched at start (+49 MB, a wider card table, not a relocation); SBCL's nursery is 5 % of the heap, 661 MB here, and made a garbage program 1.6x slower.  Never pass `--dynamic-space-size` to a user's program without both.
 - **`PCL_DYNAMIC_SPACE_MB` wins over the machine and a typo dies**; a heap below 1 GB is not pinned.
 - **The heap running out in one large allocation is one PCL line, exit 1 through END; inside a collection it is SBCL's C runtime that ends the process** and no Lisp can speak.  `eval` traps neither, as in perl.
-- **A sample leg names its heap**: the runners' programs can now pass heavy.sh's 4 GB fence, and the scope's OOM kill takes the WHOLE leg; `PCL_DYNAMIC_SPACE_MB=3072` in the leg keeps one program from ending it (rosetta 0478 does).
+- **A sample leg names its heap**: the runners' programs can now pass heavy.sh's 4 GB fence, and the scope's OOM kill takes the WHOLE leg; `PCL_DYNAMIC_SPACE_MB=3072` in the leg keeps one program from ending it (rosetta 0478 does).  RULED s556: `tools/rosetta-corpus` sets it for every step (`SAMPLE_HEAP_MB`), a caller's value wins; a sample number = the program on a 3 GB heap.
+- **A runaway compile is bounded by the program's heap, no longer by 1 GB: LISTED, no second heap** (RULED s556; a smaller one is a process boundary or a poll in the compile path) -> docs/caching.md 1c, #6372.
 
 ## s555k (2026-12-25, Opus 5.6 agent) -- a large generated constructor compiles (#6642), a comma tail is emitted once (#6883); generation v2-24400
 

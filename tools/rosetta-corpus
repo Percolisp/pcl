@@ -378,6 +378,12 @@ my %SUB = (build => \&cmd_build, verify => \&cmd_verify, run => \&cmd_run,
 my $cmd = shift @ARGV;
 usage(0) if defined $cmd && $cmd =~ /^(?:-h|--help|help)$/;
 usage(2) if !defined $cmd || !$SUB{$cmd};
+# THE HEAP OF A SAMPLE PROGRAM (s555af, #5518; docs/caching.md 1c): `pcl` sizes its
+# heap from the machine, and one program past the queue's 4 GB memory fence takes the
+# whole leg with it.  This is the one place every step passes, confined or not, so a
+# sample number means "the program on a 3 GB heap"; a caller's own value wins.
+use constant SAMPLE_HEAP_MB => 3072;
+$ENV{PCL_DYNAMIC_SPACE_MB} = SAMPLE_HEAP_MB if !length($ENV{PCL_DYNAMIC_SPACE_MB} // '');
 # A step that dies exits 2 (a failed step), never 255.
 my $exit = eval { $SUB{$cmd}->(@ARGV) };
 if (!defined $exit) { print STDERR $@; exit 2 }

@@ -5215,7 +5215,8 @@ not filed: a generated, fully unrolled body is rare, and the real one of the
 sample (Digest::SHA::PurePerl) compiles.  These figures are for SBCL's 1 GB
 heap, which every instrument still has; a program run by `pcl` has a heap sized
 from the machine since s555af (docs/caching.md 1c), so such a form costs it
-memory and time before it is an error.
+memory and time before it is an error: the compile runs in the program's own
+process and has no smaller heap of its own.
 
 **Why the cap stays:** SBCL's register allocator grows superlinearly in form
 size; a 162k-char form OOMed a 1 GB heap outright.  The limit is never raised

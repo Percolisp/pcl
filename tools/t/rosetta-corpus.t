@@ -292,6 +292,21 @@ sub run_with {
     return tool('run', '--dir', $D, '--pcl', $FAKE, '--timeout', 10, '--outdir', "$TMP/out" . ++$N, @extra);
 }
 
+# The heap of a sample program (s555af, #5518): 3 GB, unless the caller names one.
+my $HEAPSHOW = "$TMP/heap-pcl";
+write_file($HEAPSHOW, "#!/usr/bin/env perl\nprint 'heap ', \$ENV{PCL_DYNAMIC_SPACE_MB} // 'unset', \"\\n\";\n");
+chmod 0755, $HEAPSHOW;
+for my $case ([undef, 3072], ['', 3072], [640, 640]) {
+    my ($given, $want) = @$case;
+    local %ENV = %ENV;
+    delete $ENV{PCL_DYNAMIC_SPACE_MB};
+    $ENV{PCL_DYNAMIC_SPACE_MB} = $given if defined $given;
+    my $od = "$TMP/heap-" . ++$N;
+    tool('run', '--dir', $D, '--pcl', $HEAPSHOW, '--timeout', 10, '--outdir', $od, 'rosetta/0001-Alpha-Same');
+    is(slurp("$od/rosetta/0001-Alpha-Same.out"), "heap $want\n",
+       'run: a program gets a ' . $want . ' MB heap when the caller names ' . (defined $given ? "'$given'" : 'none'));
+}
+
 my ($ro, $rrc) = run_with([@ROW{qw(beta gamma)}]);
 like($ro, qr/^ROSETTA: 3 of 5 identical to perl \(60\.0 %\) -- \S+ gen v2-TEST$/m, 'run: the ROSETTA line');
 is((split /\n/, $ro)[-1] =~ /^ROSETTA: / ? 1 : 0, 1, 'run: the ROSETTA line is the LAST line');

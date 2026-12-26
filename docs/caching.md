@@ -237,6 +237,15 @@ row counts them; without the form it reads 0 against 3.
 - A **container or cgroup limit below the machine's memory** is not read: the
   kernel kills the program at the limit, silently, as it kills perl.
   `PCL_DYNAMIC_SPACE_MB` can name a smaller heap.
+- **A compile that explodes is bounded by the program's own heap**, not by
+  1 GB: it runs in the program's process, so under the driver it can take the
+  machine's memory, and minutes, before it is an error (Template-Alloy, #6372).
+  It has no smaller heap of its own.
+- **A sample program runs on a 3 GB heap**: `tools/rosetta-corpus` sets
+  `PCL_DYNAMIC_SPACE_MB=3072` for every step (a caller's own value wins),
+  because one program past the queue's 4 GB memory fence ends the whole leg. A
+  sample number therefore means "the program on a 3 GB heap", not on the
+  machine's.
 - **PCL needs more memory per kept value than perl** (about twice per line kept
   in a hash). That is the size of the data, not of the heap; #8340 has the
   numbers of a `foreach` over a `split` list.

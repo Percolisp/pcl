@@ -522,6 +522,10 @@ point (the runner's `--confine`), switched by the descriptor (`confine => 1` for
 whose programs were never vetted either but have run here since s493); `tools/pcl-confined CMD` for a hand probe.  A
 confined run is ONE program at a time: every sandbox is pid 2 and PCL's cache temp names are per pid (#5880).
 
+**The heap of a sample program (s555af, #5518).**  Every step of `tools/rosetta-corpus` sets `PCL_DYNAMIC_SPACE_MB=3072`
+unless the caller names a heap: a sample number since s555af means "the program on a 3 GB heap", where the numbers
+before it were on SBCL's 1 GB (`docs/caching.md` 1c).
+
 **The proof that the confinement does not move the measurement.**  The first confined Rosetta run read 623 of 650
 (beside another batch's gate, load ~9): two `use bigint` programs timed out compiling Math::BigInt into the new, empty
 confined cache, and 1212-SHA-1 died of an SBCL assertion at Digest::SHA's first load -- two sandboxes, both pid 2,
