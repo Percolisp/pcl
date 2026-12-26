@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556u (Opus 5.6, 2026-12-27).  t/op/lexsub.t, one-file run on facffc72a (v2-25150): P 155/0, C 87/59, 8 aborted forms.  56 of its blessed rows were keyed on the completed #376.  Read one by one; what no other task or ruling names is here.\n\nMINIMAL REPROS (perl 5.40.3 | PCL), all under `use feature qw(say state lexical_subs)`:\n 1. sub foo {42} { our sub foo; package bar; sub bar::foo {43} print foo }                       42 | 43\n    { package bar; our sub _cmp; package main; print sort _cmp split //, \"oursub\" }              uses bar::_cmp | main::_cmp\n 2. { our sub e ($); print prototype(\"::e\") }   { my sub se ($); print prototype(\\&se) }         $ | undef (both)\n 3. { state sub x; eval q{sub x {3}}; print x }                                                  3 | dies \"Undefined subroutine &main::x__lexsub__1\"\n    { my sub s3; { my sub s3 { sub s3 { 47 } } s3() } print s3() }                               47 | undefined\n 4. { my $x = 43; my sub a; for $x (765) { sub a { $x } print a } }                              43 | 765\n    recursion: the body of `my sub b;` given later by `sub b { $x }` reads the inner call's $x   1 | 0\n 5. sub mk { my $x = shift; sub { state sub foo { $x } foo } } ... two results                   48 49 | 49 49\n    (two refs to a `my sub` sharing one variable is #5720: 27 678 | 678 678)\n 6. sub mk { sub { my sub s2 { 1 } \\&s2 } } my $s = mk(); $s->() == $s->()                       different | the same ref\n 7. my sub y { (caller 0)[3] } print y()                                                         y | main::y__lexsub__2\nThe probes stay in scratch/s556u/p/l*.pl of the s556u worktree (the text above is complete).\nNOT here: visibility inside its own body, and a string eval reading an outer lexical sub (ns-lexical-sub-indirect, #373); `qr` overloading with a lexical handler (#5542); the UTF-8 prototype rows (#7565).\n\n\n 8. (row 120) a FORMAT inside a sub that prints `&x` of that sub's own `my sub x {}`, written after the sub has gone: perl dies \"Undefined subroutine &x called\", PCL writes the line.\n",
+   "found_by" : "s556u (member 2 of #8503, the re-read of #376's rows)",
+   "frequency" : "rare",
+   "frequency_reason" : "met only in perl's own t/op/lexsub.t; no sample program holds one of these shapes",
+   "id" : 8563,
+   "mechanism" : "lexical-cell-identity",
+   "mechanism_reason" : "a lexical sub is a renamed PACKAGE sub, one per declaration, not a pad entry",
+   "status" : "pending",
+   "subject" : "SILENT WRONG / LOUD (rare): the lexical-sub residue of t/op/lexsub.t in seven shapes -- `our sub` seen from another package, the prototype of a bodiless `my sub f ($);`, a body supplied later (string eval, glob, an inner `sub f`), the captured variable of a forward-declared body, the clone identity, and the internal name `x__lexsub__N` in (caller 0)[3] (47 rows of op/lexsub.t; #376 owned them and is closed)",
+   "triage" : "in",
+   "triage_reason" : "lexical subs are in the subset; each shape is a wrong value or a die on valid Perl"
+}

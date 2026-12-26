@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FOUND by s556e beside #8540 (source/sink table).  perl 5.40.3 -> base -> tree (tree = after #8540):\n\n  $ENV{\"Q\\x{263a}b\"} = 1; print map { sprintf '%vd ', $_ } grep /^Q/, keys %ENV;   perl 81.9786.98, tree 81.226.152.186.98 (perl's hash keeps its own key; PCL's %ENV IS the environment)\n  $0 = \"n\\x{263a}\"; printf '%vd', $0;   perl 110.226.152.186 (and warns), base and tree 110.9786\n  use utf8; use CafÃ©; print length((grep /^Caf/, keys %INC)[0]);   perl 8, base and tree 7\n\nPrograms work either way (the lookup, the child and the module load are right).  Listed in ns-system-string-flag.",
+   "found_by" : "s556e (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "a non-ASCII environment NAME, program name or module name read back and measured; known only from the probe",
+   "id" : "8568",
+   "mechanism" : "byte-strings",
+   "mechanism_reason" : "a name kept as characters where perl keeps octets, or the reverse",
+   "status" : "pending",
+   "subject" : "RARE: a character above 255 in an %ENV KEY reads back as octets from keys %ENV, in $0 as characters (perl the other way round), and a `use utf8; use CafÃ©` %INC key is characters",
+   "triage" : "in",
+   "triage_reason" : "core strings"
+}

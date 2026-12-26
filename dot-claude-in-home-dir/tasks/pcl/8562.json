@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556u (Opus 5.6, 2026-12-27) from the one-file run of re/reg_mesg.t (tools/run-perl-suite.pl --jobs 1, tree facffc72a, generation v2-25150).\n\nMEASURED:  re/reg_mesg.t  P 3348/0  C 0/0  DIFF  aborted-forms:1: Undefined subroutine &main::display_rx called at reg_mesg.t line N.\nperl's t/test.pl defines `sub display_rx` (line 365, plain Perl, about 25 lines); PCL's stub perl-tests/t/test.pl does not.  The row and the shortfall cell were keyed on #1590, which is completed: its three helpers are in the stub, and this fourth one was never named there.\n\nMINIMAL REPRO:  require './test.pl'; print display_rx(\"a\\x01b\"), \"\\n\";\n  perl (its own test.pl): a%x{01}b        PCL (the stub): Undefined subroutine &main::display_rx\n\nWHAT TO DO: copy the helper into the stub (it is a diagnostic, never a verdict), run the file once, and give the rows that then appear their own causes.  How many of the 3,348 pass is NOT known.  #1590 records that every added stub line cost re/pat_advanced.t heap; that file reads 717/70 today, so measure it beside.  A harness change: CLAUDE.md's WHAT TO RUN WHEN asks for the companion --all --quick.\n",
+   "found_by" : "s556u (member 2 of #8503, the re-read of #1590's row)",
+   "id" : 8562,
+   "mechanism" : "tooling",
+   "mechanism_reason" : "the companion's stub t/test.pl lacks a helper of perl's own t/test.pl",
+   "status" : "pending",
+   "subject" : "HARNESS (perl-tests/t/test.pl): the stub has no `display_rx`, so perl's t/re/reg_mesg.t dies at its first failing pattern before one row prints -- 3,348 rows of the companion's shortfall are this one missing helper (measured s556u)",
+   "triage" : "tooling",
+   "triage_reason" : "a helper missing from the harness stub, no PCL behaviour behind the lost rows"
+}

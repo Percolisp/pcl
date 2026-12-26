@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556u (Opus 5.6, 2026-12-27) as #8503 point 3 asks (one task for the baselines whose count is not 0).\n\nTHE COUNT, had Pl/t/verdict-register-01.t refused closed / missing / id-less task keys on main facffc72a:\n  perl-suite-fails.tsv  229 lines by its report (224 closed over 15 tasks, 2 missing #1722, 3 id-less #408)  -> 0 since s556u, the gate row is ON\n  fail-baseline.tsv     13 (#1028 6 bop.t, #449 3, #1021 2, #1456 1 array.t, #2101 1)                         -> 13, still a report\n  row-shortfall.tsv     5 (#376 #1870 #2380 #1590 #1579)                                                     -> 1 (#1579, t/op/lvref.t, 201 rows)\n  cpan-board14-fails.tsv and the sample tables: 0 (already a gate)\n\nWHAT TO DO: one `tools/sweep-perl-tests.pl --jobs 1` run per named perl-tests file, one one-file companion run of op/lvref.t; read the diagnostic; re-key by hand (never by guess); then add the two files to the gate block \"GATE: the companion's TASK KEYS\".\n",
+   "found_by" : "s556u (member 2 of #8503, point 3: the guard's count per baseline)",
+   "id" : 8567,
+   "mechanism" : "tooling",
+   "mechanism_reason" : "an instrument / a baseline",
+   "status" : "pending",
+   "subject" : "HYGIENE: 13 rows of baselines/fail-baseline.tsv and 1 of baselines/row-shortfall.tsv are still keyed on COMPLETED tasks (#1028 6, #449 3, #1021 2, #1456 1, #2101 1; #1579 on t/op/lvref.t) -- re-key them, then switch the closed-key gate of Pl/t/verdict-register-01.t on for the two files (the companion's is on since s556u)",
+   "triage" : "tooling",
+   "triage_reason" : "a baseline's records, no PCL behaviour"
+}

@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556u (Opus 5.6, 2026-12-27).  t/op/magic.t rows 75 and 77 (`referencing @` before $` etc. still saws off ampersands`, and the same for @'): one-file run on facffc72a, P 207/1, C 179/29.\n\nMINIMAL REPRO:  @' = (1,2); print scalar(@'), \"\\n\";      perl 2     PCL: statement dropped at F line 2: ) -- Handle single node of unknown type\n                @` = (3);   print scalar(@`), \"\\n\";      perl 1     PCL: the same drop (and the text between the backticks reaches /bin/sh)\nWhether PPI or PCL reads the token wrongly was not looked at.\n",
+   "found_by" : "s556u (member 2 of #8503, the re-read of #418's rows)",
+   "frequency" : "rare",
+   "frequency_reason" : "nobody writes these two arrays; met only in perl's own t/op/magic.t",
+   "id" : 8566,
+   "mechanism" : "ppi-lexing",
+   "mechanism_reason" : "the sigil + quote character is read as a cast before a string",
+   "status" : "pending",
+   "subject" : "LOUD DROP (rare): the punctuation arrays @` and @' do not lex -- `@' = (1,2); print scalar(@')` drops the statement (\"Handle single node of unknown type\"), 2 rows of t/op/magic.t",
+   "triage" : "in",
+   "triage_reason" : "valid Perl that becomes a dropped statement"
+}

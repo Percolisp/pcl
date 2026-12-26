@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556u (Opus 5.6, 2026-12-27).  t/re/subst.t, one-file run on facffc72a (v2-25150): P 281/0, C 252/29.\n\nMINIMAL REPROS (perl 5.40.3 | PCL):\n 1. row 227:  $a = \"david\"; $_ = \"hello\"; @l{\"a\"..\"z\"} = \"A\"..\":\"; { s/(.)/$l{my $a||$1}/g } print\n      HELLO | (empty)      and  $y = \"old\"; ($t = \"ab\") =~ s/(.)/[@{[my $y || $1]}]/g; print $t      [a][b] | [old][old]\n    With no outer $a set the answer is right: the `my` in the replacement does not hide the outer variable.\n 2. row 12:   $a = undef; $b = $a =~ s/left/right/r; print defined $b ? \"def[$b]\" : \"undef\"          undef | def[]\n 3. rows 228 229:  \"g\" =~ /(.)/; $_ = \"hello\"; { local *a = *1; s/(.)\\1/$a/g; } print                 helo | hego\n      (the alias keeps the value $1 had when the glob was assigned)\nThree small fixes, one task because one file holds them and each is one or two rows.\n",
+   "found_by" : "s556u (member 2 of #8503, the re-read of #1719's rows)",
+   "frequency" : "rare",
+   "frequency_reason" : "met only in perl's own t/re/subst.t; no sample program holds one",
+   "id" : 8564,
+   "mechanism" : "match-state",
+   "mechanism_reason" : "the replacement and the captures are evaluated outside perl's own scope for them",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): three shapes of s/// left by t/re/subst.t -- `my $a||$1` written inside the replacement reads the OUTER $a, `undef =~ s/x/y/r` answers '' (perl undef), and `local *a = *1` does not alias the capture (4 rows; #1719 owned them and is closed)",
+   "triage" : "in",
+   "triage_reason" : "valid Perl, a wrong value and no message"
+}

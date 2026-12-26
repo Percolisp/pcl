@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556u (Opus 5.6, 2026-12-27).  t/run/runenv_randseed.t, one-file run on facffc72a: P 9/0, C 3/6 (rows 1 2 3 4 7 9).\n\nMINIMAL REPRO:  PERL_RAND_SEED=1 perl -e 'print rand(1), \"\\n\"'   twice\n  perl 5.40.3:  0.0416303447718782   0.0416303447718782\n  PCL:          0.160651057799445    0.985127018605457\nperlrun: \"PERL_RAND_SEED: when set to an integer, seeds the internal PRNG as if srand had been called with it\" (each perl process counts on from it, so children differ from the parent but repeat between runs: rows 7 and 9).  `srand(N)` itself already gives perl's own drand48 sequence in PCL (#1236), so the reader is all that is missing.\n",
+   "found_by" : "s556u (member 2 of #8503, the re-read of #1236's rows)",
+   "frequency" : "rare",
+   "frequency_reason" : "a 5.38 debugging aid, met only in perl's own t/run/runenv_randseed.t",
+   "id" : 8565,
+   "mechanism" : "magic-variables",
+   "mechanism_reason" : "an interpreter environment variable the start-up never reads",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): the environment variable PERL_RAND_SEED (perl 5.38+) is not read -- `PERL_RAND_SEED=1` gives a different rand() sequence on every run (perl: the same one), 6 rows of t/run/runenv_randseed.t",
+   "triage" : "in",
+   "triage_reason" : "a documented interpreter variable that changes a program's output; ignored silently"
+}
