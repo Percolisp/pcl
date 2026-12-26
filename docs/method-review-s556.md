@@ -34,5 +34,321 @@ notes" = `briefs-and-rules-for-claude-subagents/sNNN/PAUSE-sNNN.md` and `resume-
 | 9.5 | every session starts with the calendar and ONE instruments batch | DONE | `session-start.md`; s554i, s555i |
 | 9.6 | when much is due the session is a review session with no fix batch | PARTLY | s554 and s555 both declared it; s554 launched s554v and s554f, s555 launched fix batches from 00:46 on the owner's word |
 
-Of 17 promises 6 are DONE, 6 PARTLY and 5 NOT DONE, and no task holds any of the five.
+Of 17 promises 5 are DONE, 7 PARTLY and 5 NOT DONE, and no task holds any of those five.
 (By: `grep` over the task store, the briefs, `docs/DECIDED.md`, `tools/`; the notes.)
+
+## 3. Found per fixed
+
+| fix batches | fixed | found | per fixed | found ordinary | per fixed | found rare |
+|---|---|---|---|---|---|---|
+| s543ab .. s548d (third review) | 68 | 42 | 0.62 | 6 | 0.09 | 33 |
+| s550a .. s552f (third review) | 57 | 62 | 1.09 | 23 | 0.40 | 38 |
+| s552e .. s554f (the batches of s553 and s554, with the three of s552 merged after the third review; -155 .. -167) | 83 | 55 | 0.66 | 22 | 0.27 | 33 |
+| s555b .. s555y (-168 .. -190) | 118 | 110 | 0.93 | 23 | 0.19 | 87 |
+| review probes, rounds, fresh draws, tables, audits, studies, bench (whole period) | -- | 159 | | 62 | | 97 |
+
+The fix batches of the period fixed 201 tasks and found 165 (0.82), 45 of them ordinary (0.22); with the measuring
+batches the period found 324.
+
+By the kind of program the batch worked (a hand reading of the briefs):
+
+| kind | batches | fixed | found | per fixed | found ordinary |
+|---|---|---|---|---|---|
+| scripts; scripts with input; standalone CPAN alone; CPAN-X alone | 0 | -- | -- | -- | -- |
+| CPAN with dependencies | 6 | 40 | 30 | 0.75 | 13 |
+| mixed (two or more kinds in one batch) | 12 | 75 | 49 | 0.65 | 13 |
+| structural (one answerer, one table, one model) | 8 | 57 | 59 | 1.04 | 11 |
+| speed / size | 8 | 29 | 27 | 0.93 | 8 |
+
+By where the FIXED task came from:
+
+| source | fixed | of them ordinary |
+|---|---|---|
+| a census of CPAN with dependencies | 29 | 21 |
+| a census of standalone CPAN | 17 | 13 |
+| a census of CPAN-X | 17 | 14 |
+| a census of input scripts | 1 | 1 |
+| found otherwise in the period | 85 | 49 |
+| older | 52 | 19 |
+
+By `mechanism`, the five that found most in the fix batches, and the same mechanisms with every finder:
+
+| mechanism | fixed | found by fix batches | ordinary | found by all |
+|---|---|---|---|---|
+| place-lowering | 17 | 25 | 4 | 37 |
+| builtin-answers | 15 | 11 | 1 | 26 |
+| operand-grammar | 16 | 11 | 4 | 19 |
+| glob-stash-model | 5 | 10 | 3 | 13 |
+| raw-slot-verdict (level with speed: 17 fixed, 9 found) | 15 | 9 | 6 | 17 |
+
+The found-per-fixed count is 0.66 in the s553 / s554 batches and 0.93 in the s555 batches, and the ordinary part is
+0.27 and 0.19.
+
+Attribution: 72 tasks have a `found_by` that names no batch ("census", "neighbour probe", "bar", "read"; the list is the
+one-liner's output) and were placed by their number's id range; none was left unplaced.  Six fixed tasks have no batch in
+`fixed_by` and were placed by their closing note (6485 6704 6983 7267 7268 7640).  Not counted as fixed: tasks closed
+as duplicates (16 in the list read).  Five finds of the batches not merged at -190 are not counted.  The labels s555j
+k m p v were each used for two batches; the notes record it for s555k only.  One difference from the third review's
+file: the mechanism is the task's own field (it was a hand reading).
+
+(`baselines/method-review-s556/found-fixed.tsv`; `tools/where-we-are.pl ratio --root DIR`, DIR a scratch directory whose
+`baselines/where-we-are-s553/found-fixed.tsv` is that file, prints 201 fixed / 329 found with the five unmerged.  The table's rows:
+`perl -F'\t' -lane 'next if /^#/; $c{$F[2]=~/^s/ ? $F[4] : substr($F[2],0,1)}{$F[1]}++; END { for $g (sort keys %c) { print "$g fixed ", $c{$g}{fixed}//0, " found ", $c{$g}{found}//0 } }' baselines/method-review-s556/found-fixed.tsv`;
+the frequency is read from each task.)
+
+## 4. Fresh draws
+
+| draw | kind | run | worked sample | fresh | carry at / pays again at | result | new causes | silent | ordinary silent |
+|---|---|---|---|---|---|---|---|---|---|
+| CPAN-R2 | 3 | 12-22, -155 | 105 of 135 (77.8 %) | 89 of 127 (70.1 %) | 70 / 55 | carry | 15 | 6 | 2 |
+| PWC-Z | 1 | 12-24, -162 | 457 of 472 (96.8 %) | 1 of 1 | 93 / 86 | not readable | 0 | 0 | 0 |
+| PWC-FED | 2 | 12-24, -162 | 236 of 242 (97.5 %) | 285 of 298 (95.6 %); unseen programs 119 of 125 (95.2 %) | 93 / 86 | carry | 1 | 1 | 1 |
+| CPAN-X2 | 5 | 12-24, -166 | 73 of 100 | 76 of 100 | 67 / 52 | carry | 7 | 2 | 0 |
+| CPAN-R3 | 3 | 12-24, -166 | 110 of 135 (81.5 %) | 94 of 128 (73.4 %) | 74 / 62 | between | 16 | 11 | 5 |
+| CPAN-D2 | 4 | 12-24, -166 | 56 of 94 (59.6 %) | 55 of 93 (59.1 %) | 55 / 45 | carry | 15 | 5 | 4 |
+
+Of six draws four passed the threshold written before the run, one fell between the two and one admitted a single
+program; the five readable ones filed 54 tasks, 12 of them ordinary silent wrongs, and four of the five filed at least one.
+CPAN-R2's pass is by one distribution (70 % of 127 is 88.9).  The silent and ordinary marks are the tasks' own of today:
+#7402 was classed rare at the draw and ordinary on 12-26, and #6970 (R2) was a new task under a cause already keyed.
+CPAN-X itself (62 of 100, 12-22) was the FIRST draw of kind 5 and has no worked sample before it.
+Two samples of kind 3 drawn at -155 and -166 read 70.1 % and 73.4 %.
+(`baselines/method-review-s556/fresh-draws.tsv`; `docs/rosetta-plan.md` 7i 8j 9l 9m 10h 11g; the task files.)
+
+## 5. Steps without a merge
+
+| round | board, closed sets, companion measured on | samples measured on | launched | merged | main when it reported | merges unrounded then |
+|---|---|---|---|---|---|---|
+| s553r | -162 (`a73a4de95`) | -166 (six) | 12-23 08:15, stopped twice | 12-25 03:38 | -167 | 5 |
+| s555z | -173 (`0862bb6c9`) | -179 (nine; CPAN-D on -173) | 12-25 06:35 | 12-26 01:02 | -188 | 15 |
+| now | -173 | -179 | -- | -- | -190 | 17 |
+
+| calendar rows | served | graced | state at -190 |
+|---|---|---|---|
+| round-board, round-companion-quick, round-companion-full | 2 each | 5 each | DUE, 17 of 4 merges |
+| round-bench | 1 | 2 | DUE, 14 of 4 |
+| sample-pwc, -pwcin, -cpanr | by history | 4 each | DUE, 11 of 4 |
+| sample-cpanrb, -cpanx | by history | 4 each | DUE, 11 of 4 |
+| sample-cpand | by history | 3 | DUE, 17 of 4 |
+| sample-pwcfed, -cpanrc, -cpandb, -cpanxb (rows since 12-24 / 12-25) | by history | 2 each | DUE, 11 of 4 |
+| closed-sets-whole | by history | 4 | DUE, 17 of 4 |
+| closed-sets-quick | 3 | 1 | DUE, 1 of 1 session |
+| soak | 0 | 2 | DUE, 12,127 of 4,000 lines |
+| fresh-draw-scripts, -input | 1 each | 1 each | ok |
+| fresh-draw-cpanr, -cpand, -cpanx | 1 each | 0 | ok |
+| parser-review, task-sweep, not-supported-audit | 1 each | 0 | ok |
+| scaling-map | 1 | 0 | DUE, 2 of 2 sessions |
+| mechanism-read | 3 | 0 | DUE, 1 of 1 session |
+| mechanism-cluster | computed | 0 | DUE, 4 of 1 |
+| worktree-cleanup | 2 | 0 | DUE, 1 of 1 session |
+| ppi-upstream, ci-read | 3 each | 0 | ok |
+| method-review | 0 | 0 | DUE, 3 of 3 (this review) |
+| speed-real-programs | 0 | 0 | SOON, 33,601 of 35,000 lines |
+| codegen-review, runtime-review | 0 | 0 | ok |
+| merge-rosetta, merge-everyday | at every merge | 0 | ok |
+
+Nineteen rows were graced, 57 times in all (the 12-23 01:48 and 02:27 writings counted once); the board and the two
+companion rows carried a grace in each of the sessions s554, s555 and s556.  The tool prints `22 due, 1 soon of 37`; the session starts read 22
+due of 33 (s554), 23 of 34 (s555), 24 of 37 (s556).  A row stood at twice its threshold, which turns the guard red,
+five times: at -166, at s555's first minute (12 rows), at -178, at -184 and at s556's first minute (16 rows).
+"By history" = the row dates itself from the sample's history file, so `served` is not in the calendar.
+
+| session end | batches stopped | resumed | merged after the resume |
+|---|---|---|---|
+| s553 -> s554 | 5 (and s553q, not launched) | 12-24 02:56 | s553e's rows 0.1 h; s553g 1.5 h; s553i 5.0 h; s553h 5.3 h; s553r not in s554: stopped again |
+| s554 -> s555 | 3 | 12-24 about 21:36 | s554i within the hour; s554f 5.8 h; s553r 6.0 h |
+| s555 -> s556 | 6 | two at 12-26 20:39 | none at `cf1112a50` |
+
+Of the eight resumes before s556 seven ended in a merge in the session that resumed, after 0.1 to 6.0 hours.
+(`git log -p -- baselines/review-calendar.tsv`, counted in `baselines/method-review-s556/calendar.tsv`;
+`tools/review-calendar.pl`; the notes.)
+
+## 6. What a fix costs
+
+Wall time = the launch in the notes to the records commit; for a batch stopped at a session's end, from its resume.
+
+| batch (merge) | wall h | fixed | h per fixed | | batch (merge) | wall h | fixed | h per fixed |
+|---|---|---|---|---|---|---|---|---|
+| s553g (-163) * | 1.4 | 7 | 0.21 | | s555s (-176) | 3.5 | 6 | 0.59 |
+| s553i (-164) * | 5.0 | 10 | 0.50 | | s555b (-177) | 2.9 | 15 | 0.19 |
+| s553h (-165) * | 5.3 | 11 | 0.48 | | s555w (-178) | 5.8 | 11 | 0.53 |
+| s554v (-166) | 3.4 | 4 | 0.85 | | s555y (-179) | 5.3 | 9 | 0.59 |
+| s554f (-167) * | 5.8 | 6 | 0.97 | | s555j2 (-180 -186) | 7.8 | 5 | 1.55 |
+| s555g (-168) | 4.6 | 4 | 1.15 | | s555ab (-181 -183) | 3.1 | 4 | 0.77 |
+| s555h (-169) | 4.9 | 5 | 0.97 | | s555o (-182) | 4.7 | 6 | 0.78 |
+| s555l (-170) | 4.1 | 4 | 1.02 | | s555m2 (-184) | 5.7 | 3 | 1.89 |
+| s555j1 (-171) | 4.8 | 3 | 1.61 | | s555ad (-185) | 1.2 | 2 | 0.61 |
+| s555f (-172) | 5.3 | 6 | 0.88 | | s555k2 (-187) | 7.6 | 2 | 3.82 |
+| s555k1 (-173) | 5.0 | 7 | 0.71 | | s555p2 (-188) | 8.3 | 6 | 1.38 |
+| s555r (-174) | 2.0 | 3 | 0.67 | | s555ac (-189) | 5.5 | 4 | 1.37 |
+| s555m1 (-175) | 7.3 | 9 | 0.81 | | s555v2 (-190) | 7.5 | 4 | 1.88 |
+
+\* the last stretch, after a resume.
+
+Over 26 batches (28 merges, 156 fixed tasks) the median is 0.83 hours of wall per fixed task and 5.0 hours per batch; the
+sum is 127.8 batch-hours, 0.82 per task.  The three longest are s555p2 (8.3 h), s555j2 (7.8 h) and s555k2 (7.6 h); the three
+largest per fixed task are s555k2 (3.82 h, 2 tasks), s555m2 (1.89 h, 3) and s555v2 (1.88 h, 4), each from fewer than ten
+tasks.  The batches ran beside each other (section 11) and wait for the merge train inside this time.
+
+**Tokens and tool calls: 0 of 28 merge notes of s554 and s555 give them.**  The s553 notes do for four batches, merged or
+not: s553a 240,824 tokens / 133 calls (its last stretch), s553b 333,251 tokens / about 6 h, s553d 231,400 / 110 calls / about 3 h 40,
+s553x 192,633 / 134 calls / about 4 h.  s553a fixed 4 tasks and s553b 6 (60,206, without its first stretch, and 55,542 tokens per task).
+
+- NOT MEASURABLE FROM THE RECORDS: tokens and tool calls per batch in s554 and s555, and this would decide it: the
+  launcher's three numbers copied into the merge note when an agent reports.
+- NOT MEASURABLE FROM THE RECORDS: how much of the wall time was waiting for the queue or for the merge train, and this
+  would decide it: `heavy.sh`'s ticket and slot times summed per label.
+
+(`baselines/method-review-s556/merges.tsv`; `git log --format='%h %ad %s' --date=format:'%m-%d %H:%M' main | grep MAIN-READY`;
+`grep -i 'tokens\|tool calls' briefs-and-rules-for-claude-subagents/s55[345]/PAUSE-*.md`.)
+
+## 7. The exit criteria of the frozen target
+
+| criterion (`docs/supported-subset.md` 5) | second review | third review | now |
+|---|---|---|---|
+| 1. no ordinary silent wrong in scope | 6 | 5 | 4 (#7402 #7562 #7563 #8230); rare 134 -> 210 |
+| 2. a held-out sample finds no new silent wrong | not met | not met | 5 readable draws, each filed a new silent wrong; CPAN-X2 alone no ordinary one |
+| 3. the soak test | never run | run; met by the proposed wording | written as MET (s551c); main failed point 3 with a per-request route (s553a, 23 MB a minute) and passes since -157 on ten-minute legs; the soak row is at 12,127 of 4,000 changed lines |
+| 4. open heap-exhaustion tasks | 6 | 5 | 9 open IN tasks: #935 #4322 #4643 #4904 #5083 #5518 #6760 #7992 #8340 |
+| 5. the everyday battery | 116 of 122 | 116 of 122, unmoved for 54 merges | 116 of 122, unmoved for 88 merges |
+
+`tools/task-triage.pl`: `TRIAGE: 1115 open -- in 800, out 126, tooling 153, decision 36, untriaged 0`; `IN and marked
+silent wrong, ORDINARY code (exit criterion 1): 4`; `rare spelling (known divergences, not counted): 210`.
+`tools/where-we-are.pl bugflow`, by week:
+
+| week ending | all filed | all closed | ordinary silent filed / closed / open | rare silent filed / closed / open |
+|---|---|---|---|---|
+| 12-13 | 43 | 56 | 7 / 23 / 5 | 9 / 0 / 118 |
+| 12-20 | 121 | 31 | 11 / 9 / 7 | 16 / 1 / 133 |
+| 12-27 | 347 | 240 | 50 / 53 / 4 | 134 / 57 / 210 |
+
+In the period's week 50 ordinary silent wrongs were filed and 53 closed (open 7 -> 4), and 134 rare ones filed and 57
+closed (open 133 -> 210).  Criterion 4's list is the open IN tasks of mechanism `size-limits` whose subject names the
+heap, with #4904, which `supported-subset.md` names; how the third review picked its 5 is not recorded, so the two counts are not one series.
+- NOT MEASURABLE FROM THE RECORDS: whether criterion 3 holds at -190, and this would decide it: one hour of
+  `tools/soak.pl` on a quiet box.
+
+## 8. The steering series, -155 to -190
+
+| series | -155 | -190 | merges that moved it |
+|---|---|---|---|
+| gate rows | 13,187 | 13,646 | 33 |
+| sweep, rows passing | 18,842 | 18,851 | 5 (-163 -164 -174 -175 -178; one of them down) |
+| EVERYDAY | 116 of 122 | 116 of 122 | 0 |
+| Rosetta | 627 of 650 | 627 of 650 | 0 |
+| PWC-A | 457 of 472 | 458 of 472 | 2 readings (460 at -166, 458 at -179) |
+| PWC-IN | 236 of 242 | 237 of 242 | 1 reading |
+| PWC-FED (first run on -162) | 285 of 298 | 290 of 298 | 1 reading |
+| CPAN-R, distributions (files) | 105 of 135 (360) | 109 of 135 (367) | 2 readings (110 at -166, 109 at -179) |
+| CPAN-R2 (first run on -155) | 89 of 127 | 95 of 127 | 2 readings |
+| CPAN-R3 (first run on -166) | 94 of 128 | 98 of 128 | 1 reading |
+| CPAN-D, distributions (files) | 49 of 94 (230) | 60 of 94 (266) | 3 readings (50 at -159, 56 at -160, 60 at -173) |
+| CPAN-D2 (first run on -166) | 55 of 93 | 63 of 93 | 1 reading |
+| CPAN-X (first run on -155) | 62 of 100 | 74 of 100 | 2 readings |
+| CPAN-X2 (first run on -166) | 76 of 100 | 73 of 100 (81 with the files that time out only under load) | 1 reading |
+| CPAN board, files passing | 733 of 967 (on -144) | 745 of 967 (on -173) | 2 readings (701 on -162) |
+| companion quick, OK files | 135 of 528 (on -144) | 151 of 528 (on -173) | 2 readings |
+| closed sets, cells equal | 8,472 of 9,567 | 8,651 of 9,567 (10,796 cells since -188) | 2 readings |
+
+EVERYDAY and Rosetta, the two run at every merge, did not move in the 35 merges; every worked CPAN sample moved up by 4
+(CPAN-R), 11 (CPAN-D) and 12 (CPAN-X) distributions, and PWC-A by 1 program.
+The sample and round rows move when they are MEASURED, so a reading is not a merge.
+Disagreements in the records: the gate at -155 is 13,187 rows in `docs/claude-md/HISTORY.md` and 13,180 in that merge's note; the
+instrument's `series` has no row for -169 and -170 (merged in one records commit with -171), sorts -190 before -187
+(by date, so `slopes` ends at -189), reads no silent-wrong count after -154 (the paragraph's wording changed), and does
+not know the samples drawn since s553.
+(`tools/where-we-are.pl series` and `slopes`; `baselines/rosetta-history.tsv`; `docs/rosetta-plan.md`; CLAUDE.md "Test Status".)
+
+## 9. The owner's list
+
+`docs/plan-post-s433.md` 4, "THE ONE LIST": **15 lines now, 15 at the third review**; 1 answered in the period and still
+standing, 0 added, 0 removed.  Its only edit since 12-22 is line 5 (12-23, `7f6cc5559`).
+
+| line | answered in the period | where the answer is |
+|---|---|---|
+| 2, the code generator's small scaling fixes as one batch | yes, 12-23 00:04: released; merged as -162 | the s553 notes; `docs/DECIDED.md` "## s553c (2026-12-23, Opus agent) -- the code generator's small scaling fixes" |
+
+Answers the owner gave in the period to questions that were never on the list: Test::More as shape B (#7671; DECIDED "s555
+(2026-12-25, the owner)"), a flag for ugly code made for a temporary SBCL bug (DECIDED, the same day), the heap sized
+from the machine (#5518; the s555 notes), the periodic reviews run inside a session (DECIDED s553).
+
+The oldest five lines, by the oldest task or document a line names (every line itself is 4 days old, 2026-12-22):
+
+| line | its oldest item | age in days at 2026-12-26 |
+|---|---|---|
+| 14, the proposed-OUT families and the model questions (36 tasks) | #433 #437 #438 #463, 2026-08-22 | 126 |
+| 13, `:lvalue` subs, integral floats | #930, 2026-09-01 | 116 |
+| 8, CI has no macOS leg | #2196, 2026-09-21 | 96 |
+| 10, the README proposal | #5807, 2026-12-01 | 25 |
+| 15, from the first method review | `docs/method-review-s545.md`, 2026-12-02 | 24 |
+
+Questions in the s555 hand-over ("For the owner, nothing approved") that are NOT in the list:
+- asked and unanswered: #7402 (one more member), a call frame for every anonymous sub (#233), the machine heap's cap (16 or 8 GB);
+- held by the no-new-batches word: #7742 #7743 #8331 #8143 #8330 #5063 #6742 / #8020 #8209;
+- the hand-over's "older list": #2191 #860 #6998 #7072 #7300 #7302 #7461 #7670 #7306 #7370 #7355 #2610 #7460 #6710 #6744 #5778
+  #7701 #1389 #7992 #1050 #7672, the re-labels of s555t, and the `p-chain` decisions beyond #6760 (line 3).
+
+That is 3 asked, 9 held tasks and 23 older items outside the list, against 15 lines in it (line 14 covers #233 and #1050 by
+its family without naming them; #860 is closed).
+(`git log -p -- docs/plan-post-s433.md`; `s555/resume-after-stop.md` lines 71-86; `created` in the task files.)
+
+## 10. Slips
+
+| class | s554 | s555 | what it was | recorded cost |
+|---|---|---|---|---|
+| an exclusive leg, or a run beside one | 1 | 6 | s554f, s555d; tickets of s554f, s555j, s555y, s555ab, s555ac | 12, 24 and 26 min of a blocked queue, seven legs held from 01:36 to 02:0x, two builds 25 min |
+| a timing leg spoiled or void | 0 | 6 | s553q twice, s555y, s555aa, s555ac, the heap table | blocks and legs re-run; a slot for 95 min |
+| a merge or push before CI was read, or a calendar row past twice | 1 | 4 | -166; s555c's push; -178; -184; -185 and -186 | one grace each for two rows |
+| a brief or a rule told wrong | 0 | 5 | SHARED-BOX not cited; "no run while a leg waits"; the generation rule; a skipped full gate; labels used twice | three agents idle; one more merge gate |
+| a record wrong or late | 2 | 2 | a brief cut to a paragraph; no worktree cleanup; guessed row counts; a dirty tree in a recorded run | one history row by hand |
+| something read wrong | 0 | 4 | perl 5.40.3 against the binary; the SBCL rule; #7993's proof; relayed messages | ten minutes; one flag |
+| `cd` into an agent's worktree | 1 | 2 | the shell stays there | about 3 h once |
+| commands chained around rebase / fast-forward / push | 0 | 3 | a failed step did not stop the next | -- |
+| an agent hung | 0 | 1 | s555m, twice in one night | 4 h 28 min |
+| a regression that passed every per-batch instrument | 0 | 1 | #7740 (-178), #7741 (-176), #7742 (-178); the round's samples found them | three tasks |
+| the merge gate under `nohup` | 1 | 0 | | a restart |
+| the box | 0 | 1 | a group-writable cache directory | three batches met it |
+
+41 slips are recorded, 6 in s554 and 35 in s555; eight classes hold three or more, and four of the classes occur in both sessions.
+Each slip with its cost and the rule written after it: `baselines/method-review-s556/slips.tsv`.  A rule that already stood
+before the slip: `cd` into a worktree, the gate under `nohup`, reading CI before the next merge (the notes say so).
+- NOT MEASURABLE FROM THE RECORDS: the cost of 16 of the 41 (their notes state none), and this would decide it: the minutes
+  written beside the slip.
+
+## 11. The box
+
+| session | most agents at once | legs lost to memory | a blocked queue, as the notes state it | waiting the notes state |
+|---|---|---|---|---|
+| s553 (after the review) | 10 (12-23 00:42) | none stated | -- | 12 min idle box (19:05-19:18), about 23 min (s552h's warm-up), 60 min then given up (s553x's gate), 22 min (a merge gate) |
+| s554 | not stated; launches minus reports give 7 | none stated | -- | none stated |
+| s555 | 11 (session log) | none; two kills at 01:24-01:25 were rows made to die at 512 MB | 12-25 from 01:36 to 02:0x; 12, 24, 26 min | 25 min (two builds), 4 h 28 min (the hung agent) |
+
+The pieces the notes state sum to 1 h 57 min in s553 and, in s555, to about two hours of queue and
+builds plus 4 h 28 min of one hung agent.
+The queue went from 4 to 5 bounded slots in s553 and to 6 in s555 (12-25 16:59).
+- NOT MEASURABLE FROM THE RECORDS: the hours spent waiting in a session, and this would decide it: the time between each
+  leg's ticket and its slot, summed from the queue's log.
+
+(The notes; `docs/session-log.md`, session s555.)
+
+## 12. The next kind-1 fresh draw: the sources
+
+| source of plain scripts | size | drawn | left undrawn |
+|---|---|---|---|
+| Rosetta Code, commit `1d475861d` | 2,239 Perl files | all of the 650 its static filter and admission allow | 0 of that kind; the other 1,589 were refused by the filter or at admission |
+| Weekly Challenge, half A (pin `a0c5b733`) | 9,668 candidates | PWC-A 472; PWC-Z 18 of its kind, 1 admitted; the input scripts PWC-IN 242 and PWC-FED 298 (kind 2) | 4,778 pass the first sample's static filter, 472 are in it and 319 failed admission: 3,987 are behind the cap of five per author |
+| Weekly Challenge, half B | 9,647 candidates | 0: counted, never read | all; RESERVED for the exit check |
+| the SYNOPSIS of the most-depended-on modules | not counted | never drawn | all (`method-review-s545.md` 8) |
+| one-liners and command-line switches (perlrun's examples, cookbook collections) | not counted | never drawn | all (`method-review-s545.md` 8) |
+
+Two sources of plain scripts have been drawn from; the undrawn part of both that is not reserved is the 3,987 programs of
+half A by authors who already have five in the sample.
+- NOT MEASURABLE FROM THE RECORDS: how many programs the two undrawn sources hold, and this would decide it: one
+  extraction pass over each (SYNOPSIS blocks of the frame's most-depended-on modules; perlrun's examples), counted by
+  the admission rule.
+
+(`docs/rosetta-plan.md` "What", 7, 7i, 8j.)
+
+## What changes
+
+(the reviewing session writes this)
