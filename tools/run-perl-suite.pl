@@ -929,10 +929,10 @@ sub run_one {
           $cv .= " [PCL #$c->{num}]" if $c && $c->{num} != $p->{num};
           push @diverge, [$rel, $p->{num}, $p->{verb}, $cv, $p->{desc}];
         }
-        printf $lf "# TRUNCATED: %d diverging row(s), only the first 500 are listed"
-                 . " — any row baseline built from this file is PARTIAL\n", scalar(@diverge)
-          if @diverge > 500;
-        splice(@diverge, 500) if @diverge > 500;
+        printf $lf "# TRUNCATED: %d diverging row(s), only the first %d are listed"
+                 . " — any row baseline built from this file is PARTIAL\n", scalar(@diverge), $PCLCauses::COMPANION_ROW_CAP
+          if @diverge > $PCLCauses::COMPANION_ROW_CAP;
+        splice(@diverge, $PCLCauses::COMPANION_ROW_CAP) if @diverge > $PCLCauses::COMPANION_ROW_CAP;
         print $lf join("\t", @$_), "\n" for @diverge;
         # PCL-only rows: named individually now.  They are evidence in their
         # own right — do.t's two extras ARE the principle-9 divergence firing.
@@ -1777,8 +1777,8 @@ sub report_row_diff {
   printf "  ! %-24s -%d passing row(s) (snapshot %s, now %s)\n", @$_[0,1,2,3] for @lost_rows;
   printf "  %d blessed row(s) in %d file(s) this run did not look at — NOT verified, not fixed\n",
     $absent_rows, $absent_files if $absent_rows;
-  printf "  %d file(s) exceed the 500-row log cap — their row baselines are PARTIAL: %s\n",
-    scalar(@trunc), join(', ', @trunc) if @trunc;
+  printf "  %d file(s) exceed the %d-row log cap — their row baselines are PARTIAL: %s\n",
+    scalar(@trunc), $PCLCauses::COMPANION_ROW_CAP, join(', ', @trunc) if @trunc;
   # The CAUSE column (#993 I3), the sweep's line on this population.  Read
   # from the BASELINE, never from this run: the question is how much of the
   # blessed queue is still unattributed, and a run that measured ten files

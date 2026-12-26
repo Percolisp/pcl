@@ -2227,16 +2227,6 @@ re/script_run.t	Two digits in same extended script but from different sets of 10
 re/script_run.t	Two digits in same extended script but from different sets of 10
 re/script_run.t	Two digits in same extended script but from different sets of 10
 re/script_run.t	[perl \#133997]
-re/uniprops01.t	*summary*
-re/uniprops02.t	*summary*
-re/uniprops03.t	*summary*
-re/uniprops04.t	*summary*
-re/uniprops05.t	*summary*
-re/uniprops06.t	*summary*
-re/uniprops07.t	*summary*
-re/uniprops08.t	*summary*
-re/uniprops09.t	*summary*
-re/uniprops10.t	*summary*
 run/fresh_perl.t	$ren = 'joy';
 run/fresh_perl.t	$stimpy = 'happy';
 run/fresh_perl.t	$x=0x0eabcd; print $x->ref;

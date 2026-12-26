@@ -230,4 +230,43 @@ spew("$root/baselines/row-shortfall.tsv",
        'the board\'s note names the *ABORT* rows and the AFTER-ABORT consequences');
 }
 
+# ── the two records of a file that never ran agree (#8502) ─────────────────
+{
+  spew("$root/baselines/perl-suite-expected.tsv",
+    join("\t", 're/never.t', 'not-supported.md §a section'),
+    join("\t", 're/agrees.t', 'not-supported.md §a section'),
+    join("\t", 're/runs.t', 'not-supported.md §a section'));
+  spew("$root/baselines/perl-suite-run.tsv",
+    join("\t", 're/never.t', 100, 0, 0, 0, 'XDIFF', 'aborted-forms:1: x', 0),
+    join("\t", 're/agrees.t', 100, 0, 0, 0, 'XDIFF', 'aborted-forms:1: x', 0),
+    join("\t", 're/runs.t', 100, 0, 60, 1, 'DIFF', '', 0));
+  spew("$root/baselines/row-shortfall.tsv",
+    join("\t", 't/re/never.t', 100, '#1036 (a task, and the file is registered not-supported)'),
+    join("\t", 't/re/agrees.t', 100, 'NS:ns-xs -- a section'),
+    join("\t", 't/re/runs.t', 39, '#7 (a bug inside a registered file that runs)'));
+  my ($out) = run_census('--hygiene');
+  like($out, qr/^DISAGREE — 1 file\(s\)/m, 'a file registered not-supported whose whole shortfall reads bug is named (#8502)');
+  like($out, qr{^  t/re/never\.t: 100 row\(s\), shortfall bug}m, 'with its rows and both records');
+  my $tree = `$^X \Q$TOOL\E --hygiene 2>&1`;
+  like($tree, qr/^DISAGREE — 0 file\(s\)/m, 'the tree\'s own baselines: no such file')
+    or diag(join "\n", ($tree =~ m{^(  t/\S+: \d+ row\(s\), shortfall.*)$}mg)[0 .. 11]);
+}
+
+# ── the 500-row cap is said, on the report and under the table (#8503) ─────
+{
+  no warnings "once";
+  my $cap = $PCLCauses::COMPANION_ROW_CAP;
+  spew("$root/baselines/perl-suite-fails.tsv",
+    (map { join("\t", 'op/big.t', $_, 'ok', 'not ok', "row $_", '#999 (a task)') } 1 .. $cap),
+    join("\t", 'op/big.t', 0, '(none)', 'renumbered', '*summary*', '#999 (a task)'),
+    (map { join("\t", 'op/less.t', $_, 'ok', 'not ok', "row $_", '#999 (a task)') } 1 .. $cap - 1),
+    join("\t", 'op/less.t', 0, '(none)', 'renumbered', '*summary*', '#999 (a task)'));
+  for my $form ('', '--markdown') {
+    my ($out) = run_census($form);
+    like($out, qr/CAPPED: 1 file\(s\) are at the $cap diverging rows.*: op\/big\.t\b/,
+         "a file at the runner's cap is named, a summary row does not count toward it ($form)");
+    unlike($out, qr/op\/less\.t/, "a file below the cap is not ($form)");
+  }
+}
+
 done_testing();

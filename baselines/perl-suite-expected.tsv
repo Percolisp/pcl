@@ -46,18 +46,9 @@
 #   diverging, so the registration reason still explains the rest and their
 #   ROWS were re-blessed (--bless-rows on those 21 files only).
 # s555w (2026-12-25, Opus 5.6, EDITED BY HAND -- one-file runs --jobs 1, base = the ee02e626f extraction vs the s555w tree 209fb5901, scratch/s555w/comp0.log / comp3.log): 27 files OUT, equal to perl now (#3631 #4522 (one kept list of a class's ancestors, depth-first by default, real mro::get_mro / set_mro)); the reasons of mro/basic.t and basic_utf8.t reworded.
+# s556u (2026-12-27, #8502): re/uniprops01.t .. 10.t LEFT this file.  Their reason ("\p{} property classes in cl-ppcre") was stale since #2060, and their abort is the runner's, not a gap of PCL: the shadow tree offers no ../lib/unicore/TestProp.pl.  They are DIFF, keyed HARNESS #8561 (perl-suite-fails.tsv, row-shortfall.tsv).
 mro/basic_utf8.t	not-supported.md §mro (get_isarev) + §symbol-table hashes — ISA glob / stash surgery (the depth-first and get_mro rows pass since s555w)
 re/opt.t	not-supported.md §Readouts of perl's own internals: B:: optree inspection, re::optimization, XS::APItest — re::optimization reports perl's regex-COMPILER decisions (minlen/anchored/floating/stclass); cl-ppcre is a different optimizer, so there is no perl answer to report
-re/uniprops01.t	not-supported.md §Unicode — \p{} property classes in cl-ppcre (plan: docs/unicode-property-regex-plan.md)
-re/uniprops02.t	not-supported.md §Unicode — \p{} property classes in cl-ppcre (plan: docs/unicode-property-regex-plan.md)
-re/uniprops03.t	not-supported.md §Unicode — \p{} property classes in cl-ppcre (plan: docs/unicode-property-regex-plan.md)
-re/uniprops04.t	not-supported.md §Unicode — \p{} property classes in cl-ppcre (plan: docs/unicode-property-regex-plan.md)
-re/uniprops05.t	not-supported.md §Unicode — \p{} property classes in cl-ppcre (plan: docs/unicode-property-regex-plan.md)
-re/uniprops06.t	not-supported.md §Unicode — \p{} property classes in cl-ppcre (plan: docs/unicode-property-regex-plan.md)
-re/uniprops07.t	not-supported.md §Unicode — \p{} property classes in cl-ppcre (plan: docs/unicode-property-regex-plan.md)
-re/uniprops08.t	not-supported.md §Unicode — \p{} property classes in cl-ppcre (plan: docs/unicode-property-regex-plan.md)
-re/uniprops09.t	not-supported.md §Unicode — \p{} property classes in cl-ppcre (plan: docs/unicode-property-regex-plan.md)
-re/uniprops10.t	not-supported.md §Unicode — \p{} property classes in cl-ppcre (plan: docs/unicode-property-regex-plan.md)
 cmd/for.t	not-supported.md §Internals::* — aborts on Internals::stack_refcounted (survey row 2026-06-23; tests before the abort match perl)
 # DE-REGISTERED s468bc (task #1037, the statement-level ruled refusal).  Two
 # files LEFT this list, and the reason is the registration bar above, not a

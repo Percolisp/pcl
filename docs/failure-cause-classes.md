@@ -116,10 +116,13 @@ as history; 21 had a bad key when it arrived):
 * an `AFTER-ABORT` row's inner key is checked like any key, and its file has
   an `*ABORT*` row on the board (s550d).
 
-It is the GATE for the CPAN board (`baselines/cpan-board14-fails.tsv`) and a
-REPORT — counts printed with `note`, never a failing row — for
-`perl-suite-fails.tsv`, `fail-baseline.tsv` and `row-shortfall.tsv`, until
-#1836's batch moves them (ruling 8).  The task checks are authoritative in a
+It is the GATE for the CPAN board (`baselines/cpan-board14-fails.tsv`) and,
+since s556u (#8503), for the TASK KEYS of the companion's
+`perl-suite-fails.tsv`: 231 of its rows had come to rest on closed, missing or
+id-less tasks.  The companion's grammar and ids, and all of
+`fail-baseline.tsv` and `row-shortfall.tsv`, are a REPORT — counts printed with
+`note`, never a failing row — until #1836's batch moves them (ruling 8); the
+closed keys left in those two are #8567's.  The task checks are authoritative in a
 clone (CI, the merge) and ADVISORY (TODO rows) in a git worktree, whose store
 is a checkout as old as its branch; `PCL_VERDICT_STRICT=1` makes them the gate
 anywhere and `PCL_TASK_STORE=DIR` reads another store (the live one is
@@ -133,6 +136,14 @@ merge-order trap, named: batch Y adds rows keyed on T while batch X closes T —
 Y's final rebase turns the row red and Y re-causes at the rebase (seconds, no
 SBCL).  A task closed as a duplicate or superseded is the same event: its rows
 move to the successor.
+
+**Two records of one file must agree (s556u, #8502).**  A companion file with
+NO PCL row carries its cause twice: its file-level row
+(`perl-suite-expected.tsv` or a `*summary*` row) and its shortfall row, and the
+census adds up the second one only.  `tools/cause-census.pl --hygiene` lists
+the files where the two name different classes (DISAGREE).  The census also
+names the files at the 500-row cap (CAPPED: `$PCLCauses::COMPANION_ROW_CAP`,
+applied in `tools/run-perl-suite.pl`), whose rows are understated.
 
 ## The CPAN board: SKIP, the perl oracle, the split (s531b; rulings 4 and 6)
 

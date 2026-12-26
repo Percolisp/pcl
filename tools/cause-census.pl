@@ -156,10 +156,16 @@ sub registry_count {
 
 # ── the populations ────────────────────────────────────────────────────────
 sub companion_population {
-    my $r = kc("$bl/perl-suite-fails.tsv", 'companion');
-    return $r ?{ weight => 'row', rows => $r,
-                  note => 'one blessed line per diverging TAP row' }
-              : { missing => "$bl/perl-suite-fails.tsv" };
+    my $path = "$bl/perl-suite-fails.tsv";
+    my $r = kc($path, 'companion') or return { missing => $path };
+    # The runner lists at most N rows of a file (#8503), so the biggest files
+    # are here in part only.  Said on the report AND under the markdown table.
+    my @capped = PCLCauses::capped_files(PCLCauses::baseline_causes($path, 'companion'));
+    return { weight => 'row', rows => $r,
+             note => 'one blessed line per diverging TAP row',
+             capped => @capped ? sprintf("CAPPED: %d file(s) are at the %d diverging rows the runner lists per file,"
+                                  . " so row-weighted shares understate them: %s",
+                                  scalar(@capped), $PCLCauses::COMPANION_ROW_CAP, join(', ', @capped)) : undef };
 }
 
 sub board_population {
@@ -224,6 +230,31 @@ sub shortfall_population {
              note => scalar(keys %files) . " file(s)" };
 }
 
+# ── two records of ONE divergence must agree (#8502) ───────────────────────
+# A companion file that produced NO row at all is recorded twice: at file level
+# in perl-suite-expected.tsv (a not-supported section, by that file's rule) and
+# by its missing rows in row-shortfall.tsv.  When the first says not-supported
+# and the second says anything else, one of them is wrong: until s556u the ten
+# re/uniprops files were 324,376 "bug" rows behind a not-supported file.  A file
+# that RUNS and is short may differ (a bug inside a registered file), so only
+# files with zero PCL rows are compared.
+sub record_disagreements {
+    my (%why, %silent, @bad);
+    rows_of("$bl/perl-suite-expected.tsv", sub {
+        my ($rel, $w) = split /\t/, $_[0], 2; $why{$rel} = $w; return undef });
+    rows_of("$bl/perl-suite-run.tsv", sub {
+        my ($rel, $pok, $pnot, $cok, $cnot) = split /\t/, $_[0];
+        $silent{$rel} = 1 if defined $cnot && "$cok$cnot" =~ /^0+\z/;
+        return undef });
+    for my $r (@{ kc("$bl/row-shortfall.tsv", 'shortfall') || [] }) {
+        my ($rel) = $r->[0] =~ m{^t/(.*)\z}s or next;
+        next if !defined $why{$rel} || !$silent{$rel};
+        my $class = cause_class($r->[1]);
+        push @bad, [$rel, $r->[2][1], $class, $r->[1], $why{$rel}] if $class ne cause_class($why{$rel});
+    }
+    return @bad;
+}
+
 # ── the report ─────────────────────────────────────────────────────────────
 my $sweep = sweep_population();
 my @pop = (
@@ -247,7 +278,7 @@ for my $p (@pop) {
     my @causes = map { $_->[1] } @{ $d->{rows} };
     my $n = class_census(\@causes);
     $grand{$_} += $n->{$_} for keys %$n;
-    push @table, { label => $label, n => $n, note => $d->{note},
+    push @table, { label => $label, n => $n, note => $d->{note}, capped => $d->{capped},
                    total => scalar(@causes) };
     for my $r (@{ $d->{rows} }) {
         my ($class, $key, undef, $legacy) = PCLCauses::parse_cause($r->[1]);
@@ -301,6 +332,7 @@ if ($MARKDOWN) {
     print "\nSkip-registry relabels in the sweep: ",
           defined $reg ? commify($reg) . " row(s) ($reg_note)"
                        : "NOT COUNTED ($reg_note)", ".\n";
+    print "\n$_->{label}: $_->{capped}.\n" for grep { $_->{capped} } @table;
 }
 else {
     print "FAILURE-CAUSE CLASS CENSUS — docs/failure-cause-classes.md (the rule: DECIDED \xc2\xa7s486a)\n";
@@ -313,6 +345,7 @@ else {
         my ($sh) = share($t->{n});
         printf "%s\n  %s", $t->{label}, census_line('  CAUSES', $t->{n});
         printf "  not-supported + parked: %s of the rows that are PCL's to answer\n", $sh;
+        print  "  $t->{capped}\n" if $t->{capped};
         printf "  (%s)\n\n", $t->{note} if $t->{note};
     }
     my ($gsh) = share(\%grand);
@@ -325,6 +358,11 @@ else {
 }
 
 if ($HYGIENE) {
+    my @bad = record_disagreements();
+    printf "\nDISAGREE — %d file(s) with no PCL row whose file-level registration (perl-suite-expected.tsv)"
+         . " and shortfall row (row-shortfall.tsv) name different classes: one of the two is wrong.\n", scalar(@bad);
+    printf "  t/%s: %d row(s), shortfall %s (%s), file %s\n", $_->[0], $_->[1], $_->[2], substr($_->[3], 0, 60), substr($_->[4], 0, 60)
+        for @bad;
     printf "\nHYGIENE — %d `other` row(s): a cause citing no not-supported.md"
          . " section and no task.\nEach should either gain the NS: section it"
          . " rests on or a task number.\n\n", scalar(@hygiene);

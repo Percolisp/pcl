@@ -304,6 +304,13 @@ sub baseline_causes {
 # with no cause is written with FIVE fields, so an unattributed row is
 # byte-identical to the pre-column file and the column's arrival moved nothing.
 #
+# THE CAP (#8503): the runner's per-test log lists at most COMPANION_ROW_CAP
+# paired rows of a file (tools/run-perl-suite.pl, run_one's `splice`), so this
+# baseline holds at most that many of them; a *summary* or an *extra* row
+# (test number 0) comes on top.  `capped_files` names the files that sit AT the
+# cap: their rows here are the first ones, not all, and a row-weighted share
+# understates them.  One number, asked by the runner and by cause-census.pl.
+#
 # Returns (\%meta, \%cause):
 #   %meta   rel  ->  [ [num, perl_verb, pcl_verb, rowkey, cause], ... ]
 #   %cause  "rel\trowkey" -> cause      (the join key of the ROW DIFF)
@@ -323,6 +330,16 @@ sub read_fail_rows {
     }
     close $fh;
     return (\%meta, \%cause);
+}
+
+our $COMPANION_ROW_CAP = 500;
+
+# \@rows of baseline_causes(..., 'companion') -> the capped files, sorted
+sub capped_files {
+    my ($rows) = @_;
+    my %n;
+    for my $r (@$rows) { $n{ $r->{fields}[0] }++ if $r->{fields}[1] =~ /^[1-9]\d*$/ }
+    return sort grep { $n{$_} >= $COMPANION_ROW_CAP } keys %n;
 }
 
 sub fail_row_line {

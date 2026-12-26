@@ -35,9 +35,12 @@
 # baselines/rosetta-causes.tsv (s544c: and the fresh sample's, pwc-causes.tsv)
 # -- the same checks, plus the table's SHAPE (five fields, a verdict, a class
 # of docs/rosetta-plan.md's eight, a name of the corpus's manifest), because
-# the census agents edit it row by row and the runner trusts it; REPORT (counts via note(), never
-# a failing row) for perl-suite-fails.tsv, fail-baseline.tsv and
-# row-shortfall.tsv until #1836's batch moves them (ruling 8).
+# the census agents edit it row by row and the runner trusts it.  GATE for the
+# TASK KEYS alone of the companion's perl-suite-fails.tsv (s556u, #8503: 231 of
+# its rows had come to rest on closed, missing or id-less tasks; all re-keyed);
+# its grammar and NS: ids, and all of fail-baseline.tsv and row-shortfall.tsv,
+# are a REPORT (counts via note(), never a failing row) until #1836's batch
+# moves them (ruling 8); the closed keys left in those two are #8567's.
 #
 # CLOSE-WITH-ROWS (ruling 3) is what makes this safe: a task is closed only in
 # a commit that also leaves or re-causes every row keyed on it.
@@ -221,6 +224,18 @@ TODO: {
     local $TODO = $strict ? undef : 'advisory in a git worktree: the task store is a checkout as old as the branch';
     my @bad = mechanism_problems($store, mechanism_slugs($root));
     is(scalar @bad, 0, 'every new open task has a mechanism of docs/task-mechanisms.md') or diag(show(\@bad));
+}
+
+# ── GATE: the companion's TASK KEYS (s556u, #8503) ──────────────────────────
+# perl's own t/: 10,000 rows, most of them in the older spelling, so the grammar
+# stays a report below -- but a row may not rest on a task that is closed, has no
+# file, or has no `id`: nobody is looking for its cause any more.
+my $companion = scan("$root/baselines/perl-suite-fails.tsv", 'companion');
+ok($companion, 'the companion baseline is readable') or BAIL_OUT('no companion baseline');
+TODO: {
+    local $TODO = $strict ? undef : 'advisory in a git worktree: the task store is a checkout as old as the branch';
+    is(scalar @{ $companion->{prob}{task} || [] }, 0, 'companion: every task key is an OPEN task in the store (CLOSE-WITH-ROWS)')
+      or diag(show($companion->{prob}{task}));
 }
 
 # ── REPORT: the three other baselines (ruling 8: they move with #1836) ──────
