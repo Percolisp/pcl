@@ -9335,8 +9335,9 @@ sub _use_import_line {
     my (undef, $l) = $env->src_location($_[0]);
     $min = $l if $l && (!defined $min || $l < $min);
   };
-  my $walk;
-  $walk = sub {
+  # __SUB__, not a variable the closure names itself by: that is a reference
+  # cycle, and the closure with its pad leaks per call (Pl/t/parser-leak-01.t).
+  my $walk = sub {
     for my $c (@_) {
       if ($c->isa('PPI::Structure::Block')) {
         my $p = $c->sprevious_sibling;
@@ -9355,7 +9356,7 @@ sub _use_import_line {
         $min = undef;
       }
       elsif ($c->isa('PPI::Node')) {
-        $walk->($c->schildren);
+        __SUB__->($c->schildren);
         # a `]' and a `)' are terms too: they count after a `{' forgot the rest
         $term->($c->finish)
           if $c->isa('PPI::Structure') && $c->finish && $c->finish->content =~ /^[\])]\z/;
