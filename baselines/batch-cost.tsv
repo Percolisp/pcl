@@ -18,3 +18,4 @@ s556p4	s556	2026-12-27	310591	67	1847	1	-	plan study 4 (#8508): the generated op
 s556p3	s556	2026-12-27	315997	78	2538	1	-	plan study 3 (#8507): the parse compared with perl`s own (Deparse -p both sides), 13,683 statements of 190 files, 0 of PCL`s differ; #8527 filed (ordinary, from its smoke program); cherry-picked
 s556p7	s556	2026-12-27	346721	54	742	0	-	plan study 7 (#8511): the structural changes ranked (377 tasks, 21 changes, five hold 97); did the earlier structural batches pay; cherry-picked
 s556u	s556	2026-12-27	249275	126	2103	2	-	#8502 #8503 closed: the companion`s shortfall causes corrected (324,376 uniprops rows are HARNESS #8561), 232 rows re-keyed, the closed-key gate on; #8561-#8567 filed; fast-forwarded
+s556p6	s556	2026-12-27	325804	72	1273	1	-	plan study 6 (#8510): perl`s own suite as a worklist -- 87 IN tasks own 12,093 rows, two hold 92 %; #8580 filed (re-labelled rare by the reviewing session); cherry-picked

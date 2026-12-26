@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556p6 (2026-12-27, claude-opus-5-6, tree b15d9d008 = MAIN-READY-195 + records), from an unexplained row of perl's own suite: t/cmd/subval.t aborts at line 122 (`close F or die`) because `sub main::file_package { local(*F) = @_; open(F, ...) }` opened a handle the caller never sees.\nLABEL: silent wrong (ordinary)\nREPRODUCER (probed perl 5.40.3 vs PCL through probe.sh):\n    our @foo = (1,2,3); our @bar = (5);\n    sub doubleary { local(*someary) = @_; foreach $elem (@someary) { $elem *= 2; } } doubleary(*foo);\n    print \"perlsub @foo\\n\";                               # perl 2 4 6     PCL 1 2 3\n    sub p1 { local(*a1) = @_; push @a1, 9; } p1(*foo);    # perl appends   PCL: @foo unchanged\n    sub p2 { local(*foo) = @_; push @foo, 9; } p2(*bar);  # perl 5 9       PCL 5\n    sub p3 { local(*n3) = @_; print \"in [@n3]\\n\" } p3(*new3);     # perl []   PCL [*main::new3]  -- the array IS @_\n    sub g1 { local(*G) = @_; open(G, $file) } g1(*F); <F>;        # perl reads the file   PCL undef\nRIGHT TODAY: `local *n = $_[0];`, `local *n = shift;`, TWO names (`local(*G,*K) = @_`: the open reaches the caller).\nWHERE (read from the emission, not traced further): `(p-local-glob \"main\" \"someary\" @_ BODY)` -- the one-name list form hands the ARRAY @_ as the value, so the glob's array slot becomes @_ itself; the list assignment's first element is what perl assigns.\nRows of perl's suite behind it: t/cmd/subval.t #36 (missing), #33 and the *summary* row (renumbered), today unexplained; not re-keyed by this study (it edits no baseline).\n",
+   "found_by" : "s556p6 (census: the unexplained row t/cmd/subval.t #36)",
+   "frequency" : "rare",
+   "frequency_reason" : "RE-LABELLED by the reviewing session (s556, 2026-12-27) from the study`s `ordinary`: a grep for `local(*NAME) = @_` / `= shift` with ONE name finds NO site in perl 5.40.3`s whole library, in `lib/`, in `perl-tests/` or in the held CPAN code under `cpan-tests/`; it is the perl-4 way of passing an array or a handle, kept in perlsub as history, and perl`s own suite (t/cmd/subval.t) is the one program that met it.  The forms programs write today (`local *n = shift`, `local *n = $_[0]`, two names) are right.  Ordinary again if a sample program meets it.",
+   "id" : "8580",
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "what an assignment to a localized glob carries",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `local(*name) = @_;` with ONE name in the list does not alias the caller's glob -- perlsub's own example `sub doubleary { local(*someary) = @_; foreach $elem (@someary) { $elem *= 2 } } doubleary(*foo)` leaves @foo unchanged (perl: 2 4 6); an `open` or `push` through the name is lost too",
+   "triage" : "in",
+   "triage_reason" : "`local` on a glob, the calling convention perlsub teaches (\"Passing Symbol Table Entries\")"
+}
