@@ -87,7 +87,7 @@ changes, and each fails or differs as that file describes.
 | XS modules without a shim (DBI, JSON::XS, Time::Piece, ...) | `Can't locate ...` naming the XS bridge |
 | `DESTROY` at scope exit or at the last reference | runs at program exit; a guard, lock or temp file is released late |
 | a filehandle closed by going out of scope | written out at a trigger or at exit, not at the drop |
-| `caller` file / line, the location in a `croak` message | perl's in the default build since s543a (6b), except from a BEGIN / END body or an `import` (#5101); frames a program hides (`Sub::Uplevel`), `@DB::args` and eval frames stay OUT |
+| `caller` file / line, the location in a `croak` message | perl's in the default build since s543a (6b), in a BEGIN / END body and an `import` too since s555aa (#5101); frames a program hides (`Sub::Uplevel`), `@DB::args` and eval frames stay OUT |
 | `utf8::is_utf8` | always 1 until a real flag exists (6a: the last item of the freeze) |
 | `use warnings` diagnostics | none are emitted |
 | `format` / `write`, source filters, `given` / `when`, 5.38 `class`, Unicode bracket pairs as quote delimiters (`extra_paired_delimiters`) | refused with a message |

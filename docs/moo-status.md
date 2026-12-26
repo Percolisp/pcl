@@ -45,7 +45,7 @@ either way.
 
 | cause | what | rows |
 |---|---|---|
-| NS:ns-caller-fidelity (#1360, #5101) | croak locations from eval-defined subs and from a BEGIN body: croak-locations.t names the test's own line or its helper's instead of the eval text's `#line` file (15 rows, 14 of them new since s550b let the file run past row 3; isa-interfere.t 1) | 16 |
+| NS:ns-caller-fidelity (#233; until s555aa #1360, #5101, both fixed) | the missing frame of an anonymous sub (12 rows since s555aa): croak-locations.t names the test's own line or its helper's instead of the eval text's `#line` file (15 rows, 14 of them new since s550b let the file run past row 3; isa-interfere.t 1) | 16 |
 | NS:ns-destroy-gc (#2370) | `DEMOLISH` runs at exit, not at scope exit or `undef $obj` | 7 |
 | ~~NS:ns-no-module-unimport (#5602)~~ FIXED s552i (#6842) | `no Moo;` / `no Moo::Role;` / `no Moo::sification;` run the unimport | 0 |
 | NS:ns-weaken-no-free | `weak_ref` attributes never turn undef (no reference counts) | 6 |

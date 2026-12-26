@@ -6882,10 +6882,10 @@ prologue is unchanged.  So `caller` at a loaded file's TOP LEVEL is the
 loading statement's package, file and line (the `unless caller` "run as a
 script" idiom, `t/lib/common.pl`'s `my (undef, $file) = caller`), `caller(1)`
 there is the sub that called `require`, a nested require names the requiring
-file, and Carp from a module's top level reports the require's site.  Not
-perl's: a `BEGIN` body in the loaded file sees the file frame as caller(0)
-(perl: the BEGIN frame), a `use`-time site is `-` line 0 (#5101), and the
-eval-block frames between are absent.
+file, and Carp from a module's top level reports the require's site.  A
+`BEGIN` body in the loaded file sees the BEGIN frame as caller(0), and a
+`use`-time site is the `use` line (6.3b, s555aa).  Not perl's: the frames of
+`eval {}` blocks between are absent.
 
     # R.pm:  my @c = caller(0); print "@c[0..3] $c[6] $c[7]";
     sub loader { require R } loader();   # "main c.pl 1 (eval) R.pm 1"  `goto &sub` replaces the
