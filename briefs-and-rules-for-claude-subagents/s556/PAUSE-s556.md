@@ -97,3 +97,12 @@ v2-24600.
   min), s553q's soak (70) and bench (30), s555ab's and s555y's timing runs -- is taken in ONE quiet window, when
   the fix batches have reported.  s555ad member 3 reports `BARS-READY` with everything but the table.  This is the
   live case for #8454 (measure the queue, then decide a window) and it is in that task.
+
+## 21:33 -- s555ad member 3: BARS-READY
+
+- `c29b1cfad` (three commits: member 3, v2-24900 + the artifacts, records) on `44a04c0f0`: prove 112 files / 5,147
+  rows PASS; ir-conform 337 / 0 / 0; ir-host-leak 31; everyday 116 twice; sweep TOTAL passing 18,851, 0 new, GATE
+  clean (magic.t and method.t unstable, the same two as in every sweep of the train).  Guard row 31 of
+  `raw-slot-arg-01.t` fails on the base.  OWED: the cost table (`leg-cost4.sh`, about 7 minutes exclusive) in the
+  quiet window; the merge is on that table.  Agent so far: 145,970 tokens, 33 tool calls, 3,015 s (the cost row is
+  written at its final report).
