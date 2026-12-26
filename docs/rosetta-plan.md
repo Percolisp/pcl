@@ -738,6 +738,67 @@ A draw that could answer needs a kind that holds more programs; that rule is the
 
 **Measured again** (the round s555z, 2026-12-25, `95230470d` = the code of MAIN-READY-179, v2-23200; a bounded leg): **PWC-A 458 of 472 (97.0 %)**; the two missing are TIMEOUTs, 02257 and 04122, identical when run alone (some 6,500 string evals each, at the 60 s limit): no rows.
 
+### 7j. The fresh draw that can be read (PWC-A2, s556d, 2026-12-26) -- unread scripts of read authors
+
+The first sample's own kind, from the same half, BEHIND its cap of five per author (#8458 part a;
+`briefs-and-rules-for-claude-subagents/s556/s556d-prompt.md`).  `tools/rosetta-corpus --corpus pwcb`.
+
+**The rule as applied**: 7a word for word (the pin, half A, the order, the static filter, the admission, the drift pass, the
+confinement), except: a candidate any earlier manifest names (`pwc`, `pwcin`, `pwcz`, `pwcfed`) is refused as `seen`, by name,
+before the cap and unread; a cap of TWO admitted per author, this draw's own; the first 300 admitted, or all.
+
+**The build** (2026-12-26 22:56-22:59, a bounded leg, all executions confined):
+
+| count | programs |
+|---|---:|
+| half A, walked whole (it RAN OUT) | 9,668 |
+| seen (472 + 242 + 1 + 125) | 840 |
+| over the author cap | 5,719 |
+| static: refused by a word (`ARGV` 1,578, `$0` 307, `<>` 131, `time` 113, ...) or unreadable (1) | 2,609 |
+| refused at admission: perl fails 320, no output 35, nondeterministic 14, path-dependent 3, timeout 3, huge output 1 | 376 |
+| **admitted N** (67 authors, 103 challenges) | **124** |
+
+**N is 124, not about 300.**  Only 71 authors have five programs in PWC-A, so the 3,987 programs behind that cap could give at
+most 142 at two each; all 67 authors here are among the 71.  Half A holds no further draw of this kind by this rule.  The 3
+timeouts are of the 8 s admission on a loaded box.  Drift 0 of 124; the first and the last program were rebuilt by hand from the
+commit and agree with the manifest.  Warm-up: 73 modules, each twice, 71 loaded (Bit::Fast, B::Deparse not).
+
+**THE ONE RUN** (2026-12-26 23:12-23:17, a bounded leg at load about 15, confined, a fresh `--outdir`), exactly as printed:
+
+```
+PWC-A2: 120 of 124 identical to perl (96.8 %) -- 31da9df24 gen v2-24800
+```
+
+The compiler and the runtime are those of MAIN-READY-192.  One of the four is a TIMEOUT; run alone afterwards (load about 18) it
+times out again, so **with the programs that time out only under load the number is the same, 120 of 124**.
+
+**The reading, by the row fixed before the run**: 96.8 %, at or above 93 % -- **the fixes CARRY to scripts they were not made
+from: for plain scripts the work converges, and PWC-A's score (97.0 %) describes an unread script of these authors.**  The
+thresholds were written for N near 300; at 124 one standard deviation near 95 % is 2.0 points (a 95 % interval of the number is
+about 92 to 99 %).  What it does not say, as written before the run: anything about unread AUTHORS; those are in half B only.
+
+**The census** (every differing program read, `baselines/pwcb-causes.tsv`; SILENT 3, TIMEOUT 1; the reducer: 2 CONVERGED, the
+time-out not a candidate, 1 it cannot round-trip through PPI -- both read whole):
+
+| cause | class | programs | key | origin |
+|---|---|---:|---|---|
+| an integer past 2**64 stays exact: a printed product; and a product of 1 .. 999999 that never ends (behind it the 10-million-element list exhausts the default heap, #5518) | SILENT 1, TIMEOUT 1 | 2 | NS:ns-integers-unbounded | listed |
+| `@ARG` of `use English` inside a sub | SILENT | 1 | NS:ns-use-english | listed |
+| the old package separator (`$main'x`) in a list-form `local` and as a `foreach` variable | SILENT | 1 | #1685 | open key (no batch in flight holds it) |
+
+Origins beside PWC-FED's census (8j):
+
+| origin | PWC-A2 | share | PWC-FED (8j) | share |
+|---|---:|---:|---:|---:|
+| known before the run: an open key | 1 | 25 % | 5 | 38 % |
+| known before the run: listed | 3 | 75 % | 7 | 54 % |
+| a key already fixed (a regression) | 0 | 0 | 0 | 0 |
+| new | 0 | 0 | 1 | 8 % |
+| harness | 0 | 0 | 0 | 0 |
+| **differing** | **4** | | **13** | |
+
+**What it says.**  No new cause in 124 programs and no fixed one back; three of the four are by design.
+
 ## 8. The second kind: scripts that refer to input (s545d, 2026-12-02 .. 12-05)
 
 The method review (`docs/method-review-s545.md`) found that bugs come by KIND of program, and the project's owner made

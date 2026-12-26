@@ -18,6 +18,12 @@ not-supported.md → only then probe.*
 - **The box accessors honour `:strict-lv`** (`%p-box-deref-guard`): `map {...} $str->{k}` and `for ($str->{k})` die under strict refs as the read does; `\` and `++` carry no marker and are still ns-strict-refs.
 - **Not entered by the rewrite, filed:** `||` and sort (#8422), a user sub's or List::Util::first's parenthesised argument list (#8423, the compiler's question), a list slice (#8141), `(X) x N` (#7873).
 
+## s556d (2026-12-26, Opus agent) -- the fresh draw of kind 1 that can be read (PWC-A2, #8458 a)
+
+- **do the fixes carry to unread plain scripts** -- YES for unread scripts of read authors: `PWC-A2: 120 of 124` (96.8 %) on the code of MAIN-READY-192, threshold 93 % fixed before the run; no new cause -> `docs/rosetta-plan.md` 7j.
+- **half A of the Weekly Challenge is drawn out for kind 1** -- behind the cap of five stand only 71 authors, at two each at most 142 programs; an unread-AUTHOR draw exists only in half B (reserved for the exit check).
+- **`seen` by name before the author cap** (`seen_first` in a corpus descriptor): the admitted set is the same, the count is of every program the earlier samples took -> `tools/lib/PCLRosetta.pm`.
+
 ## s556c (2026-12-26, Opus agent) -- a timed row that measures growth, not seconds (#8460)
 
 - **timed row, scaling ratio, absolute bound in disguise** -- `8 * perl + 0.5 s` is an absolute half second when perl needs milliseconds, and flaked on CI; a row that guards against GROWTH times N and 4N in one program, best of five per loop, `t(4N) <= 6 x t(N) + 0.02 s` (linear 4, the quadratic base 18 to 25) -> `Pl/t/local-glob-slot-01.t`, last row.

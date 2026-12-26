@@ -13,3 +13,7 @@
 # fixed-key, listed, new or harness.  ROWS CHANGE OR LEAVE BY EDIT, never by a re-bless.
 #
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
+pwcb/00443-c243-mattneleigh-ch-1	DIFF	3	SILENT	NS:ns-use-english -- @ARG inside a sub is empty (#502): $#ARG is -1, so the loops over it never run [listed]
+pwcb/00942-c157-james-smith-ch-1	TIMEOUT	-	TIMEOUT	NS:ns-integers-unbounded -- the product of 1 .. 999999 stays an exact integer (perl: Inf after 170 factors), the documented super-linear accumulator; also alone. With a float start its first 11 lines are right in time; then the 10-million-element list exhausts the default heap (#5518) [listed]
+pwcb/02713-c181-steve-g-lynn-ch-1	DIFF	1	SILENT	#1685 -- the old package separator in $main'x: a list-form local and a foreach variable spelled so are a cell of their own, not main::x [open-key]
+pwcb/06682-c173-dario-mazzeo-ch-2	DIFF	8	SILENT	NS:ns-integers-unbounded -- integer * past 2**64 stays exact where perl turns to a double (by design, #1513; #2110) [listed]

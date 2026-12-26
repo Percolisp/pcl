@@ -26,6 +26,14 @@ foreach) expand to the same Lisp on base and tree.  Five rounds of base, tree an
 ir-host-leak 31; closed sets places 1,299 of 1,405 and list-items 620 of 621, NEW 0; EVERYDAY 116 -> 116 of 122 warm (one module program timed out
 in the first run of each, cold: the base compiled Math-BigInt-BigFloat for 87 s on the loaded box).  CPAN-X IIIF `magick.t` equals perl again.
 
+## Session s556d (Opus 5.6 agent, 2026-12-26) -- the fresh draw of kind 1 that can be read (PWC-A2, #8458 a): 120 of 124
+
+A new corpus `pwcb` over the one recipe: the first sample's descriptor, every earlier sample's program refused by name, two per author.
+Half A ran out at N = 124 (67 authors): the 3,987 programs behind the cap of five belong to 71 authors, so about 300 was never possible.
+The one run, on the code of MAIN-READY-192 (v2-24800): `PWC-A2: 120 of 124 identical to perl (96.8 %)`, above the 93 % fixed before it -- the fixes carry.
+The four: ns-integers-unbounded 2 (one a time-out, alone too), ns-use-english 1, #1685 1 (three silent faces added to the task).  No new cause, no fixed key.
+Tools and records only; nothing under `Pl/*.pm`, `cl/`, `lib/` or `vendor/`; part b of #8458 (one-liners and switches) stays open.
+
 ## Session s556c (Opus 5.6 agent, 2026-12-26) -- the flaky timed row of local-glob-slot-01.t (#8460)
 
 The bound 8 x perl + 0.5 s was an absolute half second (perl needs 9 ms) and CI's runner passed it once at 0.605 s.
