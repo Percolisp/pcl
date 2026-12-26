@@ -2,11 +2,36 @@
 
 Append new entries at the top. One section per session.
 
+## Session s556b (Opus 5.6 agent, 2026-12-26) -- an assignment as a place (#7742 #8234), parenthesised lists under map / grep / foreach (#8143, the ternary half of #8141), the places table counts evaluations (#8209); generation v2-25100
+
+**Member 1, #7742.**  The merge that moved it is MAIN-READY-178 (s555w member 0, `1b723595b`): before it the inner
+assignment of `C ? $h{a} = 1 : $h{b} = 2` handed out its VALUE and `box-set` of a non-box returned in silence; after it
+the store dies.  Now `%p-assigned-element-form` gives an assignment to an element the spelling that answers the
+element's box, over the one place form `%p-elem-place-form`; `p-setf` asks it for its target, the aliasing rewrite for
+an item.  `cl/` only: the emission of every file is the base's.  73 probe forms: 36 differed, 3 do.
+
+**Member 2, #8143.**  `%p-aliasing-slice-args` asks the LIST rewrite for each item, so a parenthesised list inside a
+map / grep / foreach list is its items again; a ternary's arms likewise (ns-ternary-elem-alias retired).  74 probe
+forms: 51 differed, 7 do, each on a task (#8422 #8423 #7873 #8141).  A read of a missing element in such a list creates
+it now, as in perl.  What the rule would have broken: a string under strict refs stopped dying, because the box
+accessors ignored the `:strict-lv` marker; they honour it now, and the unparenthesised spelling dies too.
+
+**Member 3, #8209.**  Three rows whose container or key prints how often it ran (`callelem`, `callref`, `sidekey`): places 1,299 of 1,405 cells, NEW 0
+after 12 cells were keyed; no cell runs its place more often than perl.  The 12 are one cause: `${ f() }` answers the VALUE (#8204, rare).
+
+**Cost.**  None on an ordinary store: twelve common forms (`$h{a} = 1`, `$a[0] = 1`, `$x = $y = 1`, `OP=`, a list assignment, a plain
+foreach) expand to the same Lisp on base and tree.  Five rounds of base, tree and base against itself differ by the box's noise only.
+
+**Bars.**  On `dfb63fda3` + the batch: sweep TOTAL passing 18,851, 0 new, 0 fixed, GATE clean; 132 `Pl/t` / `tools/t` files, 6,809 rows PASS; ir-conform 337 / 0;
+ir-host-leak 31; closed sets places 1,299 of 1,405 and list-items 620 of 621, NEW 0; EVERYDAY 116 -> 116 of 122 warm (one module program timed out
+in the first run of each, cold: the base compiled Math-BigInt-BigFloat for 87 s on the loaded box).  CPAN-X IIIF `magick.t` equals perl again.
+
 ## Session s556c (Opus 5.6 agent, 2026-12-26) -- the flaky timed row of local-glob-slot-01.t (#8460)
 
 The bound 8 x perl + 0.5 s was an absolute half second (perl needs 9 ms) and CI's runner passed it once at 0.605 s.
 The row now compares N with 4N rounds in one program: ratio about 4 on the tree, 18 to 25 on the tree before #7993's fix, limit 6 + 0.02 s.
 A test-file change only, no generation bump; the operation's constant cost (about 30 times perl's) is filed as #8461.
+
 
 ## Session s556 (Fable, the reviewing session, started 2026-12-26 20:37) -- IN PROGRESS: nine agents on the owner's word; the fourth method review written
 
@@ -21,6 +46,7 @@ interpolation scanner) and s556b (#7742 #8143 #8209, places).  The running notes
 "what changes" by the reviewing session).  The loop finds and closes the ordinary bugs as fast as they come; it has no
 number that says when to stop.  Ten tasks filed for its changes (#8450 .. #8459), THE ONE LIST of the owner's
 decisions rebuilt (eight new lines, one answered line out), `baselines/batch-cost.tsv` started.
+
 
 ## Session s555 (Fable, the reviewing session, 2026-12-24 21:28 .. 2026-12-26 02:15) -- MAIN-READY-167 .. -190 merged; two rounds; the heap from the machine approved and built; ended by the owner with six batches stopped mid-way
 

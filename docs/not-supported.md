@@ -177,7 +177,6 @@ The handful most likely to matter to a program that is otherwise portable:
 * [`given`/`when` / smart match (`~~`)](#givenwhen--smart-match-)
 * [A C-style `for` whose init declares a hash in a `my` list dies untidily (s545d, listed)](#ns-cfor-init-my-hash)
 * [A `my` in the CONDITION of a C-style `for` is one variable for all rounds (s553f, listed)](#ns-cfor-cond-my)
-* [A ternary with ELEMENT arms as a `foreach`, `map` or `grep` list is a copy (s553f, listed)](#ns-ternary-elem-alias)
 * [The VALUES of `%ENV` in a `foreach` list or `values %ENV` are copies (s553f, listed)](#ns-env-values-copy)
 * [`re::regname`, `regnames`, `regnames_count`, `regmust`, `optimization` die when called (s555g, listed)](#ns-re-functions)
 * [`defer { … }` blocks — DEFERRED](#defer----blocks--deferred--implementable-not-rejected)
@@ -7332,20 +7331,6 @@ on the base; rare.  Also listed (s553i, a probe beside #6995): a bare
 exports a localized NEW element only once it is assigned.
 
 Example: ``$ENV{A1} = 'q'; $_ .= "x" for values %ENV; print $ENV{A1}, "\n";`` -- first differing line: perl `qx`, PCL `q`.
-
-<a id="ns-ternary-elem-alias"></a>
-## A ternary with ELEMENT arms as a `foreach`, `map` or `grep` list is a copy (s553f, listed)
-
-`$_ .= "x" for ($c ? $a[0] : $h{k})` writes the element in perl; PCL's loop
-variable writes a copy, whichever arm is chosen being an ELEMENT; `map` and
-`grep` over such a ternary likewise.  Right are: plain scalars as arms (`for`,
-`map`, `grep`, a sub's, a method's or a code reference's argument, #7111), an
-assignment through the ternary (#6973), `substr` / `vec` / `pos` over it, and an
-element arm passed to a sub (`inc($c ? $a[0] : $r->{k})`, s553f, s553g).  A ternary of elements as the argument a
-BUILTIN writes (`read`, `sysread`, `open`, `tie`) is #7100.  Found by
-a probe beside #6973; differs on the base too; rare.
-
-Example: ``my @a = ("a"); my %h = (k=>"h"); my $c = 1; $_ .= "x" for ($c ? $a[0] : $h{k}); print "$a[0]\n"; map { $_ .= "y" } ($c ? $a[0] : $h{k}); print "$a[0]\n"; my ($p,$q)=("p","q"); $_ .= "x" for ($c ? $p : $q); print "$p\n";`` -- first differing line: perl `ax`, PCL `a`.
 
 <a id="ns-re-functions"></a>
 ## `re::regname`, `regnames`, `regnames_count`, `regmust`, `optimization` die when called (s555g, listed)

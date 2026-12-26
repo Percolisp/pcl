@@ -11,9 +11,17 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s556b (2026-12-26, Opus agent) -- an assignment as a place (#7742), a parenthesised map / grep / foreach list (#8143), side effects in the places table (#8209); generation v2-25100
+
+- **An assignment to an ELEMENT hands out the element where a place is asked** (`C ? $h{a} = 1 : $h{b} = 2`, `($h{a} = 1) = 2`, `for ($h{a} = 1)`; #7742 #8234): ONE rewrite, the runtime's `%p-assigned-element-form` over `%p-elem-place-form`; no emission change -> ir-spec 6.1, 10d.  The loud death since -178 was #7070's; before it the store was lost in silence.
+- **A parenthesised list, and a ternary, among the items of map / grep / foreach are their items again** (#8143, #8141's ternary half): `%p-aliasing-slice-args` asks the LIST rewrite for each item; a missing element is created -> ir-spec 3.2d.  ns-ternary-elem-alias is retired.
+- **The box accessors honour `:strict-lv`** (`%p-box-deref-guard`): `map {...} $str->{k}` and `for ($str->{k})` die under strict refs as the read does; `\` and `++` carry no marker and are still ns-strict-refs.
+- **Not entered by the rewrite, filed:** `||` and sort (#8422), a user sub's or List::Util::first's parenthesised argument list (#8423, the compiler's question), a list slice (#8141), `(X) x N` (#7873).
+
 ## s556c (2026-12-26, Opus agent) -- a timed row that measures growth, not seconds (#8460)
 
 - **timed row, scaling ratio, absolute bound in disguise** -- `8 * perl + 0.5 s` is an absolute half second when perl needs milliseconds, and flaked on CI; a row that guards against GROWTH times N and 4N in one program, best of five per loop, `t(4N) <= 6 x t(N) + 0.02 s` (linear 4, the quadratic base 18 to 25) -> `Pl/t/local-glob-slot-01.t`, last row.
+
 
 ## s556 (2026-12-26, the reviewing session) -- the fourth method review: what changes in how we work
 
@@ -55,7 +63,7 @@ not-supported.md → only then probe.*
 - **The board's `*ABORT*` files under load are its time limit**: 18 files hit 120 s and complete alone in 51 - 96 s; they have a 300 s allowance in `baselines/cpan-board-timeouts.tsv` -> `docs/cpan-board-failure-review-s521.md` 0i.
 - **A KEPT face (a row that comes and goes) is not taken out when a round finds it FIXED** (four 105oneshot *PLAN* rows, finally.t's GC count).
 - **Every TIMEOUT is read against perl's own seconds; perl under 1 s, no task, and TIMEOUT again alone = a SCALING SUSPECT, marked and not chased**: one file, re/speed.t.
-- **`COND ? $h{a} = 1 : $h{b} = 1` assigns twice** (perl: `(COND ? ($h{a} = 1) : $h{b}) = 1`); PCL lost the second store and dies on it since -178 -> #7742.
+- **`COND ? $h{a} = 1 : $h{b} = 1` assigns twice** (perl: `(COND ? ($h{a} = 1) : $h{b}) = 1`); PCL lost the second store and died on it from -178 until s556b (its section above) -> #7742.
 
 ## s555af (2026-12-26, Opus 5.6 agent) -- a program run by `pcl` gets a heap sized from the machine (#5518, approved by the owner); no generation
 

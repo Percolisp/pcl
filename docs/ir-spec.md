@@ -2534,6 +2534,16 @@ at a strict site dies, and so does, at any strictness, an undef that is a VALUE
 and no place to vivify into (`for (none()->{k}) {}`: `Can't use an undefined
 value as a HASH reference`).
 
+**The rewrite enters a PARENTHESISED list, a TERNARY and an element ASSIGNMENT
+(normative, s556b, #8143 / #8141 / #7742).**  perl's list is flat, so in a
+foreach, `map` or `grep` list `($h{a}, $x)` inside the list -- emitted as
+`(p-flatten-args (list …))`, or `(vector …)` as a ternary's arm -- is its items
+again, at any depth; `(p-if C A B)` is the item its chosen arm is, the other
+arm neither evaluated nor vivified; `$h{a} = V` (any assignment operator) is the
+element.  Each element is taken by the box accessor, so a missing one is
+created: `map { 1 } ($h{q}, 1)` leaves `$h{q}` undef, as in perl.  Example:
+`map { $_ .= "x" } ($h{a}, $r->{k})` writes both elements.
+
 **The same rewrite gives the three other one-value shapes their CELL in an
 aliasing consumer (normative, s536i).**  In a foreach list (sole element,
 one of several, or a list the flattener spreads), a `map` / `grep` list and
@@ -4842,6 +4852,18 @@ substitution, `\` and `++` take the arms as element boxes.  Example:
 $h{k}) = 5`.
 As the TARGET of `substr` / `vec` / `pos` (an assignment, OP=, `=~`, the
 4-argument call) each element arm is its `-box` accessor.
+
+**An ASSIGNMENT to an element is a place too (normative, s556b, #7742).**
+perl parses `C ? $h{a} = 1 : $h{b} = 2` as `(C ? ($h{a} = 1) : $h{b}) = 2`: the
+chosen arm runs its assignment and the element it assigned receives the outer
+value.  Where a form stands as a place -- the arm of a ternary target, an
+element of a list assignment's left side (`($h{a} = 1) = 2`), a foreach / map /
+grep item (§3.2d) -- `(OP ELEM V)`, OP any assignment operator, is the
+assignment run once and then ELEM's BOX; its container and key are evaluated
+once, V before them for a plain `=`.  One rewrite, `%p-assigned-element-form`;
+elsewhere the assignment keeps its value.  Example:
+`(p-setf (p-if $c (p-setf (p-gethash %h "a") 1) (p-gethash %h "b")) 2)` leaves
+`$h{a}` = 2 when `$c` is true.
 
 **A statement MODIFIER's condition is an ordinary expression (normative,
 s548d, task #6152).**  A paren group that opens it is a list like any other
@@ -10272,6 +10294,7 @@ then names the store op, as perl's optree names `sassign` / `aassign` /
 | `(p-aref (p-gethash\|p-gethash-deref\|p-aref-deref\|p-aref …) I)` | `p-autoviv-aref-set` | vivifying aelem store |
 | `(p-aref-deref …)` `(p-gethash-deref …)` `(p-$ …)` `(p-cast-$ …)`, any other `(p-aref …)` / `(p-gethash …)` | the CL `setf` writer | deref store |
 | `(p-if C A B)` | V bound first, then `p-setf` of the chosen arm (#6973) | the arm's own store |
+| `(OP ELEM V)`, an assignment to an element (s556b, #7742) | the assignment through ELEM's box, then `box-set` of that box | the element store twice |
 | `(p-array-last-index A)` | `p-set-array-length` | `$#a` store |
 | `(p-cast-@ …)` / `(p-cast-% …)` | `p-array-deref-=` / `p-hash-deref-=` | aassign through a reference |
 | `(vector …)` | `p-list-=` | aassign |
