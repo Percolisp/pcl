@@ -1,0 +1,36 @@
+# s556 -- running notes (newest section last)
+
+Started 2026-12-26 20:37 (the box freshly rebooted: up 0 min) from `session-start.md` and
+`s555/resume-after-stop.md`.  Main at the start: records tip `dbca48cd9`, code MAIN-READY-190 `64eee2dd3`, generation
+v2-24600.
+
+## START (2026-12-26 evening)
+
+- **The owner at the start:** continue.  Read with the standing word of 2026-12-25 (no new batches; ask before
+  launching anything that is not a resume): the six stopped batches are resumed, two at a time (the default); the
+  round, the instruments batch and the method review are ASKED, not launched.
+- **The calendar** (`tools/review-calendar.pl`): `REVIEW-CALENDAR: 24 due, 1 soon of 37 -- session s556,
+  MAIN-READY-190` at the first run.  DUE: round-board, round-companion-quick, round-companion-full, sample-cpand,
+  closed-sets-whole (17 of 4 merges), mechanism-cluster (4 flagged clusters without a design task:
+  location-caller-warnings, referent-kind, size-limits, phase-model), round-bench (14 of 4), soak (12,127 of 4,000
+  lines), sample-pwc / -pwcin / -pwcfed / -cpanr / -cpanrb / -cpanrc / -cpandb / -cpanx / -cpanxb (11 of 4),
+  method-review (3 of 3 sessions), scaling-map (2 of 2), closed-sets-quick, mechanism-read, ppi-upstream, ci-read,
+  worktree-cleanup.  SOON: speed-real-programs (33,601 of 35,000 lines).  No BROKEN row.
+- **`Pl/t/review-calendar-01.t` was RED the moment this file existed** (sixteen rows at twice their threshold: the
+  graces of s555 ended with s555).  Decided: the fourteen rows of the round (three `round-`, ten `sample-`,
+  `closed-sets-whole`) get a grace for s556 -- five stopped batches wait to be merged first thing, so a round on -190
+  would be past its threshold again the same evening; the round of s556 runs ONCE on the tip those merges leave.
+  `round-bench` and `soak` get a grace for s556 as the debt of the quiet window: s553q's resume, after the merges.
+  The guard is green.  No threshold was raised.
+- **CI:** green on the tip `dbca48cd9` (run 51868053352, 26 min) and on the five pushes before it; the install
+  matrix green on its last schedule run (2026-12-21).  `--done ci-read --session s556` run.
+- **PPI pull request #459:** OPEN, no new comment since 2026-12-12.  Upstream: #489 #491 merged 2026-12-24 (known);
+  #480 and #483 still OPEN; a new pull request #496 of the maintainer's own (normalizer state after a callback
+  exception: not one of our ports).  My reading is unchanged: no rebase batch until his ports are in.
+  `--done ppi-upstream --session s556` run.
+- **Worktree cleanup of s555:** `agent-a453e18ac7d67a0e3` (s555v, merged as -190) was already gone (its archive
+  exists); `agent-a59ad444447b91394` (s555j, merged as -186) unlocked, archived, removed, branch deleted.  KEPT WITH
+  A REASON: the six stopped batches' worktrees, s555ab and s555y (each owes one timing run on a quiet box), the
+  three under `~/pcl-agent-scratch/s555ad/` (until member 3 is merged), s553q's `base` / `tip`.
+- **Generations reserved** (main is v2-24600): s555ac member 4 = v2-24650; s555ae = v2-24700; s555aa = v2-24800;
+  s555af none (no emission change); s555ad member 3 = v2-24900 if it changes emission.
