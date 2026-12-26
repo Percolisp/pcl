@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [
+      8511
+   ],
+   "cluster" : "local-forms",
+   "created" : "2026-12-27",
+   "description" : "FILED s556 (2026-12-27, the reviewing session): the cluster is flagged by `tools/task-triage.pl --mechanisms` (STRUCTURAL-CANDIDATE) and had no design task (calendar row `mechanism-cluster`).  A DESIGN task: the read \"is this ONE piece of PCL or several, and what would a structural change be\", written into `docs/mechanism-clusters-s553.md` (a section for the cluster); no fix here.  The details plan's study 7 (#8511) RANKS the clusters' structural changes by tasks made impossible per unit of work: this task feeds it.\n\nCONTEXT: the owner ruled (s544) that the nine rare differing forms of `local` are LISTED by example (`docs/local-known-differences.md`), not ported; C2's first kind (`local`) of the codegen review is DONE (`docs/codegen-review-s526.md`); s555ac member 4 (MAIN-READY-191) made `local` on a glob alias localize the shared slot (#8230) and s556b (MAIN-READY-194) touched `local` in a ternary arm (#3370 still open).  23 open tasks remain, none an ordinary silent wrong (8 rare silent, 13 loud).\n\nWHAT THE DESIGN MUST SAY: (1) the 23 split by WHAT is localized (a scalar, an element, a slice, a glob or one of its slots, a magic variable, a `local` inside an expression) and by what goes wrong (the value seen inside, the restore, the restore's order, a die between); (2) whether the runtime has ONE save / restore primitive over a place or one per kind -- name the functions (`p-local-*` in `cl/pcl-runtime.lisp`) and count them: that is the cheap measurement, and `docs/duplicate-implementations-s555.md` may already hold the answer; (3) which of the 23 are already LISTED differences and should be closed against the list instead of kept as tasks (a hygiene result worth having by itself); (4) what one place-based primitive would close.",
+   "found_by" : "the instruments batch s556i and the calendar row mechanism-cluster (cluster local-forms)",
+   "id" : 8535,
+   "mechanism" : "design",
+   "mechanism_reason" : "the design task of the flagged cluster local-forms",
+   "status" : "pending",
+   "subject" : "DESIGN (cluster `local-forms`: 23 open, 33 closed, 5 found / 3 fixed in the last four sessions): what is left after `local` was ruled LISTED, not ported -- is the residue one piece (the save / restore of a place) or the long tail of place kinds",
+   "triage" : "in",
+   "triage_reason" : "the design of a piece of PCL inside the supported subset"
+}

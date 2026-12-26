@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [
+      8511
+   ],
+   "cluster" : "location-caller-warnings",
+   "created" : "2026-12-27",
+   "description" : "FILED s556 (2026-12-27, the reviewing session): the cluster is flagged by `tools/task-triage.pl --mechanisms` (STRUCTURAL-CANDIDATE) and had no design task (calendar row `mechanism-cluster`).  A DESIGN task: the read \"is this ONE piece of PCL or several, and what would a structural change be\", written into `docs/mechanism-clusters-s553.md` (a section for the cluster); no fix here.  The details plan's study 7 (#8511) RANKS the clusters' structural changes by tasks made impossible per unit of work: this task feeds it.\n\nTHE READ, by s556i (2026-12-27, from the tasks' notes and the functions, no probing): NOT one piece.  (1) the frame stack behind `p-caller` (#8333 `caller` inside an `eval {}`; #233 a frame for every anonymous sub -- the owner's open decision, line 21 of THE ONE LIST; #8500; #5102); (2) the raise path `%p-die-error` / `%p-loc-string`, bypassed by bare Lisp `error` calls (#1427), and the failure experience (#2108, #8501: heap exhaustion prints SBCL's report); (3) the lexical warnings state that does not exist (#221; #7579: three default-off warnings print without `use warnings`); and beside them the eval counter (#8171).  s555aa (MAIN-READY-192) closed the compile-phase part (#5101 #1360 #7700 #4942).\n\nWHAT THE DESIGN MUST SAY: per piece the open tasks it holds (the 38 split three ways + the rest), whether ONE change makes them impossible (a frame record pushed by every call form; every runtime error through ONE raise function -- count the bare `error` calls in `cl/`: that is the cheap measurement; a hints register read at each warning site), its cost in generated-code speed (a frame per anonymous sub was measured by s555aa's trial tree: say the number), and which of the three is worth doing first by ordinary tasks closed.",
+   "found_by" : "the instruments batch s556i and the calendar row mechanism-cluster (cluster location-caller-warnings)",
+   "id" : 8534,
+   "mechanism" : "design",
+   "mechanism_reason" : "the design task of the flagged cluster location-caller-warnings",
+   "status" : "pending",
+   "subject" : "DESIGN (cluster `location-caller-warnings`: 38 open, 9 closed, 4 found / 2 fixed in the last four sessions): THREE pieces, not one -- the frame stack behind `caller`, the raise path, the missing lexical warnings state",
+   "triage" : "in",
+   "triage_reason" : "the design of a piece of PCL inside the supported subset"
+}
