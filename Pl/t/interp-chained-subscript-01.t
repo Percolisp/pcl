@@ -30,7 +30,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 20;
+plan tests => 21;
 
 sub run_cl {
     my ($code) = @_;
@@ -238,3 +238,19 @@ for my $i (1 .. 2) { print "$ i" } my $n = 1; $n += 2; print " $ {n}"; my $a = "
 { no strict 'refs'; my $dest = "Pk"; my $name = "v"; local *SYM = *{"$ {dest}::$name"}; *SYM = \"set"; print ${"Pk::v"}, "\n"; }
 PL
     "out|2 L2\nin7 in out\n1,2,3\n12 3 123\n4\nset\n");
+
+# #8331: where a numbered variable ENDS in an s/// replacement is read off the
+# text as written, not off the text its escapes make: an escape for a digit
+# never lengthens `$2`, an escaped or escape-made `$` never starts a reference.
+test_cl('a numbered variable in a replacement ends at an escape; `\$1` is text', <<'PL',
+my @r = map { my $f = $_; my $s = "abcdefghijkl"; $f->($s) }
+  sub { $_[0] =~ s/(a)(b)/$2\x{31}$1/r }, sub { $_[0] =~ s/(a)(b)/$1\x31$2\061\1\o{62}/r },
+  sub { $_[0] =~ s/(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)/$1\N{U+31}$11\x31$10/r },
+  sub { $_[0] =~ s/(a)b/US\$1.00 $1\$2 \x241 \$\1/r }, sub { $_[0] =~ s/(\w)/$1\x31/gr },
+  sub { $_[0] =~ s/(a)(b)/$1\x5b0]$2\x{7b}k}/r }, sub { $_[0] =~ s/(a)b/$1\t2$1\\1/r },
+  sub { $_[0] =~ s/(a)b/$1\
+1/r };
+print "$_\n" for @r;
+PL
+    "b1acdefghijkl\na1b1a2cdefghijkl\na1k1jl\nUS\$1.00 a\$2 \$1 \$acdefghijkl\n"
+  . "a1b1c1d1e1f1g1h1i1j1k1l1\na[0]b{k}cdefghijkl\na\t2a\\1cdefghijkl\na\n1cdefghijkl\n");

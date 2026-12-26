@@ -7375,7 +7375,7 @@ sub gen_substitution_form {
   # routed here — it is served better by the runtime's native backref
   # substitution (no lambda call per match).  Widening this gate is its own
   # measured change (docs/interp-scan.md §wiring).
-  if (_replacement_interpolates($subst)) {
+  if (_replacement_interpolates($subst) || !_template_reads_right($subst)) {
     return ['p-subst', ':pat', $match_form, ':rep',
             ['lambda', ['list'], $self->_gen_interp_replacement($subst, $node)],
             @tail];
@@ -7472,6 +7472,23 @@ sub _unescape_subst_replacement {
     }
   }
   return $out;
+}
+
+# May the runtime's own `$N` rewrite (perl-to-ppcre-replacement) have this
+# replacement?  It reads the text AFTER the escapes are processed, so it takes a
+# digit an escape made for more of the number (`$2\x{31}` as `$21`, #8331) and a
+# `$` an escape made for a reference (`US\$1.00`).  WHERE A REFERENCE IS is the
+# scanner's answer, over the text as written: the rewrite serves the
+# replacements in which it finds the same numbers in the same order, every other
+# one goes to the dq-string compiler, which asks the scanner itself.
+sub _template_reads_right {
+  my ($subst) = @_;
+  return 1 if $subst =~ /\A[^\\[:^ascii:]]*\z/;    # no escape, plain ASCII: one text, one reading
+  my $text = _subst_backrefs_to_dollars($subst);
+  my @want = map { $_->{name} } @{ Pl::InterpScan::scan($text) };
+  # (`\d`: the runtime's digit-char-p knows every decimal digit)
+  my @read = _unescape_subst_replacement($subst) =~ /\$((?!0)\d+)/g;
+  return "@want" eq "@read" ? 1 : 0;
 }
 
 # Build a CL expression that evaluates to the interpolated replacement string.
