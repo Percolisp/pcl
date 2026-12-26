@@ -1,0 +1,10 @@
+# Every fresh draw run since the third review (section 4 of docs/method-review-s556.md).  From docs/rosetta-plan.md 7i 8j 9l 9m 10h 11g and the census's task files.
+# worked = the kind's worked sample at the same code or the last record before it; new = tasks the census filed; silent = the subject says SILENT; ord_silent = of those, `frequency` ordinary TODAY.
+# carry / pays = the two thresholds written in the brief before the run (at or over `carry` = the fixes carry; at or under `pays` = each draw pays again).
+# columns: draw kind batch date code worked fresh carry pays result new silent ord_silent ids
+CPAN-R2	3	s553d	2026-12-22	-155	CPAN-R 105/135	89/127	70	55	carry (70.1: by one distribution)	15	6	2	6970-6984
+PWC-Z	1	s554d	2026-12-24	-162	PWC-A 457/472	1/1	93	86	not readable (N = 1)	0	0	0	-
+PWC-FED	2	s554d	2026-12-24	-162	PWC-IN 236/242	285/298	93	86	carry (119/125 of the unseen programs)	1	1	1	7320
+CPAN-X2	5	s555x	2026-12-24	-166	CPAN-X 73/100	76/100	67	52	carry	7	2	0	7440-7446
+CPAN-R3	3	s555c	2026-12-24	-166	CPAN-R 110/135	94/128	74	62	between	16	11	5	7400-7415
+CPAN-D2	4	s555d	2026-12-24	-166	CPAN-D 56/94	55/93	55	45	carry	15	5	4	7420-7434

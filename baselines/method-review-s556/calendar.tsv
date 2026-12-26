@@ -1,0 +1,46 @@
+# How often each row of baselines/review-calendar.tsv was served and graced between its creation (2026-12-23) and cf1112a50 (2026-12-26), read from every commit of that file (section 5 of docs/method-review-s556.md).
+# served = the times `last` changed; graced = the times the grace text was set or re-worded, each with the session it runs to.  The writings of 12-23T01:48 and 02:27 are one grace (the row file rebased).
+# columns: slug served graced last
+round-board	2 [12-25T03:39 12-26T01:03]	6 [12-23T01:48(s554) 12-23T02:27(s554) 12-24T21:34(s555) 12-25T05:38(s555) 12-26T01:03(s555) 12-26T20:39(s556)]	s555 0862bb6c
+round-companion-quick	2 [12-25T03:39 12-26T01:03]	6 [12-23T01:48(s554) 12-23T02:27(s554) 12-24T21:34(s555) 12-25T05:38(s555) 12-26T01:03(s555) 12-26T20:39(s556)]	s555 0862bb6c
+round-companion-full	2 [12-25T03:39 12-26T01:03]	6 [12-23T01:48(s554) 12-23T02:27(s554) 12-24T21:34(s555) 12-25T05:38(s555) 12-26T01:03(s555) 12-26T20:39(s556)]	s555 0862bb6c
+round-bench	1 [12-25T12:26]	2 [12-25T22:18(s555) 12-26T20:39(s556)]	s555 8b47ed31
+sample-pwc	0	5 [12-23T01:48(s554) 12-23T02:27(s554) 12-24T21:34(s555) 12-25T07:30(s555) 12-26T20:39(s556)]	-
+sample-pwcin	0	5 [12-23T01:48(s554) 12-23T02:27(s554) 12-24T21:34(s555) 12-25T07:30(s555) 12-26T20:39(s556)]	-
+sample-cpanr	0	5 [12-23T01:48(s554) 12-23T02:27(s554) 12-24T21:34(s555) 12-25T07:30(s555) 12-26T20:39(s556)]	-
+sample-cpanrb	0	4 [12-24T04:04(s554) 12-24T21:34(s555) 12-25T07:30(s555) 12-26T20:39(s556)]	-
+sample-cpand	0	3 [12-24T09:07(s554) 12-25T05:38(s555) 12-26T20:39(s556)]	-
+sample-cpanx	0	4 [12-24T04:04(s554) 12-24T21:34(s555) 12-25T07:30(s555) 12-26T20:39(s556)]	-
+merge-rosetta	0	0	-
+merge-everyday	0	0	-
+fresh-draw-scripts	1 [12-24T05:08]	1 [12-23T01:48(s554)]	s554 a03b857b
+fresh-draw-input	1 [12-24T05:08]	1 [12-23T01:48(s554)]	s554 7938d765
+fresh-draw-cpanr	1 [12-25T00:30]	0	s555 6a741a30
+fresh-draw-cpand	1 [12-25T01:30]	0	s555 4288a7ff
+fresh-draw-cpanx	1 [12-25T00:00]	0	s555 94c8f33d
+method-review	0	0	s553 c37680f7
+parser-review	1 [12-24T03:21]	0	s554 8499c9ba
+codegen-review	0	0	s526 a8f0166d
+runtime-review	0	0	s525 6eb33b12
+scaling-map	1 [12-24T21:34]	0	s554 03a166c0
+speed-real-programs	0	0	s541 c1fe4930
+soak	0	2 [12-25T15:21(s555) 12-26T20:39(s556)]	s552 3ff5d35e
+closed-sets-quick	3 [12-23T04:21 12-24T21:34 12-24T22:29]	1 [12-23T01:48(s554)]	s555 2a83b1f6
+closed-sets-whole	0	4 [12-24T09:07(s554) 12-24T21:34(s555) 12-25T05:38(s555) 12-26T20:39(s556)]	-
+mechanism-read	3 [12-23T02:31 12-24T21:34 12-24T22:29]	0	s555 2a83b1f6
+mechanism-cluster	0	0	-
+task-sweep	1 [12-25T04:46]	0	s555 4c4e2845
+not-supported-audit	1 [12-25T02:19]	0	s555 559d6706
+ppi-upstream	3 [12-24T02:56 12-24T21:34 12-26T20:39]	0	s556 dbca48cd
+ci-read	3 [12-24T02:56 12-24T21:34 12-26T20:39]	0	s556 dbca48cd
+worktree-cleanup	2 [12-24T21:34 12-26T02:02]	0	s555 0cf0e81c
+ev-merge-push	0	0	-
+ev-tag	0	0	-
+ev-platform	0	0	-
+ev-ppi-refresh	0	0	-
+ev-harness	0	0	-
+ev-freeze-end	0	0	-
+sample-pwcfed	0	2 [12-25T07:30(s555) 12-26T20:39(s556)]	-
+sample-cpanxb	0	2 [12-25T07:30(s555) 12-26T20:39(s556)]	-
+sample-cpanrc	0	2 [12-25T07:30(s555) 12-26T20:39(s556)]	-
+sample-cpandb	0	2 [12-25T07:30(s555) 12-26T20:39(s556)]	-

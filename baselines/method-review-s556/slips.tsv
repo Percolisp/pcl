@@ -1,0 +1,44 @@
+# The slips the notes of s554 and s555 record (section 10 of docs/method-review-s556.md): PAUSE-s554.md, PAUSE-s555.md, s555/resume-after-stop.md.
+# HOW A ROW WAS DECIDED: the notes call it a slip, a correction, a void or spoiled leg, or state a rule written because of it.  cost: only what the notes state; `-` = not stated.  class: a hand grouping; the document counts the classes.
+# columns: session class what cost rule
+s554	cd-worktree	`cd` into an agent's worktree at a command's top level	-	the same rule stood already; restated
+s554	gate-launch	the merge gate of -163 started under `nohup`	killed inside a minute	the rule stood already
+s554	record	the instruments batch's brief committed as its last paragraph only	-	-
+s554	ci-calendar	CI red on -166: a calendar row reached twice its threshold	-	run the guards after the number is bumped
+s554	exclusive	s554f ran beside an exclusive leg	-	-
+s554	record	worktree cleanup not done in the session	-	its calendar row
+s555	cd-worktree	`cd` into s554i's worktree	the shell stayed there about 3 h	never at a command's top level
+s555	cd-worktree	`cd` into s555j's worktree	caught at the next command	the same
+s555	ci-calendar	the s555c merge pushed before the CI run of s555x was read	-	read CI before the next merge
+s555	exclusive	s554f chained four exclusive legs without looking for waiting tickets	two builds waited 25 min	look for tickets first
+s555	exclusive	s555d's probes ran outside heavy.sh, five launches beside an exclusive leg	-	-
+s555	exclusive	s555j's bars queued as an exclusive leg by accident (01:36-02:0x)	seven legs behind it	HEAVY_BOUNDED=1
+s555	exclusive	an exclusive ticket of s555y blocked a sweep and the board	12 min	-
+s555	exclusive	an exclusive ticket of s555ab blocked the queue (20:44-21:08)	24 min	timing legs to a quiet window
+s555	exclusive	s555ac's sweep queued without HEAVY_BOUNDED=1 (00:05-00:31)	five slots empty, 26 min	the line goes into every brief frame
+s555	brief	the reviewing session's briefs did not cite SHARED-BOX	-	cite it
+s555	brief	the launch text's "no run while an exclusive leg holds or waits" was followed to the letter	three agents idled	corrected 09:53
+s555	brief	the rule for the generation number was told wrong once	-	-
+s555	brief	the full gate of a batch skipped by instruction left a stale row for the merge gate of -176	one more merge gate	-
+s555	brief	batch labels used twice (the notes name k; the store shows j k m p v)	-	-
+s555	record	two status bumps carried a guessed row count	-	read it from the gate's log
+s555	agent-hung	s555m hung 02:09-06:10 and 06:10-06:37; the first diagnosis was wrong	4 h 28 min	check transcript time hourly
+s555	timing-leg	s553q's control leg spoiled 09:04-09:06 by a scan of s555u	that block re-run	-
+s555	timing-leg	s553q's leg spoiled 10:33-10:38 by s555w	that block re-run	-
+s555	timing-leg	s555y's first cost leg void (a `my $b` in the driver's sort; its own probes beside it)	re-run	-
+s555	timing-leg	s555aa's cost leg void (run without the cache; a broken sort)	re-run as two legs	-
+s555	timing-leg	s555ac's timing leg held a slot on its own quadratic	95 min	`timeout 120`; look at a slot over three times its stated length
+s555	timing-leg	the first start-cost table of the heap change could not see the collector	-	a cost bound needs a program that does the thing
+s555	git-chain	main fast-forwarded in the same command as a rebase that had failed	-	each of rebase / merge / commit / push its own command
+s555	git-chain	a compare chained with `;` before a fast-forward (rc 1 ignored)	-	the same
+s555	git-chain	a push chained after a failed command went out without its records commit	-	the same
+s555	record	main's tree was dirty during the recording step of merge gate -183	history row by hand	tree clean while the gate runs
+s555	ci-calendar	-185 and -186 merged before the red CI run of -184 was read	-	the same rule as above
+s555	ci-calendar	the soak row reached twice its threshold at -178	one grace	-
+s555	ci-calendar	the round-bench row reached twice its threshold at -184	one grace	-
+s555	reading	s555p listed differences against perl 5.40.3 as PCL's	overruled	-
+s555	reading	the owner's rule on SBCL workarounds first applied too widely	one flag asked for and kept by another convention	narrowed the same evening
+s555	reading	#7993's reduced reproducer taken as proof for Text::Template	#7402 found held afterwards	-
+s555	reading	the owner's messages went to a finished agent's view	ten minutes	a relay is never an instruction
+s555	box	the confined cache directory was group-writable	three batches met it	-
+s555	regression	#7740 (since -178) #7741 (since -176) #7742 (since -178) passed every per-batch instrument	three tasks; found by the round's samples	-
