@@ -24,8 +24,9 @@ MEASURED answer is kept and updated; `tools/review-calendar.pl` brings it up eve
   20 operators, 10,711 cells, 88.6 % identical, 5 new causes of which 1 ordinary), study 7 (section 8, one
   answerer per question: 21 structural changes ranked, five of them hold 97 of the 203 tasks one change would
   have made impossible), study 6 (section 7, perl's own suite as a worklist: 87 IN tasks own 12,093 rows, two
-  of them 92 %; the suite finds about 1 ordinary cause in 16).  **Running** (s556): 5 (feature interactions:
-  section 6).
+  of them 92 %; the suite finds about 1 ordinary cause in 16), study 5 (section 6, feature interactions: every place form in
+  every place position, 4,966 of 6,126 cells equal perl = 81.1 %, 12 new causes, all rare; the two old fuzzers
+  found nothing in 111,460 cases).  **ALL SEVEN MEASURING STUDIES ARE IN** (2026-12-27 01:38).
   **Found on the way and in a fix batch (s556e)**: two ordinary silent wrongs, #8527 (`return X or Y`) and #8540
   (a file name is characters, not bytes).  Study 8 (what "done" means, what each
   channel costs: section 9) is written by the reviewing session when the plan is put together.
@@ -66,8 +67,16 @@ MEASURED answer is kept and updated; `tools/review-calendar.pl` brings it up eve
     evidence against "impossible" for the core language -- every stop read is a ruling, a task or a small
     unnamed shape -- and no evidence for "done": the verdict rests on the draws of real programs.  (324,376 of
     the 422,648 rows PCL never prints are ten Unicode-property files our own runner never runs: #8561.)
-  - Not known yet: whether the interaction class is running dry (study 5) and whether the CPAN rate falls (two
-    or three draws are not a trend).
+  - Interactions CAN be generated (study 5): two lists (138 place forms x 54 positions) gave 37 causes, and the
+    same grammar would have shown both bugs of tonight's place batch before a program met them.  But all 12 new
+    causes are rare: in this cluster generation gives a COVERAGE NUMBER and a GUARD for a structural fix, it does
+    not find ordinary bugs.  The two old fuzzers can stop (the eval fuzzer knows 163 shapes and repeats them).
+  - THE PATTERN OVER ALL STUDIES: every generated or enumerated method (tables, the operator matrix, the cross
+    product, perl's own suite) finds mostly RARE differences, at 0 to 1.4 ordinary per agent-hour; real programs
+    find ordinary ones (3.0 per agent-hour on a CPAN draw).  So the ordinary bugs are found by DRAWS, and
+    generation is how a class is shown finished and kept finished.
+  - Not known yet: whether the CPAN rate falls (two or three draws are not a trend) -- the verdict for code with
+    dependencies turns on it.
 
 ## 2. Where the bugs come from (study s556p1, #8505)
 
