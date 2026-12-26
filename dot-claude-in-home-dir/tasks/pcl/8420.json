@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-26",
+   "description" : "my %l; ($l{a} = $l{nokey}) .= \"x\"; print join(\",\", sort keys %l);        # perl a   PCL a,nokey\nmy %l; my $z = \\($l{a} = $l{nokey}); print join(\",\", sort keys %l);      # perl a   PCL a,nokey\nsub w { $_[0] = 3 } my %l; w($l{a} = $l{nokey});  # keys: perl a   PCL a,nokey\n\nEMISSION: (p-.= (p-setf (p-gethash-box %h \"a\") (p-gethash-box %h \"c\")) \"z\").  The same on base f53e51c4f and on the s556b tree; RIGHT are the forms the runtime rewrites (`($l{a} = $l{nokey}) = 5`, `for ($l{a} = $l{nokey})`, #7742).\nWHERE: Pl/ExprToCL.pm sets lvalue_context(1) round the WHOLE assignment node (gen_binary_op_form's _elem_assign_target_p arm, _user_arg_lvalue_context, _backslash_lvalue_form); the right operand of an assignment is a read and wants _rvalue_form, as the short-circuit operands have it (#5511).  NOT TAKEN: an emission change for a rare shape in a batch that changes cl/ only.\n",
+   "found_by" : "s556b (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "needs an element assignment as an argument / under `\\` / as a compound target AND a missing element on its right side AND a later look at the keys; known from a probe only",
+   "id" : "8420",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "the lvalue context set for the assignment reaches its right operand",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): the RIGHT side of an element assignment used as a place vivifies: `f($h{a} = $h{nokey})`, `\\($h{a} = $h{nokey})`, `($h{a} = $h{nokey}) .= \"x\"` create $h{nokey}",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

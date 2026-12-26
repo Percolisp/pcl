@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-26",
+   "description" : "FILED s556a (2026-12-26), seen in the stderr of Function-Override t/core.t (a generated `CORE::open($_[0])`; not that file's cause: NS:ns-builtin-override is).\n\n    our $FH = \"scratch_none\"; my $r = open(FH); print $r ? \"ok\" : \"fail\", \"\\n\"; print \"after\\n\";\n    # perl: fail, after     PCL: `during macroexpansion of (p-open FH) ... too few elements`, a Lisp backtrace, exit 1\n\nNOT PROBED: an existing file, `open($x)`, the form inside a sub or an eval.  not-supported.md names one-argument open under autodie only.",
+   "found_by" : "s556a (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "perlfunc calls the one-argument form a relic; met only in generated code of one sample file",
+   "id" : "8401",
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "an argument count perl accepts is missing from one builtin's macro",
+   "status" : "pending",
+   "subject" : "LOUD (rare): one-argument `open(FH)` -- perl reads the file name from the package scalar `$FH` -- is a macro arity error (`p-open` wants at least 2) and ends the program",
+   "triage" : "in",
+   "triage_reason" : "valid perl (perlfunc open documents the form); fails with a Lisp backtrace"
+}

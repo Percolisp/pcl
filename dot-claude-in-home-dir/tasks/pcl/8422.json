@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-26",
+   "description" : "my %h = (a => 1); my $x = 1; map { $_ .= 1 } ($h{zz} || $h{a}, $x); print $h{a};         # perl 11   PCL 1\nmy %h = (a => 1, b => 2); $_++ for sort { $a cmp $b } ($h{b}, $h{a}); print \"$h{a}$h{b}\"; # perl 23   PCL 12\n\nBeside #8143 / #8141 (s556b): the rewrite %p-aliasing-slice-list-form enters a parenthesised list and a ternary, not these two.  `||` is not the ternary's case: an operand it hands on is perl's own SV, but a MISSING left operand is not created, so the eager box accessor is wrong for it (it wants the -argbox reader).  (X) x N is #7873, a list slice #8141.\n",
+   "found_by" : "s556b (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "needs a write to $_ AND an element handed on by `||` in a map list, or by sort in a foreach list; known from a probe only",
+   "id" : "8422",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "the aliasing rewrite of an item does not follow an operator that hands its operand on",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): $_ of a map / grep over `$h{zz} || $h{a}`, and of a foreach over `sort {...} ($h{a}, $h{b})`, is a copy of the element perl hands on",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

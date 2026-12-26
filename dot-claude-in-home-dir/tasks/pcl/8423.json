@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-26",
+   "description" : "sub all1(&@) { my $c = shift; $c->() for @_; 1 }\nmy %h = (a => 1); my $r = { k => 's' };\nall1 { $_ .= 1 } ($h{a}, $r->{k}); print \"$h{a} $r->{k}\\n\";    # perl 11 s1   PCL 1 s\nall1 { $_ .= 1 } $h{a}, $r->{k};                               # right on both\nList::Util::first { $_ .= 1 } ($h{a}, $x);                     # perl writes $h{a}, PCL does not\n\nThe compiler twin of #8143 (s556b), NOT the same missing line: map / grep / foreach are runtime macros that see their items' forms, a user sub's arguments get their -argbox accessor from ExprToCL::_user_arg_lvalue_context, one argument at a time, and the paren list is emitted as (p-flatten-args (list (p-gethash %h \"a\") $x)).  perl's element argument is LAZY there (a missing one is not created by the call).\n",
+   "found_by" : "s556b (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "the callee must WRITE through @_ (or $_ of a block-form sub) and the element be read afterwards; reads are right; known from a probe only",
+   "id" : "8423",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "the argument place question is asked per argument and a parenthesised list is one argument",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): an ELEMENT inside a PARENTHESISED list that is an argument of a user sub is a copy: `first { $_ .= 1 } ($h{a}, $x)`, `f(($h{a}, $x))`; without the inner parens it is the element",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

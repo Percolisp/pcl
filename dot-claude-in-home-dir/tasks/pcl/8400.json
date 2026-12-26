@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-26",
+   "description" : "FILED s556a (2026-12-26), a neighbour of #7402.  toke.c S_scan_ident: `@` before `$` always starts an interpolation in dq text and in a pattern; when the `$` is no cast the name is `$`, so the reference is the array `@$`.\n\n    our $ra = [1]; print \"[\\@$ {ra}]\\n\";    # (written without the backslash)  perl: [ {ra}]   PCL: [@ARRAY(0x...)] since s556a, [@$ {ra}] before\n\nMEASURED: scratch/s556a/m1a.pl row 63 only.  READ, NOT PROBED: a pattern that ends in it (`/foo@$/`).  WHERE: `Pl::InterpScan::_scan_snail`, whose `_deref_event` answers undef for a `$` that is no cast; the event would be the magic array of the name `$`.",
+   "found_by" : "s556a (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "an unescaped `@$` before a blank in a string; found by a probe, in no corpus",
+   "id" : "8400",
+   "mechanism" : "interpolation-scan",
+   "mechanism_reason" : "`@$` with no name behind it is not read as the array of that name",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `\"x@$ y\"` -- `@$` before anything that is no name, `$` or `{` is the array named `$` in a string (empty); PCL keeps the `@` as text and reads the `$` on its own",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}
