@@ -2,6 +2,12 @@
 
 Append new entries at the top. One section per session.
 
+## Session s556c (Opus 5.6 agent, 2026-12-26) -- the flaky timed row of local-glob-slot-01.t (#8460)
+
+The bound 8 x perl + 0.5 s was an absolute half second (perl needs 9 ms) and CI's runner passed it once at 0.605 s.
+The row now compares N with 4N rounds in one program: ratio about 4 on the tree, 18 to 25 on the tree before #7993's fix, limit 6 + 0.02 s.
+A test-file change only, no generation bump; the operation's constant cost (about 30 times perl's) is filed as #8461.
+
 ## Session s556 (Fable, the reviewing session, started 2026-12-26 20:37) -- IN PROGRESS: nine agents on the owner's word; the fourth method review written
 
 **The start.**  From `session-start.md` and `s555/resume-after-stop.md`.  CI green on the tip, the PPI pull request

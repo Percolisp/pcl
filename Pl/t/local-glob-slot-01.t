@@ -216,19 +216,38 @@ for my $i (1 .. 3) { my $x = "x$i"; local *S = *v; *S = \$x; push @g, *S } print
 ${*{$g[1]}} = "kept"; print "4 $v ", vals(), "\n";
 P
 
+# The body must not grow with the rounds, and THAT is measured: each loop at N
+# and at 4N rounds in one program, t(4N) <= 6 x t(N) + 0.02 s.  Linear growth
+# gives 4; the tree before #7993's fix gave 18 to 25.  Both times come from the same
+# machine and the same run, so a slow one moves both (#8460: a bound of 8 x
+# perl + 0.5 s was an absolute half second, perl needing 9 ms).  The best of
+# five runs of each loop drops the runs a collection or another process hit;
+# after five seconds (a body that does grow) it is measured no further.
 my $loops = <<'P';
-use Time::HiRes qw(time); my $t0 = time; my $f = sub { 1 }; my $n = 2000;
-for my $i (1 .. $n) { my $v = $i; local *S = *{"Pk::v"}; *S = \$v }
-for my $i (1 .. $n) { local *S = *Pk::c; *S = $f }
-for my $i (1 .. $n) { my $v = $i; local *{"S"} = *Pk::d; *S = \$v }
-*T = *Pk::n; for my $i (1 .. $n) { local *S = *T; local *T = *S; *T = \$i }
-*a1 = *b1; for my $i (1 .. $n) { *a1 = *b1; *b1 = *a1; *a1 = \$i }
-printf "%s %.3f\n", ${"Pk::v"} + ${"Pk::d"}, time - $t0;
+use Time::HiRes qw(time); my $f = sub { 1 }; my $n = 500; my $start = time; my @best;
+my @loops = (
+  sub { for my $i (1 .. $_[0]) { my $v = $i; local *S = *{"Pk::v"}; *S = \$v } },
+  sub { for my $i (1 .. $_[0]) { local *S = *Pk::c; *S = $f } },
+  sub { for my $i (1 .. $_[0]) { my $v = $i; local *{"S"} = *Pk::d; *S = \$v } },
+  sub { *T = *Pk::n; for my $i (1 .. $_[0]) { local *S = *T; local *T = *S; *T = \$i } },
+  sub { *a1 = *b1; for my $i (1 .. $_[0]) { *a1 = *b1; *b1 = *a1; *a1 = \$i } },
+);
+for my $run (1 .. 5) {
+  for my $size (0, 1) {
+    for my $k (0 .. $#loops) {
+      my $t0 = time; $loops[$k]->($size ? 4 * $n : $n); my $t = time - $t0;
+      $best[$size][$k] = $t if !defined $best[$size][$k] || $t < $best[$size][$k];
+    }
+  }
+  last if time - $start > 5;
+}
+my @sum = (0, 0); for my $size (0, 1) { $sum[$size] += $_ for @{$best[$size]} }
+printf "%s %.4f %.4f\n", ${"Pk::v"} + ${"Pk::d"}, @sum;
 P
-my ($perl_v, $perl_t) = split ' ', `perl @{[ write_pl($loops) ]} 2>&1`;
-my ($pcl_v, $pcl_t)   = split ' ', run_cl($loops);
+my ($perl_v)               = split ' ', `perl @{[ write_pl($loops) ]} 2>&1`;
+my ($pcl_v, $t_n, $t_4n)   = split ' ', run_cl($loops);
 is($pcl_v, $perl_v, 'loops of aliased scopes end with perl\'s values');
-my $bound = 8 * $perl_t + 0.5;
-ok(defined $pcl_t && $pcl_t =~ /^[\d.]+$/ && $pcl_t <= $bound,
-   sprintf('#7993 timed: loops of aliased scopes within 8x perl + 0.5 s = %.2f s (took %s s, perl %.3f s)',
-           $bound, $pcl_t // 'NEVER', $perl_t));
+my $timed = 2 == grep { defined && /^\d+\.\d+$/ } $t_n, $t_4n;
+ok($timed && $t_n > 0 && $t_4n <= 6 * $t_n + 0.02,
+   sprintf('#7993 scaling: a glob body does not grow with the rounds of a loop: t(4N) <= 6 x t(N) + 0.02 s (t(N) %s s, t(4N) %s s)',
+           $t_n // 'NEVER', $t_4n // 'NEVER'));

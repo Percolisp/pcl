@@ -11,6 +11,10 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s556c (2026-12-26, Opus agent) -- a timed row that measures growth, not seconds (#8460)
+
+- **timed row, scaling ratio, absolute bound in disguise** -- `8 * perl + 0.5 s` is an absolute half second when perl needs milliseconds, and flaked on CI; a row that guards against GROWTH times N and 4N in one program, best of five per loop, `t(4N) <= 6 x t(N) + 0.02 s` (linear 4, the quadratic base 18 to 25) -> `Pl/t/local-glob-slot-01.t`, last row.
+
 ## s556 (2026-12-26, the reviewing session) -- the fourth method review: what changes in how we work
 
 - **method review, fourth; are we working the right way** -- yes for the work, no for knowing when to stop: `docs/method-review-s556.md` (answer in section 1, evidence in 2-12, tables in `baselines/method-review-s556/`).
