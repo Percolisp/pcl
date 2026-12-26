@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FOUND by the generated operator matrix (s556p4; 106 + 58 + 1 cells of `baselines/details-plan-s556/op-matrix-20.tsv`), not probed further by the reviewing session.  THREE loud differences kept in ONE task because none is silent and none was met by a program: (1) `local ($x &&= 1) = 2` -- `PCL: statement dropped`; perl localizes the place the assignment returns (the s556b family: an assignment as a place, #7742 #8234; `local` of it is the one arm left).  (2) an infinite or NaN number where an INTEGER is needed dies with SBCL's own text (a float-to-integer conversion error) and not a perl-shaped line: `getservbyport(9**9**9, \"tcp\")`, `chr(9**9**9)`; perl answers (undef / the replacement character with a warning).  The fix is at the ONE integer coercion those builtins share, if there is one -- count them first.  (3) `$1 = $1` dies (Modification of a read-only value); perl lets the self-assignment pass in this form.  Each leaves this task when fixed or when listed in `docs/not-supported.md`.",
+   "found_by" : "the generated operator matrix of plan study 4 (s556p4, #8508; docs/details-plan-s556.md section 5), filed by the reviewing session from its table \"The five new causes\"",
+   "frequency" : "rare",
+   "frequency_reason" : "each needs an unusual operand or place; found by generation only",
+   "id" : 8538,
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "two of three are a builtin`s answer for an out-of-range operand",
+   "status" : "pending",
+   "subject" : "RARE, LOUD (three, from the operator matrix): `local ($x &&= 1) = 2` is a dropped statement; infinity or NaN as an integer operand dies with SBCL`s own message (`getservbyport(9**9**9, \"tcp\")`, `chr`); `$1 = $1` dies where perl lets it pass",
+   "triage" : "in",
+   "triage_reason" : "the builtins and `local` are IN; the forms are rare and loud"
+}
