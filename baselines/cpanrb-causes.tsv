@@ -45,6 +45,7 @@
 # s555z (2026-12-25; THE WHOLE CPAN-R2 RUN of the round, bounded, confined, warmed, on 95230470d = MAIN-READY-179, v2-23200: 95 of 127, files 306 of 363):
 # 1 row LEFT by edit -- only 00config.t = s555k (-173, #6983 by #7422).
 # s555aa (2026-12-25), one-file run, confined: lib-relative t/lib_relative.t equals perl (#5101: an import reached by `use` sees the use line), 1 row LEFT by edit.
+# s555aa (2026-12-26), one-file runs, confined: the 14 UTF2 files equal perl (#5101, behind #5564 which s555p fixed), 14 rows LEFT by edit.
 cpanrb/Acme-Boom/t/01.boom.t	DIFF	1	LOUD	NS:ns-sig -- [listed; loud] the program installs a SEGV handler; the signal is the Lisp runtime's own
 
 cpanrb/Attribute-Cached/t/01_cacheset.t	DIFF	3	SILENT	#7266 -- [new; silent] `local *__ANON__ = "Cached(name)"` does not name the closure for caller, so the test`s getCache finds no name (s553h: #7243 fixed)
@@ -143,33 +144,19 @@ cpanrb/URI-Query-FromHash/t/00-export.t	DIFF	2	LOUD	#6694 -- [open-key; silent] 
 
 cpanrb/URI-Query-FromHash/t/01-basic.t	DIFF	2	LOUD	#6975 -- [new; silent] the `+` prototype character passes the hash's pairs, not a reference
 
-cpanrb/UTF2/t/000_encoding_UTF2.t	DIFF	1	LOUD	#5101 -- [open-key; loud] `use UTF2` reads its script's name with `caller`, which is `-` inside a `use` (behind #5564, fixed s555p)
 
-cpanrb/UTF2/t/000_use_UTF2.t	DIFF	1	LOUD	#5101 -- [open-key; loud] `use UTF2` reads its script's name with `caller`, which is `-` inside a `use` (behind #5564, fixed s555p)
 
-cpanrb/UTF2/t/015_utf8htm.t	DIFF	1	LOUD	#5101 -- [open-key; loud] `use UTF2` reads its script's name with `caller`, which is `-` inside a `use` (behind #5564, fixed s555p)
 
-cpanrb/UTF2/t/016_utf8htm.t	DIFF	1	LOUD	#5101 -- [open-key; loud] `use UTF2` reads its script's name with `caller`, which is `-` inside a `use` (behind #5564, fixed s555p)
 
-cpanrb/UTF2/t/017_utf8htm.t	DIFF	1	LOUD	#5101 -- [open-key; loud] `use UTF2` reads its script's name with `caller`, which is `-` inside a `use` (behind #5564, fixed s555p)
 
-cpanrb/UTF2/t/018_utf8htm.t	DIFF	1	LOUD	#5101 -- [open-key; loud] `use UTF2` reads its script's name with `caller`, which is `-` inside a `use` (behind #5564, fixed s555p)
 
-cpanrb/UTF2/t/019_utf8htm.t	DIFF	1	LOUD	#5101 -- [open-key; loud] `use UTF2` reads its script's name with `caller`, which is `-` inside a `use` (behind #5564, fixed s555p)
 
-cpanrb/UTF2/t/020_utf8htm.t	DIFF	1	LOUD	#5101 -- [open-key; loud] `use UTF2` reads its script's name with `caller`, which is `-` inside a `use` (behind #5564, fixed s555p)
 
-cpanrb/UTF2/t/021_utf8htm.t	DIFF	1	LOUD	#5101 -- [open-key; loud] `use UTF2` reads its script's name with `caller`, which is `-` inside a `use` (behind #5564, fixed s555p)
 
-cpanrb/UTF2/t/022_utf8htm.t	DIFF	1	LOUD	#5101 -- [open-key; loud] `use UTF2` reads its script's name with `caller`, which is `-` inside a `use` (behind #5564, fixed s555p)
 
-cpanrb/UTF2/t/109_jperlre.t	DIFF	1	LOUD	#5101 -- [open-key; loud] `use UTF2` reads its script's name with `caller`, which is `-` inside a `use` (behind #5564, fixed s555p)
 
-cpanrb/UTF2/t/196_sadahiro.t	DIFF	1	LOUD	#5101 -- [open-key; loud] `use UTF2` reads its script's name with `caller`, which is `-` inside a `use` (behind #5564, fixed s555p)
 
-cpanrb/UTF2/t/318_foldcase.t	DIFF	1	LOUD	#5101 -- [open-key; loud] `use UTF2` reads its script's name with `caller`, which is `-` inside a `use` (behind #5564, fixed s555p)
 
-cpanrb/UTF2/t/402_regexp_xx.t	DIFF	1	LOUD	#5101 -- [open-key; loud] `use UTF2` reads its script's name with `caller`, which is `-` inside a `use` (behind #5564, fixed s555p)
 
 cpanrb/fewer/t/fewer.t	DIFF	1	LOUD	NS:ns-compile-hints -- [listed; silent] `less->of` reads the caller's compile hints
 
