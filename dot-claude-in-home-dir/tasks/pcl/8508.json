@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [
+      8504
+   ],
+   "created" : "2026-12-26",
+   "description" : "FILED s556 (2026-12-26, the reviewing session) on the owner's word of that evening, paraphrased: parsing and the compiler are more or less finished, what is left is getting the details right; everything we could think of has been tried and a fix still seems to find another bug -- make a plan for how this is solved.  ONE STUDY of the plan #8504: a MEASUREMENT with a short write-up (a section of `docs/details-plan-s556.md`), NO FIX, no new instrument built unless the study says so and why.  Read first: `docs/method-review-s556.md` section 1 and the section named below, `docs/mechanism-clusters-s553.md`, `docs/where-we-are-s553.md`.\n\nSECTIONS: `docs/closed-set-reads-s543.md` (the eight tables, the standing instrument, \"what ONE ported rule covers\"); `tools/closed-set/` (10,973 cells, about 9,750 pass); perl's `regen/opcodes` and `opcode.h` (the closed list of ops with their argument classes and flags: needs-target, list operator, lvalue-able, uses `$_`, dereferences).\n\nTHE MEASUREMENT: (1) the op list from perl's source, each op with its argument classes; map every op to the PCL runtime function or macro that implements it (`tools/ir-inventory.pl` has PCL's side) -- how many ops have NO cell in any table today; (2) a fixed POOL of operand values chosen to break re-implementations (undef, '', '0', '0.0', '0 but true', ' 12abc', 1e21, -0.0, NaN, inf, an integer beyond 64 bits, a wide-character string, a byte string with high bytes, a reference of each kind, a blessed one, an overloaded one, a tied one, a magic variable, a read-only constant, an alias of `$_`) and the contexts (void, scalar, list, boolean, lvalue, `local`, in a string): the size of op x pool^arity x context, and a pairwise (not full) cover of it; (3) GENERATE the cells for TWENTY ops chosen by a fixed rule (every twentieth of the list), run perl and PCL, and count: cells differing, DISTINCT causes behind them, how many causes are new against the task store, how many ordinary; (4) from (3): the yield (new causes per CPU-hour and per agent-hour) against a fresh draw's and against the hand tables'.\n\nWHAT IT DECIDES: whether \"enumerate perl's own closed sets by GENERATION\" can replace hand probes as the main finder for class (1) of #8504, what its coverage number is (cells passing of cells generated, per op: \"op X is done\"), and how long the whole table takes.\n\nDELIVERABLE: the generator under `scratch` (it becomes a tool only by the plan) + section 5 of the plan doc.  Bounded legs.  A difference found is a ROW, and a task only when it is ordinary.",
+   "found_by" : "the owner (2026-12-26): a plan for finishing the details",
+   "id" : 8508,
+   "mechanism" : "tooling",
+   "mechanism_reason" : "method / plan",
+   "status" : "pending",
+   "subject" : "PLAN STUDY 4 (#8504): THE SEMANTIC SURFACE AS A MATRIX -- perl's own operator table (about 400 ops) x operand kind x context: how many cells there are, how many the ten closed-set tables hold, and what GENERATING the rest against perl would cost",
+   "triage" : "tooling",
+   "triage_reason" : "a measurement for the plan; no behaviour of PCL"
+}

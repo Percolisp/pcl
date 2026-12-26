@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [
+      8504
+   ],
+   "created" : "2026-12-26",
+   "description" : "FILED s556 (2026-12-26, the reviewing session) on the owner's word of that evening, paraphrased: parsing and the compiler are more or less finished, what is left is getting the details right; everything we could think of has been tried and a fix still seems to find another bug -- make a plan for how this is solved.  ONE STUDY of the plan #8504: a MEASUREMENT with a short write-up (a section of `docs/details-plan-s556.md`), NO FIX, no new instrument built unless the study says so and why.  Read first: `docs/method-review-s556.md` section 1 and the section named below, `docs/mechanism-clusters-s553.md`, `docs/where-we-are-s553.md`.\n\nSECTIONS: method-review-s556 3 and 7; `baselines/method-review-s556/found-fixed.tsv` (165 found, 201 fixed) and the task store's `found_by`, `mechanism`, `frequency`.\n\nTHE MEASUREMENT: one row per task FOUND since s545 (the store's `created` and `found_by`; about 600 -- if a field is missing say how many and class from the description): root-cause class (the six above; a seventh `other` with its reason; the class is decided from what the FIX changed when the task is fixed, from the description when it is open -- say which), found-by channel, frequency, silent or loud, mechanism.  THEN THREE TABLES: class x channel (which channel finds which class), class x frequency (is the growing rare list mostly ONE class?), class x mechanism for the six largest clusters.  And for the FIXED ones: how many tasks did the fix of each class close beside its own (a structural fix closes several: count).\n\nWHAT IT DECIDES: the share each cure of #8504 can reach.  If `missing case of a closed set` is over half, the tables are the main road and #8508 is the first batch; if `interaction` is, generated programs (#8509) are; if `second answerer` is, the structural list (#8511).  A classification by hand of 600 tasks drifts: class a random 60 TWICE (two passes, blind to each other) and report the agreement before classing the rest.\n\nDELIVERABLE: `baselines/details-plan-s556/found-by-class.tsv` + section 2 of the plan doc.  Records only: nothing is run.",
+   "found_by" : "the owner (2026-12-26): a plan for finishing the details",
+   "id" : 8505,
+   "mechanism" : "tooling",
+   "mechanism_reason" : "method / plan",
+   "status" : "pending",
+   "subject" : "PLAN STUDY 1 (#8504): WHERE the bugs come from -- every task found since s545, classed by ROOT CAUSE (missing case of a closed set / second answerer / feature interaction / lexing / representation limit / harness) and by HOW it was found (a program, a table, a probe, an audit, a review)",
+   "triage" : "tooling",
+   "triage_reason" : "a measurement for the plan; no behaviour of PCL"
+}

@@ -1,0 +1,18 @@
+{
+   "blockedBy" : [
+      8502
+   ],
+   "blocks" : [
+      8504
+   ],
+   "created" : "2026-12-26",
+   "description" : "FILED s556 (2026-12-26, the reviewing session) on the owner's word of that evening, paraphrased: parsing and the compiler are more or less finished, what is left is getting the details right; everything we could think of has been tried and a fix still seems to find another bug -- make a plan for how this is solved.  ONE STUDY of the plan #8504: a MEASUREMENT with a short write-up (a section of `docs/details-plan-s556.md`), NO FIX, no new instrument built unless the study says so and why.  Read first: `docs/method-review-s556.md` section 1 and the section named below, `docs/mechanism-clusters-s553.md`, `docs/where-we-are-s553.md`.\n\nFROM the owner's question of 2026-12-26 (answered from the round of 2026-12-25 and `tools/cause-census.pl` on today's baselines): 528 files, 152 identical, 95 with registered differences only, 230 with a bug or unexplained row; 10,224 failing rows (about 70 % not supported, 2,956 bug, 52 unexplained); of the 5,009 rows keyed on a task ten tasks hold 83 %; about 1,446 rows are keyed on tasks INSIDE the supported subset; perl prints about 567,000 rows and PCL about 140,000.  Hygiene first: #8502 (the shortfall's class split is not trusted) and #8503 (226 rows keyed on closed tasks; the 500-row cap).\n\nTHE MEASUREMENT (records only, plus one-file runs `tools/run-perl-suite.pl --jobs 1 FILE` where a count must be checked): (1) per IN task its failing rows AND the rows hidden behind it (a file that stops at row k hides the rest: perl's count minus PCL's, attributed to the task of the stopping row); rank the tasks by rows gained per task, and mark which are ordinary by the samples' evidence (a task that perl's suite ranks first and no real program has ever hit is rare by the frozen target's rule: say so beside it); (2) the eleven TIMEOUT files and the six that do not transpile: one line each, what unblocks it and what it would expose; (3) the 52 unexplained rows: read each.\n\nWHAT IT DECIDES: whether perl's suite is a better finder than the samples for any class of #8504 (it tests corners on purpose: its ordinary share is expected to be low -- measure it, do not assume it), and the top ten tasks by rows if the owner wants the suite's numbers to move.\n\nDELIVERABLE: `baselines/details-plan-s556/perl-suite-worklist.tsv` + section 7 of the plan doc.",
+   "found_by" : "the owner (2026-12-26): a plan for finishing the details",
+   "id" : 8510,
+   "mechanism" : "tooling",
+   "mechanism_reason" : "method / plan",
+   "status" : "pending",
+   "subject" : "PLAN STUDY 6 (#8504): PERL'S OWN SUITE AS A WORKLIST -- the 1,446 failing rows keyed on IN tasks and the rows PCL never produces: which few fixes would expose or pass the most rows, ranked",
+   "triage" : "tooling",
+   "triage_reason" : "a measurement for the plan; no behaviour of PCL"
+}

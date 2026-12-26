@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [
+      8504
+   ],
+   "created" : "2026-12-26",
+   "description" : "FILED s556 (2026-12-26, the reviewing session) on the owner's word of that evening, paraphrased: parsing and the compiler are more or less finished, what is left is getting the details right; everything we could think of has been tried and a fix still seems to find another bug -- make a plan for how this is solved.  ONE STUDY of the plan #8504: a MEASUREMENT with a short write-up (a section of `docs/details-plan-s556.md`), NO FIX, no new instrument built unless the study says so and why.  Read first: `docs/method-review-s556.md` section 1 and the section named below, `docs/mechanism-clusters-s553.md`, `docs/where-we-are-s553.md`.\n\nSECTIONS: `tools/difftest-ops.pl`, `tools/difftest-eval.pl` (memory note project_difftest_fuzzer: built, never run on a schedule); `docs/mechanism-clusters-s553.md` (the clusters where fixing finds more than it fixes: glob-stash-model, lifetime-without-refcounts, bareword-resolution, referent-kind, magic-variables, place-lowering).\n\nWHY: a table cell tests ONE feature with one operand; today's s556b fixed `COND ? $h{a} = 1 : $h{b} = 2` and `map { } ($h{a}, $r->{k})` -- each a place in a position where another construct hands it on.  Such bugs are found today only when a program or a reviewer's probe happens to combine the two.\n\nTHE MEASUREMENT: (1) run each existing fuzzer for one CPU-hour (a bounded leg, perl as the oracle, CONFINED): programs generated, differing, DISTINCT causes after reduction (`tools/rosetta-corpus reduce`'s reducer or the fuzzers' own), new against the store, ordinary / rare -- and how much of the differing output is noise (addresses, hash order, timing); (2) write a SMALL grammar for ONE cluster, place-lowering: every place form (scalar, element, slice, deref chain, `local`, `my`, a ternary of places, an assignment as a place) in every place POSITION (assignment target, `foreach` variable and list, `map` / `grep` list, argument of a sub that writes `$_[0]`, operand of `++`, `=~`, `chomp`, `push`, `\\`): the cross product is a few thousand programs; run it; the same counts; how many of s556b's 147 probe forms and of `tools/closed-set/places.pl`'s cells it would have produced unaided; (3) the yield per CPU-hour and per agent-hour of both against a fresh draw's.\n\nWHAT IT DECIDES: whether generated cross products per cluster are the method for class (3), which clusters get one first, and the coverage number (\"every place form in every place position: N of M equal perl\").\n\nDELIVERABLE: `scratch` tooling + section 6 of the plan doc.  Differences are rows; a task only when ordinary.",
+   "found_by" : "the owner (2026-12-26): a plan for finishing the details",
+   "id" : 8509,
+   "mechanism" : "tooling",
+   "mechanism_reason" : "method / plan",
+   "status" : "pending",
+   "subject" : "PLAN STUDY 5 (#8504): FEATURE INTERACTIONS -- what the two differential fuzzers we already have would find per hour, and what a generator SEEDED from the clusters that keep producing bugs would",
+   "triage" : "tooling",
+   "triage_reason" : "a measurement for the plan; no behaviour of PCL"
+}

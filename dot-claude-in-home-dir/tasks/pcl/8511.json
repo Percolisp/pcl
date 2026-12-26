@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [
+      8504
+   ],
+   "created" : "2026-12-26",
+   "description" : "FILED s556 (2026-12-26, the reviewing session) on the owner's word of that evening, paraphrased: parsing and the compiler are more or less finished, what is left is getting the details right; everything we could think of has been tried and a fix still seems to find another bug -- make a plan for how this is solved.  ONE STUDY of the plan #8504: a MEASUREMENT with a short write-up (a section of `docs/details-plan-s556.md`), NO FIX, no new instrument built unless the study says so and why.  Read first: `docs/method-review-s556.md` section 1 and the section named below, `docs/mechanism-clusters-s553.md`, `docs/where-we-are-s553.md`.\n\nSECTIONS: `docs/mechanism-clusters-s553.md` (five largest clusters; the ones over 1.0 found per fixed), `docs/duplicate-implementations-s555.md` (55 questions with more than one answerer), `docs/one-form-design-s553.md`, the structural order agreed 2026-11-30 (overload dispatch as one function: done; the builtin class table; `local`: listed, not ported).  s556's instruments batch (s556i) is filing design tasks for four flagged clusters: read its report first and do not repeat it -- this study RANKS, it does not design.\n\nTHE MEASUREMENT: for each of the eight clusters over 1.0 and each of the ten duplicate questions with the most open tasks: (1) the open and the closed tasks of the last 200 fixed that one structural change would have made impossible (count them from #8505's table: class `second answerer` and class `missing case` by mechanism); (2) whether perl has the thing as DATA we could port instead of re-deriving (the op table's flags, `regen/` tables, `keywords`, `overload` table, `mg_vtable`, the magic-variable list, `PL_op_desc`), with the file; (3) the size of the change in lines touched and its risk (which instruments would see a regression); (4) found-per-fixed in that cluster BEFORE and AFTER the structural batches already done (did overload-dispatch-as-one-function lower its cluster's rate?  That is the evidence the method works or does not: measure it first).\n\nWHAT IT DECIDES: the order of structural batches by tasks made impossible per unit of work, and whether the last one paid.\n\nDELIVERABLE: `baselines/details-plan-s556/structural-rank.tsv` + section 8 of the plan doc.  Records and source reading only.",
+   "found_by" : "the owner (2026-12-26): a plan for finishing the details",
+   "id" : 8511,
+   "mechanism" : "tooling",
+   "mechanism_reason" : "method / plan",
+   "status" : "pending",
+   "subject" : "PLAN STUDY 7 (#8504): ONE ANSWERER PER QUESTION -- for the clusters where fixing finds more than it fixes, what a structural replacement is (a table read from perl's source, one function instead of several), what it would close, and what it costs",
+   "triage" : "tooling",
+   "triage_reason" : "a measurement for the plan; no behaviour of PCL"
+}
