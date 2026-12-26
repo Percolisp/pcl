@@ -86,3 +86,14 @@ v2-24600.
   the harness's note at the next command, no harm (nothing was written).  It is change 5 of the review (#8453) and
   line 22 of the list.
 - NEXT FREE task id: 8460.
+
+## 21:03 -- an exclusive ticket withdrawn; the exclusive work of the session goes into ONE window
+
+- **A slip of mine, 20:43 .. 21:03 (twenty minutes of a nearly idle box):** I had told s555ad member 3 to queue its
+  exclusive cost leg FIRST.  It waited behind two long legs; from 20:58 only s555aa-fin1 ran (load 2.3, 11 GB free)
+  and SIX bounded legs of five agents stood behind the waiter.  Withdrawn at 21:03 (a message to the agent, then TERM
+  to the waiting `heavy.sh`: its trap removes the marker); the six legs started within five seconds.
+- **RULED for s556: no exclusive leg is queued beside the train.**  The exclusive work -- s555ad's cost table (7
+  min), s553q's soak (70) and bench (30), s555ab's and s555y's timing runs -- is taken in ONE quiet window, when
+  the fix batches have reported.  s555ad member 3 reports `BARS-READY` with everything but the table.  This is the
+  live case for #8454 (measure the queue, then decide a window) and it is in that task.
