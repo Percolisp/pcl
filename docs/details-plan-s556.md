@@ -596,3 +596,121 @@ ordinary find is one find**: its 95 % interval is 0.03 to 5.6 per twenty operato
 **Made with** `scratch/s556p4/` of the study's worktree: `ops-spelling.txt` and `choose.pl` (the list, the rule),
 `gen.pl` (pool, contexts, cells; it runs on `tools/closed-set/ClosedSet.pm`: 219 batches, none lost), `diffs.pl` and
 `key.pl` (causes), `opwalk2.pl`, `pclmap.pl` and `subj.pl` (the operator table), `size.pl`.
+
+## 8. One answerer per question: the structural changes ranked (study s556p7, #8511)
+
+Records and source reading only, 2026-12-27, tree `7e4b31115`; nothing was run.  Data: `baselines/details-plan-s556/structural-rank.tsv`
+(rows `done`, `change`, `task`; its header says how each number is made).  This section ranks; it designs nothing.
+
+**In short.**  Of the structural batches already merged ONE can be shown to have lowered its cluster's rate: overload dispatch, 10 tasks
+of 194 filed before it, 2 of 490 after, and none ordinary and silent (6 before).  The builtin class table did not lower its cluster's
+rate, although it answers its own question.  Every batch of s555 is too young: 17 tasks have been filed since.  Five changes hold 97 of the
+203 tasks a structural change would have made impossible: the place, the bareword, the binding, the term, the import record.
+
+### 8a. Did the structural batches pay?
+
+Filed = the cluster's tasks of all tasks filed in the window (without the slugs tooling, speed, design and the like); os = ordinary silent, the same way; found / fixed = by fix batches.
+Before starts on 2026-11-15 (tasks closed earlier carry no mechanism).  The batch's own finds are in neither window (for the s555 batches they are in "before").
+
+| batch, merged | cluster | before: filed; os; found / fixed | after: filed; os; found / fixed | verdict |
+|---|---|---|---|---|
+| overload dispatch, s543af, 12-01 | overload-dispatch | 10 of 194; 6 of 31; 4 / 5 | **2 of 490; 0 of 87; 1 / 5** | **lowered** (chance 0.0001) |
+| builtin class table, s543ag, 12-01 | operand-grammar | 11 of 198; 3 of 31; 5 / 5 | 23 of 486; 5 of 87; 12 / 16 | not lowered (5.6 % and 4.7 % of what is filed) |
+| the same | builtin-answers | 5 of 198; 0 of 31; 2 / 2 | 28 of 486; 3 of 87; 13 / 16 | not its question (8b) |
+| one key rule for a handle's name, s543n, 11-27 | handle-layer | 4 of 106; 0 of 17; 0 / 4 | 18 of 579; 1 of 101; 11 / 7 | too few before |
+| handlers at a safe point, s554f, 12-25 | signals-processes | 7 of 499; 3 of 89; 6 / 5 | 2 of 183; 0 of 26; 0 / 1 | too few |
+| who writes this variable, s555k + s555y, 12-25 | raw-slot-verdict | 22 of 672; 13 of 117; 14 / 11 | 0 of 17; 0 of 1 | NOT MEASURABLE yet (the order within 12-25 is not in the field) |
+| the ancestors of a class, s555w, 12-25 | method-resolution | 13 of 672; 1 of 117; 8 / 10 | 0 of 17; 0 of 1 | NOT MEASURABLE yet |
+| a comma written once, s555k, 12-26 | context-propagation | 20 of 672; 8 of 117; 6 / 11 | 1 of 17; 0 of 1 | NOT MEASURABLE yet |
+| a glob body shared by its aliases, s555ac, 12-26 | glob-stash-model | 27 of 672; 3 of 117; 19 / 8 | 1 of 17; 0 of 1 | NOT MEASURABLE yet |
+| one resolver for detector, rewriter, promoter (the rule of s372, 08-09, and s438) | lexical-cell-identity | no mechanism on tasks of that time | -- | NOT MEASURABLE from the records |
+
+Two corrections to the task's list: `p-chain` was never built, only its batch 0, `p-comma` (#6883); and "the builtin class table" holds how a
+keyword PARSES, not what it answers.
+
+**What the two old enough to judge say.**
+- **Overload**: neither task filed after it is about dispatch (#5832 reads a `use overload` list, #6156 is a timeout).  Its table
+  agrees: 696 to 1,183 of 1,433 cells the same.  But later batches took only single tasks there (five fixed, one found),
+  and a cluster nobody works in is not probed: part of the fall may be that.  The programs kept running (Rosetta, the CPAN samples) and filed one.
+- **The class table**: the question it answers is where a KEYWORD's operand ends.  Four of the 11 tasks before were that (#5373 #5751 #5752
+  #5753), two of the 23 after: #7260 (`not(X) OP Y`) and #8527 (`return X or Y`, ordinary, silent, open).  **Both words have the right class in the
+  table; the reader did not ask it** (`Pl::Stmt::break_shape` takes everything after `return`).  The other 21 are other questions:
+  the indirect object (7), the cast run and the arrow (6), single cells.
+- So a structural batch closes a QUESTION, not a cluster.  It pays in the cluster's rate when the cluster is one question (overload) and
+  every asker is moved; one asker left outside is the next ordinary silent wrong.
+- **It can also cost**: "a store into what is no box dies" (s555w) turned silent losses into two loud regressions the same
+  day (#7740 ordinary, #7742 rare); #7741 (ordinary) came with s555s, another of the three batches on who writes a variable.
+
+### 8b. The changes, ranked
+
+Tasks = rows of section 2's table the change would have made impossible, with the change built as its design task words it.  377 rows of 24 clusters were read and 203
+marked.  A random 40 were marked twice first, from the subject and then from the description: 35 equal, kappa 0.83, one reader (an upper bound).
+Size = existing functions and tables replaced / their uses elsewhere, counted by grep.  Stock = all open tasks of the cluster, NOT judged.
+
+| order | change (design) | tasks: open + closed | ordinary; ordinary silent | first met by a program | size: functions / uses | stock | perl has it as data |
+|---|---|---|---|---|---|---|---|
+| 1 | lvalue node to place, the raw verdict asks it (#7072) | **18 + 25** | 15; **14** | 7 | 15 / 171 | 76 | no: `op.c` `op_lvalue_flags` is a switch |
+| 2 | one function (word, slot, site) (#7073) | 7 + 11 | 7; 2 | **11** | 11 / 54 | 28 | partly: `regen/keywords.pl`, `regen/opcodes` (operands of kind F) |
+| 3 | storage in the binding record (#7302) | 6 + 7 | 7; 4 | 8 | 9 / 43 | 33 | no: `pad.c` |
+| 4 | one term reducer, one indirect-object function (#7670) | 5 + 7 | 3; 1 | 4 | 12 / 26 | 25 | **yes: `perly.y`**, the productions of `term` and `indirob` |
+| 5 | one import record per `use` line (#7300) | 3 + 8 | 7; 4 | 8 | 9 / 35 | 32 | no: it exists when the import has run |
+| beside | the guard `shim-exports` (#7071) | 1 + 7 | 3; 0 | 7 | a test, no product code | 37 | **yes: `ext/POSIX/lib/POSIX.pm`, `cpan/Socket/Makefile.PL`, `ext/Errno/Errno_pm.PL`** |
+| in flight | Test::More as a module (#7671, s555ae) | 8 + 11 | 10; 6 | 15 | `cl/pcl-test.lisp` | 10 | yes, as Perl code: `cpan/Test-Simple/lib` |
+| member | one scalar or a list (none) | 3 + 2 | 2; 2 | 1 | 10 / 24 | 21 | partly: `regen/opcodes` flag `s` (293 of 422 ops always give a scalar) |
+| member | prototype character to argument (none) | 3 + 1 | 0; 0 | 1 | 2 / 5 | 7 | no: `op.c` `ck_entersub_args_proto` |
+| member | one hash access for %ENV %INC %SIG (none) | 1 + 2 | 2; 1 | 2 | 2 / 67 | 5 | partly: `regen/mg_vtable.pl` |
+| member | one raise function, a warnings bit (#8534) | 3 + 0 | 1; 0 | 0 | 3 / 192 | 38 | **yes: `pod/perldiag.pod`** (1,107 entries with class), `regen/warnings.pl` |
+| done | return convention, one flattener (#7672) | 2 + 8 | 2; 2 | 0 | 14 / 170 | 38 | partly: `regen/opcodes`; the failure value is code in `pp_sys.c` |
+| not now | a handle record (#5802) | 11 + 3 | 2; 2 | 2 | 17 / 181 | 51 | no: `perlio.c` |
+| not now | a glob object (#5802) | 9 + 3 | 2; 2 | 1 | 11 / 218 | 40 | no: `gv.h` `struct gp` |
+| not now | a tagged reference | 4 + 2 | 1; 1 | 3 | 12 / 196 | 33 | no: `sv.c` `sv_reftype` |
+| no | `local` as an expression (#8535) | 3 + 6 | 5; 2 | 4 | 117 / 344 | 23 | partly: `regen/scope_types.pl`, what can be saved |
+| no | string readers (#8536) | 1 + 3 | 1; 1 | 1 | 5 / 18 | 20 | no: `toke.c` |
+| no | a table of magic variables (#7074) | 2 + 0 | 0; 0 | 0 | 4 / 52 | 27 | partly: `gv.c` `S_gv_magicalize`, `regen/mg_vtable.pl` |
+| no | one FETCH at each entry (#7075) | 2 + 0 | 0; 0 | 0 | 1 / 5 (283 `unbox` calls to read) | 22 | yes, as expected counts: `t/op/tie_fetch_count.t` |
+| no | phase bodies by the ordinary path (none) | 1 + 1 | 1; 0 | 1 | 5 / 19 | 17 | no: `op.c` |
+| the owner | a frame per call form (#8534, #233) | 2 + 1 | 0; 0 | 0 | 3 / 25 | 38 | no: `pp_ctl.c` |
+
+The clusters over 1.0 found per fixed today (`tools/task-triage.pl --mechanisms`, all sessions): tie 8 / 1, glob 21 / 10, location 8 / 5, lifetime 15 / 10, referent 6 / 4, phase 8 / 6, handle 14 / 11,
+magic 5 / 4, place 36 / 31, interpolation 9 / 8 (numeric 4 / 2 is too thin).  Of s553's list bareword (14 / 17), builtin answers (17 / 19) and lexical cells (11 / 12) have fallen below it.
+`lifetime-without-refcounts` has no structural change to rank: #2370 covers what a compiler can prove, the rest is listed.
+
+**How the order was made: by the ordinary tasks made impossible, then by all of them.**  Per unit of work it is another order: tasks per 100 uses are term 46,
+bareword 33, import 31, binding 30, place 25 (small ones: prototype 80, one FETCH 40, string readers 22, one-or-list 21, on 5 to 24 uses).  The five are close; the rest, 1.6 to 12, are not.
+- The five hold 97 tasks, 39 open: 25 of the 83 ordinary silent wrongs of the period, 22 of its 64 second answerers.  All 21 changes hold 203 of the 465 wrong
+  behaviours (44 %) and 44 of the 83 ordinary silent ones.
+- **The place is first by tasks and by ordinary silent wrongs, not by programs**: 32 of the cluster's 47 tasks came from neighbour probes.
+  The bareword, the binding and the import record were met by programs more often (11, 8, 8).  Counted by programs alone the order is 2, 3, 5, 1, 4.
+- `binding`: five suffix families are left in the code, not seven (`__cond__` and `__emb__` are gone).
+- Handle and glob together are 20 open tasks for 399 uses, and four of their 26 were ordinary.  s555ac's shared body is one more side table (`**p-glob-bodies**`), not the object.
+- The answers are drained: five of the eight closed ones were one ordinary batch (s555b) working from a table; no structure was built.
+
+### 8c. The ten duplicate questions with the most open tasks (`docs/duplicate-implementations-s555.md` 4)
+
+The tasks that document names per row, by their status today (a cluster named instead of tasks: the change of 8b).
+
+| question | open + closed | the change |
+|---|---|---|
+| C11 is this place written | 5 + 6 | place; its verdict half is done (`written_by`, s555y) |
+| R5 which handle | 9 + 0 | the handle record |
+| R7 R6 ancestors, method lookup | 3 + 4 | done (s555w) |
+| R13 flatten a list | 3 + 1 | a batch member |
+| C13 one scalar or a list | 5 + 0 | a batch member |
+| R18 a builtin's failure value | 3 + 2 | done but for single cells |
+| R16 the entries of %ENV %INC %SIG | 5 + 0 | a batch member |
+| C6 bareword, C22 captures, C26 imports | clusters: 28, 33, 32 open | 2, 3, 5 of 8b |
+
+### 8d. Which instrument would see a regression
+
+Place: the tables `places` and `local`, the sweep, the wide A/B, the bench of element stores.  Bareword and binding: the sweep and the gate-set scan over both
+populations; the `barewords` table does not exist and comes first.  Term: corpus-diff, the gate-set scan, the drop census.  Import: the CPAN samples and the
+module cache; its table does not exist either.  The guard moves no product code.  The other rows: the data file.
+
+### 8e. What it points at, and what it cannot say
+
+- **The method works where the change is one question with every asker moved**; the evidence is one batch, and the second shows what a left-out asker costs.  So a structural batch's bar
+  is the list of askers before and after, with a guard that refuses a new one, not the cluster's ratio.
+- "Impossible" was judged on tasks FOUND.  What a change would prevent in future assumes the same rate and the same finders.
+- Uses are not effort: the arms inside `p-setf` and the emission a change moves are not in the count (`def_lines` in the data file is a second reading: place 980, `local` 2,070).
+- Whether the batches of s555 paid: take rows `done` again after about 200 more filed tasks, the size of overload's "before".
+- The open tasks older than December (most of the stock) were not judged; classing them by the same rule would say how much stock each change drains.

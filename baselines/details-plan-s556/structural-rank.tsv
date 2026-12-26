@@ -1,0 +1,245 @@
+# The structural replacements ranked, and what the structural batches already merged did to their clusters (study s556p7, #8511; docs/details-plan-s556.md section 8).
+# Made 2026-12-27, tree 7e4b31115; the task store as read that day.  Records and source reading only, nothing of PCL was run.
+# Three kinds of row, first column:
+# done = a structural batch already merged and ONE cluster of it.  before = tasks filed 2026-11-15 .. last_day_before (earlier closed tasks carry no mechanism), after = filed later up to 2026-12-27; the batch's own finds are in neither (own_filed; named by id range for s543n s543af s543ag s554f, for the s555 batches left in `before`).
+#   *_all = the same count over every mechanism (without tooling speed design unclear xs-parked decision docs).  os = silent and ordinary.  found / fixed = by fix batches (the task's found_by / fixed_by, and the hand-kept found-fixed files); a fix counts by the day the task was closed in git.
+# change = one structural replacement.  tasks = rows of found-by-class.tsv it would have made IMPOSSIBLE (rows `task`); SC = those of class second-answerer or closed-set; stock_open = every open task of its mechanisms, older ones included, NOT judged.
+#   functions / sites / def_lines = the existing functions, tables and side tables it replaces, their uses elsewhere (word count, comments out, Pl/**, cl/pcl-runtime.lisp, pcl-mro.lisp, pcl-test.lisp), the lines of their own definitions (column `replaces` names them).  raise-warn's sites include the 95 string calls of Lisp `error`.
+# task = the hand marks: 377 rows of 24 clusters read (subject + mechanism_reason), 203 marked.  RULE: impossible = with the change built as its design task words it, this wrong answer needs a new deviation; "would be fixed on the way" does not count.
+#   The check: a random 40 (seed 8511) marked twice before the rest, first from the subject, then from the description: 35 equal, kappa 0.83, by ONE reader in one session (an upper bound).
+#kind	batch	merge	mechanism	last_day_before	before	before_all	before_os	before_os_all	before_found	before_fixed	own_filed	own_fixed	after	after_all	after_os	after_os_all	after_found	after_fixed
+done	s543n one key rule for a handle name	-111	handle-layer	2026-11-27	4	106	0	17	0	4	2	0	18	579	1	101	11	7
+done	s543af overload dispatch one function	-126	overload-dispatch	2026-11-30	10	194	6	31	4	5	3	7	2	490	0	87	1	5
+done	s543ag builtin class table	-128	operand-grammar	2026-11-30	11	198	3	31	5	5	0	3	23	486	5	87	12	16
+done	s543ag builtin class table	-128	builtin-answers	2026-11-30	5	198	0	31	2	2	3	1	28	486	3	87	13	16
+done	s554f signal handler at a safe point	-167	signals-processes	2026-12-24	7	499	3	89	6	5	6	5	2	183	0	26	0	1
+done	s555k1 raw_slot_fact, s555y written_by	-173 -179	raw-slot-verdict	2026-12-25	22	672	13	117	14	11	0	9	0	17	0	1	0	0
+done	s555w ancestors of a class	-178	method-resolution	2026-12-25	13	672	1	117	8	10	0	3	0	17	0	1	0	1
+done	s555k2 a comma written once (#6883)	-187	context-propagation	2026-12-25	20	672	8	117	6	11	0	1	1	17	0	1	1	2
+done	s555ac glob body shared	-189 -191	glob-stash-model	2026-12-25	27	672	3	117	19	8	0	2	1	17	0	1	1	1
+#kind	change	what	design	mechanisms	stock_open	tasks	SC	open	closed	ordinary	ordsilent	by_program	functions	sites	def_lines	per100sites	open_per100sites	perl_has_it_as_data	instruments	order	replaces
+change	place	one function lvalue node -> place; the raw verdict reads the same table	#7072	place-lowering,raw-slot-verdict,read-only-values	76	43	38	18	25	15	14	7	15	171	980	25.1	10.5	no: op.c Perl_op_lvalue_flags is a switch in code; regen/op_private only names the flag bits (OPpLVAL_INTRO, OPpDEREF) an lvalue op carries	sweep, corpus-diff, wide A/B, places + local tables, bench of element stores	1, one consumer at a time	p-setf p-list-= %p-elem-place-form +p-elem-place-box-accessor+ %p-aliasing-slice-args %p-assigned-element-form %p-magic-lvalue-alias-form %p-with-buffer-place %p-fh-place-form ELEM_BOX_FORM ELEM_BOX_TWIN MAGIC_LVALUE_BASE _write_through_form _is_elem_arg _is_elem_lvalue_target _tw_mark_lvalue _tw_mark_magic_lvalue_args _tw_alias_list_operands _ev_foreach_alias_list _closure_alias_facts written_by arg_writing_builtin
+change	test-more	Test::More as a module (IN FLIGHT: s555ae)	#7671	tap-layer	10	19	13	8	11	10	6	15	0	0	0	-	-	yes, as Perl code: cpan/Test-Simple/lib (the module itself)	companion --all --quick, CPAN board, sweep	in flight (s555ae)	-
+change	bareword	one function (word, slot, site), the slots as data	#7073	bareword-resolution	28	18	11	7	11	7	2	11	11	54	283	33.3	13.0	partly: regen/keywords.pl (every keyword, weak or strong), regen/opcodes operand column F (which op slots take a handle); the decision is code (toke.c yyl_just_a_word, S_intuit_method)	sweep, gate-set scan, wide A/B, detector; the barewords table is not built	2	p-bareword-value %p-expr-slot-defers-to-sub _bareword_callable_here _brace_after_name_is_hash _read_star_slot_bareword _expr_slot_bareword_operand _extract_paren_filehandle print_slot_handle _class_name_bareword _readline_bareword_name_p fh_bareword_shape
+change	handle	one record per Perl handle: descriptor, buffers, layers, counters, state	#5802	handle-layer	51	14	11	11	3	2	2	2	17	181	672	7.7	6.1	no: perlio.c is code; the state is a struct (perliol.h _PerlIO)	sweep, companion io/, soak, bench fhprint / fhread	not now	*p-fh-lines* *p-autoflush-handles* *p-write-failed* *p-fh-glob-aliases* *p-socket-streams* *p-pipe-pids* *p-eof-seen* *p-layer-pops* *p-layer-spelling* %p-resolve-fh %p-install-fh %p-rebind-std %p-carry-autoflush %p-open-impl %p-close-impl %p-open-dup %p-open-memory
+change	binding	the storage decision in the binding record; no token is renamed	#7302	lexical-cell-identity	33	13	4	6	7	7	4	8	9	43	563	30.2	14.0	no: pad.c is code	sweep, gate-set scan over both populations, decl-sites table	3, one suffix family a batch	_promote_captured _rename_binding _shadow_rename_blocker _rename_spanning_lexicals _rename_captured_file_lexicals _block_captures_name _gate_seam_my_shadow _use_index _rewrite_var_uses __file__ __state__ __shadow__ __lex__ __lexsub__
+change	glob	one glob object per name a glob operation touches; a table per package from name to glob	#5802	glob-stash-model	40	12	1	9	3	2	2	1	11	218	289	5.5	4.1	no: gv.h struct gp (the six slots), code in gv.c and sv.c	sweep, CPAN closures (namespace::clean, Package::Stash), bench of package variables and calls	not now	p-typeglob-p p-glob-copy %p-glob-assign-slots **p-glob-bodies** %p-glob-body-join %p-glob-body-leave *p-fh-glob-aliases* *p-removed-agg-slots* *p-stash-deleted* %p-stash-variable-name %p-glob-detach p-stash p-glob-slot
+change	term	one term reducer: cast run, primary, postfix chain; one indirect-object function	#7670	operand-grammar	25	12	2	5	7	3	1	4	12	26	352	46.2	19.2	yes: perly.y, the productions of `term` and `indirob` (which postfix step follows which term)	sweep, corpus-diff, gate-set scan, drop census	4	_extend_postfix_chain _term_extent _reduce_term _arrow_invocant _all_scalar_casts _all_arrow_deref_casts _mark_list_slice_runs _insert_elided_call_arrows _precollapse_dyn_glob_slots _fold_terms _head_word_calls_sub _is_unseen_qualified_class
+change	import	one import record per use line, every fact kind, with "not known"	#7300	static-import-facts	32	11	5	3	8	7	4	8	9	35	553	31.4	8.6	no: the effects exist only when the import runs	sweep, CPAN samples, module cache; the import-facts table is not built	5, after its table	_extract_module_prototypes _merge_module_prototypes _merge_facts_overlay _use_import_arg_tokens _premerge_one_include use_unresolved_reason _process_use_constant _process_use_overload _process_use_vars
+change	answers	return convention per builtin as data, one argument flattener	#7672	builtin-answers	38	10	9	2	8	2	2	0	14	170	354	5.9	1.2	partly: regen/opcodes (operand kinds, flag u = $_ default); the failure value is code (pp_sys.c, SETi / RETPUSHUNDEF by op)	builtins table (its two answer columns), companion op/ io/	drained by s555b; the two flatteners left are batch members	flatten-list-elements %p-builtin-arg-list %p-flatten-arg-values %p-flatten-list %p-hash-keyval-list p-flatten-args %p-flatten-slice-args %p-flatten-for-list %p-write-list %p-open-spread-args %p-utime-spread-p %p-collect-list %p-sort-values %p-join-args
+change	local	local as an expression that saves a place	#8535	local-forms	23	9	9	3	6	5	2	4	117	344	2070	2.6	0.9	partly: regen/scope_types.pl, the closed list of what can be saved and restored; what may stand under local is code (op_lvalue with OPpLVAL_INTRO)	local table, sweep	no: listed, the owner (s544)	sub _*local* of Pl/, %p-local-* / p-local-* of the runtime
+change	shim-guard	a generated guard: names, prototypes, constants, $VERSION of each shim beside the real module	#7071 #7301	shipped-module-surface	37	8	8	1	7	3	0	7	0	0	0	-	-	yes: ext/POSIX/lib/POSIX.pm (%default_export_tags), ext/POSIX/Makefile.PL and cpan/Socket/Makefile.PL (the constant names), ext/Errno/Errno_pm.PL; or the installed module asked	its own table; no product code moves	beside any batch: no regression possible	-
+change	kind	one kind-of a reference (a tagged reference), asked by every reader	none	referent-kind	33	6	4	4	2	1	1	3	12	196	456	3.1	2.0	no: sv.c sv_reftype, a switch over svtype (sv.h)	sweep, bench of every value path	not now	p-ref p-reftype %p-ref-string %p-ref-shaped-p %p-referent-shaped-p %scalar-holds-ref-p %p-ref-payload-p %p-copy-referent-kind %p-glob-rhs-slot-kind %p-tie-key p-cast-$ %p-wrong-referent-p p-box-is-ref
+change	one-or-list	one answer to "is this node one scalar or a list"	none (row 6 of the s555v table)	context-propagation	21	5	5	3	2	2	2	1	10	24	149	20.8	12.5	partly: regen/opcodes flag s (293 of 422 ops always produce a scalar); the walk is code (op.c scalar / list / op_lvalue OP_REFGEN)	list-items table, sweep, corpus-diff	a batch member	_is_list_slice_node _push_item_is_scalar _ref_operand_is_single _list_operand_is_scalar _node_is_definitely_scalar _child_is_list_expr _is_list_node_for_refgen _is_refgen_spread_node _scalar_rooted_root _rhs_one_scalar
+change	interp	every reader of interpolated text gets the one scanner's answer	#8536	interpolation-scan	20	4	4	1	3	1	1	1	5	18	88	22.2	5.6	no: toke.c S_scan_const / S_intuit_more are code	sweep, corpus-diff	no: 1 open; #8536 says which readers are left	scan_one _interp_token_text _interp_names _interp_token_candidate _fix_interp_token
+change	proto	one function (prototype character, argument node) -> emitted argument	none	prototype-application	7	4	4	3	1	0	0	1	2	5	29	80.0	60.0	no: op.c ck_entersub_args_proto, a switch over the prototype characters	proto-args table, sweep	a batch member	_core_amp_aggr_kind _scalar_lvalue_node_p
+change	raise-warn	one raise function for every Perl fatal; a lexical warnings bit at the sites that warn	#8534	location-caller-warnings	38	3	0	3	0	1	0	0	3	192	48	1.6	1.6	yes: pod/perldiag.pod (1,107 =item entries, with class and warning category), regen/warnings.pl (the category tree); where each is raised is code	sweep, companion lib/warnings	a batch member (the raise half)	%p-die-error %p-loc-string p-warn
+change	frames	a frame for every call form (eval block, anonymous sub, phase block)	#8534 #233	location-caller-warnings	38	3	2	2	1	0	0	0	3	25	69	12.0	8.0	no: cop.h / pp_ctl.c are code	bench of anonymous calls	the owner decides (#233)	*p-frames* *p-amp-frames* p-sub-frame anon_reads_frames
+change	marker	one hash access that knows %ENV %INC %SIG	none (row 10)	marker-hashes	5	3	3	1	2	2	1	2	2	67	21	4.5	1.5	partly: regen/mg_vtable.pl (which magic a hash and its elements carry, and that it has get / set / clear)	hash-readers table	a batch member (1 open)	%p-hash-marker-p %p-marker-pairs p-flatten-marker-p %p-viv-marker-p
+change	magic	one table variable -> getter, setter, start value; always a cell	#7074	magic-variables	27	2	2	2	0	0	0	0	4	52	31	3.8	3.8	partly: gv.c S_gv_magicalize lists the names in a switch, regen/mg_vtable.pl the vtables; getters and setters are code (mg.c)	sweep, companion op/magic.t; bench of $1 $&	no: 2 tasks in the period	p-magic-cell *computed-magic-getters* p-errno-string %p-sig-set SPECIAL_VARS
+change	tie	one FETCH at the entry of each function	#7075	tie-dispatch	22	2	0	2	0	0	0	0	1	5	16	40.0	40.0	yes, as expected numbers: t/op/tie_fetch_count.t (FETCH count per operator)	that file, bench of unbox	no: 2 tasks in the period	%p-fetch-once
+change	phase	phase bodies lowered by the ordinary path; a unit with its own queues	none	phase-model	17	2	2	1	1	1	0	1	5	19	265	10.5	5.3	no: op.c S_process_special_blocks is code	sweep, companion op/blocks.t	no: 1 open	p-run-compile-phase-blocks %p-run-end-phase begin_body_statements _open_section _process_scheduled_block
+#kind	id	change	class	status	frequency	silent	mechanism
+task	6689	place	closed-set	closed	rare	loud	place-lowering
+task	6923	place	closed-set	open	rare	silent	place-lowering
+task	6973	place	closed-set	closed	ordinary	silent	place-lowering
+task	7070	place	other:defect	closed	rare	loud	place-lowering
+task	7090	place	closed-set	closed	ordinary	silent	place-lowering
+task	7095	place	closed-set	open	rare	silent	place-lowering
+task	7097	place	closed-set	open	rare	silent	place-lowering
+task	7099	place	closed-set	open	rare	loud	place-lowering
+task	7100	place	closed-set	open	rare	silent	place-lowering
+task	7170	place	closed-set	open	rare	silent	place-lowering
+task	7303	place	second-answerer	closed	ordinary	silent	place-lowering
+task	7571	place	closed-set	open	rare	silent	place-lowering
+task	7645	place	closed-set	open	rare	silent	place-lowering
+task	7740	place	other:defect	closed	ordinary	silent	place-lowering
+task	7742	place	closed-set	closed	rare	silent	place-lowering
+task	7850	place	closed-set	open	rare	loud	place-lowering
+task	7853	place	closed-set	open	rare	silent	place-lowering
+task	7873	place	closed-set	open	rare	silent	place-lowering
+task	7874	place	closed-set	open	rare	silent	place-lowering
+task	8140	place	other:defect	open	rare	silent	place-lowering
+task	8141	place	closed-set	open	rare	silent	place-lowering
+task	8143	place	closed-set	closed	rare	silent	place-lowering
+task	8200	place	closed-set	closed	ordinary	silent	place-lowering
+task	8201	place	closed-set	closed	rare	silent	place-lowering
+task	8204	place	closed-set	open	rare	silent	place-lowering
+task	8212	place	other:defect	closed	ordinary	silent	place-lowering
+task	8234	place	closed-set	closed	rare	silent	place-lowering
+task	8235	place	second-answerer	closed	ordinary	silent	place-lowering
+task	8236	place	closed-set	closed	ordinary	silent	place-lowering
+task	8421	place	closed-set	open	rare	silent	place-lowering
+task	8422	place	closed-set	open	rare	silent	place-lowering
+task	8423	place	closed-set	open	rare	silent	place-lowering
+task	6149	place	second-answerer	closed	ordinary	silent	raw-slot-verdict
+task	7111	place	closed-set	closed	rare	silent	raw-slot-verdict
+task	7420	place	second-answerer	closed	ordinary	silent	raw-slot-verdict
+task	7620	place	interaction	closed	ordinary	silent	raw-slot-verdict
+task	7621	place	second-answerer	closed	ordinary	silent	raw-slot-verdict
+task	7640	place	second-answerer	closed	ordinary	silent	raw-slot-verdict
+task	7811	place	second-answerer	closed	ordinary	silent	raw-slot-verdict
+task	7812	place	second-answerer	closed	rare	silent	raw-slot-verdict
+task	7855	place	second-answerer	closed	rare	silent	raw-slot-verdict
+task	6307	place	closed-set	closed	rare	silent	referent-kind
+task	6982	place	closed-set	closed	ordinary	loud	prototype-application
+task	5797	handle	second-answerer	closed	ordinary	silent	glob-stash-model
+task	5843	handle	closed-set	open	rare	silent	handle-layer
+task	6240	handle	closed-set	closed	ordinary	silent	handle-layer
+task	6581	handle	closed-set	open	none	loud	handle-layer
+task	6705	handle	representation	open	rare	loud	handle-layer
+task	7263	handle	closed-set	open	rare	loud	handle-layer
+task	7414	handle	interaction	open	rare	loud	handle-layer
+task	7523	handle	closed-set	open	rare	silent	handle-layer
+task	7526	handle	representation	open	rare	silent	handle-layer
+task	8290	handle	closed-set	open	rare	silent	handle-layer
+task	7904	handle	closed-set	closed	rare	silent	builtin-answers
+task	7930	handle	closed-set	open	rare	loud	builtin-answers
+task	7932	handle	closed-set	open	rare	loud	builtin-answers
+task	7935	handle	closed-set	open	rare	loud	builtin-answers
+task	5840	glob	representation	open	rare	silent	glob-stash-model
+task	5841	glob	representation	open	rare	silent	glob-stash-model
+task	6311	glob	closed-set	closed	rare	loud	glob-stash-model
+task	6681	glob	representation	open	rare	loud	glob-stash-model
+task	6682	glob	representation	open	rare	loud	glob-stash-model
+task	6683	glob	representation	open	rare	loud	glob-stash-model
+task	7013	glob	representation	open	rare	loud	glob-stash-model
+task	7105	glob	representation	open	rare	loud	glob-stash-model
+task	7993	glob	representation	closed	ordinary	silent	glob-stash-model
+task	8230	glob	interaction	closed	ordinary	silent	glob-stash-model
+task	8231	glob	interaction	open	rare	silent	glob-stash-model
+task	8237	glob	interaction	open	rare	silent	glob-stash-model
+task	5810	answers	closed-set	closed	rare	silent	builtin-answers
+task	5811	answers	closed-set	closed	rare	silent	builtin-answers
+task	5812	answers	closed-set	closed	rare	silent	builtin-answers
+task	6921	answers	closed-set	closed	ordinary	silent	builtin-answers
+task	7091	answers	interaction	closed	ordinary	silent	marker-hashes
+task	7104	answers	closed-set	open	rare	silent	marker-hashes
+task	7814	answers	second-answerer	open	rare	silent	builtin-answers
+task	7902	answers	closed-set	closed	rare	silent	builtin-answers
+task	7903	answers	closed-set	closed	rare	silent	builtin-answers
+task	7905	answers	closed-set	closed	rare	silent	builtin-answers
+task	5795	raise-warn	other:defect	open	rare	loud	location-caller-warnings
+task	7579	raise-warn	representation	open	rare	loud	location-caller-warnings
+task	8301	raise-warn	other:defect	open	ordinary	loud	location-caller-warnings
+task	6845	frames	interaction	open	rare	silent	location-caller-warnings
+task	7700	frames	closed-set	closed	rare	silent	phase-model
+task	8333	frames	closed-set	open	rare	silent	location-caller-warnings
+task	6145	shim-guard	closed-set	closed	ordinary	loud	shipped-module-surface
+task	6146	shim-guard	closed-set	closed	ordinary	loud	shipped-module-surface
+task	6631	shim-guard	closed-set	open	none	loud	shipped-module-surface
+task	6635	shim-guard	closed-set	closed	none	loud	shipped-module-surface
+task	6646	shim-guard	closed-set	closed	none	loud	shipped-module-surface
+task	6703	shim-guard	closed-set	closed	rare	loud	shipped-module-surface
+task	6711	shim-guard	closed-set	closed	ordinary	loud	shipped-module-surface
+task	7434	shim-guard	closed-set	closed	rare	loud	shipped-module-surface
+task	6041	binding	other:defect	closed	ordinary	loud	lexical-cell-identity
+task	6151	binding	second-answerer	closed	ordinary	silent	lexical-cell-identity
+task	6643	binding	closed-set	closed	ordinary	loud	lexical-cell-identity
+task	6662	binding	interaction	open	rare	loud	lexical-cell-identity
+task	6663	binding	interaction	open	rare	silent	lexical-cell-identity
+task	6970	binding	interaction	closed	ordinary	silent	lexical-cell-identity
+task	6971	binding	interaction	open	rare	loud	lexical-cell-identity
+task	7051	binding	interaction	open	rare	loud	lexical-cell-identity
+task	7403	binding	interaction	closed	ordinary	silent	lexical-cell-identity
+task	7425	binding	closed-set	closed	ordinary	loud	lexical-cell-identity
+task	7429	binding	interaction	open	rare	loud	lexical-cell-identity
+task	7541	binding	interaction	open	rare	loud	lexical-cell-identity
+task	7641	binding	second-answerer	closed	ordinary	silent	lexical-cell-identity
+task	5844	kind	second-answerer	closed	rare	silent	referent-kind
+task	6302	kind	second-answerer	closed	ordinary	silent	referent-kind
+task	6637	kind	closed-set	open	rare	silent	glob-stash-model
+task	7002	kind	closed-set	open	rare	silent	referent-kind
+task	7261	kind	representation	open	rare	silent	referent-kind
+task	7815	kind	representation	open	rare	silent	referent-kind
+task	6147	import	second-answerer	closed	ordinary	silent	static-import-facts
+task	6503	import	interaction	closed	rare	loud	static-import-facts
+task	6586	import	representation	open	rare	loud	static-import-facts
+task	6592	import	closed-set	closed	ordinary	silent	static-import-facts
+task	6638	import	closed-set	closed	ordinary	silent	static-import-facts
+task	6697	import	representation	open	rare	loud	static-import-facts
+task	6848	import	closed-set	closed	ordinary	silent	static-import-facts
+task	6850	import	interaction	closed	ordinary	loud	static-import-facts
+task	7191	import	other:defect	closed	ordinary	loud	static-import-facts
+task	7444	import	closed-set	closed	ordinary	loud	static-import-facts
+task	7601	import	interaction	open	rare	loud	static-import-facts
+task	5814	bareword	closed-set	open	rare	loud	bareword-resolution
+task	6148	bareword	second-answerer	closed	ordinary	loud	bareword-resolution
+task	6501	bareword	second-answerer	closed	rare	silent	bareword-resolution
+task	6595	bareword	interaction	open	rare	silent	bareword-resolution
+task	6621	bareword	second-answerer	closed	none	loud	bareword-resolution
+task	6623	bareword	second-answerer	closed	none	loud	bareword-resolution
+task	6628	bareword	interaction	open	none	loud	bareword-resolution
+task	6695	bareword	second-answerer	closed	ordinary	silent	bareword-resolution
+task	6698	bareword	second-answerer	open	rare	loud	bareword-resolution
+task	6707	bareword	interaction	closed	ordinary	loud	bareword-resolution
+task	7000	bareword	interaction	closed	ordinary	loud	bareword-resolution
+task	7012	bareword	interaction	open	rare	silent	bareword-resolution
+task	7014	bareword	second-answerer	closed	rare	silent	bareword-resolution
+task	7264	bareword	closed-set	open	rare	loud	prototype-application
+task	7267	bareword	interaction	closed	ordinary	loud	method-resolution
+task	7423	bareword	interaction	closed	ordinary	silent	bareword-resolution
+task	7527	bareword	second-answerer	closed	ordinary	loud	bareword-resolution
+task	7624	bareword	closed-set	open	rare	loud	bareword-resolution
+task	7573	magic	closed-set	open	rare	silent	magic-variables
+task	8240	magic	closed-set	open	rare	silent	magic-variables
+task	6639	interp	second-answerer	open	rare	silent	interpolation-scan
+task	7106	interp	second-answerer	closed	rare	silent	interpolation-scan
+task	7570	interp	second-answerer	closed	ordinary	silent	interpolation-scan
+task	8331	interp	second-answerer	closed	rare	silent	interpolation-scan
+task	7244	tie	interaction	open	rare	silent	tie-dispatch
+task	8239	tie	interaction	open	rare	silent	tie-dispatch
+task	5796	local	closed-set	closed	ordinary	loud	local-forms
+task	5842	local	closed-set	closed	rare	loud	local-forms
+task	5890	local	closed-set	closed	ordinary	loud	local-forms
+task	6706	local	closed-set	closed	ordinary	loud	local-forms
+task	6993	local	closed-set	closed	ordinary	silent	local-forms
+task	7096	local	closed-set	open	rare	loud	local-forms
+task	7528	local	second-answerer	closed	ordinary	silent	local-forms
+task	7821	local	second-answerer	open	rare	silent	local-forms
+task	8205	local	closed-set	open	rare	silent	local-forms
+task	6636	term	lexing	closed	none	loud	operand-grammar
+task	6977	term	lexing	closed	ordinary	loud	operand-grammar
+task	7410	term	lexing	closed	rare	loud	operand-grammar
+task	7428	term	lexing	closed	ordinary	loud	bareword-resolution
+task	7520	term	second-answerer	closed	ordinary	silent	operand-grammar
+task	7521	term	lexing	open	rare	loud	operand-grammar
+task	7781	term	lexing	open	rare	silent	operand-grammar
+task	7870	term	lexing	closed	rare	loud	operand-grammar
+task	7871	term	lexing	closed	rare	loud	operand-grammar
+task	8053	term	lexing	open	rare	silent	operand-grammar
+task	8202	term	lexing	open	rare	silent	operand-grammar
+task	8233	term	second-answerer	open	rare	silent	place-lowering
+task	5888	one-or-list	second-answerer	closed	ordinary	silent	context-propagation
+task	6664	one-or-list	closed-set	open	rare	silent	place-lowering
+task	6680	one-or-list	closed-set	closed	ordinary	silent	context-propagation
+task	7813	one-or-list	second-answerer	open	rare	silent	context-propagation
+task	8232	one-or-list	closed-set	open	rare	silent	place-lowering
+task	6975	proto	closed-set	open	rare	silent	prototype-application
+task	7010	proto	closed-set	closed	rare	silent	prototype-application
+task	7092	proto	closed-set	open	rare	silent	prototype-application
+task	7094	proto	closed-set	open	rare	silent	prototype-application
+task	6994	marker	closed-set	closed	ordinary	silent	marker-hashes
+task	6995	marker	closed-set	closed	ordinary	loud	marker-hashes
+task	7102	marker	closed-set	open	rare	silent	marker-hashes
+task	7109	phase	second-answerer	open	rare	silent	phase-model
+task	7564	phase	closed-set	closed	ordinary	loud	phase-model
+task	6141	test-more	closed-set	closed	ordinary	silent	tap-layer
+task	6142	test-more	closed-set	closed	ordinary	loud	tap-layer
+task	6143	test-more	closed-set	closed	ordinary	silent	tap-layer
+task	6157	test-more	closed-set	closed	ordinary	silent	tap-layer
+task	6627	test-more	closed-set	closed	none	loud	tap-layer
+task	6632	test-more	second-answerer	open	rare	silent	tap-layer
+task	6696	test-more	closed-set	closed	ordinary	loud	tap-layer
+task	6708	test-more	interaction	closed	ordinary	silent	tap-layer
+task	6843	test-more	interaction	open	rare	silent	tap-layer
+task	6860	test-more	closed-set	closed	ordinary	loud	tap-layer
+task	7268	test-more	interaction	closed	rare	silent	glob-stash-model
+task	7408	test-more	closed-set	open	rare	silent	tap-layer
+task	7441	test-more	interaction	closed	ordinary	loud	tap-layer
+task	7445	test-more	closed-set	closed	rare	silent	tap-layer
+task	7560	test-more	closed-set	open	rare	silent	tap-layer
+task	7561	test-more	interaction	open	rare	silent	tap-layer
+task	7562	test-more	second-answerer	open	ordinary	silent	tap-layer
+task	7563	test-more	representation	open	ordinary	silent	tap-layer
+task	7602	test-more	closed-set	open	rare	silent	tap-layer
