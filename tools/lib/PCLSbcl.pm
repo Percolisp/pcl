@@ -253,8 +253,10 @@ sub machine_heap {
              why => $mb == $phys ? "the machine's memory" : "the cap; the machine has $phys MB" };
 }
 
-# What machine_heap reads.  Two small /proc files on Linux; one sysctl spawn
-# elsewhere (hw.memsize on macOS, hw.physmem64 / hw.physmem on the BSDs).
+# What machine_heap reads: three small /proc files on Linux.  Elsewhere nothing
+# is read, so the policy answers "no flag", SBCL's default.  Its sysctl arm
+# (hw.memsize on macOS; hw.physmem64, hw.physmem on the BSDs) is written and
+# tested as a pure function; it is switched on HERE by the macOS leg of #2196.
 sub machine_facts {
     my %f = (os => $^O);
     if ($^O eq 'linux') {
@@ -265,15 +267,6 @@ sub machine_facts {
             local $/;
             $f{$k} = <$fh>;
         }
-        return %f;
-    }
-    my @names = $^O eq 'darwin' ? ('hw.memsize')
-              : $^O =~ /bsd|dragonfly/ ? ('hw.physmem64', 'hw.physmem') : ();
-    for my $name (@names) {
-        my $v = qx{PATH="\$PATH:/usr/sbin:/sbin" sysctl -n $name 2>/dev/null};
-        next if !defined $v || $v !~ /\A\s*[1-9][0-9]*\s*\z/;
-        $f{sysctl} = $v;
-        last;
     }
     return %f;
 }

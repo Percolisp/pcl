@@ -60,6 +60,7 @@ not-supported.md → only then probe.*
 ## s555af (2026-12-26, Opus 5.6 agent) -- a program run by `pcl` gets a heap sized from the machine (#5518, approved by the owner); no generation
 
 - **Only the driver sizes the heap; every instrument keeps SBCL's own** (the gate, the sweep, the companion, `run-dist-t`, `runpcl`): a verdict does not depend on the machine -> docs/caching.md 1c, the five rules, both cost tables, what SBCL derives from the size.
+- **The machine's memory is read on Linux only** (RULED s556: a platform ships with a green leg on it); the macOS / BSD arm is a tested policy row, switched on in `machine_facts` by #2196's leg.
 - **The cap is 16,384 MB** (`$HEAP_CAP_MB`), the written bound of +10 ms and +20 MB a start met ON THE LINE (+19.2 / +19.8 / +20.2 MB, +26.7 with a hot page cache); the private cost is SBCL's 16 MB card table.  Do not read the table as a clean pass.
 - **A larger heap needs its own core AND a pinned nursery**: a core saved smaller has every code object patched at start (+49 MB, a wider card table, not a relocation); SBCL's nursery is 5 % of the heap, 661 MB here, and made a garbage program 1.6x slower.  Never pass `--dynamic-space-size` to a user's program without both.
 - **`PCL_DYNAMIC_SPACE_MB` wins over the machine and a typo dies**; a heap below 1 GB is not pinned.

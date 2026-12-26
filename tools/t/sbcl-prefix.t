@@ -11,7 +11,7 @@
 # the harness.  Run it directly:  prove tools/t/sbcl-prefix.t
 use strict;
 use warnings;
-use Test::More tests => 66;
+use Test::More tests => 68;
 use File::Temp qw(tempdir);
 use FindBin qw($RealBin);
 use lib "$RealBin/../lib";
@@ -118,6 +118,24 @@ for my $bad ('2048MB', '0', 'lots', '-512', '1.5') {
   local $ENV{PCL_DYNAMIC_SPACE_MB} = '';
   ok( !grep({ $_ eq '--dynamic-space-size' } sbcl_prefix(runtime => $rt)),
       'an EMPTY PCL_DYNAMIC_SPACE_MB is unset: no flag' );
+}
+
+# --- the machine's memory is read on Linux only (#5518, #2196) --------------
+# The policy has a sysctl arm; nothing calls sysctl until a macOS leg exists.
+# A `sysctl` that would answer 8 GB is first in PATH, so a spawn would show.
+{
+  my $bin = tempdir(CLEANUP => 1);
+  open my $s, '>', "$bin/sysctl" or die $!;
+  print $s "#!/bin/sh\necho 8589934592\n";
+  close $s;
+  chmod 0755, "$bin/sysctl" or die $!;
+  local $ENV{PATH} = "$bin:$ENV{PATH}";
+  for my $os ('darwin', 'freebsd') {
+    local $^O = $os;
+    my %f = PCLSbcl::machine_facts();
+    is_deeply([\%f, PCLSbcl::machine_heap(%f)->{mb}], [{ os => $os }, undef],
+              "$os: the memory is not read, so no flag (#2196 switches it on)");
+  }
 }
 
 # --- env_core: the gate contract -------------------------------------------

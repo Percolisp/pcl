@@ -136,7 +136,9 @@ costs.
    `run-dist-t`, `runpcl`) starts SBCL exactly as before: a verdict must not
    depend on the machine, and a runaway test must still end at 1 GB.
 2. **The heap is the machine's physical memory, at most 16,384 MB**
-   (`$HEAP_CAP_MB`). There is no flag at all, so SBCL's own default, where the
+   (`$HEAP_CAP_MB`). Linux; elsewhere SBCL's default until #2196: the policy
+   has an arm for macOS and the BSDs, but no CI leg runs there, so the memory is
+   not read. There is no flag at all, so SBCL's own default, where the
    memory cannot be read, under strict overcommit (`vm.overcommit_memory` 2),
    and on a machine of 1 GB or less. Under `ulimit -v` it is the limit minus
    2,048 MB, or no flag if that leaves 1 GB or less.
@@ -567,7 +569,7 @@ Moved to the end of the page: [Appendix B](#appendix-b-measured-numbers).
 | `PCL_ASK_PERL_LOG=FILE` | append one line per asked `use` line (asked / cached / failed, the line, the module, seconds, names, names perl and the static reading disagree on, why it was asked): the measurement side channel | unset |
 | `PCL_NO_CORE=1` | never build or use a saved core; always load the runtime from source | off |
 | `PCL_CORE=path` | use this specific saved core | |
-| `PCL_DYNAMIC_SPACE_MB=N` | the heap of a run in MB (§1c): a ceiling, not a reservation. A value that is not a positive integer dies | `pcl`: the machine's memory, at most 16384. Every other runner: SBCL's own default |
+| `PCL_DYNAMIC_SPACE_MB=N` | the heap of a run in MB (§1c): a ceiling, not a reservation. A value that is not a positive integer dies | `pcl`: the machine's memory, at most 16384 (Linux; elsewhere SBCL's default until #2196). Every other runner: SBCL's own default |
 | `PCL_FASL_DEBUG=1` | trace each module and extension load: `FASL HIT`, `fasl-build` or `TEXT`, and why | off |
 | `PCL_SHOW_SBCL=1` | print the exact `sbcl` command line a run starts (which core, which flags) | off |
 

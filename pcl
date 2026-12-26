@@ -824,7 +824,8 @@ Environment:
   PCL_DYNAMIC_SPACE_MB=N
                         The heap of this run in MB, a ceiling and not a
                         reservation.  Default: the machine's memory, at most
-                        16384 (`pcl --cache-info` prints the number and where
+                        16384 (Linux; elsewhere SBCL's default until #2196;
+                        `pcl --cache-info` prints the number and where
                         it came from).  A value that is not a positive integer
                         dies.
   PCL_TLS_LIMIT=N       SBCL's thread-local slots for this run (default 8192).
