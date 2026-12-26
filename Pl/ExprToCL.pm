@@ -1205,6 +1205,7 @@ sub _replacement_interpolates {
   return 1 if _replacement_case_shifts($subst);
   return 0 if $subst !~ /[\$\@]/;
   for my $ev (@{ Pl::InterpScan::scan($subst) }) {
+    return 1 if $ev->{gap};                    # `$ 1`: no text the runtime reads (#7402)
     return 1 if substr($subst, $ev->{span}[0] + length($ev->{sigil}), 1) eq '{';
     # A BARE capture `$1` is the runtime's native backref; `$1[0]` / `$1{k}`
     # (a subscript chain, the scanner's reading) is an ELEMENT of @1 / %1
@@ -1271,7 +1272,7 @@ sub _regex_case_mod_pattern {
     my ($s, $e) = @{ $ev->{span} };
     _rx_case_literal($cm, substr($pattern, $pos, $s - $pos));
     $pos = $e;
-    $cm->add({ form => $self->_interp_ref_form(substr($pattern, $s, $e - $s), $ev) });
+    $cm->add({ form => $self->_interp_ref_form(Pl::InterpScan::ref_text($pattern, $ev), $ev) });
   }
   _rx_case_literal($cm, substr($pattern, $pos));
   my @parts = _rx_merge_lits($cm->finish);
@@ -1443,7 +1444,7 @@ sub _gen_interp_regex_pattern {
     $literal .= substr($pattern, $pos, $s - $pos);
     $pos = $e;
     $flush->();
-    push @parts, $self->_interp_ref_form(substr($pattern, $s, $e - $s), $ev);
+    push @parts, $self->_interp_ref_form(Pl::InterpScan::ref_text($pattern, $ev), $ev);
   }
   $literal .= substr($pattern, $pos);
   $flush->();

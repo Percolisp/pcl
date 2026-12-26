@@ -153,6 +153,18 @@ probe-and-guard (fix) or by clamping to the event subset it consumes today.
     returns there); the intuit_more classifier is unchanged.  Every in_regex
     caller passes `x`: ExprToCL (m//, qr//, s/// pattern), Binder, VarAnnotator.
 
+13. **White space behind the `$`** (`"$ {x}"`, `"$ x"`, `"$ $r"`) -- perl skips
+    it, a `#` comment included; the scanner took the `$` for text.  **CLOSED
+    s556a (#7402)**: `_scan_after_gap` reads the reference as if the gap were
+    not there and puts the positions back; the event carries `gap` = [s, e).
+    `ref_text($text, $ev)` is the reference's source without it (what a consumer
+    compiles or asks "is it braced?"); `ungap($text)` takes every gap out for a
+    consumer that only COLLECTS names, deliberately wide, with a regular
+    expression of its own; the rename (`_interp_fixer`) replaces a name behind a
+    gap only where the scanner's canon says so (`_name_reads`).  Not after `@`,
+    not in a pattern (`$ ` is the anchor).  Left: `"@$ x"` is the array `@$` and
+    text in perl (#8400).
+
 ## Wiring plan (the Opus half)
 
 Recommended order — regex consumer first (it IS #237 and carries the ruled
@@ -236,6 +248,14 @@ guard rows), then the rename machinery, then StringInterpolation:
 
 Cache note for every wiring commit that changes emission: bump
 `*pcl-cache-generation*`.
+
+**The s/// replacement has a second reader, and it is asked for permission
+(s556a, #8331).**  A replacement that names only `$1`..`$N` is not interpolated
+at compile time: the runtime's `perl-to-ppcre-replacement` finds the references
+in the text AFTER its escapes are processed.  It misread `$2\x{31}` (as `$21`)
+and `\$1` (as a reference).  `ExprToCL::_template_reads_right` compares its
+reading with `scan`'s over the source text, and every replacement on which they
+differ goes to the dq path.
 
 ## Residue after consumer 1 (s382f)
 

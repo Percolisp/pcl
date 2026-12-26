@@ -332,4 +332,22 @@ for my $s (@SHAPES) {
   is(scan("\$x\x{301}|")->[0]{name}, "x\x{301}", 'use utf8: a combining mark continues the name (#5470)');
 }
 
+
+# #7402: white space behind the `$` -- the event of the reference without it,
+# every position in the text as written, and `gap` = where the white space is.
+{
+  my $t  = 'a$ {x}b';
+  my $ev = scan($t)->[0];
+  is_deeply([@$ev{qw(form name canon)}, $ev->{span}, $ev->{name_span}, $ev->{gap}],
+            ['braced', 'x', '$x', [1, 6], [4, 5], [2, 3]], 'gap: "$ {x}" (#7402)');
+  is(Pl::InterpScan::ref_text($t, $ev), '${x}', 'gap: ref_text leaves it out (#7402)');
+  $ev = scan("\$ \t# c\n x[1]->{k}")->[0];
+  is_deeply([$ev->{canon}, $ev->{name_span}, map { $_->{guts_span} } @{ $ev->{chain} }],
+            ['@x', [8, 9], [10, 11], [15, 16]], 'gap: a comment goes with it; the chain\'s spans (#7402)');
+  is(scan('$ $r')->[0]{form}, 'deref', 'gap: "$ $r" dereferences (#7402)');
+  is(scan('$ {[1]}[0]')->[0]{expr_span}[0], 3, 'gap: expr_span (#7402)');
+  is(scalar @{ scan('$x$ {y}', in_regex => 1) }, 1, 'gap: in a pattern `$ ` is the anchor (#7402)');
+  is(scalar @{ scan('@ {x} $ ') }, 0, 'gap: none behind `@`, none at the end (#7402)');
+}
+
 done_testing();

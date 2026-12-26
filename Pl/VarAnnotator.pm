@@ -1196,6 +1196,7 @@ sub _deref_base {
 sub _text_deref_bases {
   my ($ctx, $text) = @_;
   return unless defined $text;
+  $text = Pl::InterpScan::ungap($text);                         # `$ $r`, #7402
   _deref_base($ctx, '$' . $1)
     while $text =~ /\$(\w+)\s*->\s*[\[\{\@\%\$]/g;
   _deref_base($ctx, '$' . $1)
@@ -1403,6 +1404,7 @@ sub _tw_region_facts {
           || $t->isa('PPI::Token::HereDoc')) {
         my $c = $t->content;
         $c .= join '', $t->heredoc if $t->isa('PPI::Token::HereDoc');
+        $c = Pl::InterpScan::ungap($c);                         # `$ x`, #7402
         $cap{$1}++ while $c =~ /(\$\w+)/g;
       }
     }
@@ -1439,7 +1441,7 @@ sub _tw_region_facts {
     return Pl::Binder::_is_cv_block($_[1]);
   }) || [];
   for my $b (@$subblocks) {
-    my $c = $b->content;
+    my $c = Pl::InterpScan::ungap($b->content);
     _arr_esc($ctx, $1, 'nested-sub')       while $c =~ /(\@\w+)/g;
     _arr_esc($ctx, '@' . $1, 'nested-sub') while $c =~ /\$(\w+)\s*\[/g;
     # The handle licence (#2006 (b)): a nested sub — named OR anonymous —
@@ -1830,6 +1832,7 @@ sub _arr_alias_list {
   my $c = ref($list) eq 'ARRAY'
         ? join(' ', map { $_->content } grep { ref $_ } @$list)
         : $list->content;
+  $c = Pl::InterpScan::ungap($c);
   $ctx->{arr_alias_by}{$1}{$varname} = 1       while $c =~ /(\@\w+)/g;
   $ctx->{arr_alias_by}{'@' . $1}{$varname} = 1 while $c =~ /\$(\w+)\s*\[/g;
 }
@@ -2479,7 +2482,11 @@ sub _tw_scan_quote_leaf {
   }
   my ($i, $n) = (0, length $c);
   my $pdq;                      # postderef_qq here: asked once, when a sigil is met
+  # An s/// REPLACEMENT is dq text: `$ {r}` is a reference there, an anchor and
+  # a blank in the pattern before it (#7402).
+  my $rep = $esc{in_regex} ? ($node->{sections} || [])->[1] : undef;
   while ($i < $n) {
+    $esc{in_regex} = 0 if $rep && $i >= $rep->{position};
     if (exists $skip{$i}) { $i = $skip{$i}; next }
     my $ch = substr($c, $i, 1);
     if ($ch eq '\\') {
@@ -2522,6 +2529,14 @@ sub _tw_scan_quote_leaf {
         $i = $ev->{span}[1];
         next;
       }
+      # `$ x`, `$ {x}` (#7402): the scanner's name, classified as the name scan
+      # below classifies `$x`; a subscript after it is scanned on.
+      if ($ev && $ev->{gap}) {
+        _use($ctx, '$' . $ev->{name}, @{ $ev->{chain} } ? undef : 'str')
+          if $ev->{form} ne 'magic';
+        $i = $ev->{name_span}[1];
+        next;
+      }
     }
     if ($ch eq '$') {
       pos($c) = $i;
@@ -2543,6 +2558,7 @@ sub _tw_scan_quote_leaf {
   # is compiled by StringInterpolation, not by the tree), so every array named
   # in such a string escapes.
   return unless $c =~ /\@\{/;
+  $c = Pl::InterpScan::ungap($c);
   my $idc = Pl::InterpScan::ident_char_rx();
   _arr_esc($ctx, $1, 'interp-block')       while $c =~ /(\@(?:$idc)+)/g;
   _arr_esc($ctx, '@' . $1, 'interp-block') while $c =~ /\$((?:$idc)+)\s*\[/g;

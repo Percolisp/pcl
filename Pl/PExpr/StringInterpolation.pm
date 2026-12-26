@@ -254,17 +254,18 @@ sub parse_interpolated_variable {
 }
 
 # The reference's own source text — what the ordinary expression pipeline
-# reads when a shape is easier to re-parse than to re-implement.
+# reads when a shape is easier to re-parse than to re-implement (without the
+# white space of `$ {x}`, #7402).
 sub _ev_src {
   my ($content, $ev) = @_;
-  return substr($content, $ev->{span}[0], $ev->{span}[1] - $ev->{span}[0]);
+  return Pl::InterpScan::ref_text($content, $ev);
 }
 
 # Is this reference written with braces right after the sigil?  ${^NAME} and
 # ${1} are the same scanner FORM as $^X and $1 but different PPI tokens.
 sub _ev_braced {
   my ($content, $ev) = @_;
-  return substr($content, $ev->{span}[0] + 1, 1) eq '{';
+  return substr(_ev_src($content, $ev), 1, 1) eq '{';
 }
 
 # A fragment lifted out of a double-quoted construct still carries the ESCAPED

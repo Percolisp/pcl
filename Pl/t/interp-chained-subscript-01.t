@@ -30,7 +30,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 18;
+plan tests => 20;
 
 sub run_cl {
     my ($code) = @_;
@@ -208,3 +208,33 @@ print join(",", map { $_->() } @o), " $$$r\n";
 our @m = (8, 9); print "@::m @::m[1]\n";
 PL
     "2,4,6 1\nin no\n8 9 9\n");
+
+# #7402: white space between the `$` and the rest of a reference (toke.c
+# S_scan_ident skips it, a `#` comment included): in a string, a here-doc, an
+# s/// replacement and a string eval `$ {s}`, `$ s`, `$ $r` and `$ s[0]` are the
+# references without it; in a PATTERN `$ ` is the anchor, and `@ ` is text.
+test_cl('"$ {name}": white space after the sigil interpolates, in every dq text', <<'PL',
+my $s = "ab"; my @s = (10, 20); my %s = (k => "sk"); my $r = \$s; my $ar = \@s; my $name = "v";
+print "[$ {s}][$ s][$	{s}][$
+ {s}][$ # note
+ s] $ {s}::$name\n";
+print "[$ s[1]][$ s{k}][$ {s}[1]][$ $r][$ {$r}][$ $ar[1]][$ {$ar}[0]][$ {\ 'ref'}]\n";
+print qq{$ {s}}, <<"E", eval '"$ {s} $ s"', "\n";
+ $ {s} $ name
+E
+(my $v = "xQ") =~ s/Q/<$ {s}$ $r>/; (my $w = "xQ") =~ s/(Q)/<$ {1}$ 1>/; print "$v $w\n";
+print "\$ {s} \\$ {s} @ {s} \U$ {s}\E|", "xab" =~ /^x$ {s}$/ ? 1 : 0, "xab" =~ /^x$ s/x ? 1 : 0,
+      " ", qr/^x$ {s}/ eq "(?^:^x\$ {s})" ? 1 : 0, "xab" =~ /^x@{[ $ {s} ]}\z/ ? 1 : 0, "\n";
+PL
+    "[ab][ab][ab][ab][ab] ab::v\n[20][sk][ab[1]][ab][ab][20][10][ref]\nab ab v\nab ab\nx<abab> x<QQ>\n"
+  . "\$ {s} \\ab @ {s} AB|00 11\n");
+test_cl('"$ {name}" names the lexical in scope: a rename, a shadow, a closure, a raw slot, a glob name', <<'PL',
+use strict; my $s = "out"; my @s = (1, 2); my $ref = [3, 4]; my $late = "L1";
+sub f { "$ {s}|$ s[1]" } sub g { "$ late" } $late = "L2"; print f(), " ", g(), "\n";
+{ my $s = "in"; my @s = (7); my $c = sub { "$ s$ s[0]" }; print $c->(), " $ {s} "; } print "$ s\n";
+my @c; for my $i (1 .. 3) { push @c, sub { "$ {i}" } } print join(",", map { $_->() } @c), "\n";
+for my $i (1 .. 2) { print "$ i" } my $n = 1; $n += 2; print " $ {n}"; my $a = ""; $a = "$ {a}$_" for 1 .. 3; print " $a\n";
+(my $t = "Q") =~ s/Q/$ {$ref}[1]/; print "$t\n";
+{ no strict 'refs'; my $dest = "Pk"; my $name = "v"; local *SYM = *{"$ {dest}::$name"}; *SYM = \"set"; print ${"Pk::v"}, "\n"; }
+PL
+    "out|2 L2\nin7 in out\n1,2,3\n12 3 123\n4\nset\n");

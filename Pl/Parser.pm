@@ -25,6 +25,7 @@ use Pl::Passes ();
 use Pl::ProtoCache;
 use Pl::AskPerl ();   # --ask-perl-about-imports (task #2610, s552a)
 use Pl::Stmt ();
+use Pl::InterpScan ();
 # THE global partition (task #289): every declaration this file emits, and the
 # `local` lowering below, ask the same function whether a name keeps today's
 # defvar + dynamic-let or becomes a symbol-macro cell.
@@ -5928,7 +5929,7 @@ sub _vars_referenced_in_closures {
 # liberal over-approximation used only to decide closure capture; an unescaped
 # sigil immediately followed by a word character (or {word}) is taken as a ref.
 sub _vars_in_interpolated_text {
-  my ($txt) = @_;
+  my $txt = Pl::InterpScan::ungap($_[0]);                       # `$ {x}`, #7402
   my @vars;
   while ($txt =~ /(?<!\\)([\$\@])\{?(\w+)\}?/g) {
     push @vars, "$1$2";

@@ -4907,6 +4907,23 @@ sub _interp_fixer {
       $n++;
       return "$sg$newbare";
     };
+    # White space behind the `$` (`$ x`, `$ {x}`, `$ x[0]`, #7402): only the
+    # scanner's answer -- in a pattern `x$ y` is an anchor and text, no name.
+    # In ONE substitution with the bracketed spelling: both read offsets of
+    # the text as it came in.
+    my $gapped = sub {
+      my ($head, $at) = @_;
+      $reads //= _name_reads($src, $t);
+      return "$head$bare" if ($reads->{$at} // '') ne $canon;
+      $n++;
+      return "$head$newbare";
+    };
+    if ($src =~ /\$\s/) {
+      my $gap = Pl::InterpScan::gap_rx();
+      $_[0] =~ s/(?<!\\)((?:\\\\)*)(?:([\$\@])\Q$bare\E(?=([\[\{]))|(\$$gap(?:\$+\{?|\{)?\s*)(\Q$bare\E)(?!$idc))/
+                 $1 . (defined $2 ? $named->($2, $-[2] + 1, $3) : $gapped->($4, $-[5]))/gex;
+      return $n;
+    }
     $_[0] =~ s/(?<!\\)((?:\\\\)*)([\$\@])\Q$bare\E(?=([\[\{]))/$1 . $named->($2, $-[2] + 1, $3)/ge;
     return $n;
   };
@@ -6479,7 +6496,7 @@ sub _symbol_confined_to {
   for my $tok ($root->tokens) {
     next if $tok->isa('PPI::Token::Whitespace') || $tok->isa('PPI::Token::Comment');
     next unless ($tok->isa('PPI::Token::Symbol') && $tok->content eq $name)
-             || $tok->content =~ /\$\{?\Q$bare\E\b/;
+             || Pl::InterpScan::ungap($tok->content) =~ /\$\{?\Q$bare\E\b/;
     my $in = 0;
     for (my $p = $tok; $p; $p = $p->parent) { if ($p == $region) { $in = 1; last } }
     return 0 unless $in;
@@ -10613,6 +10630,7 @@ sub _interp_names {
   for my $t (@{ $node->find('PPI::Token') || [] }) {
     my $c = _interp_token_text($t);
     next unless defined $c;
+    $c = Pl::InterpScan::ungap($c);                             # `$ {x}`, #7402
     # the name's characters are the ONE scanner's (#5470)
     my $w = Pl::InterpScan::ident_char_rx();
     while ($c =~ /(?<!\\)[$sigils]\{?\s*([A-Za-z_](?:$w)*)/g) { $disq->{$1} = 1 }

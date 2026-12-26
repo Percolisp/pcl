@@ -58,6 +58,9 @@ package Pl::InterpScan;
 #               ... ]  subscript groups, in order (slices: at most one)
 #   postderef undef | { what=>'$*'|'$#*'|'@*'|'@['|'@{', span=>[s,e),
 #                       guts_span=>[s,e)|undef }
+#   gap       only when white space stands between the `$` and the rest
+#             (`$ {x}`, `$ x`): its [start, end).  Every other field reads as
+#             if it were not there; ref_text() is the reference without it.
 #
 # ── Options (both entry points) ────────────────────────────────────────────
 #   in_regex     => 0|1   pattern context: perl's start rules ($ before
@@ -87,7 +90,8 @@ use v5.20;
 use strict;
 use warnings;
 use Exporter 'import';
-our @EXPORT_OK = qw(scan scan_one comment_spans code_spans intuit_more regcurly);
+our @EXPORT_OK = qw(scan scan_one comment_spans code_spans intuit_more regcurly
+                    ref_text ungap);
 
 # perl 5.40.3's always-on keyword set (keywords.h minus the 19
 # feature-gated entries keywords.c guards with FEATURE_*_IS_ENABLED —
@@ -174,6 +178,14 @@ sub _idc { return $UTF8_SOURCE ? $IDC_UTF8 : $IDC_ASCII }
 # interpolating text (VarAnnotator's quote-leaf USE scan): one character
 # class, asked here, so the two scans cannot disagree about where a name ends.
 sub ident_char_rx { return _idc() }
+
+# White space behind a `$` (#7402; the rule is at _scan_after_gap): toke.c's
+# skipspace, which takes a `#` comment to the end of its line with it.
+my $SPACE     = qr/[ \t\n\r\f\x0B]/;
+my $GAP       = qr/$SPACE(?:$SPACE|#[^\n]*(?:\n|\z))*+/;
+# The gap for a consumer that rewrites names in the text (a rename): `$`, then
+# this or nothing.
+sub gap_rx { return $GAP }
 
 # ── Whole-text driver ──────────────────────────────────────────────────────
 # Walk $text emitting an event per variable reference.  Escape skipping
@@ -313,8 +325,55 @@ sub scan_one {
         || $next eq '$';
     }
   }
-  return $sigil eq '$' ? _scan_dollar($text, $pos, \%opt)
-                       : _scan_snail($text, $pos, \%opt);
+  return _scan_snail($text, $pos, \%opt) if $sigil eq '@';
+  return _scan_after_gap($text, $pos, \%opt) if $next =~ /\A$SPACE/;
+  return _scan_dollar($text, $pos, \%opt);
+}
+
+# WHITE SPACE AFTER THE `$` (#7402).  toke.c S_scan_ident starts with
+# `if (isSPACE(*s)) s = skipspace(s)`, so in dq text `$ {x}`, `$ x`, `$ $r` and
+# `$ x[0]` are the references `${x}`, `$x`, `$$r` and `$x[0]`; skipspace takes a
+# `#` comment to the end of its line with it.  Not after `@` (scan_const wants a
+# name right behind it), not between the two sigils of `$$` / `$#` (they are
+# read before the skip), and hardly ever in a pattern, where `$` before a blank
+# is the anchor (the start rules above).
+# The reference at $pos read as if the gap were not there, its positions then
+# put back: every coordinate behind the `$` moves by the gap's length.
+sub _scan_after_gap {
+  my ($text, $pos, $opt) = @_;
+  my $at = $pos + 1;
+  return undef if substr($text, $at) !~ /\A($GAP)./s;   # nothing behind it: perl's syntax error
+  my $len  = length $1;
+  my $flat = $text;
+  substr($flat, $at, $len) = '';
+  my $ev = _scan_dollar($flat, $pos, $opt) or return undef;
+  my $moved = sub { $_[0] && [map { $_ >= $at ? $_ + $len : $_ } @{ $_[0] }] };
+  $ev->{$_} = $moved->($ev->{$_}) for qw(span name_span expr_span);
+  for my $g (@{ $ev->{chain} }, $ev->{postderef} || ()) {
+    $g->{$_} = $moved->($g->{$_}) for qw(span guts_span);
+  }
+  $ev->{gap} = [$at, $at + $len];
+  return $ev;
+}
+
+# The source text of an event's reference, without its gap -- what a consumer
+# compiles as code or asks "is it braced?".
+sub ref_text {
+  my ($text, $ev) = @_;
+  my ($s, $e) = @{ $ev->{span} };
+  my $src = substr($text, $s, $e - $s);
+  substr($src, $ev->{gap}[0] - $s, $ev->{gap}[1] - $ev->{gap}[0]) = '' if $ev->{gap};
+  return $src;
+}
+
+# $text with every gap that may stand before a name taken out: for a consumer
+# that only COLLECTS names from a text, deliberately wide (a veto), with a
+# regular expression of its own.  Not for a position, and not for a pattern's
+# reading: there `$ x` is an anchor and a blank.
+sub ungap {
+  my ($text) = @_;
+  $text =~ s/\$\K$GAP(?=[\w\$\{:])//g if $text =~ /\$$SPACE/;
+  return $text;
 }
 
 # Identifier at $pos: \w+ with :: continuations (a qualified name is ONE
