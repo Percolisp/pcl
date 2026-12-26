@@ -10,7 +10,7 @@
    "id" : 8230,
    "mechanism" : "glob-stash-model",
    "mechanism_reason" : "the variable-level local does not ask which names share the glob body",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: `local $A` (or `local @A`) on a name that is an ALIAS of another glob (`*A = *y`) localizes $A only; perl localizes the shared slot, so $y reads the local value too",
    "triage" : "in",
    "triage_reason" : "plain Perl 5"

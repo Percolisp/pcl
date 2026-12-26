@@ -106,3 +106,52 @@ v2-24600.
   `raw-slot-arg-01.t` fails on the base.  OWED: the cost table (`leg-cost4.sh`, about 7 minutes exclusive) in the
   quiet window; the merge is on that table.  Agent so far: 145,970 tokens, 33 tool calls, 3,015 s (the cost row is
   written at its final report).
+
+## 21:42 .. 21:55 -- s555ac member 4 TRAIN-READY; gate 191 running; s555aa TRAIN-READY
+
+- **s555ac member 4** `7e3118204` on `a50c1538d` (v2-24650; 133,108 tokens, 25 tool calls, 3,683 s): targeted gate
+  298 files / 11,895 rows PASS, ir-conform 337 / 0 / 0, ir-host-leak 31, everyday 116 -> 116, sweep 18,851 0 new
+  GATE clean; corpus-diff 30 of 111 files (the `p-local-aliases` wrapper round a `local` of a punctuation scalar,
+  nothing else), emission-ab 4 of 64 (three gain the `:needs` line `dynamic_scope.local`).  Five guard rows fail
+  on the base (`english-01.t` 13-15, `local-glob-slot-01.t` 11-12).
+- MY PROBE `scratchpad/p191/a.pl` (21 lines: `use English` aliases under `local`, both directions, a hand-made
+  alias, a die through two scopes): the tree equals perl on all 21; the base is wrong on four groups (the outer
+  `$@` overwritten, the error under a caller's `local $@`, the hand-made alias both ways, the loop).
+- COST NOT SETTLED: `p191/t.pl` (2,000,000 x `local $@`, `local $/`, `local $_` as the control, `local $@` +
+  `eval {}`), three alternating rounds at load 10: the CONTROL row moved between 93 and 152 ns, so nothing is
+  readable.  OWED in the quiet window: the same file, base against tree, before the words "no cost" are written.
+- Rebased onto main (records only) as `dfb63fda3`, fast-forwarded; gate `fable-gate191` at the queue's front.
+- **s555aa** `47c518a2a` (v2-24800; 175,456 tokens, 45 tool calls, 3,927 s), bars on `44a04c0f0`: 14 of 14 UTF2
+  files equal perl, prove 136 files / 6,196 rows PASS, corpus-diff 104 of 111 = location forms only, ir-conform
+  337 / 0 / 0, everyday 116 twice, SWEEP 18,856 (+5: caller.t 1 62 63 64, eval.t 133), 0 new, 0 LOST.  It merges
+  NEXT (-192), before s555ae, which then renumbers above v2-24800.  Told at 21:55 to rebase over -191 (six
+  conflicting files: the artifacts, the inventory, the generation line) and run one bounded leg; no second sweep.
+- AT THE -192 BUMP: the CLAUDE.md known-limit sentence on `caller` changes (its text is in s555aa's report);
+  close #5101 #1360 #7700 #4942 with their rows; #2109 and #5102 stay open; 12 Moo rows are keyed #233 now.
+
+## 21:55 -- s555af TRAIN-READY (`857a16ab6`, 8 commits on `44a04c0f0`, no generation; 197,989 tokens, 56 calls, 4,376 s)
+
+- Ruling A done in `tools/rosetta-corpus` (the one place every sample step passes: `PCL_DYNAMIC_SPACE_MB=3072`
+  unless the caller names a heap; 2 guard rows fail on the base); ruling B listed (caching.md 1c, not-supported,
+  a note in #6372; Template-Alloy `01_coverage` is DIFF line 8 EXHAUSTED at 3,072 MB in 42-53 s, and read TIMEOUT
+  at the sample's 60 s on a loaded box: the row says so).
+- Bars: prove 56 files / 2,967 PASS; ir-conform 337 / 0 / 0; ir-host-leak 31; sweep 18,851, 0 new, GATE clean.
+  Everyday at load 15-18: base 115, tree 115 (one time-limit NEW each; Math-BigInt-BigFloat on the tree passes
+  alone on the second run on both sides): the merge gate's run decides.
+- No conflict with -191 (`git merge-tree`).  MERGES AS -193, after s555aa.  At its merge: `install-container.t`
+  (bounded), both CI workflows read, the merge gate exports `PCL_DYNAMIC_SPACE_MB=3072` (mine), #5518 closes (no
+  row keyed on it), the cost-flag line and the REFERENCE / CLAUDE.md / STATUS lines from its report.
+- FOR THE ROUND'S BRIEF: `tools/rosetta-corpus` legs need no export; `everyday-smoke.pl` and `soak.pl` run
+  directly use the machine's size.
+
+## 22:14 -- MAIN-READY-191 = s555ac member 4, `dfb63fda3` (v2-24650): gate 385 / 13,651 PASS, Rosetta 627 NEW 0, everyday 116 twice
+
+- The merge gate (`s556/review/merge-gate-191.log`, 21:46 .. 22:13 at load 13-17, END rc=0): GATE rc=0, 385 files /
+  13,651 rows; Rosetta 627 of 650, all buckets 0; everyday 116 of 122 on both runs, all buckets 0.
+- Closed #8230 (no baseline row keyed on it).  **ORDINARY SILENT WRONGS: 3** (#7402 = s556a; #7562 #7563 = s555ae)
+  + 215 rare (`tools/task-triage.pl`).
+- CLAUDE.md "Test Status" bumped (the in-flight text shortened: the first wording put the file 57 characters over
+  its limit; the helper's guard run caught it before the commit).  Helpers of this session: `~/pcl-agent-scratch/
+  s556/review/{merge-gate.sh,status-bump.pl,archive-wt.sh,close-task.pl}` (the last is new: it refuses a task that
+  a baseline row is still keyed on).
+- OWED for -191: the quiet-window timing of `p191/t.pl` (a `local` of a punctuation scalar, base against tree).

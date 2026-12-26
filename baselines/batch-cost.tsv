@@ -3,3 +3,4 @@
 # fixed = tasks the batch closes at its merge (0 for a measuring batch); merge = MAIN-READY number, `-` when nothing merges or not yet.
 # label	session	date	tokens	tool_calls	agent_s	fixed	merge	note
 s556w	s556	2026-12-26	222906	67	705	0	-	the fourth method review, evidence; records only
+s555ac-m4	s556	2026-12-26	133108	25	3683	1	191	the resume agent only (rebase, bars, sweep); the member was written in s555
