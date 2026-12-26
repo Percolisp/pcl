@@ -10,6 +10,7 @@
 # hand -- never a pasted stderr line: PCL's complaints quote the program.
 #
 # s555p (2026-12-25; the 2 rows keyed #5564 re-run one-file confined, v2-23800): both reach their next cause, NS:ns-regex-code-blocks.
+# s556a (2026-12-26; the row keyed #7402 re-run one-file confined, v2-25000): it reaches its next cause, NS:ns-builtin-override.
 #
 # COLUMNS (TAB-separated): the Rosetta cause table's five.
 #   area/Name/t/file  cpanrc/<Name>/t/<file>.t, the name in baselines/cpanrc-corpus.tsv
@@ -154,7 +155,7 @@ cpanrc/Devel-Constants/t/constants.t	DIFF	3	EXHAUSTED	#7413 -- [new; loud] the m
 
 
 
-cpanrc/Function-Override/t/core.t	DIFF	2	DROPPED	#7402 -- [new; dropped] "$ {else}if": white space between sigil and brace is not interpolated, and the generated sub does not compile
+cpanrc/Function-Override/t/core.t	DIFF	2	LOUD	NS:ns-builtin-override -- [listed; loud] a module's sub called in BEGIN installs `open` into the caller's package at run time (#2053); was #7402, whose generated `$ {else}if` compiles since s556a
 
 
 cpanrc/HTML-TagCloud-Simple/t/basic.t	DIFF	1	NOT-SUPPORTED	NS:ns-given-when -- [listed; not supported] a smart match
