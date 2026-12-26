@@ -145,6 +145,8 @@ $b = Pl::Stmt::break_shape(st('return if $y;'));
 is_deeply [txt($b->{expr}), $b->{mod}], ['', 'if'], 'return if COND: empty expr';
 is Pl::Stmt::break_shape(st('return (1, 2);'))->{top_comma}, 1, 'return (LIST) has a top-level comma';
 is Pl::Stmt::break_shape(st('return f(1, 2);'))->{top_comma}, 0, 'return f(LIST) has none';
+is Pl::Stmt::break_shape(st('return $x or die "x" if $c;'))->{low_word}, 1, 'return X or Y: the word ends the operand (#8527)';
+is Pl::Stmt::break_shape(st('return $x || ($y or $z);'))->{low_word}, 0, 'return X || (Y or Z): no word at the top level';
 $b = Pl::Stmt::break_shape(st('next LINE unless $ok;'));
 is_deeply [$b->{kw}, txt($b->{expr}), $b->{mod}], ['next', 'next LINE', 'unless'], 'next LABEL unless COND';
 

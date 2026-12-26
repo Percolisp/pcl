@@ -90,7 +90,7 @@ package Pl::Stmt;
 #   other      any other keyword (the lowering dies naming it)
 #   Field loop = 1 when kw is a loop keyword (a label is legal on it).
 #
-# break_shape($stmt) -> { kw, expr, mod, cond, top_comma (return only) }
+# break_shape($stmt) -> { kw, expr, mod, cond, top_comma, low_word (return only) }
 # expr_shape($stmt)  -> { k, expr, mod, cond, yada, line, assign, incdec,
 #                         bareword } -- see the sub.
 # ---------------------------------------------------------------------------
@@ -916,6 +916,12 @@ sub _try_shape {
 
 # ---- break statements (return / next / last / redo / goto) -------------------
 
+# low_word: an `and` / `or` / `xor` at the top level of a return's run.
+# `return` is a list operator, so the word ENDS its operand: `return X or Y` is
+# `(return X) or Y` (#8527).  The run is then not the value, and only the
+# expression parser may cut it (Pl::PExpr::_listop_arg_ceiling, every paren-less
+# list operator's rule): the lowering hands it the statement WHOLE, `return`
+# included, as it does for a top-level comma.
 sub break_shape {
   my ($stmt) = @_;
   my @k = strip_semi($stmt->schildren);
@@ -936,7 +942,9 @@ sub break_shape {
       $top_comma = $inner && grep { $is_comma->($_) } $inner->schildren;
     }
     return { kw => $kw, expr => $expr, mod => $mod, cond => $cond,
-             top_comma => $top_comma ? 1 : 0 };
+             top_comma => $top_comma ? 1 : 0,
+             low_word  => (grep { $_->isa('PPI::Token::Operator')
+                                  && $_->content =~ /^(?:and|or|xor)$/ } @$expr) ? 1 : 0 };
   }
   my ($expr, $mod, $cond) = split_modifier(\@k);
   return { kw => $kw, expr => $expr, mod => $mod, cond => $cond };

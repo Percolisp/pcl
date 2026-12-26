@@ -56,7 +56,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 15;
+plan tests => 16;
 
 sub run_cl {
     my ($code, %opt) = @_;
@@ -387,4 +387,30 @@ sub k5 { return ($_[0])->[1] } print k1(), k2(), " ", join(",", k3()), " ", join
 PL
     my $perl = do { my ($fh, $f) = tempfile(SUFFIX => '.pl', UNLINK => 1); print $fh $prog; close $fh; scalar `perl $f 2>&1` };
     is(run_cl($prog), $perl, '#5373: return (LIST), MORE returns every value; return (X) OP Y still reads the operator (perl oracle)');
+}
+
+# #8527 (s556e): `return` is a list operator, so a top-level `and` / `or` /
+# `xor` ENDS its operand: `return X or Y` is `(return X) or Y`, and Y is
+# compiled but never run (main returned the value of `X or Y`, dropped `return
+# or Y`, and handed a returned array over as its count).  `||` `//` `?:` stay
+# inside the operand.
+{
+    my $prog = <<'PL';
+no warnings; our @log; sub L { push @log, $_[0]; $_[0] } our @x = (1, 2, 3); my $n = 0;
+sub sh { my $c = shift; my $s = eval { $c->(5) }; my @l = eval { $c->(5) }; $n++;
+  print "$n ", $s // 'u', " (@l) [@log] ", $@ ? "died" : "", "\n"; @log = () }
+sh($_) for sub { return 0 or L(9) }, sub { return 5 and L(9) }, sub { return 1 xor L(1) },
+  sub { my $x = 0; return $x or die "no\n" }, sub { return @x or L(9) }, sub { return or L(9) },
+  sub { my ($n, $v) = (5, "5"); return $n != 0 and $n ne $v ? 1 : 0 },
+  sub { my $x = 0; return $x or die "d\n" if $_[0] == 5; 7 }, sub { return $_ or L(9) for 0, 1; 7 },
+  sub { return (0, 4) or L(9) }, sub { return 3, 0 or L(9), 4 }, sub { return not $_[0] or L(9) },
+  sub { my $v = eval { return 0 or L(9); 3 }; "e$v" }, sub { my $v = eval q{ return 0 or L(9); 3 }; "e$v" },
+  sub { if ($_[0]) { return 0 or my $dead = 4; } 7 }, sub { return map { $_ * 2 } @x or L(9) },
+  sub { my $q = sub { return 5 and "str" }; $q->() + 1 },
+  sub { return 0 || L(8) }, sub { return undef // L(8) }, sub { return 5 && L(8) }, sub { return $_[0] ? 'a' : 'b' };
+sub fam { return "3x" and 5 } my $q = fam(); $q .= "!"; print "$q\n";
+print join(" ", map { "$_->[0]$_->[1]" } sort { return $a->[0] <=> $b->[0] or $a->[1] cmp $b->[1] } [2, 'b'], [1, 'z'], [2, 'a'], [1, 'a']), "\n";
+PL
+    my $perl = do { my ($fh, $f) = tempfile(SUFFIX => '.pl', UNLINK => 1); print $fh $prog; close $fh; scalar `perl $f 2>&1` };
+    is(run_cl($prog), $perl, '#8527: `return X or Y` returns X and never runs Y; `||` `//` `&&` `?:` stay in the operand (perl oracle)');
 }

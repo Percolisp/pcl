@@ -3514,6 +3514,14 @@ Three sites read that same rule, and each was a silent wrong before it:
   A MULTI-key subscript joins its parts with `$;` as `join($;, LIST)` does,
   each part a join operand of its own, so an array part SPREADS: `$h{@a, 1}`
   is `(p-join |$;| @a 1)`.
+* **A top-level `and` / `or` / `xor` ends `return`'s operand** (normative,
+  s556e, task #8527): `return X or Y` is `(return X) or Y`, emitted as
+  `(p-or (p-return X) Y)` -- X is returned in the caller's context (`return @a
+  or die` hands the list over), Y is lowered (a syntax error in it is one) and
+  never run.  The ceiling is every paren-less list operator's
+  (`Pl::PExpr::_listop_arg_ceiling`): `Pl::Stmt::break_shape` only reports the
+  word (`low_word`) and the statement goes to the expression parser whole.
+  `||`, `//`, `&&`, `?:` bind tighter and stay in the operand.
 * **`return`'s parentheses are a TERM of its list, never call parens**
   (normative, s543j, task #5373): `return` is a list operator that is never
   a function, so `return (1, 2), 3` returns 1, 2, 3 and `return (1, 2) x 2,

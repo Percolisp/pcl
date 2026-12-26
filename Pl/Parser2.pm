@@ -13679,7 +13679,9 @@ sub _lower_break_stmt {
     # parens (`return f($a, $b)`) stay native.  Whole-stmt gate, so a
     # trailing if/unless modifier rides along.  Single list-valued returns
     # (`return @a` / `return map …`) are NOT wrapped in a vector and work.
-    return $self->_fallback_stmt($stmt) if $bs->{top_comma};
+    # `return X or Y` is `(return X) or Y` (#8527): the same gate, because the
+    # operand's end is the expression parser's list-operator ceiling.
+    return $self->_fallback_stmt($stmt) if $bs->{top_comma} || $bs->{low_word};
     # ── TAIL POSITION (task #994, Kind-A gate `tail-return`) ─────────────
     # This `return` IS the sub body's last statement, so its value is the
     # frame's value and reaches the caller through the very same
@@ -16115,7 +16117,9 @@ sub _sub_return_facts {
       next;
     }
     next unless $kw->content eq 'return';
-    if (!@k) { $facts{insensitive} = 0; $fams{''} = 1 }   # bare `return;`
+    # A bare `return;`, or `return X or Y`, whose value is X alone (#8527) and
+    # not the expression this walk would read: unproven.
+    if (!@k || Pl::Stmt::break_shape($b)->{low_word}) { $facts{insensitive} = 0; $fams{''} = 1 }
     else     { my ($expr) = _split_modifier(\@k); $see->($expr) }
     last if $decided->();
   }
