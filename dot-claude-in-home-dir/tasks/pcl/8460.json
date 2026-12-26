@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-26",
+   "description" : "FILED s556 (2026-12-26, the reviewing session).  CI run 51993993233 (the push of `e587208dc`, a records-only commit: the fourth method review) failed ONE row: Pl/t/local-glob-slot-01.t row 13, \"#7993 timed: loops of aliased scopes within 8x perl + 0.5 s = 0.57 s (took 0.605 s, perl 0.009 s)\".  The pushes before and after are green on it; the row came with s555ac merge A (MAIN-READY-189, `d342162df`).\n\nWHY IT FLAKES: the program times 10,000 rounds of `local *S = *glob; *S = REF` INSIDE itself.  perl needs 9 ms, so the rule's bound (8 x perl + 0.5 s) is 0.57 s, of which 0.5 s is the constant: an absolute bound in disguise, on a CI runner about three times slower than the development box (CLAUDE.md rule 6: never absolute seconds).  PCL needs about 60 microseconds a round there (perl 0.9): no relative-to-perl bound of 8x can hold for this operation.\n\nTHE FIX (designed, not made): what the row guards is that a body does NOT GROW with the rounds of a loop (the quadratic of #7993: 200,000 rounds took hours).  Guard THAT, machine-independent: run the loops at N and at 4N in the SAME program and require t(4N) <= 6 x t(N) + a small constant for clock grain (linear growth; a quadratic gives 16x) -- and keep a row that the values equal perl's.  VERIFY ON THE BASE: a worktree at `d342162df^` (the tree before \"a body does not grow with the rounds of a loop\") must FAIL the new row; quote both ratios.  The expectation-rewrite rule applies (the edit strengthens the row; perl-probed values; a guard in the same commit).\n\nSEPARATE, NOT IN THIS TASK: 60 microseconds for one `local *S = *glob; *S = REF` round is slow in itself (Text::Template does it per variable per fill_in) -- file it as a speed task with the per-round numbers of perl and PCL on a quiet box, frequency by evidence.",
+   "found_by" : "bar (the CI run of a push, read by the reviewing session, s556)",
+   "id" : 8460,
+   "mechanism" : "tooling",
+   "mechanism_reason" : "a Pl/t row",
+   "status" : "pending",
+   "subject" : "FLAKY (CI, once in six pushes): Pl/t/local-glob-slot-01.t \"#7993 timed: loops of aliased scopes\" took 0.605 s against a bound of 0.57 s -- the bound 8 x perl + 0.5 s is an ABSOLUTE half second when perl takes 9 ms",
+   "triage" : "tooling",
+   "triage_reason" : "a row of the gate; no behaviour of PCL is wrong"
+}
