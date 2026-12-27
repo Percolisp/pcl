@@ -1120,3 +1120,15 @@ v2-24600.
   shaped so that its hunk and s556t2's merge without a conflict.
 - So "the closed-set tooling keeps a transpile server per cache key for the whole run" is ONE defect with two
   tables on it; the standing tables of `run-all` (the round runs them now) have a small fixed number of keys.
+
+## 08:14 -- the server leak has TWO halves, both cured in the batches' trees; plain `pcl` does not leak
+
+- s556t2 (by message): (1) its own -- a cell with a cache directory of its own now runs without a server (trial of 60
+  cells: 0; the full run restarted from nothing at 08:06, the 08:01 table discarded); (2) SHARED -- every
+  `run_batched` call of `ClosedSet.pm` started its servers with the WHOLE PROGRAM as owner, so a script that calls
+  it many times kept the servers of every finished call: on its branch each call ends its own.  Plain `pcl` run 4
+  times with 4 cache directories leaves no server (one starts only under `PCL_XSERVER`): NO product task.
+- s556m (interim): 88 idle servers of finished operators ended, the 8 in use kept, the leg goes on; its fix is in
+  `op-matrix.pl` alone (each group in a process of its own) + a test row.  MemAvailable 9.7 GB at 08:13.
+- AT THE MERGES: s556t2's `ClosedSet.pm` hunk is the cure for every caller; s556m's own-process groups stay (no
+  conflict by file).  Whichever merges second is re-run on the merged tree for its server count.
