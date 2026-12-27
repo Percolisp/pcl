@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556h (2026-12-27; Opus 5.6 agent, a leftover of the batch's own table), probed perl -> base (ac31a92c0, v2-25650) -> tree (d8fe81f4f, v2-25750) through ~/pcl-agent-scratch/s513/probe.sh.  LABEL: loud (rare).  Two programs, one mechanism.\n\n(1) both declarations captured by named subs; refused on the base too:\n\n    my %seen = (a => 1); sub p { ++$seen{$_[0]} } my %seen = (a => 20); sub q1 { ++$seen{$_[0]} }\n    my $c = '$seen{a}'; print p(\"a\"), q1(\"a\"), eval($c), \"\\n\";\n    # perl: 22121     tree and base: Transpile failed: Parser2 TODO: file lexical 'seen' captured by sub p\n\nThe string eval is NOT needed (the batch's report said \"with an eval\"); this is refused alike on both:\n\n    my %s = (a => 1);  sub p { ++$s{a} }\n    my %s = (a => 20); sub q1 { ++$s{a} }\n    print p(), \" \", q1(), \"\\n\";                                    # perl: 2 21\n\n(2) the first declaration captured by a `use` line; REFUSED SINCE s556h (#8622), SILENTLY WRONG BEFORE:\n\n    # lib/CapM.pm\n    package CapM; our $c; sub import { my ($k, %h) = @_; $c = $h{x} } sub go { $c->() } 1;\n    # the program\n    use lib \"lib\"; my $d = 1; use CapM x => sub { $d++ }; CapM::go(); print \"$d\\n\"; my $d = 7; print \"$d\\n\";\n    # perl: 2 7     base: 1 7 (silent)     tree: Transpile failed: Parser2 TODO: file lexical 'd' referenced in a `use` line\n\nWith ONE declaration of $d, (2) is right on the tree (perl 2, tree 2, base 1).\n",
+   "found_by" : "s556h (own table)",
+   "frequency" : "rare",
+   "frequency_reason" : "perl warns about the second declaration; known only from probes",
+   "id" : "8771",
+   "mechanism" : "lexical-cell-identity",
+   "mechanism_reason" : "the promotion and the capture rename refuse a file lexical name that has two declarations instead of giving each its own cell",
+   "status" : "pending",
+   "subject" : "LOUD (rare): a file-level `my` declared TWICE under one name, where a named sub or a `use` line captures it, refuses the whole file -- `my %s; sub p { ++$s{a} } my %s; sub q1 { ++$s{a} }`",
+   "triage" : "in",
+   "triage_reason" : "valid perl (it only warns \"my\" variable masks earlier declaration); a whole file does not transpile"
+}

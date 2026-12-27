@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556h (2026-12-27; Opus 5.6 agent, a leftover of the batch's own table), probed perl -> base (ac31a92c0, v2-25650) -> tree (d8fe81f4f, v2-25750) through ~/pcl-agent-scratch/s513/probe.sh.  LABEL: silent wrong (rare)\n\n    my $x = 5;\n    if (my $x = eval '$x + 1') { print \"$x\\n\" } print \"$x\\n\";       # perl: 6 5     tree: 1 5     base: 1 5\n    my $x = 5; while (my $x = eval '$x + 1') { print \"$x\\n\"; last } # perl: 6       tree: 1       base: 1\n\nRIGHT ALREADY: the plain statement `{ my $x = eval '$x + 1'; }`, and a head `my` with ANOTHER name (`if (my $y = eval '$x + 1')`).\nWHY #8651 DID NOT REACH IT: its rename fires when the head's own text reads the outer name; here the name is only inside the string.\n",
+   "found_by" : "s556h (own table)",
+   "frequency" : "rare",
+   "frequency_reason" : "known only from a probe: a string eval in the initialiser of a head `my` of the same name",
+   "id" : "8770",
+   "mechanism" : "eval-compile-scope",
+   "mechanism_reason" : "the eval's capture list binds the name to the head's new cell; at that point perl still sees the outer variable",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a string eval INSIDE a condition that declares the `my` it names -- `my $x = 5; if (my $x = eval '$x + 1') {...}` -- reads the new, empty variable (perl 6, PCL 1)",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}
