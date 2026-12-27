@@ -107,7 +107,6 @@ not-supported.md → only then probe.*
 
 - **is a clean held-out draw in sight; unseen causes; Chao, Good-Turing; the rate form of exit criterion 2** -- scripts yes (1 new ordinary silent wrong in 249 units), CPAN not at today's rate (11 in 448: 2.5 per 100, 1.2 - 4.4), whether that rate falls is not readable from the records -> `docs/details-plan-s556.md` 3; `tools/draw-forecast.pl` takes it again at the next draw.
 
-
 ## s556b (2026-12-26, Opus agent) -- an assignment as a place (#7742), a parenthesised map / grep / foreach list (#8143), side effects in the places table (#8209); generation v2-25100
 
 - **An assignment to an ELEMENT hands out the element where a place is asked** (`C ? $h{a} = 1 : $h{b} = 2`, `($h{a} = 1) = 2`, `for ($h{a} = 1)`; #7742 #8234): ONE rewrite, the runtime's `%p-assigned-element-form` over `%p-elem-place-form`; no emission change -> ir-spec 6.1, 10d.  The loud death since -178 was #7070's; before it the store was lost in silence.
@@ -1944,6 +1943,7 @@ not-supported.md → only then probe.*
 - **A cached prototype record reads back as the walked one** (#3961): the nondeterminism was CACHE STATE, not hash order -- JSON::PP decoded the walk's core booleans as objects and the same-prototype re-registration rule compared them unequal; `_json` sets `boolean_values(!!0, !!1)`.
 - **`use M ()` imports nothing into the importing scope** (#3961): `_merge_module_prototypes(none => 1)` from `Pl::Parser::use_imports_nothing` (the literal empty list only; `use M qw()` still imports); the stash facts stay; `require NAME`'s flat merge is #4324.
 - **A served pl2cl request carries the caller's -I list** (#4041, closes #3180): the client appends @INC to the request, the per-request child splices the caller's -I entries in perl's order and re-derives the program @INC; the two `PCL_XSERVER=` workarounds in Pl/t are deleted.
+
 
 ## s532c (2026-11-05 .. 11-08, Opus; resumed in s534 + s535 + s536) -- CPAN board hunts: #4301 #4303 #4304 #4308 #4502 (new) + #1486 #1423 (read half) fixed; #4087 #3835 #4221 reduced; #4305 #4306 #4307 #4309 filed; #4104 #4181 #4182 #4183 #135 handed back; generation v2-11800 (reserved; main v2-11700)
 - `defined *{EXPR}` / `defined *$x` = does the glob EXIST; `(p-glob-defined X)` creates nothing (not the glob, not the package); a name is defined by p-stash's per-symbol rule or as one of perl's from-the-outset main:: names -> ir-spec (after `p-coderef-defined-p`), #4301, guard `Pl/t/glob-defined-01.t`.

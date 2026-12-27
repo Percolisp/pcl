@@ -12,6 +12,8 @@ Append new entries at the top. One section per session.
 
 **#8630**, no C3 order: dispatch was right, the CLOS proxy class died when the module loaded.  Nothing reads its parent edges, so a refused list leaves it without parents (16 lines).
 
+**CLOSE-WITH-ROWS**: cpanrd 4 rows and cpandc 2 rows equal perl and left; Test-Inspector (listed) and Net-ACME-Crypt (time, #8812) re-keyed; `mro/method_caching_utf8.t` runs to its end (17 -> 22), `mro/method_caching.t` 24 -> 26, `op/gv.t` 103 -> 110, `uni/gv.t` 86 -> 93.  Behind Attribute-Default stood a second reader of `*{$r}`: an assignment through a reference to a scalar that holds a glob.
+
 ## Session s556g (Opus 5.6 agent, 2026-12-27) -- module loading: `%INC` during the load, the package of a package-less file, `use` inside `use`, `use lib` paths at transpile time
 
 The table is 106 small programs, each run on a cold and on a warm module cache (`scratch/s556g`, perl / base / tree); it was written before the fixes and the batch was resumed after the kill of 07:31.
