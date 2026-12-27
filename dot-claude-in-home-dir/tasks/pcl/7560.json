@@ -11,7 +11,7 @@
    "mechanism" : "tap-layer",
    "mechanism_reason" : "%test-module-imported / %test-more-rewin-exports get no import list; %test-import drops it",
    "priority" : "low",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare): `use Test::More import => [qw(is)]` imports the WHOLE Test::More interface into the package (the list is read past): a name left out of the list is defined, and it replaces an earlier import of that name",
    "triage" : "in",
    "triage_reason" : "a wrong answer without a message, in a test file"

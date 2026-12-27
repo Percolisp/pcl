@@ -11,6 +11,6 @@
    "mechanism_reason" : "found and classed by s556s1",
    "status" : "pending",
    "subject" : "LOUD: an indirect-object call with a word the compiler cannot place (`mm nnw`, `mm nnw 1`, `foo $x` with foo only below) is read as a sub call",
-   "triage" : "IN",
+   "triage" : "in",
    "triage_reason" : "core language"
 }

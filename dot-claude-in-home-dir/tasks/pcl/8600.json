@@ -11,6 +11,6 @@
    "mechanism_reason" : "found and classed by s556s1",
    "status" : "pending",
    "subject" : "`reverse` with no operand as a list element gives one undef: `my @x = (3, reverse)` has 2 elements (perl: 1), `print reverse` prints T",
-   "triage" : "IN",
+   "triage" : "in",
    "triage_reason" : "core language"
 }

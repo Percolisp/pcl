@@ -751,3 +751,67 @@ v2-24600.
   this commit, on a base with -196 in.
 - IN FLIGHT: s555ae (its board leg, then the container test), s555ad m3 (the quiet window), s556m (the operator
   matrix whole), s556s1.  WAITING: draw round 1 of kinds 3 and 4 (after s555ae); the round; the quiet window.
+
+## 02:17 -- -196 pushed (`d713f3330`; the CI run of the verdict push was green); s556s1 LAUNCHED
+
+- **s556s1** = #7073 (`a6480f901e09f4fbf`, ids 8600-8619, v2-25400): the bareword change, the plan's first
+  structural batch.  s556e's worktree archived and removed.  -196's CI run is read before -197.
+- NEXT FREE id (mine): 8620.
+
+## 02:19 -- the briefs of DRAW ROUND 1 are in (`s556/s556r1-prompt.md`, `s556r2-prompt.md`); held until s555ae has merged
+
+- s556r1 = CPAN-R4 (kind 3; digit e, f stays reserved; ids 8620-8649); s556r2 = CPAN-D3 (kind 4; candidates =
+  the `non-core-dep` positions of CPAN-R3's walk in c, d; ids 8650-8689).  Both framed on the s555 fresh-draw
+  briefs.  NEW against them: the number the plan is judged by (new ordinary silent wrongs, a line in
+  `tools/draw-forecast.pl`); rule 1c (3) for what becomes a task; the head for the fix batch marked by structural
+  change; a section 10 "The rounds" in the plan doc.  Kind 4 only: THE WALK WITH STAND-INS (twenty distributions,
+  depth five: what stands behind a first cause) and THE DESTROY COUNT (for the owner's decision #2370: n of N at
+  depth 1, m more behind, each decided by reading the test, and whether a compile-time proof would do).
+- WHY HELD: s555ae changes Test::More itself (#7562 #7563); a draw of CPAN test files on -196 would meet both
+  again in many files.  Thresholds fixed before the run: kind 3 >= 81 % / <= 68 %; kind 4 >= 73 % / <= 58 %.
+- THE FRAME RUNS OUT: after e (round 1) kind 3 has f for round 2; rounds 3 and 4 need a new frame -- asked of
+  s556r1 as a line of its report.  NEXT FREE id (mine): 8690.
+
+## 03:05 .. 03:06 -- s555ae TRAIN-READY (`d501ee084` -> rebased `4364edb96`, v2-25400): Test::More as Perl files over a Lisp kernel; my probe; gate 197 running
+
+- The CI run of the -196 push: green (52030350766, 19m57s).
+- s555ae (the resume agent: 266,720 tokens, 332 calls, 23,110 s): #7562 #7563 fixed -- THE LAST TWO OPEN ORDINARY
+  SILENT WRONGS -- with #7560 #7561 #7602 #6632 #7408 #7415 #7671 #6260 (no cause row left on any); not closable:
+  #6843 (its `utf8::` / `builtin::` half), #4886; filed #8290 #8300 #8301.  The table `tap`: 725 of 752 cells
+  (344 of 750 before), the 27 left keyed.  Its bars on base -196: gate 385 / 13,740 PASS; sweep TOTAL 18,859, 0
+  new, GATE clean; corpus-diff identical (111), emission-ab 2 DIFF (`Test/Builder.pm`, `Test/More.pm`, rewritten
+  here); ir-conform 337 / 0 / 0; everyday 116 (second run); `install-container.t` PASS; twelve companion files
+  the same counts as the base; forty board files: 29 the same, 11 differ, each read (clocks, temp paths,
+  improvements, a diagnostic's changed form).
+- THREE cpanx files DIFF -> TIMEOUT are first compiles past the 60 s limit (no hang; warm 9.5 - 14.7 s; more rows
+  pass).  COST FLAG (its line): a user's FIRST Test::More program per compiler version compiles the layer once,
+  9.4 s against 1.5 s (the installer warms it); the first program with Test::Tester compiles the Test2 stack,
+  188 s against 29 s on a loaded box; warm, ten rows 0.083 s against 0.081 s, 10,000 `cmp_ok` 0.162 against 0.107
+  (perl 0.434).
+- THE GENERATION: it took v2-25400, which I had reserved for s556s1 -> s556s1 told (03:05) to take v2-25500.
+  s555ad member 3 (v2-25250 reserved) is renumbered above main at its merge.
+- MY PROBE (`scratchpad/p197/a.t` nine rows of `cmp_ok` with overloaded operators + a subtest; `b.t` a module
+  writing through `Test::Builder->new` beside Test::More, `current_test`, `done_testing(7)`): MAIN wrong on both
+  (a: `not ok 2` and more; b: a second counter, `PCL-INCOMPLETE last=6 planned=7`); THE TREE EQUALS PERL except
+  where a `diag` line lands when STDOUT and STDERR go to one file (the same on main: stream order, known).
+- Rebased by me (no conflict), fast-forwarded; gate 197 queued 03:06 (`fable-gate197`, id `bdffnax7i`).
+  AT ITS MERGE: close the ten; ordinary count -> 0 (criterion 1 MET for the first time, if nothing new lands);
+  CLAUDE.md + REFERENCE: NINE closed-set tables and 11,548 cells; the cost-flag line; the round follows (its
+  companion `--all --quick` is this harness batch's owed bar); then draw round 1.
+
+## 03:23 .. 03:30 -- MAIN-READY-197 = s555ae, `4364edb96` (v2-25400): gate 385 / 13,740 PASS, Rosetta 627, everyday 116 twice; **ZERO ordinary silent wrongs open: exit criterion 1 reads 0 for the first time**
+
+- Gate 197 END rc=0 03:22:45 (`review/merge-gate-197.log`): 385 files / 13,740 rows PASS; Rosetta 627 of 650,
+  everyday 116 of 122 twice, every bucket 0, on v2-25400.
+- CLOSED nine: #7560 #7561 #7562 #7563 #7602 #6632 #7408 #7415 #6260 (their remaining mentions are comments or
+  rows re-keyed to another key that say "was #N").  **#7671 STAYS OPEN on ONE row**: `uni/stash.t` row 37 of the
+  companion's baseline was keyed `HARNESS #7671` by s556u tonight, and closing a task with a companion row on it
+  now fails the gate.  My one-file run to read it did not start (three times "Failed to start transient scope
+  unit ... already loaded": heavy.sh's memory fence, while the matrix batch starts scopes at a high rate; the
+  same `systemd-run` line by hand works) -- LEFT TO THE ROUND, which runs the companion and reads that row.
+- TRIAGE: **0 ordinary** + 209 rare.  (s556s1 had filed #8600 .. #8604 with triage `IN`, which stops
+  `tools/task-triage.pl`: normalised to `in` by me; told.)
+- Records: the status paragraph; NINE closed-set tables and 11,548 cells in CLAUDE.md and REFERENCE; the cost-flag
+  line of s555ae; the cost row.  The round's start file `s556/s556z-start.md`.
+- LAUNCHED after the push: **s556z** (the round on -197, with the parse comparer), **s556r1** (CPAN-R4),
+  **s556r2** (CPAN-D3, the walk and the DESTROY count).

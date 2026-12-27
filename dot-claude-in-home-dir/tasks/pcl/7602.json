@@ -10,7 +10,7 @@
    "id" : "7602",
    "mechanism" : "tap-layer",
    "mechanism_reason" : "the native Test::More twin",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: `use_ok('M', [ H => 'a', 'b' ])` flattens an ARRAY REF of the import list: M->import gets H, a, b instead of one reference",
    "triage" : "in",
    "triage_reason" : "an argument that arrives changed, without a word"

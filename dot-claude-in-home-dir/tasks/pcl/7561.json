@@ -11,7 +11,7 @@
    "mechanism" : "tap-layer",
    "mechanism_reason" : "local on a glob whose CODE slot is the shared :pcl symbol: save / clear / restore and the install do not name one symbol",
    "priority" : "low",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare): `local *diag = sub {...}` over an imported Test::More function: a call inside the block dies \"Undefined subroutine &main::diag\", and after the block the call still runs the localized sub",
    "triage" : "in",
    "triage_reason" : "a wrong answer without a message once the die is trapped"

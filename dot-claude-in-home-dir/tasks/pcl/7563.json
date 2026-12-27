@@ -11,7 +11,7 @@
    "mechanism" : "tap-layer",
    "mechanism_reason" : "PCL's Test::Builder is its own layer, not a front of the Test2 stack that Test2::V0 runs as perl's text: two counters and two plans in one program",
    "priority" : "medium",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (ordinary): a Test::Builder-based module beside `use Test2::V0` writes through a SECOND counter and plan: rows are numbered twice (`ok 1`, `ok 1`, `ok 2`), done_testing counts only Test2's, and the `# Seeded srand` line is missing when only the module writes rows",
    "triage" : "in",
    "triage_reason" : "an ordinary test file writes wrong TAP without a message"

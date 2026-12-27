@@ -10,7 +10,7 @@
    "id" : "7408",
    "mechanism" : "tap-layer",
    "mechanism_reason" : "eq_hash / eq_array compare an element that is a reference by address, without the deep comparison",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare): Test::More's eq_hash is not deep -- `eq_hash({ a => [1] }, { a => [1] })` is false, perl true",
    "triage" : "in",
    "triage_reason" : "valid perl; a false failure in a test"

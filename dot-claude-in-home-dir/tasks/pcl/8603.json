@@ -11,6 +11,6 @@
    "mechanism_reason" : "found and classed by s556s1",
    "status" : "pending",
    "subject" : "RARE: a builtin`s name in goto / next / last / require / open`s dup slot, or `wantarray` in bless / select / print`s block, is read as a word (perl: the builtin is called)",
-   "triage" : "IN",
+   "triage" : "in",
    "triage_reason" : "core language"
 }

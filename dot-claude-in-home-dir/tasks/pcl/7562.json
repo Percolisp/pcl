@@ -11,7 +11,7 @@
    "mechanism" : "tap-layer",
    "mechanism_reason" : "the TAP layer has a copy of the comparison operators (%test-cmp-ok, %test-num-compare) beside the runtime's own, and the copy knows no overloading",
    "priority" : "medium",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (ordinary): cmp_ok compares the numifications / stringifications of its operands and never asks an overloaded operator: `cmp_ok $a, \"==\", $b` on objects with an overloaded `==` writes `not ok` (or dies `Operation \"0+\": no method found`) where perl passes",
    "triage" : "in",
    "triage_reason" : "core of Test::More: a wrong verdict in an ordinary test file"

@@ -21,3 +21,4 @@ s556u	s556	2026-12-27	249275	126	2103	2	-	#8502 #8503 closed: the companion`s sh
 s556p6	s556	2026-12-27	325804	72	1273	1	-	plan study 6 (#8510): perl`s own suite as a worklist -- 87 IN tasks own 12,093 rows, two hold 92 %; #8580 filed (re-labelled rare by the reviewing session); cherry-picked
 s556p5	s556	2026-12-27	319025	106	5559	0	-	plan study 5 (#8509): two fuzzers (111,460 cases, 0 new) and the place cross product (6,126 cells, 81.1 % identical, 37 causes, 12 new, all rare); tools/closed-set/place-cross.pl; cherry-picked
 s556e	s556	2026-12-27	183320	114	4740	4	196	#8527 #8540 #2685 #8569 closed (return X or Y; strings from the system are bytes; %ENV downgrades); #8568 filed (rare)
+s555ae	s556	2026-12-27	266720	332	23110	9	197	the resume agent: Test::More and Test::Builder as Perl files over a Lisp kernel; #7560 #7561 #7562 #7563 #7602 #6632 #7408 #7415 #6260 closed (#7671 open on one companion row until the round reads it)

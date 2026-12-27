@@ -11,6 +11,6 @@
    "mechanism_reason" : "found and classed by s556s1",
    "status" : "pending",
    "subject" : "`print word LIST` / `-e word` with a lower-case or Capitalised word the compiler cannot place is a sub call (perl: a filehandle)",
-   "triage" : "IN",
+   "triage" : "in",
    "triage_reason" : "core language"
 }

@@ -10,7 +10,7 @@
    "id" : "7415",
    "mechanism" : "symbol-name-mapping",
    "mechanism_reason" : "a qualified bareword invocant Pkg::NAME resolves to the TAP layer's inherited sub when the program has a package Pkg",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD (rare): `Foo::pass->method`, with a `package Foo` in the program, a class Foo::pass from a file and Test::More loaded, CALLS Test::More's pass -- an extra `ok N` row, then \"Can't locate object method via package main\"",
    "triage" : "in",
    "triage_reason" : "valid perl; loud, with a wrong TAP row"
