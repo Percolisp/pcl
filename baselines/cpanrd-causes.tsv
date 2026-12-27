@@ -30,3 +30,75 @@
 # (briefs-and-rules-for-claude-subagents/s553/s553d-prompt.md "The census", s556/s556r1-prompt.md): ORIGIN one of open-key | fixed-key | listed | new | harness,
 # as the task store and docs/not-supported.md stood BEFORE the one run.
 #
+cpanrd/Acme-InputRecordSeparatorIsRegexp/t/02-readline.t	DIFF	1	MODULE-MISSING	NS:ns-stash-alias-symbolic -- [listed; loud] *{"Foo::"} = \*{"Bar::"} by symbolic names: the alias package stays empty
+cpanrd/Apache-Emulator/t/Apache-Emulator.t	DIFF	3	MODULE-MISSING	#8621 -- [new; silent] $INC{...} of the module is not set while its file runs, so the directory it puts into @INC is empty
+cpanrd/Attribute-Default/t/basic.t	DIFF	2	LOUD	#8630 -- [new; loud] an @ISA order without a C3 order: a raw Lisp message about the class precedence list
+cpanrd/Attribute-Default/t/exsub.t	DIFF	2	LOUD	#8623 -- [new; silent] an eval text that starts with `package T;` does not know T's (&) prototype, so the attribute's data stays text
+cpanrd/Attribute-Default/t/exsub_defaults.t	DIFF	2	LOUD	#8623 -- [new; silent] an eval text that starts with `package T;` does not know T's (&) prototype, so the attribute's data stays text
+cpanrd/Attribute-RecordCallers/t/03my.t	DIFF	3	LOUD	#8627 -- [new; silent] an attribute on a lexical sub: the handler sees a private name, perl says ANON
+cpanrd/Caller-Hide/t/hide.t	DIFF	2	LOUD	NS:ns-caller-fidelity -- [listed; silent] a module installs CORE::GLOBAL::caller; the calls below keep the built-in
+cpanrd/Class-ClassDecorator/t/02-decorate.t	DIFF	24	LOUD	NS:ns-live-stash-hashes -- [listed; silent] core NEXT reads the CODE slot of a stash element and finds none (also #8628)
+cpanrd/Data-Inspect/t/Data-Inspect.t	DIFF	7	LOUD	#8631 -- [new; silent] the IO slot of a directory handle's glob is undef (behind it #3674: no IO::File object)
+cpanrd/Data-Processor/t/002_validate.t	DIFF	1	SILENT	NS:ns-error-location -- [listed; silent] a module found through a relative `use lib` is named by its absolute path in a die message
+cpanrd/Data-Traverse/t/Data-Traverse.t	DIFF	3	DROPPED	NS:ns-begin-installed-parse -- [listed; dropped] a (&$) sub imported by a use_ok in BEGIN that is followed by a comma: its block call is dropped
+cpanrd/DataStructure/t/30-doublelist.t	DIFF	69	LOUD	NS:ns-weaken-no-free -- [listed; silent] a weak reference to a dropped object stays defined
+cpanrd/DataStructure/t/30-linkedlist.t	DIFF	31	LOUD	#8629 -- [new; loud] `eval { use X }` in a sub of a module imports nothing
+cpanrd/Devel-EnforceEncapsulation/t/api.t	DIFF	3	LOUD	#8624 -- [new; silent] %overload::ops is empty, so the guard overloads no operator
+cpanrd/Digest-SRI/t/digest_sri.t	DIFF	24	LOUD	NS:ns-begin-installed-parse -- [listed; loud] a (&) sub installed by a test library's own import (export_to_level)
+cpanrd/ExtUtils-CChecker/t/01run.t	DIFF	4	LOUD	#1924 -- [open-key; loud] $Config{obj_ext} is not there: the object file and the program get one name, and the link fails
+cpanrd/ExtUtils-CChecker/t/02assert.t	DIFF	2	LOUD	#1924 -- [open-key; loud] $Config{obj_ext} is not there: the object file and the program get one name, and the link fails
+cpanrd/ExtUtils-CChecker/t/05defines_to.t	DIFF	5	LOUD	#1924 -- [open-key; loud] $Config{obj_ext} is not there: the object file and the program get one name, and the link fails
+cpanrd/ExtUtils-Helpers/t/split_like_shell.t	DIFF	6	SILENT	#8620 -- [new; silent] a backslashed delimiter inside q{} keeps its backslash
+cpanrd/IO-Capture/t/07_3_warn_Stderr.t	DIFF	10	SILENT	NS:ns-warnings -- [listed; silent] the uninitialized-value warnings of a comparison are not raised
+cpanrd/IPC-Exe/t/02_IPC-Exe.t	DIFF	8	LOUD	#8625 -- [new; silent] -+-$^E gives the message text, not the number
+cpanrd/IPC-Exe/t/03_taint.t	DIFF	2	LOUD	NS:ns-command-line-switches -- [listed; loud] taint checks (-T) are not modelled
+cpanrd/Iterator-Simple/t/10_basic.t	DIFF	2	DROPPED	NS:ns-begin-installed-parse -- [listed; dropped] (&) subs imported through a tag computed from @EXPORT_OK after a push: their block calls are dropped
+cpanrd/Iterator-Simple/t/11_iter.t	DIFF	3	LOUD	#5541 -- [open-key; loud] an overloaded <> is never asked
+cpanrd/Iterator-Simple/t/21_mapgrep.t	DIFF	3	DROPPED	NS:ns-begin-installed-parse -- [listed; dropped] (&) subs imported through a tag computed from @EXPORT_OK after a push: their block calls are dropped
+cpanrd/Iterator-Simple/t/40_defval.t	DIFF	2	DROPPED	NS:ns-begin-installed-parse -- [listed; dropped] (&) subs imported through a tag computed from @EXPORT_OK after a push: their block calls are dropped
+cpanrd/Lingua-JA-FindDates/t/nengo-to-seireki.t	DIFF	1	NOT-SUPPORTED	#6601 -- [open-key; not supported] `\& name` with white space after the ampersand
+cpanrd/Lingua-JA-FindDates/t/seireki-to-nengo.t	DIFF	1	NOT-SUPPORTED	#6601 -- [open-key; not supported] `\& name` with white space after the ampersand
+cpanrd/Log-Fine/t/00-load.t	DIFF	13	MODULE-MISSING	NS:ns-xs -- [listed; module missing] Sys::Syslog is XS
+cpanrd/Log-Fine/t/07-handle-syslog.t	DIFF	1	MODULE-MISSING	NS:ns-xs -- [listed; module missing] Sys::Syslog is XS
+cpanrd/Log-Fine/t/14-handle-syslog-log_user.t	DIFF	1	NOTICE	NS:ns-xs -- [listed; module missing] Sys::Syslog is XS
+cpanrd/MIME-EcoEncode/t/EcoEncode.t	DIFF	16	LOUD	NS:ns-encode-codecs -- [listed; loud] the 7bit-jis codec (also #4885)
+cpanrd/MIME-EcoEncode/t/Fold.t	DIFF	5	LOUD	NS:ns-encode-codecs -- [listed; loud] the 7bit-jis codec (also #4885)
+cpanrd/MIME-EcoEncode/t/Param.t	DIFF	3	LOUD	#2092 -- [open-key; silent] [^\w] takes the bytes 0x80-0xFF for letters in a string without the UTF-8 flag
+cpanrd/Module-Installed/t/10-includes_installed.t	DIFF	5	LOUD	NS:ns-xs -- [listed; module missing] the installed PPI needs Params::Util, which is XS
+cpanrd/Monitoring-GLPlugin/t/01-new.t	DIFF	2	MODULE-MISSING	NS:ns-posix -- [listed; module missing] POSIX::SigSet
+cpanrd/Monitoring-GLPlugin/t/02-valdiff.t	DIFF	2	MODULE-MISSING	NS:ns-posix -- [listed; module missing] POSIX::SigSet
+cpanrd/Monitoring-GLPlugin/t/10-snmp.t	DIFF	2	MODULE-MISSING	NS:ns-posix -- [listed; module missing] POSIX::SigSet
+cpanrd/Net-CIDR-ORTC/t/class.t	DIFF	5	NOT-SUPPORTED	NS:ns-given-when -- [listed; not supported] a smart match
+cpanrd/Net-MirrorDir/t/Net-MirrorDir.t	DIFF	89	LOUD	#8626 -- [new; silent] a STORE that writes $_[1] does not write the tied element's own value (its rows 206 and 226 are #4803)
+cpanrd/PDF-Table/t/table.t	DIFF	7	LOUD	NS:ns-warnings -- [listed; silent] the odd-number-of-elements warning is not raised
+cpanrd/Perl-AtEndOfScope/t/Perl-AtEndOfScope.t	DIFF	4	LOUD	NS:ns-destroy-gc -- [listed; silent] DESTROY at the end of a scope
+cpanrd/Perl6-Perl/t/01-basic.t	DIFF	7	NOT-SUPPORTED	NS:ns-b -- [listed; not supported] B::Deparse
+cpanrd/PerlIO-via-Rotate/t/Rotate1.t	DIFF	2	LOUD	#6980 -- [open-key; loud] a PerlIO layer written in perl, opened with :via(...)
+cpanrd/PerlIO-via-Rotate/t/Rotate2.t	DIFF	2	LOUD	#6980 -- [open-key; loud] a PerlIO layer written in perl, opened with :via(...)
+cpanrd/PerlIO-via-Rotate/t/Rotate3.t	DIFF	2	LOUD	#6980 -- [open-key; loud] a PerlIO layer written in perl, opened with :via(...)
+cpanrd/PerlIO-via-Rotate/t/Rotate4.t	DIFF	2	LOUD	#6980 -- [open-key; loud] a PerlIO layer written in perl, opened with :via(...)
+cpanrd/Pointy-Counter/t/04value.t	DIFF	4	NOT-SUPPORTED	NS:ns-lvalue-subs -- [listed; not supported] an :lvalue method
+cpanrd/Set-Intersection/t/10-errors.t	DIFF	2	LOUD	NS:ns-warnings -- [listed; silent] the uninitialized-value warning is not raised
+cpanrd/Spreadsheet-Engine/t/circular.t	TIMEOUT	-	TIMEOUT	#7433 -- [open-key; timeout] a cold first run of 13,300 lines of its own modules takes some 80 s; every file runs in a tree of its own, so none finds the cache of another (alone 1 of 15 gives perl's output)
+cpanrd/Spreadsheet-Engine/t/commands.t	TIMEOUT	-	TIMEOUT	#7433 -- [open-key; timeout] a cold first run of 13,300 lines of its own modules takes some 80 s; every file runs in a tree of its own, so none finds the cache of another (alone 1 of 15 gives perl's output)
+cpanrd/Spreadsheet-Engine/t/copypaste.t	TIMEOUT	-	TIMEOUT	#7433 -- [open-key; timeout] a cold first run of 13,300 lines of its own modules takes some 80 s; every file runs in a tree of its own, so none finds the cache of another (alone 1 of 15 gives perl's output)
+cpanrd/Spreadsheet-Engine/t/fn_args.t	TIMEOUT	-	TIMEOUT	#7433 -- [open-key; timeout] a cold first run of 13,300 lines of its own modules takes some 80 s; every file runs in a tree of its own, so none finds the cache of another (alone 1 of 15 gives perl's output)
+cpanrd/Spreadsheet-Engine/t/of-colrows.t	TIMEOUT	-	TIMEOUT	#7433 -- [open-key; timeout] a cold first run of 13,300 lines of its own modules takes some 80 s; every file runs in a tree of its own, so none finds the cache of another (alone 1 of 15 gives perl's output)
+cpanrd/Spreadsheet-Engine/t/of-criteria.t	TIMEOUT	-	TIMEOUT	#7433 -- [open-key; timeout] a cold first run of 13,300 lines of its own modules takes some 80 s; every file runs in a tree of its own, so none finds the cache of another (alone 1 of 15 gives perl's output)
+cpanrd/Spreadsheet-Engine/t/of-database.t	TIMEOUT	-	TIMEOUT	#7433 -- [open-key; timeout] a cold first run of 13,300 lines of its own modules takes some 80 s; every file runs in a tree of its own, so none finds the cache of another (alone 1 of 15 gives perl's output)
+cpanrd/Spreadsheet-Engine/t/of-financial.t	TIMEOUT	-	TIMEOUT	#7433 -- [open-key; timeout] a cold first run of 13,300 lines of its own modules takes some 80 s; every file runs in a tree of its own, so none finds the cache of another (alone 1 of 15 gives perl's output)
+cpanrd/Spreadsheet-Engine/t/of-limits.t	TIMEOUT	-	TIMEOUT	#7433 -- [open-key; timeout] a cold first run of 13,300 lines of its own modules takes some 80 s; every file runs in a tree of its own, so none finds the cache of another (alone 1 of 15 gives perl's output)
+cpanrd/Spreadsheet-Engine/t/of-numbers.t	TIMEOUT	-	TIMEOUT	#7433 -- [open-key; timeout] a cold first run of 13,300 lines of its own modules takes some 80 s; every file runs in a tree of its own, so none finds the cache of another (alone 1 of 15 gives perl's output)
+cpanrd/Spreadsheet-Engine/t/of-strings.t	TIMEOUT	-	TIMEOUT	#7433 -- [open-key; timeout] a cold first run of 13,300 lines of its own modules takes some 80 s; every file runs in a tree of its own, so none finds the cache of another (alone 1 of 15 gives perl's output)
+cpanrd/Spreadsheet-Engine/t/of-whitespace.t	TIMEOUT	-	TIMEOUT	#7433 -- [open-key; timeout] a cold first run of 13,300 lines of its own modules takes some 80 s; every file runs in a tree of its own, so none finds the cache of another (alone 1 of 15 gives perl's output)
+cpanrd/Spreadsheet-Engine/t/series.t	TIMEOUT	-	TIMEOUT	#7433 -- [open-key; timeout] a cold first run of 13,300 lines of its own modules takes some 80 s; every file runs in a tree of its own, so none finds the cache of another (alone 1 of 15 gives perl's output)
+cpanrd/Spreadsheet-Engine/t/stringfns.t	TIMEOUT	-	TIMEOUT	#7433 -- [open-key; timeout] a cold first run of 13,300 lines of its own modules takes some 80 s; every file runs in a tree of its own, so none finds the cache of another (alone 1 of 15 gives perl's output)
+cpanrd/Spreadsheet-Engine/t/today.t	TIMEOUT	-	TIMEOUT	#7433 -- [open-key; timeout] a cold first run of 13,300 lines of its own modules takes some 80 s; every file runs in a tree of its own, so none finds the cache of another (alone 1 of 15 gives perl's output)
+cpanrd/Sub-Apply/t/003__find_proc-issues2.t	DIFF	4	LOUD	NS:ns-live-stash-hashes -- [listed; silent] the CODE slot of a sub's stash element is empty (also #8628)
+cpanrd/Test-Inspector/t/test.t	DIFF	6	SILENT	NS:ns-live-stash-hashes -- [listed; silent] a walk over the values of a stash does not see the subs (also #8628)
+cpanrd/Test-More-Strict/t/basic.t	DIFF	2	LOUD	#8622 -- [new; silent] a file lexical captured in the arguments of a `use` line is another variable
+cpanrd/Tie-Hash-FixedKeys/t/test.t	DIFF	4	NOT-SUPPORTED	NS:ns-variable-attributes -- [listed; not supported] an attribute on a variable declaration
+cpanrd/Unicode-Diacritic-Strip/t/Unicode-Diacritic-Strip.t	DIFF	2	NOT-SUPPORTED	NS:ns-charnames-runtime -- [listed; not supported] charnames::viacode
+cpanrd/Unicode-Diacritic-Strip/t/Unicode-StripDiacritics.t	DIFF	1	NOT-SUPPORTED	NS:ns-charnames-runtime -- [listed; not supported] charnames::viacode
+cpanrd/Unicode-Diacritic-Strip/t/vietnamese.t	DIFF	1	NOT-SUPPORTED	NS:ns-charnames-runtime -- [listed; not supported] charnames::viacode
+cpanrd/Unicode-Security/t/03_mixed_number.t	DIFF	1	NOT-SUPPORTED	NS:ns-charnames-runtime -- [listed; not supported] charnames::viacode
