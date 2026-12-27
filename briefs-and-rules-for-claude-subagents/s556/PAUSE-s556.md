@@ -1094,3 +1094,18 @@ v2-24600.
 - My read: the diff whole (comment, N, the factor, the names); `prove Pl/t/local-glob-slot-01.t
   Pl/t/license-tag-01.t` on main through `probe.sh`: PASS.  #8870 closed.  Cherry-picked (main had one notes commit
   more); its worktree is removed below.
+
+## 08:09 -- THE ROUND'S BOARD FOUND AN ORDINARY LOUD REGRESSION ON MAIN (#8690, since -178); my probe; s556n launched
+
+- s556z (interim, by message): Algorithm-Diff `t/oo.t` 969 ok -> 0.  `sub f { my ($opt) = @_; for ($opt->{k}) {...} }`
+  called without the argument dies "Can't use an undefined value as a HASH reference"; `map` / `grep` over the
+  element and `my $o = shift` the same.  Right on -173 .. -177, dies from -178 (s555w, #7070: the lost store was
+  made to die) to the tip.  Twenty-one merges late: the case for the review's change "a net under CPAN code that
+  reports sooner than the round".
+- MY PROBE (`scratchpad/p8690/a.pl`, six subs): main dies on all six; perl VIVIFIES the parameter (`ref $o` is HASH
+  after the loop, `$_++ for $o->{n}` leaves 1, two aliased items written leave both keys) -- so the task's cheaper
+  idea (a fresh container that is dropped) is wrong, and before -178 the three writing shapes were SILENT wrongs.
+- **s556n** launched (`a0a1a2be1b1d26d28`, brief `s556/s556n-prompt.md`, ids 8871-8889, v2-25950): the verdict
+  asks the lowering's own predicate (one resolver), a 40-line table with the read-only cases that must stay raw, the
+  count of subs moved from raw to boxed (STOP if hundreds), oo.t back at 969.
+- NEXT FREE id (mine): 8890.  IN FLIGHT (nine): s556g h j k l t2 m z n.
