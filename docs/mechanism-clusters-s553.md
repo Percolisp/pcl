@@ -187,6 +187,58 @@ The missing NAMES are now concentrated. I compared the names a real module expor
 
 **Structural fix.** One function (word, slot, site) -> call, string, class or handle, with the slot kinds as data beside the builtin table and the known names by package. Capitals decide only when nothing at all is known. **Cost:** medium, parser only; the order of the questions differs per slot, and perl's `*` slot differs between builtins and user subs, so the table comes first. **Proof:** a `barewords` table, what is known of the word x slot. `lib/` emission and the corpus diff show the rest.
 
+**THE ASKERS, before the change (s556s1, on d713f3330 = v2-25300; #7073).**  The eight and two above were the ones a cluster task had named; a mechanical search of `Pl/` and `cl/` finds 38 at compile time and 2 at run time.
+
+K = what it looks at: shape (capitals), sub (declared subs, by position), proto (prototype / import records), handle (registry), pkg (packages), core (builtin tables), image.
+
+| # | where | slot | K | callers |
+|---|---|---|---|---|
+| 1 | PExpr `_bareword_callable_here` | any: is it a call | core sub proto; package-blind | 17 |
+| 2 | PExpr `_is_known_callable` | method word of an indirect object; `import` | sub proto, by package | 5 |
+| 3 | PExpr `_is_zero_arg_func` | is it a term | proto | 5 |
+| 4 | Parser2 `_word_is_declared_term` / `_word_is_term` | word before `/` `%` `<` `x` | core, document scan, proto; shape | 5 / 1 |
+| 5 | Environment `declared_sub_at_site` | invocant; gated keyword | sub, by package and position | 2 |
+| 6 | ExprToCL `_package_records_sub` | invocant | proto by package | 1 |
+| 7 | Environment `print_slot_handle` | `print W LIST` | shape handle proto | 2 |
+| 8 | PExpr `_extract_paren_filehandle` | `print(W LIST)` | shape only | 1 |
+| 9 | PExpr `_print_handle_before_list` | `print W (LIST)` | shape handle sub | 1 |
+| 10 | PExpr handle_subcalls, the skip before a handle function | word after print / a `*` builtin | shape | inline |
+| 11 | PExpr handle_subcalls, registered handle | any | handle sub | inline |
+| 12 | PExpr handle_subcalls, `print W *NAME` | print | sub | inline |
+| 13 | PExpr handle_subcalls, `print {W}` | block handle | handle | inline |
+| 14 | PExpr handle_subcalls, before a binary operator | value | sub, shape, strict | inline |
+| 15 | PExpr handle_subcalls, end of an operand | value | sub, shape, strict | inline |
+| 16 | PExpr `_mark_unplaceable_bareword` + `_image_answers_bareword` | value | verdict, strict | 2 / 3 |
+| 17 | PExpr `_negated_bareword_token` | `- W` | sub | 1 |
+| 18 | PExpr `_split_negated_call_words` | `-W` | sub | 1 |
+| 19 | PExpr `_qualified_word_callable` | before `=>`, hash subscript | sub | 3 |
+| 20 | PExpr `_array_subscript_word_node` | `$a[W]` | core sub | 2 |
+| 21 | PExpr `_read_star_slot_bareword` | `*` slot, builtin and user | shape sub | 2 |
+| 22 | PExpr `_expr_slot_bareword_operand` + `_expr_slot_keeps_call` | filetest, stat | shape sub eval-mode | 1 / 2 |
+| 23 | PExpr `_brace_after_name_is_hash` | `W {` | sub proto comma | 1 |
+| 24 | PExpr `_is_known_class_word` + `_included_above` | class after a method word | core sub pkg | 2 |
+| 25 | PExpr `_head_word_calls_sub` | `W1 W2` | sub shape handle | 2 |
+| 26 | PExpr `_is_unseen_qualified_class` | `W1 A::B` | shape sub | 1 |
+| 27 | PExpr handle_subcalls, the indirect-object pre-pass | `W1 W2`, second word | shape pkg sub | inline |
+| 28 | PExpr `_sort_word_is_subname` | `sort W` | core only, no comma test (#8537) | 2 |
+| 29 | ExprToCL `_class_name_bareword` | class of bless / tie | asks nothing (#2015) | 4 |
+| 30 | ExprToCL gen_funcall_form, `defined W` | defined | shape sub | inline |
+| 31 | ExprToCL gen_funcall_form, `readline(W)` / `select(W)` | handle | asks nothing (#5400) | inline |
+| 32 | ExprToCL `_dup_source_handle` | open's dup source | sub | 1 |
+| 33 | ExprToCL gen_methodcall_form + `_class_invocant_form` | invocant | pkg proto sub core handle | inline / 2 |
+| 34 | ExprToCL gen_leaf, a registered handle | any | handle | inline |
+| 35 | Parser2 `_rewrite_bareword_stmt` | a whole statement | sub | 1 |
+| 36 | Parser `import W` | statement | sub | inline |
+| 37 | TokenUtils `_list_operator_before` | print's handle word | shape, a copy | 1 |
+| 38 | PExpr parse, a lone word | term | proto | inline |
+| R1 | runtime `p-bareword-value` | value the compiler cannot place | image | emitted |
+| R2 | runtime `%p-expr-slot-defers-to-sub` + `%p-image-bareword-names-sub-p` | filetest / stat in an eval string | image, SHAPE | 2 |
+
+38 compile-time askers, 2 at run time.
+
+NOT askers (read, then left out): `_readline_bareword_name_p` (spelling of an identifier between `<` `>`, asks nothing of the word), `_is_paren_list_term` and `_stringify_trailing_colon_package` (find the slot), `_word_is_method_name` (the slot), `require W` / `goto W` / `next W` (the slot admits one reading), `gated_keyword_at` (is a KEYWORD on, but it reads #5), `Pl/PPIExpect.pm` (the checker of PPI, no emission), `known_subs` in VarAnnotator (what a known sub DOES), `_detect_table_form` (writes the detector's table), the import and prototype merges in Parser.pm (they WRITE the records).
+
+
 ### `referent-kind` -- 33 open, 5 done, 4 found / 3 fixed (1.33)
 
 **Why.** A reference is a box in a box, and so is a variable that holds a reference. `is-ref` on the outer box tells them apart only for scalar, glob and code references; `\@a` and `\%h` are a plain box round the container. The comment in `%p-wrong-referent-p` names the consequence: telling a scalar reference from a representation layer "needs a referent-kind tag on the box, which PCL does not have". So `p-ref`, `p-reftype`, `p-cast-$` and its setter, `%p-ref-referent`, `%p-scalar-referent-p` and others each work out the kind from the value's Lisp type and the number of levels, and each has notes on the case it cannot decide. The class of a blessed object has the same trouble: it may be on the variable, the wrapper, the target or in a table.
