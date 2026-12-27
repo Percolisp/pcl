@@ -57,13 +57,15 @@ package PCLPaths;
 #
 #   cpandb_dir — the FRESH DRAW of the fifth, from the sixth's walk
 #   ($PCL_CPANDB_DIR, else beside it; s555d).
+#   cpandc_dir — the draw after that, from the cpanrc walk ($PCL_CPANDC_DIR,
+#   else beside it; s556r2).
 use strict;
 use warnings;
 use Config;
 use Cwd ();
 use File::Basename qw(dirname);
 use Exporter 'import';
-our @EXPORT_OK = qw(perl_suite_t cache_root root root_of program_inc perl_builtin_inc_dirs rosetta_dir pwc_dir pwcin_dir pwcz_dir pwcfed_dir pwcb_dir cpanr_dir cpand_dir cpanrb_dir cpanrc_dir cpanrd_dir cpandb_dir cpanx_dir cpanxb_dir);
+our @EXPORT_OK = qw(perl_suite_t cache_root root root_of program_inc perl_builtin_inc_dirs rosetta_dir pwc_dir pwcin_dir pwcz_dir pwcfed_dir pwcb_dir cpanr_dir cpand_dir cpanrb_dir cpanrc_dir cpanrd_dir cpandb_dir cpandc_dir cpanx_dir cpanxb_dir);
 
 # The t/ directory of the perl BUILD tree matching the running perl.
 #   1. $PCL_PERL_SUITE_T                      — explicit, always wins
@@ -345,6 +347,17 @@ sub cpandb_dir {
     my $env = $ENV{PCL_CPANDB_DIR};
     return _trim_slashes($env) if defined $env && length $env;
     return cache_root() . '/cpandb';
+}
+
+# The SECOND FRESH DRAW of the fourth kind, from the part of the order cpanrc
+# walked (s556r2; docs/rosetta-plan.md section 10): `tools/rosetta-corpus
+# --corpus cpandc`.  It reads the earlier walks' stores in place, as cpandb does.
+#
+#   $PCL_CPANDC_DIR when it is set and non-empty, else <cache_root>/cpandc
+sub cpandc_dir {
+    my $env = $ENV{PCL_CPANDC_DIR};
+    return _trim_slashes($env) if defined $env && length $env;
+    return cache_root() . '/cpandc';
 }
 
 # The fifth KIND of program: CPAN distributions whose closure reaches XS, nothing

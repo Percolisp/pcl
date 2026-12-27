@@ -1,0 +1,697 @@
+# cpandc-corpus.tsv -- the MANIFEST of the SECOND FRESH DRAW of the fourth kind of program, CPAN distributions whose whole dependency closure is pure Perl, from a part of the order no closure walk had read (tools/rosetta-corpus --corpus cpandc; docs/rosetta-plan.md section 10).
+#
+# NAMES AND DIGESTS ONLY.  CPAN distributions are their authors' text under their own licences: no file of a distribution and no expected output is
+# ever checked in.  `tools/rosetta-corpus --corpus cpandc build` walks the pinned frame below by the rule
+# of tools/lib/PCLRosetta.pm and `verify` compares the corpus with this file; a row changes only with a new rule, by edit.
+#
+# source: https://cpan.metacpan.org
+# frame: a507d9dfcf8d339405c46a71fb54d42dcd14fa26acb408ce6a8cb0efcc9c341c modules/02packages.details.txt.gz
+# frame-updated: Sat, 05 Dec 2026 18:29:03 GMT
+# perl: v5.40.3
+# distributions: 91
+# dependencies: 139
+# seen-as-dep: 15 of them in the reserved part B2b (marked on their dep: lines: fetched and loaded as dependencies, never candidates)
+# programs: 280
+# kind: the test files of CPAN distributions whose whole dependency closure is pure Perl (kind 3's non-core-dep candidates; every runtime, build and test requires not core in this perl resolved through the pinned index, each dependency's runtime requires followed: no XS, a lib/, no build step, a META, at most 40 distributions, no perl above this one) -- dependencies unpacked, nothing built, no Makefile.PL / Build.PL is run; each test file run from its distribution's root with the taint switch of its first line (as `make test`), -I t/lib -I lib, then the lib/ of every closure distribution in closure order, no arguments, an empty STDIN
+# sample: B2a -- the part of the order whose key begins cd: kind 3's non-core-dep candidates in its order, then the walk going on to at most 4000 walked; strata M (closure holds Moo) O (the rest), the first 60 admitted of each (at most 2 per author directory within a stratum, the first 20 admitted files a distribution); admitted M 31 (SHORT: 60 asked), O 60; the walk ended at position 4000 (the walk's bound: 4000 positions walked); part B2b (keys ef...) is reserved, unseen
+#
+# THE REFUSAL TABLE (clause 3; the build's REFUSALS.tsv has it per reason): candidates 2434, admitted 91 (M 31 (SHORT: 60 asked), O 60); refused, by the first reason that applies (board=0, cpanr=0, seen-as-dep=43, unresolved=82, dep-fetch=0, dep-unpack=0, xs-dep=1787, needs-build=82, no-meta=6, too-large=0, perl-version=1):
+#   unresolved	82
+#   dep-fetch	0
+#   dep-unpack	0
+#   xs-dep	1787
+#   needs-build	82
+#   no-meta	6
+#   too-large	0
+#   perl-version	1
+# the DIRECT requirements that refuse the most closures (a module a candidate requires whose own part of the closure holds a culprit):
+#   Moose	238
+#   LWP::UserAgent	158
+#   DateTime	137
+#   DBI	97
+#   DBD::SQLite	67
+#   HTTP::Request::Common	61
+#   List::MoreUtils	60
+#   HTTP::Request	55
+#   Moose::Role	52
+#   Template	48
+#   IO::Socket::SSL	46
+#   JSON::XS	44
+#   Params::Validate	42
+#   HTML::Entities	40
+#   Clone	37
+#   Class::Load	36
+#   LWP::Protocol::https	36
+#   XML::LibXML	36
+#   Locale::CLDR	35
+#   Plack	34
+#   Google::Auth	32
+#   POE	32
+#   YAML::XS	31
+#   DBIx::Class	30
+#   CGI	28
+#   HTTP::Response	28
+#   WWW::Mechanize	27
+#   XML::Simple	27
+#   Moose::Util::TypeConstraints	26
+#   Catalyst	25
+# the culprit distributions (xs-dep, needs-build, no-meta, dep-fetch, dep-unpack) and the closures each refuses:
+#   Clone	945
+#   HTML-Parser	637
+#   Params-SomeUtil	578
+#   Params-Util	452
+#   Class-Load-XS	347
+#   Moose	347
+#   Package-Stash-XS	347
+#   Params-Validate	342
+#   DateTime	298
+#   DBI	246
+#   List-MoreUtils-XS	219
+#   Net-SSLeay	214
+#   IO-Tty	158
+#   PerlIO-utf8_strict	142
+#   XML-Parser	120
+#   DBD-SQLite	116
+#   Template-Toolkit	115
+#   TermReadKey	100
+#   Sub-Name	91
+#   XML-LibXML	91
+#   JSON-XS	82
+#   Parse-RecDescent	76
+#   PadWalker	67
+#   Data-UUID	65
+#   YAML-LibYAML	64
+#   Crypt-URandom	59
+#   Class-XSAccessor	52
+#   Mouse	49
+#   Scalar-Util-Numeric	48
+#   JavaScript-QuickJS	43
+#
+# each admitted distribution, one `dist:` line: Name TAB the frame's path TAB sha256 of the tarball TAB the tree digest (PCLRosetta::tree_digest)
+# dist: Acme-Boolean	G/GU/GUGOD/Acme-Boolean-0.7.tar.gz	7ccfdf3b28cfe9dc6a1d75ea504cb3bca1385f4df5563d0896d6291c583eb273	2ce0303a471bf8edf193c826e0b0a873ff72ea51813606bf1993cca8f25570c5
+# dist: Acme-Everything	A/AD/ADAMK/Acme-Everything-1.01.tar.gz	464f73fe5be6ef76eefc61736d8b2acbb15897d9a642fefb5e39827581705be8	4845745bcc138e0580c439151912bf617cece8f9ff6172d4fdebdfff338b636e
+# dist: Acme-Geo-Whitwell-Name	M/MC/MCMAHON/Acme-Geo-Whitwell-Name-0.04.tar.gz	afec16849df7fd38530bdbbb02bbee464db16ab1d22871b54c689c562cd9e557	f0645f5504d08272e6b334426d72c4ced9a58c8ae1567567920e588b966b53c1
+# dist: Acme-List-CarCdr	J/JM/JMATES/Acme-List-CarCdr-0.01.tar.gz	0929175144d1a7fc8a7f454bdd0812af06dad16287fc54e1dc0c31a05d4cac03	c55764665b86fc60f3ef63f78ffcee0fcc4405b08d49df79ddd65a2166923061
+# dist: Acme-Syntax-Python	P/PE/PEDLAR/Acme-Syntax-Python-0.02.tar.gz	fb0b12e1e375fe54862722d9cd1398ca175fb6428f368b0d91e140397bc63414	4b4c462f4b6d128b5786e3c503bd0a575965fd3247eb9e8d3d1901b2f1b6fdaf
+# dist: Algorithm-Toy-HashSC	J/JM/JMATES/Algorithm-Toy-HashSC-0.02.tar.gz	c15b83243302aeec3b27323c08ac72bbe9166bfae86827f1047f53800b208ce5	ba8494d421823687e96cd3e6b0f09ec2441b9eac44f008e4ffe07934c7ac3660
+# dist: Alien-Prototype	G/GT/GTERMARS/Alien-Prototype-v1.6.0.3.tar.gz	52be40cc3f462ae439df60a03adbeb97df67c537d77c9975904b7bd70c5d1c0f	afe17802342b57fe7ac64fe182a0fd15c076736df8e09f9d74a81268749028b1
+# dist: App-HL7-Compare	B/BR/BRTASTIC/App-HL7-Compare-0.004.tar.gz	6198d4650a136f7576d27b823a165ec4dafd959e912aa37a2bb32cbe01dce8e7	8abab55bfd9de2d53a521e09a254f341a7cc120118a05eb376da4055147b792f
+# dist: App-cpanel	E/ET/ETJ/App-cpanel-0.006.tar.gz	91a337c190bd2aadd2e74f44d126d030921c05f4f7d8e19d1639be857e59dc50	43b2a8ac30cf2d4f334a51b38404c80ffd7f18e1170fb2341633a86e6907f92e
+# dist: App-diffdir	I/IV/IVANWILLS/App-diffdir-0.9.tar.gz	3a369bda584f8644ad1e0a03dc81e987fcd88ff4e76a41d24e3e09c619987bce	4c3ad02a8993c9a639da1debf8c1a9822e8f76f8006695983eb20d847803be8e
+# dist: App-pmuninstall	X/XA/XAICRON/App-pmuninstall-0.33.tar.gz	f05a12435124046a2a45bce49f283216797e71fe1b129bcf43b3f04887c89aff	8eb5939c173969a103647ef3e7705ebd22ce2fafd9672242be6a9e77a19e7b25
+# dist: Async-Queue	T/TO/TOSHIOITO/Async-Queue-0.021.tar.gz	e66df58adeadf74a8015f3e4438a7821e751a7fe1e651a0c1ce1ee7bc3416031	51659eecdcb299987dea5850b4ad7fc15b443a1d034d71d7201a3e96fbec649f
+# dist: AudioFile-Info-Ogg-Vorbis-Header-PurePerl	D/DA/DAVECROSS/AudioFile-Info-Ogg-Vorbis-Header-PurePerl-v1.5.5.tar.gz	070f5f6109a282d1c90b108b84c8316378c760c261f2d1b860c8629662dd7eb9	fb3385f79a317fad76526b4e6378a951a476eb745b3b386dfb8ec272e60e558c
+# dist: CAD-Mesh3D	P/PE/PETERCJ/CAD-Mesh3D-0.006003.tar.gz	afc3a1455921209fcbfd5a1f21473e928d42815d1b83547065e8b8317fd62420	0cd488c03dd6963e53361405ac344e14ee02cf199e22489f716b6f553df94b77
+# dist: CGI-Builder	D/DO/DOMIZIO/CGI-Builder-1.36.tar.gz	daa0d66d11ec92be3db13a62aeb845576c2533e27d141c8c1acac7dd7af8ad29	57f775a2e96ba31fa5fe8572f35c9349991990be736ef04daa13b4b51611a041
+# dist: CGI-Echo	R/RS/RSAVAGE/CGI-Echo-1.08.tgz	03a709c38309a562d55ef6aa6ab40ac4f91e9ef50c3787e9d223201fb3e85851	b3ae876d65634a3fea642ba136a42ad2ffe575b27fb1979aed3899542ba22b30
+# dist: CSS-Tidy	B/BK/BKB/CSS-Tidy-0.04.tar.gz	9c0d0c02b265971bbf719006d5205cbc2a0e5c195f5b810456299e7955dbaf9d	9b08aba49c0412af557b9fa2f05962deba16ef498eba1a37c245c02758ef6513
+# dist: CXC-Types-Astro-Coords	D/DJ/DJERIUS/CXC-Types-Astro-Coords-0.12.tar.gz	7abe96dae7def7e51a5b27055c2215831dc6386ca8baae6d8cfd4075b89208e3	c0ba9edf9e02e03f33dcc5e930da73fd17c9c62c6af957f89e9034f8ecac62fa
+# dist: Class-Autouse	E/ET/ETHER/Class-Autouse-2.02.tar.gz	538e9575423a8185d8c9f1b92e71e21e44bb9414deb060adb9467a0bad490898	7ca371aaab0fe3e62d84688f65cf788a9eb125156dc12f8ee44814e4bcfae142
+# dist: Class-Unload	I/IL/ILMARI/Class-Unload-0.12.tar.gz	2508039578fb5457fdffb22d8fa6f90be295c30417901d0fd975744e55922696	e6a98f30f4f6f1c0cfebedefcf0bc7695eba687104c67b0cc01128969c765c40
+# dist: Config-Locale	B/BL/BLUEFEET/Config-Locale-0.10.tar.gz	c970805e0e77a86714b29bdd6435938f99c4d8bf3874ca229e6c7bb98fdae57f	e088544fb8860a3334be9fc7759794bae83975728ff856b4b040ab771c12a47b
+# dist: DBIx-ParseError-MySQL	G/GS/GSG/DBIx-ParseError-MySQL-v1.0.7.tar.gz	d043b8f138b6e949fd817dd110624e8fe1f2107efa9655c86f95b090a46355d0	24370dcf5732cb19217180ca97da8ed9006d0fd75149d859a1f54e0e535c18e1
+# dist: Daje-Generate-Templates	J/JA/JANESKIL/Tools/Daje-Generate-Templates-1.04.tar.gz	b087d34ef949b18ab9b67d71e7e5abf665eb0ef1974457e984b01f68fdf8d856	46ceeaf0b22bb7fea34d81fdd13546eca1daad8a0278f76a95aead5ab4735dd4
+# dist: Dancer2-Plugin-AppRole-Helper	M/MI/MITHALDU/Dancer2-Plugin-AppRole-Helper-1.152121.tar.gz	abfd2b61d786cecf0ae6fa7da9dc4698071874792f1078e49b48c74e775714cb	fe8f80f08e1b8363a8f4c45620d3855d9fceefd1fba13e1cf00c3ed884ac2051
+# dist: Data-CSel-WrapStruct	P/PE/PERLANCAR/Data-CSel-WrapStruct-0.008.tar.gz	ccbcac44ef829ab8153a4205c35006bf276286ffaaf804c3ac292233abc49264	7ca9f36d62dfea35ed2470533e3718e768a4720ee06324701064501bfaae7b8b
+# dist: Data-OptList-Object	T/TO/TOBYINK/Data-OptList-Object-0.001003.tar.gz	3c358584c217c51a3abe6d813eabe435d28f9bdbae005c6eca2981c00ce1d6f9	6971adfc74afac9c01f57d7f85bdcbc37eb501829537d91857c2f8a647c63f4f
+# dist: Data-ValidateInterdependent	A/AM/AMON/Data-ValidateInterdependent-0.000001.tar.gz	9c5a3586521d47b3d42ffef1ea5be8b0bbc88a4ea4abb61db520c3c77d17dd85	64422882520881c08221f430a20b0c9cf3ec87b9ed988854519f2467abb43b97
+# dist: Data-Validation	P/PJ/PJFL/data-validation/Data-Validation-0.28.1.tar.gz	80174958312cfb32edbd1516790e842a162920e770b45723391f4d439a4c0d77	d6c7a1377754388b6fa292976a831c4acbcc0c858d4b9ff18eab8c0fbac10d5e
+# dist: Date-Holidays-BY	B/BE/BESINT/Date-Holidays-BY-3.2027.0.tar.gz	905f45e3e7433b6ccbee1e02b3b966e2cfbfe47499318e0ef211bfa64371a705	0805d77c28eaf5c0ce6c5b21f0aa289c90ac43b62ea16211ad00d569fc3be662
+# dist: Device-PCD8544	T/TM/TMURRAY/Device-PCD8544-0.0268329147520525.tar.gz	58fc76be908535c1070a486aa0701e63e2b1ec7636b13b9d16aad5268a7075d7	8d2ba7dc4edb28f796919316313228a01a39d1f6972c570ba09c6b52eaf41233
+# dist: Dir-Manifest	S/SH/SHLOMIF/Dir-Manifest-0.6.1.tar.gz	84ff7226873d5e8656ec77344c0838c153a9f015b46b60e1fe8798bb2927e505	4168689892ac4c43e1492ea88d79e73f56dad6bdbbbe158ba3a35663d918ee59
+# dist: Dist-Zilla-Util-RoleDB	K/KE/KENTNL/Dist-Zilla-Util-RoleDB-0.004001.tar.gz	d3aaa00d353cb4dbcfc9420518f0030abf3175b714636dc8094e58597d6463a4	9bef2f6d3f5d6f91464f7339897d99c1501913798f4079adae862879effe2f12
+# dist: Eval-WithLexicals	H/HA/HAARG/Eval-WithLexicals-1.003006.tar.gz	66f127e69451cc3ae44c49143a70bbe11e1adb8120bf3ef8ecac908301ae0974	f726d682b0e9f7f6130030f1fbd1795b2666a4d7e3ad1833d9bf8a6b8ae205e8
+# dist: Event-Notify	D/DM/DMAKI/Event-Notify-0.00005.tar.gz	c194fc6440d88f4aaed986480b5e38c8eea2c1d9295427bda9cfbb028f223dfa	62959f739e5b3b2f8061b663bf40d03893579f1511e1b42bc25a78e79d2a09af
+# dist: File-Find-Rule-DirectoryEmpty	L/LE/LEOCHARRE/File-Find-Rule-DirectoryEmpty-1.11.tar.gz	2b838a4db5b7cb2b6058ed877b377477b5f77e2e7df5f38ffbc08b3e5f67a9ac	0b7ad433000003d8dd1268f786e6a05f8f82e1d19d4efae08383bcecc05b25f8
+# dist: File-is	J/JK/JKUTEJ/File-is-0.04.tar.gz	b58b853d75f4d796cde7e1789fbf338307702e9b10ee71a35d1af304eefdddb7	aac5553a9c7e7425f300600dfc3e637863de5af61df977df79a83a4e86a3e2fb
+# dist: FreeDesktop-Icons	H/HA/HANJE/FreeDesktop-Icons-0.04.tar.gz	1f780a4924f0c3b2455f691397339e7ae8ef2b0ce7a67c4124fdb05d5b6815a1	494ca538a463ee512a29106f9c9597203c3688ae88e6e4274c4954af741c01a6
+# dist: HTTP-Body-Builder	T/TO/TOKUHIROM/HTTP-Body-Builder-0.04.tar.gz	02e98852df088e7de9af659c8335cbe0b03d7e4b0406d43d98b8af0f2768a6d3	b65a3a29c48582784c36665839a8722c7fb97f316eda8f6fb2e488848fca19a6
+# dist: HealthCheck-Diagnostic-SMTP	G/GS/GSG/HealthCheck-Diagnostic-SMTP-v0.0.4.tar.gz	2137bd80c69a4827c14c16dfe3425395693bb1cc6c0e9712aaa1d2a16a41975a	76f503b9e3ee52a16dae01e2fa71c88906ea1fada457f13170be9cf73202d774
+# dist: IO-ReadHandle-Include	L/LS/LSTROUS/IO-ReadHandle-Include-v1.2.1.tar.gz	827e6e4ed10de069351f6fc94524947a1148a182a7110e9a9c9bf9978bd3e12d	9b3501c08263eac077b15fd823a92f8f386fd2a983fb34e9f10c4dd25646b2e6
+# dist: IPC-Run3-Shell	H/HA/HAUKEX/IPC-Run3-Shell-0.58.tar.gz	6fe14cf28fc4a89ad76f2bb10fb43c242999a081b0cd4ed60bf0b6b04e7ff829	8b57feeb92c5da76dde72c0dc587d939549933a1840b4b7fbebb3ca297a499a9
+# dist: JSON5	K/KA/KARUPA/JSON5-0.01.tar.gz	d51c5c703be00902382ae3eb9c0b731b4d52d2fea3d5cda074087bc1dcf4d73d	cbd8aa4bb50c12b5da4bcf69f7b4de9818ad8bb5ad0541a2f22366ef939f82ac
+# dist: Lingua-AIN-Romanize	K/KO/KOKOGIKO/Lingua-AIN-Romanize-0.0.2.tar.gz	43dc4fa4736b5372c97b6678e0ad80392dfc2c8f5657e3883b288ddd511d313b	90e05c89489dfb2ac236726d4bd15270e296b085aecc6a43f3cfc71083dbf311
+# dist: Log-Radis	Z/ZU/ZURBORG/Log-Radis-0.003.tar.gz	8a8c418c463d53817104b8830ee84ebbc69359b0e690366c00cdc158065f03a3	8e2aa6ad5819b03dc983fca98158ccb134595a1c3189ee6ef430c31fd8bb0c40
+# dist: Log-Stack	Z/ZU/ZURBORG/Log-Stack-0.001.tar.gz	a363f6aba2d8255385436caa11210852e0c5f2ed17762caf2be6f2d4aa7440c9	522491cf9b16e25011145a125ece32470ff8a32782434914291985e2e78533b6
+# dist: Mail-DataFeed-Abusix	M/MB/MBRADSHAW/Mail-DataFeed-Abusix-2.20210112.tar.gz	295238c43ce1a46e55e3aee41618308eede1de6e55a426b7ecb04a501a26acc3	6c30ebcc86db11c06bd24f100a64d7f243a1ede599583d0e2aaaf7262a610ce4
+# dist: Map-Tube-Exception	M/MA/MANWAR/Map-Tube-Exception-3.25.tar.gz	bdde0fa7ed02eddde460c07384cb52d7b16c5a5377a4e3a6c75be8dc8cf4a92d	f21cfbc6a3e0c71a8bf26ff85dafff4dc7cada80867c773f71841e951cf4c06d
+# dist: Markdown-Publish	A/AS/ASPEER/Markdown-Publish-1.005.tar.gz	5c3a2b54b833b1028e4408b669e0c38fb8fe7e08932fe86d15d809bb56a400fe	801a0a7b9216d8ae0588834016197a7669d71d0426998f935c22b122e05b6a86
+# dist: Math-SMA	E/ES/ESAYM/Math-SMA-0.01.tar.gz	e838be2395cdcfd6f5befe4ed705cf03441ac613f5a6426186193f9c20b6a19f	f6669167114992068c2fb1643cb6aa8c51d99e3c49512a1c5bbefeba9dbe51de
+# dist: Microarray-ExprSet	J/JO/JOKERGOO/Microarray-ExprSet-0.11.tar.gz	5c68056ce7969390c04f67560e17355054d2b6cc9a48f88633740b58520e9cbd	fc7be4a3faeb9c9b41a3e337e274aa9a7fb02b19262796f43b2425bdfdce5817
+# dist: Module-Install-1.20-withdate	E/ET/ETHER/Module-Install-1.20-withdate.tar.gz	d186ac95305c6a8267f694cf7c0b9b0dd85b31dcc802ca150cd101e0f4949b5f	39267c39091780d0b77e15b16a2554018c93d3fd8855b35d403e939424924a48
+# dist: Mojolicious-Plugin-Log-Any	D/DB/DBOOK/Mojolicious-Plugin-Log-Any-v2.0.0.tar.gz	bba07ad82055c5dccad10c1d701524e3c60df562cba457002637c478c0d0b358	857301900601f0f3cdcc9a962073c305754a2d962b7d23a0020a83647f95dac1
+# dist: Mojolicious-Plugin-Mobi	W/WE/WEBY/Mojolicious-Plugin-Mobi-0.7.tar.gz	4b7797fc4db4a90034bf25f1d3c7a127b03cd1dbc840b02176ef9baa67db3019	200f59d11f356edad63d97b971918bead401c3db6ea0be98d031ff36c285681c
+# dist: Mojolicious-Plugin-ModeHelpers	S/SR/SRCHULO/Mojolicious-Plugin-ModeHelpers-0.04.tar.gz	615b5e06f9241483713a0d7e3cea08c5ab2904f32dd5b8fa10d3f9e8937a5f2c	0c67513a739b7d0a6ced3c1654ea163d86958934c7be24b1375181bf5dab2829
+# dist: Mojolicious-Plugin-ReplyTime	S/SA/SADAMS/Mojolicious-Plugin-ReplyTime-0.02.tar.gz	d036903448f43af46c911906a0d2bfa20ae857c6be2252c3967a98b747e382e2	6cfc9819c9f46dd3f64f9baa1d308dbd12570d4bd4429e7a359fa1f069883c67
+# dist: Mojolicious-Plugin-WWWSession	H/HO/HOREA/Mojolicious/Mojolicious-Plugin-WWWSession-0.06.tar.gz	660101a87d0555ac43c32a6a0016120b59b9a1176bcb337f5a009f1ab9c49263	03923b03ac8ca684856f450b9e648548ad804cf74e27951b2d2e6fa50d0bb790
+# dist: Monjon	T/TO/TOBYINK/Monjon-0.004.tar.gz	4d9f1d2e9d2971d51fb7d078adb331498e79aee0275fa20eb77327e533943700	f9929a800aa6f530830190b3a362b549235c69a631ce2b962c75116956f515e3
+# dist: MooseX-Log-Log4perl	L/LA/LAMMEL/MooseX-Log-Log4perl-0.47.tar.gz	da0be319762066ef0546f54ecf42b0da6d2463a932a55e06e6161678e21078d3	0abc5ede54549750124cb5ddf2c50323899bd63bc6c3135a9749d324a42b6c47
+# dist: Music-MelodicDevice-Ornamentation	G/GE/GENE/Music-MelodicDevice-Ornamentation-0.0706.tar.gz	8360ae760716e6114a273a03426c058cbdecf71487f83e091593db5fc2060c49	1e87c43732916721bc180585b786dcae4bf992109899fabf3749518a46e068cd
+# dist: Net-FattureInCloud	A/AR/ARTHAS/Net-FattureInCloud-0.2.3.tar.gz	6cb7b0f6b7847206d4fb061944e0012df8f3e59cbc8d90f86932f0bad0b37aed	f871b1018ed13b6612454253e87a8936fc7395e2c23567979708e7a718c02f53
+# dist: Net-Telnet-Cisco	V/VI/VINSWORLD/Net-Telnet-Cisco-1.12.tar.gz	b39bcbc6f1ad52df740245cb972f8551d17fa87fa472758ed783a31fc686e0d8	2ac80445ba5443c6ab43f7966fe30d09e4de29966274b7c37989f20765b9128d
+# dist: OAuth2-Box	R/RE/RENEEB/OAuth2-Box-0.03.tar.gz	31a3264d16ac1471c3a169858aeb98c0f45a2abf0f060461b6981e106d5e5bce	9040be3cb72989a7d3d5403ac2f2c6759415040805051c2efe2fcf5b307b3523
+# dist: Oktest	K/KW/KWATCH/Oktest-0.0103.tar.gz	ced07ce208f59d8ee677fb88ab9fa101d380fbd287b1377f1d52e40377109906	82e52e1d1175eb7f3678133caec3f8053ee0d473bf28142ca70f2a4997e86576
+# dist: Package-Builder	D/DR/DRAUONER/Package-Builder-5.03.tar.gz	eeb6e6562c692e95d5157c61ecb59ba398d11593c604f423d56ad15f8f5eb6de	55c82d2107d8459653d988aff2614f19ea5a73b1966b00022cd2ad97b4163220
+# dist: Path-Class-Each	A/AN/ANDYA/Path-Class-Each-0.03.tar.gz	b001611893429f05c9b72196ede414af918b2c520befaff4fa32e9db67fe1c6f	a80e96f6a65ee5c1fc7d17748a480729e92e23a65fb35063a9e14f15df16368f
+# dist: Physics-CPD	J/JO/JOVAN/Physics-CPD-0.03.tar.gz	d3c55d6c014c0d2682db014270e354ea57f6ac9c2319da5cdbb98667cc612e0f	7765f8cf0355cacfda6d3f1c3cbdedee25e16b0b0f87304c6682d8227f930b07
+# dist: Regexp-Common-microsyntax	G/GA/GAVINC/Regexp-Common-microsyntax-0.02.tar.gz	3977ba64c6ca9be50f81f6067d747f62b7052b7ef83e639ebe36f48e0952b800	c0c500b6ead3b804e4d9aa6085c692e209fab72ae9d5d7a0fa8e4c2e38c61dca
+# dist: RxPerl-Mojo	K/KA/KARJALA/RxPerl-Mojo-v6.8.2.tar.gz	48016ebf02deeff3006767f82b065bbed92b894217ada887e44fc97bb3edac3b	3ab98e37aacfc63eb6ee319e652edf757df864f86e2fef9b43e269e73de07f8b
+# dist: SNS-Notification	J/JL/JLMARTIN/SNS-Notification-0.03.tar.gz	c674b3334459860280e215b37fdd13e5c180d23dfd6f1ec7443cd98edc941f70	d62d88954133466261778d94cee18741a7d6297e3cf86ff87b573e32410d8865
+# dist: Scalar-Classify	D/DO/DOOM/Scalar-Classify-0.02.tar.gz	b7a65671295e2e9eb0ea1a7acd593bfbdcef47d19969b49ab596db09e851a008	a603bca76a610fa2bf7ad9fd927c681c77f52def867da598c3fbbb1dabfb9792
+# dist: Statistics-TheilSen	J/JI/JIMI/Statistics-TheilSen-0.03.tar.gz	b73f6364e21d64f02ff96e627b23b452244bae5d04a4ab2f54ca61fbc7fa5a7b	d62b41a847ddea57b2e013276c49ad5851823e8ca90b7d7dee5656720551d14b
+# dist: String-Koremutake	L/LB/LBROCARD/String-Koremutake-0.30.tar.gz	2d61f02e8fca2e9b3097678b1472f84b825b2cca95c1eb1a99d1593024d537ba	25fc95f71f26ee67a57310ab1422a151c9400a687329b04db8683ff74af37b3f
+# dist: Sub-MultiMethod	T/TO/TOBYINK/Sub-MultiMethod-1.003.tar.gz	1246dba0b835619465ea5595c9d4f93456fa2d81389e07f4502d95766968a056	26534d738e6ee488ed5eed34fccb00b24d9359b00c003b6501932afecdc0d7a3
+# dist: Sub-Params	B/BA/BARNEY/Sub-Params-1.0.0.tar.gz	ccf74925dff82e34f7c96bc47b60155787844a538c65b0d7c80a14547e53c683	0c01e15c55d33300752defda3a96d96c2cc46fbe2bee29c5a102253dffde0b53
+# dist: Sub-Rate	F/FU/FUJIWARA/Sub-Rate-0.06.tar.gz	26d648fbcab93d2050d9fb56f496bdd8efc04b40d618c3c42ae7291a0ee69d8a	32f21e81c8518599a5db791e19a56c78e4f67949f68d6e38754c5542ef54267a
+# dist: Sys-Signals-Block	M/MS/MSCHOUT/Sys-Signals-Block-0.11.tar.gz	cc3bcbdb13f1cc9c00011092f006da41ebc16da60c27d1e0b9e47d399b57e72e	6a1621d5374cb2b7cfc739f0591089f383c5023ddd95034a35b86f42b5bd94c6
+# dist: Test-Archive-Libarchive	P/PL/PLICEASE/Test-Archive-Libarchive-0.02.tar.gz	2b1918671e05da2d9d222c10c7d917585a624186feafb8f84908599c34702751	9c1fbcc1607a728a9391e29c35677d47014bbf8f7e7d43b23f8faa0858cf160a
+# dist: Test-JSON-Entails	V/VO/VOJ/Test-JSON-Entails-0.2.tar.gz	84a5d236f366608a2ccb40326834f55fced44a2280e0bec62d33ad4a26049833	9f50adc70f3d60932f52d73f3b92cd87ee483a1fe32dad2887372c15c7063087
+# dist: Test-TCP-Multi	D/DM/DMAKI/Test-TCP-Multi-0.00004.tar.gz	2f8d04b767f4e26c0094d0d5b4f26b9a1de1504879cf903b54dc8cbdcc7655aa	b4fedf4d29fec7481f49512e19091536e6f797d2c632d11e1b7913932f6f30ae
+# dist: Test-TestCoverage	R/RE/RENEEB/Test-TestCoverage-0.12.tar.gz	0d7ffb636fa5cea8f51adc506015b0a4c6ea05f56fab03435cc7737448b7f5d0	bb1cb5ebf2b196963704919af16a8ba85836e8ca963fd2e30870b51fa7ac817e
+# dist: Text-ANSI-Highlight	U/UT/UTASHIRO/Text-ANSI-Highlight-0.04.tar.gz	0a25ebf495dc995d78cdf53fd9951cd47e002b3811fef93fba8deb1a5c86d027	dc8e0a89f2e6dd5af1397ab9a090951e7fe71f74b48f8ed8dfde6f2899306e76
+# dist: Text-Format	S/SH/SHLOMIF/Text-Format-0.63.tar.gz	fc64654f7d8da7071760ea0116e112b6d661b0a7bc3188dff1b2d52fb6a663cb	7a907c36b87c24479b743bd26ae64ddec3bed4e0b93f5d2f0354faf3c83aebda
+# dist: Text-TFIDF-Ngram	G/GE/GENE/Text-TFIDF-Ngram-0.0509.tar.gz	d3cb44b06a0eb5054408fb927b7f376867de04c614f3740979462b387d36a645	3059f17761f89f80d68dda9e5d6b5eaa6119018a63a85ca427ea413c42b37014
+# dist: Throwable-SugarFactory	M/MI/MITHALDU/Throwable-SugarFactory-0.213360.tar.gz	16e731f7e14d1226bc65c662cae291518fb53ae4f16a7a55090ab0d25e228f28	7aab9c6bde318dbed405871d70a9fccbf6c014921b606ba64844d6af3835ccec
+# dist: URI-magnet	G/GA/GARU/URI-magnet-0.03.tar.gz	02ecc4c54bda97b6f95b50826b4d0a5de29b0dd621a2e7d94367dff8c9a81259	7b1c093be5da01b6de7e0974c6c7f02385f64552a5ae496d7fa8493c106efe40
+# dist: Unexpected	P/PJ/PJFL/unexpected/Unexpected-1.0.1.tar.gz	791cbc2ddb8ea72459ea0ad9fb44ec2a868c2ffe0a685e2840cf4b4237de15ca	8859a7589fbfdfa39920e5f541d9ae285b9b8207d6f5940ea41579d56f6d2bf1
+# dist: Unix-SearchPathGuess	M/MI/MIKO/Unix-SearchPathGuess-0.11.tar.gz	421d159fac5b00d956069b80a4f51341800ce275cdb7a0acc16c12363a647fbd	bcbd9e5a4be8da198f57d091aacc656808ccead55ab08a2127986ab2362203b8
+# dist: WebService-Wikimapia	M/MA/MANWAR/WebService-Wikimapia-0.14.tar.gz	fa4a017b7f157e8f9b7ab734e7b7173baac3ea969e04a8aeda3ed5b99fd0503f	916987f12ead4d0ce3f3c93c3962dbbdf847be5f13cd45da1896211b900b52a7
+# dist: aliased-factory	E/EW/EWILHELM/aliased-factory-v0.0.1.tar.gz	866770969250e25e47dd7bfb18da9c3cd7bc987f22504f32a27d0d0ac989e122	dc85b6b296347e4f3e0b3862abdd5e896fad476abfe016e4195b1ca94f49af44
+# dist: autolocale	H/HI/HIDEAKIO/autolocale-0.07.tar.gz	4422f1f1ef60e31c8ce2089e88ddd8f34a386bddbc774ed05c6f514f51d27904	999118fe496f28525f8c459470c9d4558947812622f2c804e6f0d3aa2338ac1b
+# dist: i18n	A/AU/AUDREYT/i18n-0.13.tar.gz	2dbc3e4e25b41578cd83508fe011209e8f3c2b259fa4b5b6eafaac0d6ce4b457	7a32a8808e8f9990aee698a2ff75c418031c625b6b7aaa477d2b53b6ce1c1c2f
+#
+# each admitted distribution's closure, one `closure:` line: Name TAB its stratum TAB its dependencies' directories in closure order
+# closure: Acme-Boolean	O	boolean-0.46
+# closure: Acme-Everything	O	CPANPLUS-0.9916 Class-Autouse-2.02 prefork-1.05
+# closure: Acme-Geo-Whitwell-Name	O	Test-Exception-0.43 Sub-Uplevel-0.2800
+# closure: Acme-List-CarCdr	M	Moo-2.005005 Test-Exception-0.43 Class-Method-Modifiers-2.15 Role-Tiny-2.002005 Sub-Quote-2.006009 Sub-Uplevel-0.2800
+# closure: Acme-Syntax-Python	O	Module-Build-0.4234
+# closure: Algorithm-Toy-HashSC	M	Moo-2.005005 namespace-clean-0.27 B-Hooks-EndOfScope-0.28 Class-Method-Modifiers-2.15 Package-Stash-0.40 Role-Tiny-2.002005 Sub-Quote-2.006009 Dist-CheckConflicts-0.11 Module-Implementation-0.09 Sub-Exporter-Progressive-0.001013 Module-Runtime-0.018 Try-Tiny-0.32
+# closure: Alien-Prototype	O	Test-Exception-0.43 Sub-Uplevel-0.2800
+# closure: App-HL7-Compare	M	Moo-2.005005 Mooish-AttributeBuilder-1.003 Type-Tiny-2.010001 Class-Method-Modifiers-2.15 Exporter-Tiny-1.006003 Role-Tiny-2.002005 Sub-Quote-2.006009
+# closure: App-cpanel	O	Mojolicious-9.54
+# closure: App-diffdir	M	Moo-2.005005 Path-Tiny-0.150 Test-Warnings-0.038 Text-Diff-1.46 Algorithm-Diff-1.201 Class-Method-Modifiers-2.15 Role-Tiny-2.002005 Sub-Quote-2.006009
+# closure: App-pmuninstall	O	CPAN-DistnameInfo-0.12 YAML-1.321
+# closure: Async-Queue	O	Test-Exception-0.43 Sub-Uplevel-0.2800
+# closure: AudioFile-Info-Ogg-Vorbis-Header-PurePerl	O	AudioFile-Info-v2.0.2 Module-Build-0.4234 Ogg-Vorbis-Header-PurePerl-1.05 YAML-1.321
+# closure: CAD-Mesh3D	O	CAD-Format-STL-v0.2.1 Math-Vector-Real-0.18 Test-Exception-0.43 Class-Accessor-Classy-v0.9.1 Sub-Uplevel-0.2800 Module-Build-0.4234
+# closure: CGI-Builder	O	IO-Util-1.5 OOTools-2.41
+# closure: CGI-Echo	O	Test-Pod-1.52
+# closure: CSS-Tidy	O	C-Tokenize-0.19 File-Slurper-0.014
+# closure: CXC-Types-Astro-Coords	O	Regexp-Common-2024080801 String-Interpolate-RE-0.12 Type-Tiny-2.010001 Exporter-Tiny-1.006003
+# closure: Class-Autouse	O	prefork-1.05
+# closure: Class-Unload	O	Class-Inspector-1.36 Test-Requires-0.11
+# closure: Config-Locale	M	Algorithm-Loops-1.032 Config-Any-0.33 Hash-Merge-0.302 Moo-2.005005 Path-Tiny-0.150 Type-Tiny-2.010001 namespace-clean-0.27 B-Hooks-EndOfScope-0.28 Class-Method-Modifiers-2.15 Clone-Choose-0.010 Exporter-Tiny-1.006003 Module-Pluggable-6.4 Package-Stash-0.40 Role-Tiny-2.002005 Sub-Quote-2.006009 Dist-CheckConflicts-0.11 Module-Implementation-0.09 Sub-Exporter-Progressive-0.001013 Module-Runtime-0.018 Try-Tiny-0.32
+# closure: DBIx-ParseError-MySQL	M	Moo-2.005005 Type-Tiny-2.010001 Class-Method-Modifiers-2.15 Exporter-Tiny-1.006003 Role-Tiny-2.002005 Sub-Quote-2.006009
+# closure: Daje-Generate-Templates	O	Mojolicious-9.54
+# closure: Dancer2-Plugin-AppRole-Helper	M	Moo-2.005005 Test-InDistDir-1.112071 strictures-2.000006 Class-Method-Modifiers-2.15 Role-Tiny-2.002005 Sub-Quote-2.006009
+# closure: Data-CSel-WrapStruct	O	Data-CSel-0.128 Data-Clean-0.508 Clone-PP-1.09 Data-Dmp-0.242 Log-ger-0.042 RoleBundle-TinyCommons-Tree-0.129 String-LineNumber-0.01 String-PerlQuote-0.02 Regexp-Stringify-0.06 Role-Tiny-2.002005 Test-Exception-0.43 Sub-Uplevel-0.2800
+# closure: Data-OptList-Object	O	Exporter-Tiny-1.006003 namespace-autoclean-0.31 B-Hooks-EndOfScope-0.28 namespace-clean-0.27 Module-Implementation-0.09 Package-Stash-0.40 Sub-Exporter-Progressive-0.001013 Dist-CheckConflicts-0.11 Module-Runtime-0.018 Try-Tiny-0.32
+# closure: Data-ValidateInterdependent	M	Module-Build-0.4234 Moo-2.005005 Test-Exception-0.43 Class-Method-Modifiers-2.15 Role-Tiny-2.002005 Sub-Quote-2.006009 Sub-Uplevel-0.2800
+# closure: Data-Validation	M	Class-Null-2.110730 Email-Valid-1.204 Exporter-Tiny-1.006003 Module-Build-0.4234 Module-Runtime-0.018 Moo-2.005005 Try-Tiny-0.32 Type-Tiny-2.010001 Unexpected-1.0.1 namespace-autoclean-0.31 B-Hooks-EndOfScope-0.28 Capture-Tiny-0.50 Class-Method-Modifiers-2.15 Devel-StackTrace-2.05 MailTools-2.22 Net-DNS-1.58 Net-Domain-TLD-1.75 Package-Stash-0.40 Role-Tiny-2.002005 Sub-Install-0.929 Sub-Quote-2.006009 namespace-clean-0.27 Digest-HMAC-1.05 Dist-CheckConflicts-0.11 Module-Implementation-0.09 Sub-Exporter-Progressive-0.001013 TimeDate-2.35
+# closure: Date-Holidays-BY	O	Module-Build-0.4234
+# closure: Device-PCD8544	M	Device-WebIO-0.022 Exception-Tiny-v0.2.1 Moo-2.005005 Test-Pod-1.52 namespace-clean-0.27 AnyEvent-7.17 B-Hooks-EndOfScope-0.28 Class-Accessor-Lite-0.08 Class-Method-Modifiers-2.15 Package-Stash-0.40 Role-Tiny-2.002005 Sub-Quote-2.006009 Dist-CheckConflicts-0.11 Module-Implementation-0.09 Sub-Exporter-Progressive-0.001013 Module-Runtime-0.018 Try-Tiny-0.32
+# closure: Dir-Manifest	M	Module-Build-0.4234 Moo-2.005005 Path-Tiny-0.150 Class-Method-Modifiers-2.15 Role-Tiny-2.002005 Sub-Quote-2.006009
+# closure: Dist-Zilla-Util-RoleDB	M	Module-Runtime-0.018 Moo-2.005005 Class-Method-Modifiers-2.15 Role-Tiny-2.002005 Sub-Quote-2.006009
+# closure: Eval-WithLexicals	M	Moo-2.005005 strictures-2.000006 Class-Method-Modifiers-2.15 Role-Tiny-2.002005 Sub-Quote-2.006009
+# closure: Event-Notify	O	Test-MockObject-1.20200122 UNIVERSAL-can-1.20140328 UNIVERSAL-isa-1.20171012
+# closure: File-Find-Rule-DirectoryEmpty	O	File-Find-Rule-0.35 Smart-Comments-1.06 Number-Compare-0.03 Text-Glob-0.11
+# closure: File-is	O	Test-Exception-0.43 Sub-Uplevel-0.2800
+# closure: FreeDesktop-Icons	O	Test-Deep-1.205
+# closure: HTTP-Body-Builder	O	URI-5.40 MIME-Base32-1.303
+# closure: HealthCheck-Diagnostic-SMTP	O	HealthCheck-v1.9.3
+# closure: IO-ReadHandle-Include	O	Path-Class-0.37
+# closure: IPC-Run3-Shell	O	Capture-Tiny-0.50 IPC-Run3-0.049 Test-Fatal-0.019 Try-Tiny-0.32
+# closure: JSON5	O	Text-TestBase-0.13 Class-Accessor-Lite-0.08
+# closure: Lingua-AIN-Romanize	O	Lingua-JA-Kana-0.07 Test-Base-0.89 Spiffy-0.46
+# closure: Log-Radis	M	JSON-4.11 Module-Build-0.4234 Moo-2.005005 Redis-2.000 Test-Exception-0.43 Test-Mock-Redis-0.22 strictures-2.000006 Class-Method-Modifiers-2.15 IO-Socket-Timeout-0.32 Package-Stash-0.40 Role-Tiny-2.002005 Sub-Quote-2.006009 Sub-Uplevel-0.2800 Try-Tiny-0.32 namespace-clean-0.27 B-Hooks-EndOfScope-0.28 Dist-CheckConflicts-0.11 Module-Implementation-0.09 PerlIO-via-Timeout-0.32 Module-Runtime-0.018 Sub-Exporter-Progressive-0.001013
+# closure: Log-Stack	M	Module-Build-0.4234 Moo-2.005005 Test-Exception-0.43 strictures-2.000006 Class-Method-Modifiers-2.15 Role-Tiny-2.002005 Sub-Quote-2.006009 Sub-Uplevel-0.2800
+# closure: Mail-DataFeed-Abusix	M	Moo-2.005005 Test-Exception-0.43 Class-Method-Modifiers-2.15 Role-Tiny-2.002005 Sub-Quote-2.006009 Sub-Uplevel-0.2800
+# closure: Map-Tube-Exception	M	Moo-2.005005 Throwable-1.001 namespace-autoclean-0.31 B-Hooks-EndOfScope-0.28 Class-Method-Modifiers-2.15 Devel-StackTrace-2.05 Module-Runtime-0.018 Role-Tiny-2.002005 Sub-Quote-2.006009 namespace-clean-0.27 Module-Implementation-0.09 Package-Stash-0.40 Sub-Exporter-Progressive-0.001013 Dist-CheckConflicts-0.11 Try-Tiny-0.32
+# closure: Markdown-Publish	O	IPC-Run3-0.049
+# closure: Math-SMA	M	Moo-2.005005 Test-Exception-0.43 namespace-autoclean-0.31 B-Hooks-EndOfScope-0.28 Class-Method-Modifiers-2.15 Role-Tiny-2.002005 Sub-Quote-2.006009 Sub-Uplevel-0.2800 namespace-clean-0.27 Module-Implementation-0.09 Package-Stash-0.40 Sub-Exporter-Progressive-0.001013 Dist-CheckConflicts-0.11 Module-Runtime-0.018 Try-Tiny-0.32
+# closure: Microarray-ExprSet	O	List-Vectorize-1.05
+# closure: Module-Install-1.20-withdate	O	File-Remove-1.61 Module-Build-0.4234 Module-ScanDeps-1.37 YAML-Tiny-1.76
+# closure: Mojolicious-Plugin-Log-Any	O	Import-Into-1.002005 Module-Runtime-0.018 Mojolicious-9.54 Role-Tiny-2.002005 Test-Needs-0.002010
+# closure: Mojolicious-Plugin-Mobi	O	Mojolicious-9.54
+# closure: Mojolicious-Plugin-ModeHelpers	O	Mojolicious-9.54 Test-Exception-0.43 Test-Pod-1.52 Sub-Uplevel-0.2800
+# closure: Mojolicious-Plugin-ReplyTime	O	Mojolicious-9.54
+# closure: Mojolicious-Plugin-WWWSession	O	Mojolicious-9.54 WWW-Session-0.12 JSON-4.11 Test-Deep-1.205 Test-Exception-0.43 Sub-Uplevel-0.2800
+# closure: Monjon	M	Import-Into-1.002005 Moo-2.005005 Test-Modern-0.013 Class-Method-Modifiers-2.15 Exporter-Tiny-1.006003 Module-Runtime-0.018 Role-Tiny-2.002005 Sub-Quote-2.006009 Test-API-0.010 Test-Deep-1.205 Test-Fatal-0.019 Test-Warnings-0.038 Try-Tiny-0.32
+# closure: MooseX-Log-Log4perl	M	IO-Stringy-2.113 Log-Log4perl-1.58 Moo-2.005005 Class-Method-Modifiers-2.15 Role-Tiny-2.002005 Sub-Quote-2.006009
+# closure: Music-MelodicDevice-Ornamentation	M	Data-Dumper-Compact-0.006000 List-SomeUtils-0.59 MIDI-Perl-0.84 Moo-2.005005 Music-Duration-0.0901 Music-PitchNum-0.09 Music-Scales-0.13 namespace-clean-0.27 strictures-2.000006 B-Hooks-EndOfScope-0.28 Class-Method-Modifiers-2.15 Module-Implementation-0.09 Mu-Tiny-0.000002 Package-Stash-0.40 Role-Tiny-2.002005 Sub-Quote-2.006009 Dist-CheckConflicts-0.11 Module-Runtime-0.018 Sub-Exporter-Progressive-0.001013 Try-Tiny-0.32
+# closure: Net-FattureInCloud	M	Mojolicious-9.54 Moo-2.005005 Test-Exception-0.43 namespace-clean-0.27 B-Hooks-EndOfScope-0.28 Class-Method-Modifiers-2.15 Package-Stash-0.40 Role-Tiny-2.002005 Sub-Quote-2.006009 Sub-Uplevel-0.2800 Dist-CheckConflicts-0.11 Module-Implementation-0.09 Sub-Exporter-Progressive-0.001013 Module-Runtime-0.018 Try-Tiny-0.32
+# closure: Net-Telnet-Cisco	O	Net-Telnet-3.05
+# closure: OAuth2-Box	M	Carp-Assert-0.22 JSON-4.11 Moo-2.005005 Test-Exception-0.43 Type-Tiny-2.010001 URI-5.40 Class-Method-Modifiers-2.15 Exporter-Tiny-1.006003 MIME-Base32-1.303 Role-Tiny-2.002005 Sub-Quote-2.006009 Sub-Uplevel-0.2800
+# closure: Oktest	O	Text-Diff-1.46 Algorithm-Diff-1.201
+# closure: Package-Builder	O	Text-Template-1.61
+# closure: Path-Class-Each	O	Path-Class-0.37
+# closure: Physics-CPD	M	Moo-2.005005 Class-Method-Modifiers-2.15 Role-Tiny-2.002005 Sub-Quote-2.006009
+# closure: Regexp-Common-microsyntax	O	Regexp-Common-2024080801 Test-Deep-1.205 YAML-1.321
+# closure: RxPerl-Mojo	O	Mojolicious-9.54 RxPerl-v6.30.1 Hash-Ordered-0.014
+# closure: SNS-Notification	M	Moo-2.005005 Test-Exception-0.43 Type-Tiny-2.010001 Class-Method-Modifiers-2.15 Exporter-Tiny-1.006003 Role-Tiny-2.002005 Sub-Quote-2.006009 Sub-Uplevel-0.2800
+# closure: Scalar-Classify	O	Test-Deep-1.205 Test-Exception-0.43 Sub-Uplevel-0.2800
+# closure: Statistics-TheilSen	O	Statistics-QuickMedian-0.03
+# closure: String-Koremutake	O	Error-0.17031 Test-Exception-0.43 Sub-Uplevel-0.2800
+# closure: Sub-MultiMethod	O	Class-Tiny-1.008 Exporter-Tiny-1.006003 Role-Hooks-0.008 Role-Tiny-2.002005 Test-Fatal-0.019 Test-Requires-0.11 Type-Tiny-2.010001 Class-Method-Modifiers-2.15 Try-Tiny-0.32
+# closure: Sub-Params	O	Ref-Util-0.204 Test-Deep-1.205 Test-Warnings-0.038
+# closure: Sub-Rate	M	Moo-2.005005 Class-Method-Modifiers-2.15 Role-Tiny-2.002005 Sub-Quote-2.006009
+# closure: Sys-Signals-Block	M	Moo-2.005005 MooX-ClassAttribute-0.011 Test-Exception-0.43 namespace-clean-0.27 strictures-2.000006 B-Hooks-EndOfScope-0.28 Class-Method-Modifiers-2.15 Exporter-Tiny-1.006003 Package-Stash-0.40 Role-Tiny-2.002005 Sub-Quote-2.006009 Sub-Uplevel-0.2800 Dist-CheckConflicts-0.11 Module-Implementation-0.09 Sub-Exporter-Progressive-0.001013 Module-Runtime-0.018 Try-Tiny-0.32
+# closure: Test-Archive-Libarchive	O	Ref-Util-0.204
+# closure: Test-JSON-Entails	O	JSON-Any-1.42
+# closure: Test-TCP-Multi	O	Test-SharedFork-0.35
+# closure: Test-TestCoverage	O	Devel-Symdump-2.18
+# closure: Text-ANSI-Highlight	O	IO-Factotum-0.05 Command-Run-1.06
+# closure: Text-Format	O	Module-Build-0.4234
+# closure: Text-TFIDF-Ngram	M	Lingua-EN-Ngram-0.03 Lingua-StopWords-0.12 Moo-2.005005 namespace-clean-0.27 strictures-2.000006 B-Hooks-EndOfScope-0.28 Class-Method-Modifiers-2.15 Package-Stash-0.40 Role-Tiny-2.002005 Sub-Quote-2.006009 Test-Exception-0.43 Dist-CheckConflicts-0.11 Module-Implementation-0.09 Sub-Exporter-Progressive-0.001013 Sub-Uplevel-0.2800 Module-Runtime-0.018 Try-Tiny-0.32
+# closure: Throwable-SugarFactory	M	Class-Inspector-1.36 Import-Into-1.002005 Module-Runtime-0.018 Moo-2.005005 Package-Variant-1.003002 String-CamelCase-0.04 Test-Fatal-0.019 Test-InDistDir-1.112071 Throwable-1.001 Try-Tiny-0.32 strictures-2.000006 Class-Method-Modifiers-2.15 Devel-StackTrace-2.05 Role-Tiny-2.002005 Sub-Quote-2.006009
+# closure: URI-magnet	O	URI-5.40 MIME-Base32-1.303
+# closure: Unexpected	M	Devel-StackTrace-2.05 Exporter-Tiny-1.006003 Module-Build-0.4234 Module-Runtime-0.018 Moo-2.005005 Package-Stash-0.40 Sub-Install-0.929 Test-Requires-0.11 Try-Tiny-0.32 Type-Tiny-2.010001 namespace-autoclean-0.31 strictures-2.000006 B-Hooks-EndOfScope-0.28 Class-Method-Modifiers-2.15 Dist-CheckConflicts-0.11 Module-Implementation-0.09 Role-Tiny-2.002005 Sub-Quote-2.006009 namespace-clean-0.27 Sub-Exporter-Progressive-0.001013
+# closure: Unix-SearchPathGuess	O	File-Which-1.27
+# closure: WebService-Wikimapia	M	JSON-4.11 Moo-2.005005 Throwable-1.001 namespace-autoclean-0.31 B-Hooks-EndOfScope-0.28 Class-Method-Modifiers-2.15 Devel-StackTrace-2.05 Module-Runtime-0.018 Role-Tiny-2.002005 Sub-Quote-2.006009 namespace-clean-0.27 Module-Implementation-0.09 Package-Stash-0.40 Sub-Exporter-Progressive-0.001013 Dist-CheckConflicts-0.11 Try-Tiny-0.32
+# closure: aliased-factory	O	Module-Build-0.4234
+# closure: autolocale	O	Test-Fatal-0.019 Try-Tiny-0.32
+# closure: i18n	O	Locale-Maketext-Lexicon-1.00
+#
+# each dependency, one `dep:` line: its directory TAB the frame's path TAB sha256 of the tarball TAB the tree digest [TAB seen-as-dep: its distribution lies in the reserved half]
+# dep: Algorithm-Diff-1.201	R/RJ/RJBS/Algorithm-Diff-1.201.tar.gz	0022da5982645d9ef0207f3eb9ef63e70e9713ed2340ed7b3850779b0d842a7d	dc9fceb13f99ef4875f219b49c8147ad4d232f7a0bd669b3dac0425402dc8cd4
+# dep: Algorithm-Loops-1.032	T/TY/TYEMQ/Algorithm-Loops-1.032.tar.gz	437eebed042093b365c1a90c65e53bf9ca2859dd889a0ae845fe9f9da3c6c006	290ef97421eee721adbf47b2bb7271bac4cbeaefd3c0df993f51c66c93205790
+# dep: AnyEvent-7.17	M/ML/MLEHMANN/AnyEvent-7.17.tar.gz	50beea689c098fe4aaeb83806c40b9fe7f946d5769acf99f849f099091a4b985	218832020adbf6076e9062395bb44126bb30265aa1a0f8e09410667f2906fa04
+# dep: AudioFile-Info-v2.0.2	D/DA/DAVECROSS/AudioFile-Info-v2.0.2.tar.gz	49a78d1c3f18ab901a16c2918e50ff4e0c9ab9c02ce395412a35331bbecd87c4	4eb86ad67a0b6788ea5d0b821a83ca7d05ef0bed203ecc492b5992a9a8252304
+# dep: B-Hooks-EndOfScope-0.28	E/ET/ETHER/B-Hooks-EndOfScope-0.28.tar.gz	edac77a17fc36620c8324cc194ce1fad2f02e9fcbe72d08ad0b2c47f0c7fd8ef	8575425fa6a06d8417216b7b28da098095ed4d212d03d8a7c90cfa415d9ae8f3
+# dep: C-Tokenize-0.19	B/BK/BKB/C-Tokenize-0.19.tar.gz	9749c4410450d0e97579a03ab9fe167d8d5222b5ef0de89843d709d7c5d6e11b	5268cca4e4f08f0a8977ee3a1072ca81e5abf4c3f8a16df98d6b5b87273dd621
+# dep: CAD-Format-STL-v0.2.1	E/EW/EWILHELM/CAD-Format-STL-v0.2.1.tar.gz	a8a1e743b51e7e0b82f4575f4474b2d1e608a85286232f45c42bf4661298dc5b	a6ca82115933facf982415042d1931a2627da07628702042eb947e27b4f7305f	seen-as-dep
+# dep: CPAN-DistnameInfo-0.12	G/GB/GBARR/CPAN-DistnameInfo-0.12.tar.gz	2f24fbe9f7eeacbc269d35fc61618322fc17be499ee0cd9018f370934a9f2435	abdff6a7f6fada3382d12bb15d9a82aa602dfd9751c93bc5bd45803eaebc1fe7
+# dep: CPANPLUS-0.9916	B/BI/BINGOS/CPANPLUS-0.9916.tar.gz	e7ca8b4fb8e54f5a76f4cb920c9191932d337c075eeb909d7dc35b1bbf88c564	ccda608a3228e2a555e605d1e1e59ce9a82f7f71e4858b8f0f85f3419c8b248b
+# dep: Capture-Tiny-0.50	D/DA/DAGOLDEN/Capture-Tiny-0.50.tar.gz	ca6e8d7ce7471c2be54e1009f64c367d7ee233a2894cacf52ebe6f53b04e81e5	38fce773382e1dd09ade755c13995ddf0596b538aba215cf14df2f4faaa3c0e8
+# dep: Carp-Assert-0.22	Y/YV/YVES/Carp-Assert-0.22.tar.gz	807ea97c6bed76ac2e4969efba7dae48fefeb9f28797f112671b3ac8a49355f7	7de7fb58e59e6a59ae7d13ae15924379c58fe5de56bd20ecf4f1c93a1e4a8020
+# dep: Class-Accessor-Classy-v0.9.1	E/EW/EWILHELM/Class-Accessor-Classy-v0.9.1.tar.gz	0e13d5d2cbdb1d241ee527a14b3c2c06d8234b25395ab44f85168f61a421fc5c	c4b9a48d0791603272630a8259b0dbdeb90ff2d432f84cd4f995936e7bc39f8f
+# dep: Class-Accessor-Lite-0.08	K/KA/KAZUHO/Class-Accessor-Lite-0.08.tar.gz	75b3b8ec8efe687677b63f0a10eef966e01f60735c56656ce75cbb44caba335a	73b0b7e4961c5abf841862c17ab0ed6eaa4c45af93cf5887c328f5236ac230ce	seen-as-dep
+# dep: Class-Autouse-2.02	E/ET/ETHER/Class-Autouse-2.02.tar.gz	538e9575423a8185d8c9f1b92e71e21e44bb9414deb060adb9467a0bad490898	7ca371aaab0fe3e62d84688f65cf788a9eb125156dc12f8ee44814e4bcfae142
+# dep: Class-Inspector-1.36	P/PL/PLICEASE/Class-Inspector-1.36.tar.gz	cc295d23a472687c24489d58226ead23b9fdc2588e522f0b5f0747741700694e	ec19849bddda88e2b806179e17a766c36307522bfd89cb9fb5d7d24829b2cb6b
+# dep: Class-Method-Modifiers-2.15	E/ET/ETHER/Class-Method-Modifiers-2.15.tar.gz	65cd85bfe475d066e9186f7a8cc636070985b30b0ebb1cde8681cf062c2e15fc	d8c5c983a7050363ed6250ac5328abac76efab12fcc73cba826806c562fc6596
+# dep: Class-Null-2.110730	M/MA/MARCEL/Class-Null-2.110730.tar.gz	5c3b46b3158a61edee72e7556e350191832b62936f6595e18852e18721d4d637	d1d73186d84f16d305ee1cbab8072c2a59c76da0aa400e95ffc523b33bbc845f
+# dep: Class-Tiny-1.008	D/DA/DAGOLDEN/Class-Tiny-1.008.tar.gz	ee058a63912fa1fcb9a72498f56ca421a2056dc7f9f4b67837446d6421815615	b9da8291f371b072d43c0036893939340695692ba8632688e97a7f4b9cdd18e2
+# dep: Clone-Choose-0.010	H/HE/HERMES/Clone-Choose-0.010.tar.gz	5623481f58cee8edb96cd202aad0df5622d427e5f748b253851dfd62e5123632	463462108e1d38b44da474ad5e49d4678b21908a364fa2edcd824cea47e8d2cf
+# dep: Clone-PP-1.09	N/NE/NEILB/Clone-PP-1.09.tar.gz	4bb44697ef82105bd8d6204e550796a1eea89ce7108a98e0b7bf3ae4700d1c34	41cf26f388caeed4ba98de27d11681ae049e154f060051214103031aca3da3e9
+# dep: Command-Run-1.06	U/UT/UTASHIRO/Command-Run-1.06.tar.gz	bdce7eb0cddeea6d580177b7e0c82a565908d21f73609dca8d3ceca2d98e0f9e	4d849a708bc426292f733ebdb6ed233189df88bf2140fbec04a5035f0a10e1f4
+# dep: Config-Any-0.33	H/HA/HAARG/Config-Any-0.33.tar.gz	c0668eb5f2cd355bf20557f04dc18a25474b7a0bcfa79562e3165d9a3c789333	f68ec32b101ec857d5866d715e64c6bc5be454c45b14fb4354cb65cc985bd919
+# dep: Data-CSel-0.128	P/PE/PERLANCAR/Data-CSel-0.128.tar.gz	1ad38f582468e0aa8f01f6c876426cd87c9b06546942450ee6d63f3f61efc6eb	fe4b6c40e432bc51bde7e50895b3490bdc48f0d69e899d15ea63d7c29e0bac14
+# dep: Data-Clean-0.508	P/PE/PERLANCAR/Data-Clean-0.508.tar.gz	f24802c09cd2c0e9dd2d742da90b960cf8112a2ddc7f4493c22ef67c7f250a39	97fc3ca6aa463b736c158fb93f96d71a23b28724149b85e80502c0c929fcc30e
+# dep: Data-Dmp-0.242	P/PE/PERLANCAR/Data-Dmp-0.242.tar.gz	b518f367a8ad6486118f9283c4bb9b6c6f818c4ee334402dda6b6c941925e871	93d8c0f62cd801e65aefb4a7f41bd0e4b2a96e78c39cafb6dbdb770470ec739e
+# dep: Data-Dumper-Compact-0.006000	M/MS/MSTROUT/Data-Dumper-Compact-0.006000.tar.gz	8e1e1b95c36436084a768ed0cd47977c63b6828c4899d3e7ea2f2a615b6953e7	663517798a7c593760eba3cfa209925e91493c1003f8ad41b30a962a51d47634
+# dep: Devel-StackTrace-2.05	D/DR/DROLSKY/Devel-StackTrace-2.05.tar.gz	63cb6196e986a7e578c4d28b3c780e7194835bfc78b68eeb8f00599d4444888c	d3636125b17df26c27c70fcf870b77f952fd8f0e1483ce157997e47d369d06c6
+# dep: Devel-Symdump-2.18	A/AN/ANDK/Devel-Symdump-2.18.tar.gz	826f81a107f5592a2516766ed43beb47e10cc83edc9ea48090b02a36040776c0	8b3b4ae784aa9c0d54c26279adc1c13b8c009c06b56e72ea4e664d3d0a34c9ce
+# dep: Device-WebIO-0.022	T/TM/TMURRAY/Device-WebIO-0.022.tar.gz	6305f1ba26c31e8b4ae61831aa1915e9ecf059d421a172222c1672d4a7deeafc	619ae54f97f0dfd8d44a41db4db31b8001448f0321738ee8f25d956f6e04c99b
+# dep: Digest-HMAC-1.05	A/AR/ARODLAND/Digest-HMAC-1.05.tar.gz	215cb59cba610745cfb2d4b3f8ef756d590e57e3ad7986a992e87c4969fcdc7a	aff03fb9c61634a3049f609d5c048681ede18b97c325cf6608019563baea3ce4
+# dep: Dist-CheckConflicts-0.11	D/DO/DOY/Dist-CheckConflicts-0.11.tar.gz	ea844b9686c94d666d9d444321d764490b2cde2f985c4165b4c2c77665caedc4	9b364b4dbcfae66aa13578cd4e2723b652832625906b15cd0eb661effe07d288
+# dep: Email-Valid-1.204	R/RJ/RJBS/Email-Valid-1.204.tar.gz	1c37a9b1bc76304859572b150a82c26bd4f12ec63d2d0b76505ac392104cb47f	e1a8722ebba0befc5cb08f3f00002cb15675df11f63a1029bdaf702829497fe4
+# dep: Error-0.17031	S/SH/SHLOMIF/Error-0.17031.tar.gz	0a85374cf9cbde5a5075f16e62246e5d36abde63ec08c5c5694f128f4546852f	c300376f89e6919222d59ae9e4c9078ea58cea46c12285d6c270cc37ddcdc8f8
+# dep: Exception-Tiny-v0.2.1	Y/YA/YAPPO/Exception-Tiny-v0.2.1.tar.gz	0c41019479c32097f8b2c716d35475d8426ee0e61a453a0bedeb37430c8de65d	646fb6127e80999ec7885981c3ca8c3777a49e6f1283f054a307dadb6ad6aaa1
+# dep: Exporter-Tiny-1.006003	T/TO/TOBYINK/Exporter-Tiny-1.006003.tar.gz	6499f09a6432cf87b133fb9580a8a9a9a6c566821346b1fdee95f7b64c0317b1	62b2e7acff2adf9ba58ae6310b21b4d526ab9e8ce3dafb9d3a9c48bf3dd932c4
+# dep: File-Find-Rule-0.35	R/RC/RCLAMP/File-Find-Rule-0.35.tar.gz	2bd556289a6d44ad2ee74803258bb0b0050d246f1e81caab0b263c303acf0c82	070c72da23cceafb839cc8dc4a49a0e6e04eaa9a9e2270223ff0d43fc1e34881
+# dep: File-Remove-1.61	S/SH/SHLOMIF/File-Remove-1.61.tar.gz	fd857f585908fc503461b9e48b3c8594e6535766bc14beb17c90ba58d5dc4975	5ca93c7788038c30e424f66f28432e75cd1ca7cb806bec83b65e39395a342960
+# dep: File-Slurper-0.014	L/LE/LEONT/File-Slurper-0.014.tar.gz	d5a36487339888c3cd758e648160ee1d70eb4153cacbaff57846dbcefb344b0c	39df936a2f72160c6ec33d72270ade211a8d8e5212b7b1a41b55f4775680f112	seen-as-dep
+# dep: File-Which-1.27	P/PL/PLICEASE/File-Which-1.27.tar.gz	3201f1a60e3f16484082e6045c896842261fc345de9fb2e620fd2a2c7af3a93a	c0badcb8f3220d6a8ad79c8982e0d83c0ef27e06e8feb7a2d162f98864badabd
+# dep: Hash-Merge-0.302	H/HE/HERMES/Hash-Merge-0.302.tar.gz	ae0522f76539608b61dde14670e79677e0f391036832f70a21f31adde2538644	34fe92061373ac08afe21beeb04fe77858841399f1ea09da9a615f4ad30cc42e	seen-as-dep
+# dep: Hash-Ordered-0.014	D/DA/DAGOLDEN/Hash-Ordered-0.014.tar.gz	8dc36cd79155ae37ab8a3de5fd9120ffba9a31e409258c28529ec5251c59747b	b22b0fdba7e6c588ef2ffcec3ea6687e38f89afb656ab0f9ea0d13e517fa8196
+# dep: HealthCheck-v1.9.3	G/GS/GSG/HealthCheck-v1.9.3.tar.gz	501f40b7b52c764a9ff450a2fdc3926b4d421b91201afa57ee82cb86a19041fc	b2f8e790910ce9bcbd4e21f6037daf6788cb1b6b3002f0ca64715444da97d608
+# dep: IO-Factotum-0.05	U/UT/UTASHIRO/IO-Factotum-0.05.tar.gz	42e6630efad4e6a5c8e674a1d076464c98cae0a92baea026195e2dee65726d4b	c3a107c6b7a64833bc8fab71951384d525d880fe828470b8bac3495fcbf6c610
+# dep: IO-Socket-Timeout-0.32	D/DA/DAMS/IO-Socket-Timeout-0.32.tar.gz	edf915d6cc66bee43503aa6dc2b373366f38eaff701582183dad10cb8adf2972	411b1a953812582c7f029c8a3692a7a827bd1dcce3d19a295e2e71686a3f7801
+# dep: IO-Stringy-2.113	C/CA/CAPOEIRAB/IO-Stringy-2.113.tar.gz	51220fcaf9f66a639b69d251d7b0757bf4202f4f9debd45bdd341a6aca62fe4e	b9d9011e2a2f2826976373261b89dd0ea8bedb2dd022278cf401770deb65b728	seen-as-dep
+# dep: IO-Util-1.5	D/DO/DOMIZIO/IO-Util-1.5.tar.gz	6141970f5fa5b6e8c1ac342c735cea2017eee6b3b5f9f59f2bc634afac86e3e7	e4c505daec4b6cf7dccf5a55889d034f718df67c1c9d58bec38752240c37bb32
+# dep: IPC-Run3-0.049	R/RJ/RJBS/IPC-Run3-0.049.tar.gz	9d048ae7b9ae63871bae976ba01e081d887392d904e5d48b04e22d35ed22011a	9973d6fa44b7e96b60a4eab6f300b872537082c4f8882f14d3a0c90bc3ea1f3e
+# dep: Import-Into-1.002005	H/HA/HAARG/Import-Into-1.002005.tar.gz	bd9e77a3fb662b40b43b18d3280cd352edf9fad8d94283e518181cc1ce9f0567	bc8bb780c599b7de12d5fd719266474240a25bed8eca9a7b9f4a2042bc9c9c98	seen-as-dep
+# dep: JSON-4.11	I/IS/ISHIGAKI/JSON-4.11.tar.gz	713bdbe724dbb915ed50265ffe47e079a511980cb2427aa19076788bb64c3182	ac4af392684dfca1285ce78ebaba32e7bd39c82006c62d0058d16e946a83a341
+# dep: JSON-Any-1.42	E/ET/ETHER/JSON-Any-1.42.tar.gz	babbb638a86758658ca403d953665cda4bc2595d92873604744e903e5ee8c820	d9f826c22597b329e178d4e898921d8f4749d1b522d60d9455923f590f46850f
+# dep: Lingua-EN-Ngram-0.03	E/EM/EMORGAN/Lingua-EN-Ngram-0.03.tar.gz	a0bfaf1efaa3d699d004e10b778e98f7075010135d7634fba4ffcc707427c1a5	cf794e027cea07d84a62c06d2132e0063c7a3e470c69a784e7411f8177b04cb9
+# dep: Lingua-JA-Kana-0.07	D/DA/DANKOGAI/Lingua-JA-Kana-0.07.tar.gz	1b5c92b4c354bc97dd006d8cfd3d18418ab79c807f2e62064423c78aeb277223	9183c15dbcade8192e2156d349567e7b605473faffb9da950ee3c37e947a0be3
+# dep: Lingua-StopWords-0.12	W/WO/WOLLMERS/Lingua-StopWords-0.12.tar.gz	398d56ed4210a915180bb211e77beb1cfad695f714722452345b426475a535c3	5081aa421e1d334b5dd263301f21fa91931acc2a9f4c8b0bddacbfa9d3479c1f
+# dep: List-SomeUtils-0.59	D/DR/DROLSKY/List-SomeUtils-0.59.tar.gz	fab30372e4c67bf5a46062da38d1d0c8756279feada866eb439fa29571a2dc7b	53ab4912dcefdd54cfc298a5c4c64c5a31a0708dd117e8aca51e4f059b11169f
+# dep: List-Vectorize-1.05	J/JO/JOKERGOO/List-Vectorize-1.05.tar.gz	606a3e642dee1eea68693a16a3ab011020c6b50e00ca11bfeab0291efa8d0ec9	0e054f261aa6e70dbcbf1fe3d68d4b0e2f3ae793b035293f335dc3ca090a22a2
+# dep: Locale-Maketext-Lexicon-1.00	D/DR/DRTECH/Locale-Maketext-Lexicon-1.00.tar.gz	b73f6b04a58d3f0e38ebf2115a4c1532f1a4eef6fac5c6a2a449e4e14c1ddc7c	55f8e59764381f03ba96fd2efdd4250f8e9ca46acee1119890d613b0f57ddd83
+# dep: Log-Log4perl-1.58	M/MS/MSCHILLI/Log-Log4perl-1.58.tar.gz	48765ea8efb096fec1418e6b1ef8379845c607506fe7e63561cd1b41dd3efef6	c01510d2daf36e5ad39e5592918c1a2fdbf29e79ec80b865e86f7a7facf76be9
+# dep: Log-ger-0.042	P/PE/PERLANCAR/Log-ger-0.042.tar.gz	7996bca5be595e3ed0dab6c1cfe351ec3784ee2447bc0f249e1a795ab83d12d9	cd1755751467e66dfa887290b18b2daab6533c9b83d582f287a4790bcf946578
+# dep: MIDI-Perl-0.84	C/CO/CONKLIN/MIDI-Perl-0.84.tar.gz	78779393b9b89ee70e3bc687bd872c3260173eb6da8b33311157780b271ed9a7	033998d64bc1cdb05ced4be286f1ecc4b9d3d68b62e9ad3fcdd37771d422d0a5
+# dep: MIME-Base32-1.303	R/RE/REHSACK/MIME-Base32-1.303.tar.gz	ab21fa99130e33a0aff6cdb596f647e5e565d207d634ba2ef06bdbef50424e99	2fe8672ea6d0c6d240ac9301aaa9edf4ad0774d3cd898755f16c846ec20e2a9e
+# dep: MailTools-2.22	M/MA/MARKOV/MailTools-2.22.tar.gz	3bf68bb212298fa699a52749dddff35583a74f36a92ca89c843b854f29d87c77	ae98e875926faf508b655edebe39bff4bc1c329ad6c3e59f3c11a08771d2b273
+# dep: Math-Vector-Real-0.18	S/SA/SALVA/Math-Vector-Real-0.18.tar.gz	b24d1907e60619300db24af21c6ee95327c51d9f75c5a0c3921d6ed64e3e54fa	6ca224a2c11cce258865169e2349affcbf3740cb95f2a9f82671f7c922ae2d84	seen-as-dep
+# dep: Module-Build-0.4234	L/LE/LEONT/Module-Build-0.4234.tar.gz	66aeac6127418be5e471ead3744648c766bd01482825c5b66652675f2bc86a8f	98c644520a6f70709ee6456c3252d07ed680b836d8d0975e93ff1f549faa49f8
+# dep: Module-Implementation-0.09	D/DR/DROLSKY/Module-Implementation-0.09.tar.gz	c15f1a12f0c2130c9efff3c2e1afe5887b08ccd033bd132186d1e7d5087fd66d	8b27b11c71b01aa8d583b6ce02722ba6d5ac87f3c64795e4b892ebcb4e3a85ae
+# dep: Module-Pluggable-6.4	S/SI/SIMONW/Module-Pluggable-6.4.tar.gz	970fd13accd3d538e637db080ebbd9898020c8b5591837c8493a39edd737922d	d7e9d369ce46852e37d61c3bc4cc4c6dac5a71ef04853ceac9785e6335e9c940
+# dep: Module-Runtime-0.018	H/HA/HAARG/Module-Runtime-0.018.tar.gz	0bf77ef68e53721914ff554eada20973596310b4e2cf1401fc958601807de577	efa2d7436835f74fe6ad6383f6676743eac222ce72690fea00398e946b680348
+# dep: Module-ScanDeps-1.37	R/RS/RSCHUPP/Module-ScanDeps-1.37.tar.gz	1f5e119cade1466c39c71e5bc35a8d4f4e672635db03d79a5a0dcf08c4e2b5a3	e4e877d79905d0a20fe6c05adfdfe6484f8554fb0c91452fcb781f557bd93059
+# dep: Mojolicious-9.54	S/SR/SRI/Mojolicious-9.54.tar.gz	8568cdd99a2a7efd568920c504f00a2e5a86f063b7fd1c89552533b5309773bd	d6a36c392fd9fd348507d02f1168392e361b547ae52a18201d97fea022078395	seen-as-dep
+# dep: Moo-2.005005	H/HA/HAARG/Moo-2.005005.tar.gz	fb5a2952649faed07373f220b78004a9c6aba387739133740c1770e9b1f4b108	37fba1c7e92b5e8fe5f617d28c9b5083a5bc3c2cd5827abdefa463766c9eae5e
+# dep: MooX-ClassAttribute-0.011	T/TO/TOBYINK/MooX-ClassAttribute-0.011.tar.gz	c0b98a662ef29c9bf65f44a49c247a552e89862735a178a656813181fd0d43f3	0911c36808ef5af8d250937fdce0401eb85a1ed62388ab86084b5f88c1abdfa7
+# dep: Mooish-AttributeBuilder-1.003	B/BR/BRTASTIC/Mooish-AttributeBuilder-1.003.tar.gz	100bcf084b53a1f50a7dcfb794178344fde317e73c247c2bea1c91490ccf2069	6288f525ec6002bd7cbfdc63e609672fa34c8f2d346190133af85d25ac48f287
+# dep: Mu-Tiny-0.000002	M/MS/MSTROUT/Mu-Tiny-0.000002.tar.gz	a742545ab298f333da68c5632642dcc6e10754344dd839c6816e18998626000f	753030c26fd4e0a02b954852c4e596f278bae8fdcc59d693a9d69302fa8becfe
+# dep: Music-Duration-0.0901	G/GE/GENE/Music-Duration-0.0901.tar.gz	877882a6488d5e4a580fa33fbefd22b0547b29386db1019e9846034dafb5c494	0707f7a34bcaf5159dc44b2206cd4a75ae3695f9e16a6e19c91d3db30fc911b8
+# dep: Music-PitchNum-0.09	J/JM/JMATES/Music-PitchNum-0.09.tar.gz	9baed1ffce198d027ae2ec3569cb0808a188be3121542d34d6c4416f2183d55f	051a7bc3713c3f2a8843b680bbd86606d3d1de9652a96923eb110976ffe6bc89
+# dep: Music-Scales-0.13	G/GE/GENE/Music-Scales-0.13.tar.gz	e60bcdcf10e9c5c137ebfd8fb0f3b17cb17d9be8725c03d111868339437574fc	62ef781f2bf80ed8b8e26577de41ea49a9f6be7c82968814e108a7d74bbeaecd
+# dep: Net-DNS-1.58	N/NL/NLNETLABS/Net-DNS-1.58.tar.gz	6335e9e253bc457c7f7e26aaef673c613f62bde26ab8d1cbdd3ddfeb402871a7	968ea0c5a1563f5a406e73b7c85a575a637b6f05e30430996d3c153f628f89b0
+# dep: Net-Domain-TLD-1.75	A/AL/ALEXP/Net-Domain-TLD-1.75.tar.gz	4c37f811184d68ac4179d48c10ea31922dd5fca2c1bffcdcd95c5a2a3b4002ee	b3f6485c5798c90250fcc358607cd4ab6e79c12478ac79404c6e41f01c4550bf
+# dep: Net-Telnet-3.05	J/JR/JROGERS/Net-Telnet-3.05.tar.gz	677f68ba2cd2a824fae323fa82e183bf7e3d03c3c499c91d923bd6283796a743	b6304c6e23189c37e1d0c830215f78b03038c82b79e6db7ed6539c0975f34427	seen-as-dep
+# dep: Number-Compare-0.03	R/RC/RCLAMP/Number-Compare-0.03.tar.gz	83293737e803b43112830443fb5208ec5208a2e6ea512ed54ef8e4dd2b880827	d0275e4ffe2e3fb1909d18ab3d10390b0725fda7901dc93221ca47d08c144508
+# dep: OOTools-2.41	S/SK/SKNPP/OOTools-2.41.tar.gz	407ef15ed4b5dad0e9deacb36ddf83ee8fd35f24715c31bc4155131acf136b6e	db9260061a6472411fe7c92a882650f165358dff6485ca69e4f6a2d722ab50a2
+# dep: Ogg-Vorbis-Header-PurePerl-1.05	D/DA/DAVECROSS/Ogg-Vorbis-Header-PurePerl-1.05.tar.gz	521d3808f42d7122a6b06c33a6eae6d7c39947aab57c4c8ccafcc4f603fda53e	d0433922e5587ab4b218ba276b97ffe8f675971e36aeffd6a7c693622d986eee
+# dep: Package-Stash-0.40	E/ET/ETHER/Package-Stash-0.40.tar.gz	5a9722c6d9cb29ee133e5f7b08a5362762a0b5633ff5170642a5b0686e95e066	10f89be94c3e60351712872d0da849e624d4f156dfd96391d0292388e9dd1fac
+# dep: Package-Variant-1.003002	M/MS/MSTROUT/Package-Variant-1.003002.tar.gz	b2ed849d2f4cdd66467512daa3f143266d6df810c5fae9175b252c57bc1536dc	bcf1ec5b1fdfa5a794a4a12389deecfccd5eee9532b36e4d026314c408c58e74
+# dep: Path-Class-0.37	K/KW/KWILLIAMS/Path-Class-0.37.tar.gz	654781948602386f2cb2e4473a739f17dc6953d92aabc2498a4ca2561bc248ce	78deaec86d9b57d48419920df882c0bf3dfd753473352780588973fc15497a0e
+# dep: Path-Tiny-0.150	D/DA/DAGOLDEN/Path-Tiny-0.150.tar.gz	ff20713d1a14d257af9c78209001f40dc177e4b9d1496115cbd8726d577946c7	c0670110ca4225bd36a122ed07b520837d85983d75b46ffb24727be7c4b2b532
+# dep: PerlIO-via-Timeout-0.32	D/DA/DAMS/PerlIO-via-Timeout-0.32.tar.gz	9278f9ef668850d913d98fa4c0d7e7d667cff3503391f4a4eae73a246f2e7916	fb41aa3f0f4da12e36bbb4ac180490252b05679bac9caaf4d836f5c91ebcccbc
+# dep: Redis-2.000	D/DA/DAMS/Redis-2.000.tar.gz	14cb899797212615b4e93f916dcbdafb48d01c5eaab2038fe6cb179bf95c6feb	d39dfcfcb8f54e2b8aaccb75b608b9e81dc14eee7efc5feb4fd30584ed031b5a
+# dep: Ref-Util-0.204	A/AR/ARC/Ref-Util-0.204.tar.gz	415fa73dbacf44f3d5d79c14888cc994562720ab468e6f71f91cd1f769f105e1	18981b50eed9ee57d8f91b524f5737155a75890272996a66ba037a581bea228d	seen-as-dep
+# dep: Regexp-Common-2024080801	A/AB/ABIGAIL/Regexp-Common-2024080801.tar.gz	0677afaec8e1300cefe246b4d809e75cdf55e2cc0f77c486d13073b69ab4fbdd	5eafe8bad7e062cae2c6669026224abac3712c2b39223bd735b886942d4479f0
+# dep: Regexp-Stringify-0.06	P/PE/PERLANCAR/Regexp-Stringify-0.06.tar.gz	7a82fe44a2658d7ccc57f51a69954719473f066bf9148396b9f49b86593b56f5	e16c2fd6526ff24364682111d7549ba44724cedb2bd98536021314e5f7c7424c
+# dep: Role-Hooks-0.008	T/TO/TOBYINK/Role-Hooks-0.008.tar.gz	28d66ea0a8dc306b76da83ff0879493d808f73185bcf9c4ed372f3946fb543ec	1e46ef9f72b51a80651ee52b1cac188b6c6329b50f346f17a32da73c1511aaf4
+# dep: Role-Tiny-2.002005	H/HA/HAARG/Role-Tiny-2.002005.tar.gz	4618ec524618c104dc28a8cc86af129a00cad282aea7f4c75060ba05d4c8f4d7	83ec44c928ce77e0b1b832fec1abe1cf32b519ea27d1ae7e3b5bd0d57415a8ab
+# dep: RoleBundle-TinyCommons-Tree-0.129	P/PE/PERLANCAR/RoleBundle-TinyCommons-Tree-0.129.tar.gz	8ac1d4ae964d8237899f692e2b95c8c710ef8519f411e6fb42e9095622c849c0	68fd88bf38f47afa30826a9811ef0395526162dfb3de90526bad973e0da7afd1
+# dep: RxPerl-v6.30.1	K/KA/KARJALA/RxPerl-v6.30.1.tar.gz	9a88ded7f1bdf5c61280eb1a5a0930cb8ef05c952221074aebc3ae575ac95074	d460061511c0aacf17835acf99b39d481ed3daba932a53ed95376b1830ce730c
+# dep: Smart-Comments-1.06	N/NE/NEILB/Smart-Comments-1.06.tar.gz	dcf8a312134a7c6b82926a0115d93b692472a662d28cdc3a9bdf28984ada9ee3	39a29134b948326847de0cec56f895826184e9a4ddd95e2e7c6b8e8e8279793d
+# dep: Spiffy-0.46	I/IN/INGY/Spiffy-0.46.tar.gz	8f58620a8420255c49b6c43c5ff5802bd25e4f09240c51e5bf2b022833d41da3	ba6c5f87d68b68bc641928385be308a5707882f27c5dbbd7b825c4d75ba95abb
+# dep: Statistics-QuickMedian-0.03	J/JI/JIMI/Statistics-QuickMedian-0.03.tar.gz	295f46ac3014fe6e76bb9f26fee93d64af1c65bcce84b8e2dfe4cdb7e88fa65c	f2e5df31c992239ddf8eec77e180c22dc5f9c667119e0d81265b0afd26aff3d3
+# dep: String-CamelCase-0.04	H/HI/HIO/String-CamelCase-0.04.tar.gz	89c3debceeceae8764f45d74023f8fbeee2d88399af67541dbdaa0b2bf2711a9	a997f8acfb54c70b6a6015a5ee61eb48873f49c81543defb4157dd444058c9dc
+# dep: String-Interpolate-RE-0.12	D/DJ/DJERIUS/String-Interpolate-RE-0.12.tar.gz	f3f867cefcf828f63f761108a4ca3b19886fd9afb49e517b2cc903adda473a00	309ca6937178ee8bd3fd94c578ddb9a9b4cf2dff0572916c7a778baf1fbf2fcb
+# dep: String-LineNumber-0.01	P/PE/PERLANCAR/String-LineNumber-0.01.tar.gz	fcde039f99cb5c13dab119987df58f7e396769d961a7ad114f1f95c2cfc47209	e3f47e60fee9958e4ddb8ab9b127785c824c31adb632ba7078cf23abd68acdc4
+# dep: String-PerlQuote-0.02	P/PE/PERLANCAR/String-PerlQuote-0.02.tar.gz	601197abf3a32aea269f113350e8761d026d12cfc51d967dd32e93ba25f98980	003c4d179295a2a3a508fb05606398bade32011ad085f8f8fa20e1b732f2ae81
+# dep: Sub-Exporter-Progressive-0.001013	F/FR/FREW/Sub-Exporter-Progressive-0.001013.tar.gz	d535b7954d64da1ac1305b1fadf98202769e3599376854b2ced90c382beac056	c5d6445b0ca10e13a410f1eb72c2931bb0a124a246be7c6b4ca1b14607397b3a
+# dep: Sub-Install-0.929	R/RJ/RJBS/Sub-Install-0.929.tar.gz	80b1e281d8cd3b2b31dac711f5c8a1657a87cd80bbe69af3924bcbeb4e5db077	07fc360ca2f03b3a8ec8abc720a225f2d4e4a4af55b0879cd8485518be93d446
+# dep: Sub-Quote-2.006009	H/HA/HAARG/Sub-Quote-2.006009.tar.gz	967282d54d2d51b198c67935594f93e4dea3e54d1e5bced158c94e29be868a4b	b093feb35e2b58338386cd2f8eb806f3472495a1d8238114f57c8e714364aac8	seen-as-dep
+# dep: Sub-Uplevel-0.2800	D/DA/DAGOLDEN/Sub-Uplevel-0.2800.tar.gz	b4f3f63b80f680a421332d8851ddbe5a8e72fcaa74d5d1d98f3c8cc4a3ece293	3fa619caea2e3df9fc3ed70c836c5120f1a94fbfa8f35f4888bdb3f0aeec4248
+# dep: Test-API-0.010	D/DA/DAGOLDEN/Test-API-0.010.tar.gz	7e6034f0eb29314d31d3354828106ace2745f2160cd3c1443a29b68f53ca2313	f8097833669dcae82f6e1da39b116bfaae1d14ac771892c16e0dcbe536d4f473
+# dep: Test-Base-0.89	I/IN/INGY/Test-Base-0.89.tar.gz	2794a1aaaeb1d3a287dd2c7286258663796562f7db9ccc6b424bc4f1de8ad014	dff21e1dcee6c9ca6b8e21103d21772a3e6225562fa3eaf4da430e9ebd977f2c	seen-as-dep
+# dep: Test-Deep-1.205	R/RJ/RJBS/Test-Deep-1.205.tar.gz	42781e9943a7a215e662c4973b9feafdc019fd16469bdb849a8537ee58956273	fb94f30556e0ce43887ba701125d0dc70380cd62c48d74a70a03508ae467fbac
+# dep: Test-Exception-0.43	E/EX/EXODIST/Test-Exception-0.43.tar.gz	156b13f07764f766d8b45a43728f2439af81a3512625438deab783b7883eb533	dd0b04ecbc02d3f0b7ca6cd23769d8669f2dc28f88803ea7aa8fc90f2984dde8	seen-as-dep
+# dep: Test-Fatal-0.019	R/RJ/RJBS/Test-Fatal-0.019.tar.gz	d8f6b6c87bb399a7d60c295a94a4b741a85b23889cfd6b72f1ff62f0c55cf70b	58e7bc239064e047585a5ca67d2080dd506cd9783e36b60f460d84e507568b36
+# dep: Test-InDistDir-1.112071	M/MI/MITHALDU/Test-InDistDir-1.112071.tar.gz	922c5c63314f406f4cbb35ec423ac2154d2c2b71a65addb7732c9d240a83fefb	c64edb8dcc3de950ebd26322b3e568ab1cd4e127fad07b93484e50c234d9e742	seen-as-dep
+# dep: Test-Mock-Redis-0.22	J/JL/JLAVALLEE/Test-Mock-Redis-0.22.tar.gz	32394de0252c2c351b04f6c4957f3044242d789fa6b6f713d23ff03459ca8650	6c136fa947575cda8a345515a7154b8c665836e52fb8a3ef12c5c6a9860a288e
+# dep: Test-MockObject-1.20200122	C/CH/CHROMATIC/Test-MockObject-1.20200122.tar.gz	2b7f80da87f5a6fe0360d9ee521051053017442c3a26e85db68dfac9f8307623	a94b17e54d16377ec758b23a70aae6d9cdad3a0125e8c9fc0ac619b98075092f
+# dep: Test-Modern-0.013	T/TO/TOBYINK/Test-Modern-0.013.tar.gz	63ebc04b761c5748a121006d0e2672a6836d39cfb9e0b42dda80c8161f7a1246	96ebc487682cf08ce41234a6c5a62b3bff327c3801e84d6f73bf59caac243a60
+# dep: Test-Needs-0.002010	H/HA/HAARG/Test-Needs-0.002010.tar.gz	923ffdc78fcba96609753e4bae26b0ba0186893de4a63cd5236e012c7c90e208	4d39f955bf9c7b839bf4918492fe82412926f285caf6de103af7021168212342
+# dep: Test-Pod-1.52	E/ET/ETHER/Test-Pod-1.52.tar.gz	60a8dbcc60168bf1daa5cc2350236df9343e9878f4ab9830970a5dde6fe8e5fc	ded3f0f3fcbe84c8b75883d258b3f6bdbe3fb538437a32d08545e40b5a70f962
+# dep: Test-Requires-0.11	T/TO/TOKUHIROM/Test-Requires-0.11.tar.gz	4b88de549597eecddf7c3c38a4d0204a16f59ad804577b671896ac04e24e040f	f065213542432b85907e1f2e6a554bbb3648a00614f496dc43a21e56dcf60b0e
+# dep: Test-SharedFork-0.35	E/EX/EXODIST/Test-SharedFork-0.35.tar.gz	2932e865610e80758f764c586757ef8e11db1284d958e25e4b7a85098414c59f	e3974cdd77e2e15f018f3dde8063971c0069272513de281c977549b6963e7b10
+# dep: Test-Warnings-0.038	E/ET/ETHER/Test-Warnings-0.038.tar.gz	3da27e003a3c3cafed3c09b42be05cf9bdbff0bee5c8590a731b02853880a273	ca046af2895aa9869629d8a55f56b874731e2f7c20e3c404616cc363bcead00f
+# dep: Text-Diff-1.46	N/NE/NEILB/Text-Diff-1.46.tar.gz	3fc983e3140fa2580250bbcf2b52e2acbdbc5abda4374c3be78235905d8ca8eb	d2af20145a41bc4debe57a8be0744f2b58316830dce71882815fbca6285650bc
+# dep: Text-Glob-0.11	R/RC/RCLAMP/Text-Glob-0.11.tar.gz	069ccd49d3f0a2dedb115f4bdc9fbac07a83592840953d1fcdfc39eb9d305287	d31485a803b39b1d950c9cdf8f751aec1201c10e65d98dd696c98c35d30debf4
+# dep: Text-Template-1.61	M/MS/MSCHOUT/Text-Template-1.61.tar.gz	a295ea7d1ef241ae2640c1f7864b628f8e6f99ec14fb1da781b2f5f2168dcf09	b983066de662e668bb96a000298b6a2eb5d088118ca33dd706cf5fef2b3c9185
+# dep: Text-TestBase-0.13	T/TO/TOKUHIROM/Text-TestBase-0.13.tar.gz	25a512d6f64099607bef799a58516524fdbe6e9a458959a4747c4d7443c4d2fa	87dfaf9b4264d1078ab8df76f9cdba33fe4fc99313030b709c1227814c81aec5
+# dep: Throwable-1.001	R/RJ/RJBS/Throwable-1.001.tar.gz	d0cb5e9d7d06d70f2cc56eecf857a83a45eaca43850dcdda91d3feb4ddde4c51	1c8039a1e6c61ef6e90ce931720053898baeb2bc690daff5b7b6a2083fff1782
+# dep: TimeDate-2.35	A/AT/ATOOMIC/TimeDate-2.35.tar.gz	baddd0306ae2e86e9ec28d3de5439e514643e80b3735e43bd0fbb426d73304de	164681434616802a8bad06d5fa04a468ea7dd14eddafc25178ba52f0fc6c1a32
+# dep: Try-Tiny-0.32	E/ET/ETHER/Try-Tiny-0.32.tar.gz	ef2d6cab0bad18e3ab1c4e6125cc5f695c7e459899f512451c8fa3ef83fa7fc0	f558a7c82b28062486e8b21c09deda9d24d69fe1ee10daa6c5c1f26efc62a11b
+# dep: Type-Tiny-2.010001	T/TO/TOBYINK/Type-Tiny-2.010001.tar.gz	cd583e4983039f35052d490f0c4439124ba667d4f09c4e3aec47de5200f9921a	3b7b6b910f15dd693f84e01df1732d230935cb13d99f0a6ab7b97ebceb984332
+# dep: UNIVERSAL-can-1.20140328	C/CH/CHROMATIC/UNIVERSAL-can-1.20140328.tar.gz	522da9f274786fe2cba99bc77cc1c81d2161947903d7fad10bd62dfb7f11990f	a37bf549916195b4cfae543911feff49872e94e6825e693998c01c03ba822aa2
+# dep: UNIVERSAL-isa-1.20171012	E/ET/ETHER/UNIVERSAL-isa-1.20171012.tar.gz	d16956036cb01c819dec7d294f6ef891be0bb64876989601354b293164da7f2b	c6af36c68b2205a0922d107858325eb5e404db1e465ec01debd711fac4f8a165
+# dep: URI-5.40	O/OA/OALDERS/URI-5.40.tar.gz	ef5d2ef099a1a24a6e83ffe543de73337805d3d39c00b84fa205d725ad1a1b63	09d0439c7d1d85c6312e9c5626bbb6793d23774e816341d1582d99888c03e8ea
+# dep: Unexpected-1.0.1	P/PJ/PJFL/unexpected/Unexpected-1.0.1.tar.gz	791cbc2ddb8ea72459ea0ad9fb44ec2a868c2ffe0a685e2840cf4b4237de15ca	8859a7589fbfdfa39920e5f541d9ae285b9b8207d6f5940ea41579d56f6d2bf1
+# dep: WWW-Session-0.12	H/HO/HOREA/WWW-Session/WWW-Session-0.12.tar.gz	f38a803c2541acdbf00da2680f46d3d969634db10f4486a917ecf6ea8c1f4fcb	5e47b4058cac07ebec40ceeb0a5847bf654c7165c94747d7cf826c03d2088fe7
+# dep: YAML-1.321	T/TI/TINITA/YAML-1.321.tar.gz	d461167b8b4aa9244f736a7a740830141e61dddee301e456bf642e81d3cea193	c61a81cd10946947dacff2cbd2393a78b799ca2b40d7a47e3e5a94843fce47f9
+# dep: YAML-Tiny-1.76	E/ET/ETHER/YAML-Tiny-1.76.tar.gz	a8d584394cf069bf8f17cba3dd5099003b097fce316c31fb094f1b1c171c08a3	41167e8ef219aa11fbb4f6d1ef1ae5a2b1975c767239c95d30018a9d77904267
+# dep: boolean-0.46	I/IN/INGY/boolean-0.46.tar.gz	95c088085c3e83bf680fe6ce16d8264ec26310490f7d1680e416ea7a118f156a	4185c59160145505f6db114fd75699bc15a890c125a03326705a6160a00724ea
+# dep: namespace-autoclean-0.31	E/ET/ETHER/namespace-autoclean-0.31.tar.gz	d3b32c82e1d2caa9d58b8c8075965240e6cab66ab9350bd6f6bea4ca07e938d6	a14dc493199ec6bdaa2cdde42670c585124c6fb52280d7da964aa813cd274280
+# dep: namespace-clean-0.27	R/RI/RIBASUSHI/namespace-clean-0.27.tar.gz	8a10a83c3e183dc78f9e7b7aa4d09b47c11fb4e7d3a33b9a12912fd22e31af9d	294ef1efb2e978e2db3f237d429127ce5a0f465c5e249c90ea5f62316d136533
+# dep: prefork-1.05	E/ET/ETHER/prefork-1.05.tar.gz	6d87bcdfa63b28cefcfa870803a519b6590e3ea19c300f98cecb0e190bb19305	cfe1992bc0c09152c47f7d5b7a693abd8893f28f45f92a811fd5715381f043c4
+# dep: strictures-2.000006	H/HA/HAARG/strictures-2.000006.tar.gz	09d57974a6d1b2380c802870fed471108f51170da81458e2751859f2714f8d57	bfab219f014cc6a01f736b7c2bdb20e0169f0df966c1077d7b8595cbf9215308	seen-as-dep
+#
+# area/Name/t/file	sha256 of the test file	sha256 of the .expect	expected exit status
+cpandc/Acme-Boolean/t/ad.t	b7c54229d97f141b0efbdc5cba34e1a2667eb6a9c111123d9fdcb5f6f964428b	094fbb8e5f91c1dd8efa0bda700a245c6417ef06ce319dea17fafa6ec2b16ba4	0
+cpandc/Acme-Boolean/t/false.t	541d319e0a2bd194f55c44fb12aa7e4c53aff2f6bc8d26611c5d74bd3ba8c5b7	be89cb1e56bec286ae28ef66c1ba3eab215a35c01e732d59f9685b3678f8951f	0
+cpandc/Acme-Boolean/t/true.t	40abaf9c5cefec2b1352c45f0fd966b76285d30893e2888c401a805073b77ccb	c9026a0a2b791ef319c4cdf76be758709a19bef35bf33706eb9d412fc0db1e1d	0
+cpandc/Acme-Everything/t/01_main.t	9442159788ceb97d32f9c9a30f8345a665ccf28fd61cb5f3104bbc4dd45baddd	755e44a3f57dbefa9910c9f3113f45d306afbdce581a0a85fc802afb8edfb7a8	0
+cpandc/Acme-Geo-Whitwell-Name/t/00-load.t	4e52a02e232b6b55b6c2b06ac3d2e1b4976b47f3ed1b7674b5712c16e04b5c59	99a7ce6bd3277e0ed9d8061076f45c2296d5f00f739b0d788eac9a51f360546d	0
+cpandc/Acme-Geo-Whitwell-Name/t/boilerplate.t	24df2464976db8d6e9ec435effc119ccc902ae0e62c248e874f7176c2839d795	b8687f9c22fe83a37735f7725759085482b33244b8754c71c9ae3674a1a9ddbc	0
+cpandc/Acme-Geo-Whitwell-Name/t/exceptions.t	17afffc1a5742b70934a046c13bb2edcdb20cb3a1edf8f6dfb3773b073c4c1ed	19645730a56766d788505f1f929854f24c2a7ebb5273e811b6b6aa1da07cf5a0	0
+cpandc/Acme-Geo-Whitwell-Name/t/two_decimal.t	6d3c91782d61b21ffef5b9c27acfa5755d447cbf4dc0da6d66c1bd73f6e48cef	53a8d9b22ee939b204e93be73df51ba9b7c98291baae080f5af6a0dcb0661c43	0
+cpandc/Acme-Geo-Whitwell-Name/t/whitwell.t	7216975cfdf3394aa34b8643bcf7340b32b8f81a7fe8493bd08b763857607665	8e6c852bc15e928ca55a33d74628be4d5a6292a19f187d6bbe35c91de66eeee6	0
+cpandc/Acme-List-CarCdr/t/00-load.t	1bd78ae388ca86f099c8f963a5b81fda124950c48614422f5389408c9f3c598c	0a7630c626179d10228120051b2a02976283df3c8263c40446c5a0975b214aac	0
+cpandc/Acme-List-CarCdr/t/carcdr.t	c4462c950e9153c81306d1b02c6a7ef2472c58b720f59b341812bd820ea85497	c8f4257a643776854dc90fd7f213a91595dcd249cb1ecfe23a114a29906a80e2	0
+cpandc/Acme-Syntax-Python/t/01-function.t	ee1cb872abfcf144deea3d93b170d17799f169688b87d7f7856fb5df70204099	f89d944374400a5ea4d061d1e95da1318c36e6485f7e8ea8bba74a0ac306917b	0
+cpandc/Acme-Syntax-Python/t/02-lamba.t	0398ab5f4e1af7937074315eb03595d6d9e123b9f668a9a538afd4b2b3bd3dda	cf80120a477c5d50007e3d9e1e257a60486c5bf2d640c587db3d603d9d873faf	0
+cpandc/Acme-Syntax-Python/t/03-if-else.t	787b5c828b15ffd5055c3087a0a677ddcb7371423ec329bf1585981654b596d7	e1e5c56ad6b65c10e4c9278dea2b31d3413afb86eceb3a9f3ef5f7224047c242	0
+cpandc/Acme-Syntax-Python/t/04-class.t	6ebbd0c5f0daabdf5cee9b714b88920dcafc91ef6f296ff0b423a7c42f9176f4	cad15cbc16b9344ac19df724ac6e6e36d4b0ba9edbe61999b6a35a4dbac10a62	0
+cpandc/Acme-Syntax-Python/t/05-alltogether.t	7b77cbb6cb038240c8b7a857d34fe943c3e4869b41961d40803df2d5d49e7dfd	34b6530de8419a52fa965d2b00b5b86ffeefce35bfbaa73e4e648e440bf844d9	0
+cpandc/Algorithm-Toy-HashSC/t/00-load.t	037011f887cd950f794302185d0668d0ca4a763257c0db304b820fb2bcdda86c	1ace43dcc603529fdc96c6267b912a5d0ac56ee8aacfbb5c40a1ab414b08dfea	0
+cpandc/Algorithm-Toy-HashSC/t/hashsc.t	02ca5d3885033f348ecd1b3b5036fb86826602fe6d9ce9765d976d1264f0ee29	1c7b835ebfad04db395c966b2f8dc68c0d56e24d50ee8647770afdb374f3c56f	0
+cpandc/Alien-Prototype/t/01-loads.t	a8515de360771193a4903a9048566e924a1f2a039abe930076b0bf56620e71b1	b9ea13b7d67aa0fb62575978bbb3035982e0cd0d21458cded0ae75499904df72	0
+cpandc/Alien-Prototype/t/pod.t	b0db96e65e2b5300f140170b054f3b6c4bb171240b085f4d5e21f16f961bcac9	c932d221aeaf10e3e874e1336adac0d110e268362d0dc181b3a7826f0874e33d	0
+cpandc/App-HL7-Compare/t/01-use.t	5d0e8df5c6c0b7f434bdbab840458ad1eca5d117084970e220df0c8f11a162c3	f65139b77ad4208504f812c15b482c2b187d8520e52217f302a1c776f43547d2	0
+cpandc/App-HL7-Compare/t/02-parse.t	aaf35c08e52a392b7da4e6b1457fe36f26ed1f78a71b456cb2b832c40688e4be	6622c082ba13b21884cd23590351abe0fdbc6ec305923c569b3f9d5d57415029	0
+cpandc/App-HL7-Compare/t/03-compare.t	65a7f760cd614d7c2545791df6e15f9f80383f8c6eb01bb079138bb0f9767592	832c68fba69a78eec487b9cc3dbef09d8e9c25a39dfb0757236c084f9e091470	0
+cpandc/App-HL7-Compare/t/04-edge.t	b63dac82f42110e534c24f849a5452cb1169bc7e7fdac4658dfa5229537f787b	818cf82d70664921d892cdb8fadae8fc384126f42e585d4a3fcb06b3408f1277	0
+cpandc/App-cpanel/t/00-report-prereqs.t	8d18f429323fd83f37fb213fcfd6b7d142e2ce4348835b2a93356b26e7ff89b2	22fe41ff6d40cca951384ad9baf6cb57111c33ca6161c95ecc8bbee79e584e1e	0
+cpandc/App-cpanel/t/dirwalk.t	3e8604a4bdae6bb30a3b971a7c6150dc50f9eda26cfef30b6ce2974c1394592a	448551d7d6abbb131c36711a6cc75909c77f9a493f794606916d418c7c153959	0
+cpandc/App-diffdir/t/00-load.t	0f78b7b3d70e227031824369b7ee6f042e02c63d6518c1308f8f73529a604f6e	7da259b80a8d418340a732aba27da4435a74c0d5a31cf3b9adcdee1dc041b2bc	0
+cpandc/App-diffdir/t/find_files.t	939871a78ad4f7bbd9eca50bd91a56df1fca7ce1f28fd17a235e3d7e9158c9f0	822b661bce8323834d56b5ca78d6b3430924ff1ffcc3eb3706dde1819eccd1d4	0
+cpandc/App-diffdir/t/get_files.t	513e9c75e55a78f35228155048a1a883f1542a25bd72ad90196dbd8299c6ccc2	da8a414851885c82742821ef087a40fad8374580130d4603137d6f6629ed4dd0	0
+cpandc/App-diffdir/t/pod.t	189d14dbc89709b159096f97ca11b15d0827552cca804e197e1a02bf38f5c92a	304fbd9098ae3aa38ecc2fad215baa9c09df2030ad95eb9e7dc0c7fa6dd57ac3	0
+cpandc/App-pmuninstall/t/happy_cpantesters.t	597401dfb736cb321b0e4144672e5058ee7db70bb73084ce1dda9e75d51e1a76	b69c5efa2e35d98f6cb4482edf0ca4cdda72a9a56641523936eb854e70608b40	0
+cpandc/Async-Queue/t/00-load.t	d9f495fd0eb01eb12e2818b48b944f190ae82c377b1eaba7c3000e8a6276aa92	53a5e6e89780d2fb4c43837d20ea2733edb7818116b0ef1bdaf5bb8f768b803c	0
+cpandc/Async-Queue/t/15-syncwrap.t	ff11be73c291febd0baaa7f6f7045d83417d697c2a6d9c33cd80e4876e68aa34	6b2bc251c5520d57ba03f5743fce9a16a4e446b39d10f4e59fd696d3321953e4	0
+cpandc/Async-Queue/t/20-async.t	fb2e1cd022dfb265255c341b4cf6c4a2caff39dca097506fd13d7139ac5f6f1f	165415b7d08f6ea32b85a698b595961ff0fe67c2a0a051180d70e38bcf449bb1	0
+cpandc/Async-Queue/t/30-tons_of_sync.t	55ed43cf0eb56899aa0a50b8dcb3c2c8d13cccbdf47627a4d534d2e48b019c54	9bdba8aba3dd058edcede41aded13338d99eec30f19199cb40312883f9aca9fd	0
+cpandc/Async-Queue/t/pod.t	e8bfc422232d59f86222e42c7303d400f026de6de6a0b9c2816cbc5ff0959531	3a77b6226194a6e2e820ad928d4ce3da5bb49db6a3708f65b4642365bbb1f809	0
+cpandc/AudioFile-Info-Ogg-Vorbis-Header-PurePerl/t/1.t	56cd88271fb8a81d076e8548b4bfadb0dfe2212334a2f6859108ae68047ba79d	185f863c208313d4a996cd99b357e1ab8c81755dd5596eb287d8b84c15c5ed81	0
+cpandc/AudioFile-Info-Ogg-Vorbis-Header-PurePerl/t/2_write.t	3298f4c6a87598c9fb870f2c9989a73291ea326b7a8fb5ef67a0face56ede881	aef2283be0eb045ce669855d48f4bc012009f8f81c5b779ff42510780696be5e	0
+cpandc/AudioFile-Info-Ogg-Vorbis-Header-PurePerl/t/3_pod.t	d9cd8e404dcbe55b6ac3e30f9c8a6d0b605a78dc29ccfe2746776e2dce3a2693	48d7e9f2697d5efdacc56f620258e29c9ae09ca2d50f79deff7d83c4a28d410b	0
+cpandc/CAD-Mesh3D/t/00-use.t	b9db9a57b1f967d47a097ddfddc38a3c48b781b7f189c5a47be11600de57dd82	8e6d9ee6d3aa3efafc1634eb0c16cde78949928eb7359cf9946091d4e4af56a5	0
+cpandc/CAD-Mesh3D/t/10-initialize.t	5f8e4aa21a4acb73524695b39c9f5f62143c7a4db4cd8a5ce43ac6d3e2c9930d	fc4587eb7290b813e4b8c8014780da26b49ec13b1996cf8933f5a2fcc08b960e	0
+cpandc/CAD-Mesh3D/t/20-math.t	a3824567dcaf4c63a9ab40006cdecb9ebb07f235f975d973ee7495eab30c45aa	dfc299645755d83e4d7177740d8d78c35ac2441462417c2a06b121ec5a8c40f9	0
+cpandc/CAD-Mesh3D/t/40-format.t	5ac8cf1af502765087b4be6239a0920372d6bce4f72ee56261080e51d5f5c491	47668850523f860471b0273a4430ee80b8dbf13c5b6b72cc49d8ca198ea78a3b	0
+cpandc/CAD-Mesh3D/t/99-fault.t	3061ad7316238abe4366d4fa7f8c8684d6988f523e7736b802fa345802ba2385	6ea08fdcfa6ed666b86709dab12d8b7f735deaf5794a8c78178316f2aae895b9	0
+cpandc/CAD-Mesh3D/t/STL-outputStl.t	4762dacc03cf7a9e91d6b5295cb44899392828e619bf582508736a0bf29adc79	b8e990a6e7237d242e5cee5231c999d868dd2dffe4c078451e3cde458456459b	0
+cpandc/CAD-Mesh3D/t/formatstl_save.t	5fc226160362e07927b92831fbffbaa46e8bb6dd34a5058b0f369f70e8a469b3	99dc0248d5665e903ef7f88c756276bdec6718b51c8a22a8f3f363490cdcf044	0
+cpandc/CGI-Builder/t/01_class.t	6c42d8465f99a98690caec8776ad8b32aaf283bf664bc85146aa7f4470c7b5f5	bb555b14dc4e8788561fef05c33e987a81d71554487937f11ed9df55037e1ef0	0
+cpandc/CGI-Echo/t/test.t	503fcc726ad534ee37a6f3844f2381f875a721836b1b410d0bc098619dab5782	901953e62dafe68473e84e7b58162540ac32ae6cb7db2806b95ec9d5be473cff	0
+cpandc/CSS-Tidy/t/css-tidy.t	4c1d6dab7c7bff78493904fc61af27cf67c82b223ca35675610a89c0b96079cd	9f48720fa6a028305ebb1a3bb7906923571796a6f6583ac35831f549a57331e4	0
+cpandc/CXC-Types-Astro-Coords/t/00-report-prereqs.t	5996417e8ae9973f82860dcf6d5f180d285d5c4b046e0346d06ed22802a3452b	714d5597b269559242fdb51d4c6603f24a6b745e8997d5f5883536f4e3ee4ed6	0
+cpandc/CXC-Types-Astro-Coords/t/Coords.t	f30b299cac01b9a90be298df163a031c294be3b4b0455a23a3d5f1f40097364d	b60d3ae4c9884c6c8953975ff128f980c9fce2c2ca0a94fa9047ff45cccbc677	0
+cpandc/Class-Autouse/t/00-report-prereqs.t	9f160902b25e6d3bcb8cebf67fd32eb47f2351dac0f4b97e7ff17268c4649db8	714d5597b269559242fdb51d4c6603f24a6b745e8997d5f5883536f4e3ee4ed6	0
+cpandc/Class-Autouse/t/01_compile.t	b540b64f01670e050fc49de00b6775bd2bf1c42ba296091c06fb77ef9140cca2	2696f70681858c72361d52a216ffb5065b883055e292516340b115730c28f11a	0
+cpandc/Class-Autouse/t/03_parent.t	c0b0ba2dada29463c64bb596190d0f3cea8b88ff49ca155a5e2752bb4a82631f	350c09bb0e117ec82938afe5f3e5916fcd7d78d7e4614d19dd5fa0de69ce7cc5	0
+cpandc/Class-Autouse/t/04_prefork.t	a3a195532698cdfd441935ea22b7a9b2109fae4ca283c6f28197289a99cb8ee8	02ace4b21dd6be05aca32cf8373ac99cd482afab8d18ee5b87311b1af7b0e2b3	0
+cpandc/Class-Autouse/t/05_recursive.t	b13608541fc75ec9024be7036ee0e1d01aae5704213c3f82903e0f7a84b83251	dd93f2e10ff9f9163da916ab649a57c145ecc54ada1e1b2d6402f0dc0efc5dec	0
+cpandc/Class-Autouse/t/06_base.t	bf5dcb7d600f1241173c26b6d1b10b056249de29284504f61a791926d713e038	b872da9b688131e2003f1108ade7267ab9fa0ae8a1456f9a39b2fd2d49b19667	0
+cpandc/Class-Autouse/t/07_isa.t	161ecefd7e600feed0072c5c5d5abc1e82ca3d5d54f06a00f5b50bc8c972f9e2	6f33dee2109bfd229870f44f2372a69a9bac987e6f4e19b2ed575097ace5fe77	0
+cpandc/Class-Autouse/t/08_dynamic.t	168a5d786ca1abd8c3c5bc9faab1b2a13b4b43536bc8aa36ce01da7f3b220826	88dd8ecae74105b67a7e687a64569740e2750b555fffbc8cf2c9c46687952564	0
+cpandc/Class-Autouse/t/09_callback_example.t	d654d7cd0470462fa5393203c106cf3bd6e9ad8ff73cd35750ad3b77fd2115fb	80181468b330e13de27e7c7b673ee8db18d975d12aade9408d31821cab64804f	0
+cpandc/Class-Autouse/t/10_recursion.t	13dd18b92ea8241b1c56d8de5b93ba3919e7fcc9f51d9956095b9910e6070708	11574325b3b95bcf758feb3c3c4f33a995b7038115abed769fb596540b4b3006	0
+cpandc/Class-Autouse/t/11_number_in_class_word.t	ab77318c1c53d3ce541f1011d8336266135e04b3d25e87f4596e1995fe5b55f1	167c0f9462f43b0e38a9bb1ce913af1dc03275ee43638c8cb97ad6cf1ef5820a	0
+cpandc/Class-Autouse/t/12_callback_no_exist.t	235dfb944fe690572cb0e86f6f341e8d284c286b22d190ad17a4f43850a59bbf	761641b35c1672d1e3d63d2a52c76043c3634fff012aea494b8d896d089bd01f	0
+cpandc/Class-Autouse/t/13_no_exist.t	d99b71e135f39e0d13a0469bf0ceb275ca69a93d8bd1238c9b66d764bca6e1b3	0c118838f800730ae4bb75f4266999deb5029fcacf435fe63a58ce43237ff4dd	0
+cpandc/Class-Autouse/t/14_sugar.t	5be9d56396c8c170b1997cf5df56666500e5bf1e0e11ce0fe770e70dbe31d9de	b39bb54a38214346d1ccde4cf1b853f695089ae31fb5ceab97701520af2d890d	0
+cpandc/Class-Unload/t/00-load.t	38c1f85ad47fe281d06b345d6a1a377a4d6230bb7a63abb084840e8d62ebd857	50114411ac4c90aad390fd3c886975a804e30c33ad8cbf2f3d403bb3c12a741b	0
+cpandc/Class-Unload/t/01-unload.t	44c5ce3002757a2b602e4ecc96aa02d315f77ebd37be10d3d72f57359b4223f2	ae395be1a35133b53216347e66310f57d8121b7245643661e5bac14760a1c8cb	0
+cpandc/Class-Unload/t/02-inheritance.t	462aad032232cbe4221742d826b35645083ca3d63e81979e35b3a1700ec11cf6	d6bd2b71a2d2628db50eb928ee889744633b21bbf805c2b4da4b7a846511b632	0
+cpandc/Config-Locale/t/default_override_stems.t	0bd95cd812df8ba97f4dc8011581ee40b6736bc769164b8eb3c8747e9d742526	2569d282011bb208f7a3e0f6b85cc729bbfa65267fb60a39b35c0a34d57e7b6f	0
+cpandc/Config-Locale/t/nested.t	e4a497f06b2a4408f89798e43a1658dede8d0000637f70033525a15aeeeb3f41	77d0f560df4782b775805fc7992247fd12e03c72430fc623a7978834acabf644	0
+cpandc/Config-Locale/t/permute.t	75f0f7633bfba99032f67a05e9c571b7625b36ab131fc76e3b8f5e27a1a6f265	dbba6353da523c5078be6d23f06ab92b5a186037c503b916d03828eabfeb75a8	0
+cpandc/DBIx-ParseError-MySQL/t/00-report-prereqs.t	5996417e8ae9973f82860dcf6d5f180d285d5c4b046e0346d06ed22802a3452b	714d5597b269559242fdb51d4c6603f24a6b745e8997d5f5883536f4e3ee4ed6	0
+cpandc/Daje-Generate-Templates/t/00_compile.t	27e9b22cb8729028498b2ecbd398f21d56a443c5bef56d6ea9cbcff6476ebada	98a8bf462ff4f74dabecef94aea3a41719a7a03a522f92310b72c0be39eafd08	0
+cpandc/Dancer2-Plugin-AppRole-Helper/t/basic.t	68f0b4da4d2c23b290ecb9066b8684dcea17a0446d43a2ab0d437e886db7c506	f0da723f1268f136c9855cf2625ecdfcdfe0a3527a0e5554f6fca3f1b2a1ec3a	0
+cpandc/Data-CSel-WrapStruct/t/01-basic.t	d5a4c44ac78f60f7c2bb28a4e0d417f610a3998fd51320020483d5b5bbd8043c	8a43aabc79ed84e8f7416c4ee24f042586e56760e86c0bb0935f0c6b4a9cd6ed	0
+cpandc/Data-OptList-Object/t/00start.t	701f089a26374eeb414842abb01ac33f903e103b9daa5eb2327cf7208c1e5231	1ace43dcc603529fdc96c6267b912a5d0ac56ee8aacfbb5c40a1ab414b08dfea	0
+cpandc/Data-OptList-Object/t/01basic.t	299954c5b7896a5769f708418a3b9d25dad83f3841bdab6fe39bf368064d819d	60c3d494d1c841ed4df6affb23594098b32fc1a3b6bb1a5b66bd9d4f54de8a11	0
+cpandc/Data-ValidateInterdependent/t/basic.t	0e2f5eec3585def2538958579f825bb2c67696b71e6315b313d7be09da53c56c	a8b0d2a24f6dfc35aed3b906d87c9269dc7467f80811bd649486df49c0d8fbe4	0
+cpandc/Data-Validation/t/00report-metadata.t	e6c8740b7fefd59af11bf46337bb3b397914a588f54be22edc1637f7ac3a1e26	3a4f0ef79c026e3dc739b78567cf627b5ecaf21bb2edafe3d97e9016ab1e612f	0
+cpandc/Date-Holidays-BY/t/bad_dates.t	d6534c781acfa2ee6eccdef2db96e174f7634e746e384cc8aceff6c2a0c0f1b8	3ffaaa672f2c83760d60b990fda951cb87c27741d40948734ae15f41b8363b54	0
+cpandc/Date-Holidays-BY/t/business_days.t	e693dac02b6d0f4ef7120afee0fd982533cd13545af9391811f796584b836d63	871bf31f31fdaf8a671b610b52e7775bc6afb4fcf82fb93f37ed16287167af52	0
+cpandc/Date-Holidays-BY/t/coveredtime.t	5b8c9de0eada13f4cbdd00f4dc93979ca823d760a082623183dc8dff2a907dab	eee70d9f0054267b094469b5329e194efdbfc0165fb811a27717d1c854447d98	0
+cpandc/Date-Holidays-BY/t/holidays.t	42ee835c186c3602a425d24a5cba737d0f639d84f0edaef1dfe131d4a1fdba09	b7b9de703b6c6dece4e293fd5d1ee9af924da64d65aa9c012f133af0687390bf	0
+cpandc/Date-Holidays-BY/t/lang.t	b0f32521cdd3cd589bfee173dedb148e889ea12487ccdd8c74f606c31cc513f9	df6fede7e370fbe3568eda2deef2f0b2347455bdd7a89fba582cb7daa87601ac	0
+cpandc/Date-Holidays-BY/t/lang_env.t	90b742ca55820b442cceed851d37d59a6e8b84b07deca9b587ea16b09f713e6a	a8dffa7b3b84ae214a9c39e12b3f18103e71da1a7b6e5bf485ffaf16dad5beb7	0
+cpandc/Date-Holidays-BY/t/pod.t	9fddeaa8458cb949e035520baa86fc3b3e1f492c6452d30b06f03a527c665ca9	a51f988782e1b98798e0cf1e0e7679b0a00825b4f7719d6bcb4981543498ed22	0
+cpandc/Date-Holidays-BY/t/radonitsa.t	5866ba6d97f163f8a8bc2112ab4d6ddd20952ab4b6b48738df149b243a731f06	ef57799f19318a09afb675b65a4c9b2bae540870e4828558d60de2c0180f8abd	0
+cpandc/Date-Holidays-BY/t/short_business_days.t	f40aff7a5d8fb720989f4ac8382c8f097773f72126f1391de4a80a47788e29f9	8c6c8d6f0be5ffcd6b36f93a4a65d64525bdfc85e22302208382a2cc875602f5	0
+cpandc/Device-PCD8544/t/001_load.t	10dcf5835861acb59eea6cba8a2ef63285bd3991d255a72d72d7616124f3d8e0	46862a7e0ebce17b6c7be0412724b10f7f329fcfcb33f1ad7e588996ecc85c9b	0
+cpandc/Device-PCD8544/t/002_pod.t	d19a8d6b8f7dc8774a3fb676e0038cfb1faff3ba6efe718caae605f151c95d8c	690eba3cc158692d14c9dedc94b13292525b77e8fe715fbee5ffc9b4f50d49c6	0
+cpandc/Device-PCD8544/t/020_lcd.t	3620f5e6b7f6426d2aca7f4579c4771f99d7d1022b877318c7fa0e9f46a4e13e	0a92150c8395d1ce4f7abac0e60c2d5c1aa9332adc22e7c60af4615ba6fc9bb8	0
+cpandc/Dir-Manifest/t/dir-manifest.t	3702317ceeede9ff6e913a824fdd6fdf7974bbd9346ab0a66bb43beb54c14c1d	3d16ba914d0e09ccca357e1012fb5e5c061da0707c108c4e7755f8261d409288	0
+cpandc/Dir-Manifest/t/slurp.t	414ef38e8cfb6f18161d8d86d9ada2e2ebe51b3a3dee04da8eff44a53d5041db	c9983cce798efb727d1bf5c9cd0dc1dcf0ea8ac725bc6f05bbd86fc7fe0eba8b	0
+cpandc/Dist-Zilla-Util-RoleDB/t/00-report-prereqs.t	882c9e5c6815adcdbbfaf8212e91bf4067f6198cbaa331dd22b2c8b21fa60ef7	22fe41ff6d40cca951384ad9baf6cb57111c33ca6161c95ecc8bbee79e584e1e	0
+cpandc/Dist-Zilla-Util-RoleDB/t/phases.t	0b29aaf34dbcc9e3ccaf9763f86defd88e01430df478701b481ea1c787bca304	44fb1e7807199381b7636fb67cfc1e6c3113ef8dbeec069b2232a7cf26f9e026	0
+cpandc/Dist-Zilla-Util-RoleDB/t/roles.t	72e2fd07e6b130c39165463b3e2ff4c143792bfbaebdb9ef41fdbd45fdacacc9	9705a5ce341f60a108d71c1bf525bf5f52101e23ed01cfcc62713bf980d962d4	0
+cpandc/Eval-WithLexicals/t/hints.t	d81c8fa9e59b9cd95e0efd88e84830b35a849a0811988e9d399e2cbd5e5ee088	d6707d09e616494348e4d46a56de17161f347af15b84f4fd2983a5d5dead5570	0
+cpandc/Eval-WithLexicals/t/simple.t	e861b6229d3abc5f76e826073d68061094701487b45ed59a53c811d15e4d1778	b604fdbac8727507479982edcce01ddc015e9d874b44ef826832b290a189d16e	0
+cpandc/Event-Notify/t/01_load.t	0c1f518d37d8c322939cf6fb2ebe76a940514ab6b13674d178cce6da2da927cd	796c7d3131949d04f679e78511cf964be3856b87edbe4b2e0ccce26dba278dee	0
+cpandc/Event-Notify/t/02_basic.t	19d21d8078adf193979074c61979fb54117643ba95286b348c407a691fce2910	172f92ed797f404cf1685e94e753e5873a1b8d608d30c3a4095882ac80838982	0
+cpandc/File-Find-Rule-DirectoryEmpty/t/0.t	a8c56d78f93ec6a73360623dc26451a34b559cfd92dffa83907f8d69f3da119f	6c4ec79f4f7a30078173a0b326f1c60614afdd0d6650a83d4d994f8373e0427e	0
+cpandc/File-Find-Rule-DirectoryEmpty/t/1.t	c2ba609cc6c60e71a4885d5ca4a5b39b1c3482593031bb317445dd661844220c	eb7da7cd96183602b4f30e477c6ff9a3de80e318ad57ed40ab5f8e6fdd66dacd	0
+cpandc/File-Find-Rule-DirectoryEmpty/t/2.t	75fba969226169dfbb757cd9622231d2b78b5bfd5b1eda19e025aff0591cc377	6b5ac99b31b83030f39ad251ac5cda38138015a1159086a85278020ffc819b07	0
+cpandc/File-is/t/01_File-is.t	8d3c0bcb762660c0ee5b78706562be539ef6b58958aba155fa743acb0e08abbf	5a72b0ff890d65c13705d6896287a22d6838bbf25b0b4bd6a0f269cb42608c2b	0
+cpandc/FreeDesktop-Icons/t/FreeDesktop-Icons-1.t	8c8eb43b2d8629058da661edbba81e55ca736955ae1108f642c22fa7e56eabd6	8aa4e559a94a38b8c27b5acb4651bbf72cb7dc4eb021e033c1f5798c7f494d9a	0
+cpandc/FreeDesktop-Icons/t/FreeDesktop-Icons-2.t	bdccffd03a6eb2f5503afb273d93858a99f3c0687a30915fc53c7a9ab86d5140	8aa4e559a94a38b8c27b5acb4651bbf72cb7dc4eb021e033c1f5798c7f494d9a	0
+cpandc/HTTP-Body-Builder/t/00_compile.t	957cfd394dade14bdb944805d3c4fa56a857428753cf4d38e5133cc4e7db533e	f724a3439df6f6dd5012ab0c013684dea55b68559c6ee505611bae36473a8d57	0
+cpandc/HTTP-Body-Builder/t/01_www_form.t	37533c8f1e946b3581c5b232bff2863a5d5afffdd717d698f108a9fb56f9b73c	60a52632f3a852108793470daf79d38ee2b6b2fb1f3cb5bbace0f0acc0abf69d	0
+cpandc/HTTP-Body-Builder/t/02_multipart_form_data.t	c87a90cc9f99e671940553744e64379d0bf58643de867294d807fe51a9ccb13b	ce5f4bd12f45bf93329c780eea971b5b863f3fb74139588a6aef74b214675d10	0
+cpandc/HealthCheck-Diagnostic-SMTP/t/00-report-prereqs.t	32862ed3cdb28367324e2dd1f20af158acc637de8e0487bb296157634e12e08c	22fe41ff6d40cca951384ad9baf6cb57111c33ca6161c95ecc8bbee79e584e1e	0
+cpandc/HealthCheck-Diagnostic-SMTP/t/HealthCheck-Diagnostic-SMTP.t	b916c7ba197afcc0e2b442a6c381c483c4854e325bc5e18b9b494e6f396fa8f5	9830cf8b64877839a226be766f708b7cad2d1fcfcf3d9a856ee79d20dc79695c	0
+cpandc/IO-ReadHandle-Include/t/00-load.t	e21179065d0b1ad479ec646f302d406867fda4f94c1d5a98f1b03613f2fa1753	f85e48f556cc7bb178ed7603074ca76b42b57843eb30651108df55eb1015b726	0
+cpandc/IPC-Run3-Shell/t/00_smoke.t	cde7f535dad1f2ea832a0ecc32389987d56c25a4c03b75a6be78c76459a89d9c	b17d7d4b6a35de4a492726923c683add3941ad41d8a74909742407a9c54e11c6	0
+cpandc/IPC-Run3-Shell/t/10_funcs.t	2da41b8c6f2948881f039529d059f5049fa4492d10080a008fd80eeb68118f7a	e608203c3830e64545d40a896edd6f7a43d4ca6d323f1157f7be6f6c47328601	0
+cpandc/IPC-Run3-Shell/t/11_oo.t	379a19ed1e8fd68330a7bee3a31d74648216c8d6ebf4df4fea9616a08e6bda1e	ad83846f8c16734912fb4c85c841e7391c510ccc5752093c032cf728628db2fe	0
+cpandc/IPC-Run3-Shell/t/12_capture.t	f30f0dcbde633f2bcd47887a9d9d78dd796fc0ae83dd76f95025815a9cfc6b58	27e8224d16e56997ff56d07d74376e1cdbcfc05aaf5bb83ca11a60d6fde1941b	0
+cpandc/IPC-Run3-Shell/t/13_warn_fail.t	f5be133ba8e3e1451f574ba5b6cdecd5d5cd992c4488f352e8801bc78cb474f7	1a9256bd58e7b453612944fa7a2f6a3c5b4f0db40e557d956d6490c0c21c131e	0
+cpandc/IPC-Run3-Shell/t/14_abspath.t	af1e0f14944d6cb9cb40b6fb2d91fc0f4ac03602da1bbf331bba711ed854ebdd	a814c3a46716c072a8fd904d7afd19c0f7d1cc80aaae085ec6e24b5b5a6025ce	0
+cpandc/IPC-Run3-Shell/t/15_import_into.t	2ecd906f0980cfcbef1f32d5f4e8c10e55999b32b2b77f6596956731b11c40ee	e318bdfc51857832c73f7d8bd1b56d20b1a6c6243781c4dc9a03e07f759e1ed1	0
+cpandc/IPC-Run3-Shell/t/16_overload.t	b1564d7fa9aa5717f4024682f50763773529090be1512198707e3c73e6f4ac71	d693942bf9d0a5d04617ac79aef3ddf4928537d0466a396a32402c774af74457	0
+cpandc/IPC-Run3-Shell/t/17_strify.t	1d5eabdbd63cbfbc7d0f3a2544a5dfff589feb01343bf0cd7475362532d4acd2	c3074ef6439819978812a18feb3639449b5e00c1ab192f8e353087a32cc0eba3	0
+cpandc/IPC-Run3-Shell/t/20_opt_allow_exit.t	a3070a622b53974f4c133a0f174f7a8ba56f0c7eb76c131d7a55a8c3546e3c3a	c2235b992e0b979e7aa5ed67ee69f61cebe03ac811acffdcf9d68c7638e96eb2	0
+cpandc/IPC-Run3-Shell/t/21_opt_chomp.t	e3dbbc3c10ee0fae581aa225394aad62fbfb77646928786f7e3194b6291ca271	f5229e7b4a14caa8f31299dc58a69e2c49f7281f421d5140bcc327153b62439f	0
+cpandc/IPC-Run3-Shell/t/22_opt_irs.t	28ea232c73d051834d3dc88c4ccea2201ea86cc7d1ff008d6978325d6c56019e	7c5de338ee0cebee525789f6fcaa31bd7b0b3fbd6f045344b18d7971d23500b6	0
+cpandc/IPC-Run3-Shell/t/23_opt_show_cmd.t	879b25a8d61dbc473a4e487b657529f35e164cc90d227807e6f978666ede20e9	7934315e42e68d2eb05e23a0b05d12ec5c1f7a50bb11fcfda4608a7ae6158aa8	0
+cpandc/IPC-Run3-Shell/t/24_opt_both.t	e35cab96d052ab7d088124761e25a0ce0bf302526a8720722633267cdd1a31b1	4364b756195e65c41c36e3d4cbe6900c09784ce2bc6a443cc0f4881d0d618f04	0
+cpandc/IPC-Run3-Shell/t/25_opt_stdout_filter.t	4b8e3fc4ac5ad3e80a46c144289b89a2e55547f21d7ad436c8a0171df2a2e3b7	6434a3d374a564e0fe6c1f26076ce450e92f8593b52e32a95ec081e1e537193c	0
+cpandc/IPC-Run3-Shell/t/29_opt_inherit.t	01ee078df54363c487dff4fff1d4956532b377a24de831e318aa061d8df26e80	10bad79554474fd8f0ebc8065b48d403a4b54c731c9ff4b0644a9c6f2a8f8aa6	0
+cpandc/IPC-Run3-Shell/t/30_run3.t	0ce12545115d63eafe66b66a995ce5198b98fbb0d0356f4e6cfd63954f2b9848	20f40afa8b960e8e935dffd27d2027acd091b7d0de4631bca56407a992c64b43	0
+cpandc/IPC-Run3-Shell/t/31_autoload_fatal.t	471cd0b46764bfba1f4c07d290b09d97ce5f0dee186138e32c83e5d69f6b9c39	45012de8746170f7aa1d561d670c4779656762e20a002a302ab34d4c84a4cb36	0
+cpandc/IPC-Run3-Shell/t/40_os_nix.t	af801ff9cb660a80905e122ca71a9ab61b68dff37b1b88183d4a63f1d8b24f2b	cd799d5d17bff752776fe12aedc30964a247283d0a9083fdf822868ba4c1e163	0
+cpandc/IPC-Run3-Shell/t/50_cliwrapper.t	f2cb18576ec832d0d6bb7400e80286160b4f53bde717a76a7a430f8e9db72918	09d270fb75e3f02b59e21a5fa25230429058745330ad891959530863fd96253c	0
+cpandc/JSON5/t/00_compile.t	e4348924ab1dc01820613c5720e646085a907bce0d9af41ce0171da6569e4c15	9071edf6ba6a81ab5a0d823714c2d1d01c1cfa907af3fd4b7a03de3784240560	0
+cpandc/JSON5/t/01_decode.t	5be7ff19a3b2ffee16adfdcf4dc1b2b78f2a27655a0b84c0856cf267f5214431	7beffbfc11215d612f1cf81f4ea85f9bcdb9d255cf44e7d98999a8bd829d6d24	0
+cpandc/JSON5/t/02_attr.t	b1753f2277503119dd73a57513a12594266af3a87827051041102984da7c5d3c	e0cfec7abe6a39288bdcb41a4710663d68a79c449c717e27069880e951b8dbde	0
+cpandc/JSON5/t/03_max_size.t	52389c9bd83ac9d60b98b60f7e9959a2ec3e45c3a8cef1e2d45103d6d5d327f6	a204c6e1b59b1f5610a72a53550dffd4918c9b7fe17d7ae6e9347b7a7fbd9ee8	0
+cpandc/JSON5/t/04_utf8.t	82e4791b0d0acf57b37edea4fadc1527b7228513a55e2962c7fd69acef49fb34	5dbbb4044cd6a5ea512c50bb32432bcc231b8667c189c1fbf5fe284305aa9548	0
+cpandc/Lingua-AIN-Romanize/t/00_load.t	2c6d7ca1cecad07403e9e339866ab660fa2ed3c6f866c3fd6e92377240069e11	5effd76c8fe23b83d0baef565022bbc9e62198d3958b868e2779543cf424c3f2	0
+cpandc/Lingua-AIN-Romanize/t/01_roman2kana.t	d8eccb23c7a68f3a0c3423c327c8d6725a632767aa3902ec8cebfca6299a1e2a	be89cb1e56bec286ae28ef66c1ba3eab215a35c01e732d59f9685b3678f8951f	0
+cpandc/Lingua-AIN-Romanize/t/02_kana2roman.t	7b6cc03499ced8e6fe90d06d6546166b49a694d54e49d456ef2419426611c043	40821f011b1173d9df06183c04beb168a68d51dd80548c08874fa9f77210ca11	0
+cpandc/Lingua-AIN-Romanize/t/03_setregex.t	dbf943ed144248b338efbe149df881c6641670174bbc81656821bf498da028b0	8ea5c67791340d1f083933d58466d07ef9058fea86facbf49b7cd3add2d5846c	0
+cpandc/Log-Radis/t/00-all.t	b087d719889da6155f0657c9e73ad71af0efcd3afcf7e350d6695178203452b3	30896aa648c8de4b650842b47d213ddad64c85f0fb2375bb89b7f6a576d516bf	0
+cpandc/Log-Stack/t/00-all.t	3d9b670b707c6cfb73218ace1141dd82961e706a267b4a6c708925d2ee18286d	25ff5738d5f1a112a7ceb172930e59ca066348d62315cae66df150c31c4d3d26	0
+cpandc/Mail-DataFeed-Abusix/t/00-defaults.t	db3b99f926dbc943e4e0fc64438aa27d5641a7c7592fd8b0764e6b2b049f1002	8a96e1a1be423470142ae8f20186fc1947ca181939f30c1f4f254a2bca48d975	0
+cpandc/Map-Tube-Exception/t/00-load.t	bc7e5bcd50447c2b10482e5e765dcc473c932b1293cafea16af9f9ed44a87aee	174cb8de59bac8a0944b72311b6ce766473c096bf5646916cde86c4614073955	0
+cpandc/Map-Tube-Exception/t/01-map-tube-exception.t	194cb7e10a7d59ebb0e3a00ab9737c6480099312aa045a36e3cf3fd26a2564c0	a9582237c60306221bb4ce84f0be26edc62b8176039252011b696e434750e18d	0
+cpandc/Markdown-Publish/t/01-site.t	9705cdff3a194476afac0c32c44bbd507df7a8871de877987250b523a7c6c8c4	4760c46c2c34535ca0f428f75df1f28edff95cc92c5ae09bb0b8ee1614646c2b	0
+cpandc/Math-SMA/t/01base.t	0992de95925f47d96f40ad1d45337546f89c0571aaaabb8b5a10314057545859	e8fb880322c7f8f7235cb753db036c301a389c241479ccc4f770252b831b7c06	0
+cpandc/Math-SMA/t/02core.t	59844c77c34a4bd5f28402c3ae22bcfd26f5c4edf0f243775faa86f614a933d6	8cb6f225a7cf169e2591833e3a6f7da1d22ca5bdc530f5949b9c3594e74c8c4f	0
+cpandc/Microarray-ExprSet/t/00-1load.t	a961627043e227a4fd39d53fc75d2f08f689a07ca601e11d7db7d85962d5fd45	c9d33423c0cc631aaa09936a506f0071e7dedbec8c3d5caa9ec6a7cd385a770c	0
+cpandc/Microarray-ExprSet/t/00-pod.t	bd8396ed01599f0e33c76268d79019d76e031d8a894a9b8c98acffed64243bdd	b09a70426cb5a62c935d3ce08e36633c837b7c3ba1d5be750ae0f1f508a456b2	0
+cpandc/Microarray-ExprSet/t/basic.t	c815b95bd5b3f93126b4b4957f1468eff9ef9cd24f3fb6326e917d1ff0df43c7	12f636aa8ef19382a57748ef79e8b9430dd93d863cfee6c1d0db90d2c030f9b8	0
+cpandc/Module-Install-1.20-withdate/t/01_compile.t	a9502411413b11ac6e4da5906d71dad5a226834b9f72fd7c3a00920ffa1baae7	04f48a02af398ec5c2f019050d8a969309f6602c3c0edd55cf3ffd01e2616da9	0
+cpandc/Module-Install-1.20-withdate/t/04_version.t	b63dabba2d996c32932700be8d150699b62af8d2d6440dc29073a6f761b33a7e	409e11d1ed4dc37544b137953aa175341eeda21c4daa9faa66d3ed50bec7b167	0
+cpandc/Module-Install-1.20-withdate/t/07_perl_version.t	63191e47a555692d5ec4bda040a4db2ea5ac0010943384447273251d565a82c3	6ccf1f574cb3c7e1ce53e30b4faa2a0cc7ace1fc1d8b435e51cefccd93b8536c	0
+cpandc/Module-Install-1.20-withdate/t/11_extraction.t	f1944da9b5e74eb90c0fc481736861dc55c9684fa4a1c3527e83780a78cb5a7c	9c20733b442ea590ff553319a65d3290f70ec0dd9bfa597cc0effdbc546818d4	0
+cpandc/Module-Install-1.20-withdate/t/12_eumm_params.t	1a4a6b94842d18d0f1a338d92dafc52a04d1a7ffdae861a89950e0948ff86b04	7feb3684a3c1147944677bcdd0de0442b1fdf363cf30a189f1dc2979553935f6	0
+cpandc/Module-Install-1.20-withdate/t/15_wrong_usage.t	2c7db726c669e0dc9ff33f34df422247669ec9c73d12e31145c3e5ae6674e0be	52f8d10953f3f7659d0d53b0eba6db19cf23957ba1fd0c13b517812d7660e169	0
+cpandc/Module-Install-1.20-withdate/t/16_require.t	6f5c56007d3c6fae09441244544ee670097bf80a10f7371478190565e67374f7	0265df79e313b070df7f602886b2fe09b5d0de530d606854dd98fcb7cffec707	0
+cpandc/Module-Install-1.20-withdate/t/24_multiple_license_blocks.t	823b31002653cdc1f349f8ebf86869efa8b2f0095a3be4994ca21e72c2cbe81b	af2b40528d1da5180cfb1b7fbf5a6c089a6a8a75043385dfd9ce254818125702	0
+cpandc/Module-Install-1.20-withdate/t/26_unknown_func.t	ba28bd42fb945fb11b289f954c84365028dc7855be3ac3bf21cda59a689cb5f8	4ef759147dcbdecbd82bee376d34ce0911775d43099e9ae41ebff6c6b91e379a	0
+cpandc/Module-Install-1.20-withdate/t/29_requires_from.t	dacb4f3d87a3bb4ac2fad4ac03c8d5692743a77d83de7b5133742160a8fe0342	db10b4d04609a066d929817123136b6ab9b9c76e1e528ba1ae7abbb5fb0f556c	0
+cpandc/Module-Install-1.20-withdate/t/30_build_subdirs.t	4cb605fdfede84d6f6134e40c6d90773bb090bb058bb6ccd9a28ca4ba27b20ab	23d287beb3c32c65894756db61d624fda1f7f07961873559294db9294d0969e0	0
+cpandc/Module-Install-1.20-withdate/t/32_module_name.t	39118b31eca7c47c9194249ddf4a6543e01dcbb6b778c193455d88e46bb3e446	107a31b85e19929520009fba741771d7b427c148e07011043316efb7e88c35e1	0
+cpandc/Module-Install-1.20-withdate/t/33_copy.t	ac6e3e2827846aeb41780e3f591eb8fda5ad1be87f0f92a130cc96bc48e6558e	2ad19337c99ec3ba991bc1fcd6844852fbec6cffdaedd3e9817642cb6570a0c5	0
+cpandc/Module-Install-1.20-withdate/t/34_readwrite.t	7326cbc468748d529285bf15ef8bf09b987ce60f6d768463423f509aba79b83c	b93b5094339c2d3c5f7ec28db78170615f64fa98926ead58a26b1c9429f393d2	0
+cpandc/Mojolicious-Plugin-Log-Any/t/00-report-prereqs.t	26837b73a7c2d8e66bf0db4b98f7e97a5b05280e0d109ee83797130e975678e0	714d5597b269559242fdb51d4c6603f24a6b745e8997d5f5883536f4e3ee4ed6	0
+cpandc/Mojolicious-Plugin-Log-Any/t/log_log4perl.t	5297cf7cf34e9273804c972c3c6c2ed4351209644d8f281a6b12b63db693ebb5	8caeba21882d27a63f2cc047e54ca992e92071dc48ac9af30e3a866f5e077ace	0
+cpandc/Mojolicious-Plugin-Log-Any/t/log_mojo.t	c284dfd39536594b3a4f273055b46c55174401607880f07ee3f1439ba2e06ecd	27259cd2c762cea51e53b22aed43c51b4f18853413c398310bf1e878c37e5e2d	0
+cpandc/Mojolicious-Plugin-Log-Any/t/plugin.t	623db97f17d65b8e45101f9768a9c68361a70e176e6b9d2befd3e720c66ae7d5	0917f8e261000aeb6f19c406cd1e752153889f9889c9d939db6a40796bce0600	0
+cpandc/Mojolicious-Plugin-Mobi/t/basic.t	3ed1532315f0ec762d5b56ec148bbef45b9a3b57720145e918d234d2430a5cd2	c7598d8848cc1382f067f51ac489d71a27ef0fad088d40afd4bafdc9e655791f	0
+cpandc/Mojolicious-Plugin-ModeHelpers/t/change_prod_dev_helper_names.t	dc4713508e7cb25b52d9d9927a68f22a9ea3624dd11bf1e255caec5b2bdc338d	23f45e8c23d6bf7db202efbda1afd8d5443b1814aab6c319c29cbc3166b7ff04	0
+cpandc/Mojolicious-Plugin-ModeHelpers/t/config_unknown_keys.t	86f186c73a8ccb380aee8018fa9a665a48796877d40ab620c8a39a448bed61a3	e1347e658086a25aea8c45d0f402184df0997df8cb6b259a0364203ef0d378ce	0
+cpandc/Mojolicious-Plugin-ModeHelpers/t/custom_mode.t	113cd5e2b6858cd91b471b296671eb76d11a949849b69e2840d842e83ad96680	fd3c82998fcc0a7fd9995c7a5e507d64adf75ea628c4b0d0e855bbad9d290cad	0
+cpandc/Mojolicious-Plugin-ModeHelpers/t/development_mode.t	6767f4fe5653d92d2e2360549c2df4dbc447dec6dea86c11ea8ef7a9e5c13106	7ae73e106742e558f83f2eba8286a4f98e7ee0fce858c9faf52431d707d23699	0
+cpandc/Mojolicious-Plugin-ModeHelpers/t/modes.t	c1b8eeefc7136a130143c3f0fb6ea4571eee6d075baed494a0a090da278d9597	5b79dab63b8d0514b8a47156924e4223710ec32a9bcfe6196681971c18cf975e	0
+cpandc/Mojolicious-Plugin-ModeHelpers/t/production_mode.t	c6b8d12eb3a70b7100d0c4784573c39f2c3d911ee94862ccee1988c3c5772ab9	c3d6910b2ddd49a945e24af1b74104b2375ce2cd745b817b4b9763158f1a4941	0
+cpandc/Mojolicious-Plugin-ReplyTime/t/basic.t	46e9c1e1d120aa9e7fadb6041eb6bc731bbaa94b3325b5286e6020dba0b9066d	ba23806f56850b04b4cb383181f029f86cd549064117cefd95624653ce0c4d33	0
+cpandc/Mojolicious-Plugin-WWWSession/t/00-load.t	792b27b0704607a9a68b1f877de79f4f22877f70bd23e75a8a12cf21f23fd7dc	006a3e468f11c62b91bfd025d1ecd273459bf317e9a9aa25d53e5f0ee7248136	0
+cpandc/Mojolicious-Plugin-WWWSession/t/pod.t	e8bfc422232d59f86222e42c7303d400f026de6de6a0b9c2816cbc5ff0959531	ac01d51b1410480f4963362e6970b6bafd51eb90daa0755bfeaace41e72e5746	0
+cpandc/Monjon/t/02inheritance.t	6003e7a36482993b1eaac9e94cf37b8cba4c49d71d2fd9f90ad23ec6692e0993	44235b58b1db697fd08c7718465dfcbab9027651c020324ca122b8f03d086a08	0
+cpandc/MooseX-Log-Log4perl/t/00load.t	0e86d76ae1720e14170d111f5fca2b8c0ad4788180ec97571a4a002183134d48	b4939f6f1ba8bb80c68d47d2985abd2dd1397d1e306e89363ece689e0597bce6	0
+cpandc/MooseX-Log-Log4perl/t/01basic.t	9354ad71a90e0f5fe4ddc90fa383afcb3681102a9d2de15c49a4ce5fd681710a	9cbefe046c9562050e39a7b76ececd20f2b71dd130d241650fdb90e8739c3e9d	0
+cpandc/MooseX-Log-Log4perl/t/02easy.t	893fed8e0736d649101a190ef90732a3acf87b6eb3c94beb58ac92c7d9ba3149	48eb8a2d84718da6d33ef5dae5c9c89ad769ef436b3bb9206e6e8f94f69d0b54	0
+cpandc/MooseX-Log-Log4perl/t/03inheritance.t	78107770e1136bfead5ae0c24e60d581c8ad790f1f672121a4961f0cb38173a4	3deac2074941690044b8608780f3a939cff2e74efc15c148bcb389b5395376dc	0
+cpandc/Music-MelodicDevice-Ornamentation/t/01-methods.t	6a421b18c305864fe34a1874a831dcf1bbb2d264895f689ce8e0b292d28ed562	9dba9d597a2f058d75fa81f9b4cafcc1a19f3b690a0507e67f05068200b1fb99	0
+cpandc/Net-FattureInCloud/t/00basic.t	9f7f08a73b9a4fad133d67c64eecbff37ccf65ecdd6932141ed6a749d5774ba2	6f596919e248374b0eec32baf33b9661ea5b14d2b93df39f85f49ef0a9c4613f	0
+cpandc/Net-Telnet-Cisco/t/00-Net-Telnet-Cisco.t	44c5afa3e29e25ec7be16bc342186cfb8b73f33d44809d35ab6ad1b7cfdd9ef3	c65689a9eae51895f1e96f4236a28dc4cb3deef1ca3c854d7171c164d816eaac	0
+cpandc/Net-Telnet-Cisco/t/02-pod-coverage.t	c9e8d79a6bbd327fb5e426ac1650300884a0936188fe16713a6086331054bc4a	6f1db2e2ff9ae2a6b21adb2284ef14ab35fa915db2919d277bf73269e8e1410e	0
+cpandc/OAuth2-Box/t/01_base.t	f3b2eb654490e13d5c89322d295750401879ab4d3da2f37b6be931cba3e19042	e764a394a24f7d238d5a6710b013529104d49705366dced1493c3e4062ef7195	0
+cpandc/OAuth2-Box/t/02_authorization_uri.t	42b739caa0f7e9d8e7db5fed554b2a7779b0693b6c6f20909917b500c21fb087	66168e137a3d4515a8899807ba56744c91ffabc4ea75a8de2b1b71172832d0e1	0
+cpandc/OAuth2-Box/t/03_authorize.t	55230e6d99d998636782a808386d48a0076f5751defd7b3edab0d72ebac7c4b0	26c6889f30b969f5d3c863864e6141fbe7b523d1aab5e9dc80197ff4337bcbe1	0
+cpandc/Oktest/t/oktest.t	68dfdb7765ab4ca2aa5f789a8af3353acf8cdf88f658d09a0773c5f0e7cccabc	1a2c025e80789382533fe944915266243f191f84b6b39fbf3ece9cf622230ec0	0
+cpandc/Oktest/t/util.t	4dce35f90b7791775b044c65563f76dd3fca8243a87b4cda49478cfc0a1a4be2	ee43a17f0c949607c4dca9235dae3e1bbbacb7a0279bfea984ffd29a264ac8b8	0
+cpandc/Package-Builder/t/00-load.t	d5e0106e5fa2eec3479552b575b60209995eb5f4b2c4dfe75a65c3349940d86a	73025d732c73cce9d211f646108f5ad63e6a81838ed7a21831dd5f0f9be86e28	0
+cpandc/Package-Builder/t/01-load.t	cd3e0023979071577af890fff9bf7ea90e6b7533457e7fffb496c071efff5822	06bfb0f918e2bd04d93c092bdd8874d46a161a6385154471f58cc5c4e0498c71	0
+cpandc/Path-Class-Each/t/00-load.t	541136a35b8469c4284e4cfb31e4b12eb9284cb445a0d200576960276ae925b2	d488d912f4b79e6a7906b0e89778102e0faa0ae5a7af9bc450637d04acccbcb9	0
+cpandc/Path-Class-Each/t/each.t	e2357e7990338d65bbcfb3b4ae95c7d55848e7589ad270b105749b5729043a10	7e55e94d76017c79f4400abd9f5611e3013cc1e28c7590856590d947846df057	0
+cpandc/Path-Class-Each/t/pod.t	505f0d5c68824b3d02df44fa02031c9a379939327af4ef3565166d713cd24f70	69188f3f92f7578e7b5c9048f9e65de4ab61764b8657a2f1e4a8406f1055baf0	0
+cpandc/Physics-CPD/t/00-load.t	4dac15c9d6c6fb35ed448751f8cc0abfe968b88aea95fbdd0abc46d86f8aaed6	39ef324ec97dc6cd9c56882828618b91b2698e04a8be1f772484ef785038e7db	0
+cpandc/Physics-CPD/t/01-cpd.t	eed43d23eafe13134de07a1a26612bc1739c5a5b7ff0f0c900e06be20309c8e6	a66bcbc83440aecdc35f2870dbb562d19db7c95a423f5643b0ef79681f1dbe45	0
+cpandc/Physics-CPD/t/02-stellarator.t	3c0dbf8a845aa2598eae4f1fcbeed6736a9b38adc118ef28a346f67084af3aba	fa04c754e30cd5327646c5694403db5d464e75eddcdd5062b46f795ea870ea74	0
+cpandc/Physics-CPD/t/03-geometry.t	e979f83497dd9541f92c9ef0b931f453eb9b43b1230ee97b4938f3edda8b3d09	a4888348c6912e9c27349db5e00f411fc5373a15e2a82bb9f25fb640cac857aa	0
+cpandc/Physics-CPD/t/05-fusion.t	3895980ceb3d16531771c7c2679a758841509639c885510ec1552ad95bf0853c	65e6d09578ca1aa6f67a477eeb289e72fa5723d8adbc78a3fb004bd2a1774d81	0
+cpandc/Regexp-Common-microsyntax/t/00-load.t	f0a6ac8a2fe5ffe4b2c4d5dc76ae5b7033f29f6532f4ca084d4a6d9f0b6d30b1	4c9d3dd3cc7766aeea1784506c89a2c22e50fd918134aa55e952f44b822c36a1	0
+cpandc/Regexp-Common-microsyntax/t/01_user.t	f9019eedba777348955996896c52b757f254ac1084fc07961e22e38c3b685fc3	ed0f88f028491480954d7177d4d08bdd5dbdf2a4c679347f8ab9eb0c346f4b4d	0
+cpandc/Regexp-Common-microsyntax/t/02_hashtag.t	75f06e04f40a1793a26a98a7323370b71b26954f6cb5b11e86678e6f729dfaa2	9829451b0fc91ae817efa659ae83d2574aa0404259a2a5b9066cfa691e2f18eb	0
+cpandc/Regexp-Common-microsyntax/t/03_grouptag.t	4b09a95d095a4489954d7f200099e53c22541ffffccf9065bd12a9fbb0b92caa	fb8e19c7dfc3be07f21fb77582ab613f2d13984a7b0817b6603582cecc419270	0
+cpandc/Regexp-Common-microsyntax/t/04_slashtag.t	67add1e974a909f295cb01b44d3b1cc61e80822eda78ccec878c9a73a4f33029	8b278b59a5478eae711a59ac96aebb3d7da92f2d9cf86dcb4bfb1a38c2cee89e	0
+cpandc/Regexp-Common-microsyntax/t/10_sub.t	cd1d6a601a8b2944a1ae74e5a5c4aabf0afd9dc6443078882e9e0ee68cbb8d1c	55b23ab947fe64e9966164562c8d720ad8f7669962f00f0b19434bb600ff00b8	0
+cpandc/RxPerl-Mojo/t/timers.t	de7eeef36f43ea86b40681e6dd608a824f5aec7929aa56aa6fdff9a6f8659fd2	a843d3ad41b2f706ad4f364ca8bcef0977ce8c66683d7cbd2ea4d3563e74d3cb	0
+cpandc/SNS-Notification/t/01-compile.t	11dd5fd92e075729164f4d96c0d6d505710aba438ca5b1e7cdabe40b67541ecf	26a8161b0f27058997f32414636245970c769bf978b65bac08a8f90a54343b71	0
+cpandc/Scalar-Classify/t/01-Scalar-Classify-classify.t	419b35cb7f723c6635ae6a7bc217c1458e87351c8a0c3dcb8bad6134333e0742	6d1e3e9c77f472718db4384bdc8d13d92abc65f5fa8abb03762a6b4af872e5df	0
+cpandc/Scalar-Classify/t/02-Scalar-Classify-classify_pair.t	240cf3ffb29a008f44b0b0dbe8a8a32f86263ca7fc0b008a5cb8943b1156abca	9b88c27f49ad302a57eb8565a8879cc04b7e0f0e2e4bddc82daa0a2ea5c9d100	0
+cpandc/Scalar-Classify/t/03-Scalar-Classify-classify_pair-mismatch.t	171b64aa7275a1bd595b418d56b3b3b91b863daff5201a42c2a0a09dd7b91f9f	cb68d3530b3067aff8dca25255f62d34841eb710a15b4304dfd1f3cbd9579062	0
+cpandc/Scalar-Classify/t/04-Scalar-Classify-classify_pair-also_qualify.t	e4bbfb2fbd27a6f72e438c5275a118033a1c5de7fc7f97571142ee963581ae33	a76080f28bfd29ab3eb05eeb437b924c273c3fc53d7ba798d7a010a55afb8835	0
+cpandc/Statistics-TheilSen/t/00-load.t	bd78619f5be2282d95c193ce280be19a3c927a4dd51eee078ae1ea89db0bcd40	3dba9b6290bfe3d7ab4fa52e0aebbcafa17aa510984d328bd25456cdce8ecb13	0
+cpandc/Statistics-TheilSen/t/pod.t	862bdaf35b375153c87cf9e6c90f3d538c6ee3a1f8617b111925392f3a68d5a2	3d22242a5d978941366331bc6308d52e4be1c2d9278cb65cb7d23e215606b5e7	0
+cpandc/String-Koremutake/t/pod.t	505f0d5c68824b3d02df44fa02031c9a379939327af4ef3565166d713cd24f70	58a43ad1b005ac631a0fa6da6f6cbc481ae43195fd81d803f9ac76f0e5f36321	0
+cpandc/String-Koremutake/t/simple.t	3ce4b785c612b781dd719cb2e12102bb60bac2ecbd42f0e6a66639ffbd2eca99	3ab8329627eec842376415814e292a56660c799b7b2e2db0f84c7636553e653a	0
+cpandc/Sub-MultiMethod/t/01basic.t	eed086f3348f6ab136e3cc1ff7fa5e7fc46346d3a57bfe2806c2fa89d81ae805	3c7067af4c58e1a9ab9f531d60894ac71a185ca53bdec3e56c098a7ecf7f4737	0
+cpandc/Sub-MultiMethod/t/02singleclass.t	b3cf98ae1dc182913389e046bdeaecb701cecf1de83c6a62712b59e1c5455f42	0e2faedf9a5903b1d58201cf1e162b79da4d91c562c1e4fbc18fe88d4e4a4d42	0
+cpandc/Sub-MultiMethod/t/03inheritance.t	febbe7b8f299e8d21403a7c720c4a17d25a28d8d64557d3f76f1b6fe8d1a9d73	0e260144a4241fdfaf707956733fe6cc2b717ecebf34719425699c1d0663b722	0
+cpandc/Sub-MultiMethod/t/04roles.t	f29dd18dafb09d17b0af8bfb7f2b16d20199b5bb4773652f978ccb055764624e	a7cff36c25c03cb301aaa1c190b7b3e9bd31a82a608bcab970c7c42749ae36ae	0
+cpandc/Sub-MultiMethod/t/05rolesdonotinstalldispatchers.t	2d926993840141d93eaffa39ba3d48183436ad5879ec224495ad3963a3194353	a7cff36c25c03cb301aaa1c190b7b3e9bd31a82a608bcab970c7c42749ae36ae	0
+cpandc/Sub-MultiMethod/t/06monomethod-weird.t	5cbad9ab4d2069772ec17ce30a7436b10e245c5cedebd96735124e738fb93b25	261971c9bffcec66330bf53da2500e9c13a04677b725c287852b1a3f6220b03f	0
+cpandc/Sub-MultiMethod/t/06monomethod.t	b446cff37ecfb2c8cac21c56b8731cc708337aa4a9810fe4cfce4bb81737b31c	261971c9bffcec66330bf53da2500e9c13a04677b725c287852b1a3f6220b03f	0
+cpandc/Sub-MultiMethod/t/07multifunc.t	e901a27496c5256952edbf1f941d32f8c8be9afa6e94521f93183abf92e55751	f0da723f1268f136c9855cf2625ecdfcdfe0a3527a0e5554f6fca3f1b2a1ec3a	0
+cpandc/Sub-MultiMethod/t/09coderef.t	fdca7b532554ead0f8bfd31c0156e77aefa471224448240d64aea944b216cf75	d2cdbae325be8e88acfc7a39360573e223762006835db3722bfdb009a4b2536c	0
+cpandc/Sub-MultiMethod/t/10headtail.t	f961c33e7869e291856f09315352d1bf9a89a412ce93261439a1a87823d3e0ed	3a4f0ef79c026e3dc739b78567cf627b5ecaf21bb2edafe3d97e9016ab1e612f	0
+cpandc/Sub-MultiMethod/t/11want_and_if.t	314492da5680f674a7215592780c0a4bfad46615af81e75a8d55baca03f85854	9331a8898fd514e71973d86b54831ca88cb7eace6973505fa44fc78d5e4ea84c	0
+cpandc/Sub-Params/t/sub-params.t	f0245942607efd23deb32d0b698e9471e3abb6aee0fc9d86ba23a3a55fb2c84a	93ef0f42a0151824d6807a782efc6140705530359b495c10c094c0c6d1269974	0
+cpandc/Sub-Rate/t/args.t	efd9485158070f3e539b593fd676c330437f8a5c35aa1dc9ea27d2f537a9ee38	eb42f625430ace0c1841328033aa59b22df15a1c25209d5bcbbfff8c9637a5cd	0
+cpandc/Sub-Rate/t/basic.t	64df01f416080f2d191da13ef3b113728cb47ff9a2e025a3d0d834f3d2087563	a8d768471bd9a598f863f6c17c78748575f82012a91f04a4faf446447ef10d35	0
+cpandc/Sub-Rate/t/err.t	19976b621943610af0b67bf777eede8a0d66ab5ff2d598059487c4d35fee54ce	7564b1a0f58703f18590973aa3e0441cc0d83f3666701c9a6a43efc665f9d007	0
+cpandc/Sub-Rate/t/nomaxrate.t	ad9464e8e9721159ca16397ddcb0af46bd6eb917d2afb3e112683852c3b016de	1e709035f334f4cd10149535ab3d2f16e9f31cfffce203e92d1bcaae4aca34bc	0
+cpandc/Sys-Signals-Block/t/00-compile.t	23108887d3e9cc4d37073f71bb8895c8312bbc35943df135f85011ce8d3dc4a9	ff31e0cdf6047a69435effc596dfca53537dc886f40587ddf160dcf95fd37802	0
+cpandc/Sys-Signals-Block/t/01-signal-delivery.t	2ac2aca55a7a3e20ae3e3828136f09c2cc9806d91b3554dccd4f64826dda9168	fc8700a095f02d3d6e1d2eb24ef6a2b1098b3fcd1d812e6d88305d4e80f9c07e	0
+cpandc/Sys-Signals-Block/t/block.t	6641375156df785631d108b7e17760efc336f22e18ed1f45b204d1267c11e5a8	b887f8083288602aa130f81216fea91047a32281101e834084d69f28b0c287ca	0
+cpandc/Sys-Signals-Block/t/object-interface.t	deb27a23df923678903612f239f3ac3e7ed15676168a8d05ee58ba5e401730ba	e87ace5d7b9983c32f04493f0d6a16066e12bfd4942254dac155446ae1dcc20e	0
+cpandc/Sys-Signals-Block/t/other-signals.t	83ca1aa650aa397687b41fb67a5dc70aba76edc5cf9a28896e9ee7f88235d5c0	9b3e25510e20ae581e873b93c4a8d8bb5ca4d4f0881664b9f12e2de21be7fed4	0
+cpandc/Sys-Signals-Block/t/signals.t	f51c5fd45a59a6bf5fa9c745cc9f74ea1390d699c86b88df373ba701b9daf750	a1a210b359e7ac8b419df978059141c9770f8c4e3b39ff8c78bf84efb8547db4	0
+cpandc/Test-Archive-Libarchive/t/00_diag.t	b3d5fd969cb4f17b386bd23b901177e2b2caea83a1ef1c9761c15e71f59e24a6	a3d233565730d828a116442811daa26be926ff3047ccf8006f690dbf3100f170	0
+cpandc/Test-Archive-Libarchive/t/test_archive_libarchive.t	85c3e603b561cb7c436a903f422970b9629b3cbbe16b6b4f0479b6d28d0c819a	eb7ae9b776ddca04d4ab6ef47ddd5390daffc7b46cac1ee81a6adeca1c7acd35	0
+cpandc/Test-JSON-Entails/t/arguments.t	b50aa8bb5ae75a00592090fab83027826980b35454db3d0cbd625b6dd8ec3324	6086a51587bb54e0baf666eeca6a75b344624807dad4f5b83e80ceb295978481	0
+cpandc/Test-JSON-Entails/t/blessed.t	fc6d652051a3fd4b2bbfbb5ad34cde617e639e9ebcf48be15a877f6891bf5d4a	2fd36c6f196ca7838a9b37ac0dbb4c4a9ad4a7e455e50280f322ccef5bcc7df0	0
+cpandc/Test-JSON-Entails/t/compile.t	410efe2e22438fceb032bf0d644ac608533e0ab278a5af14e83b014cf26e2a34	7d6af5925ca63a7c81ed874cd74b9df80c28078f3a3837545ce832d1af1ad608	0
+cpandc/Test-JSON-Entails/t/hash.t	3b2a1b7475b0b925ec4be7f3a12c9b89631361f782c553848fc007186148e95c	e3a681d6365e604f8de4014f0d64661d542864f9b583913f7619ea3da7cf7af6	0
+cpandc/Test-TCP-Multi/t/000_compile.t	d813d39ae17b9be4627684d924b5c165fd06a4a352b75151e9c5d2b2733254ba	ea8576fff23675d2db1762cb5ccd4a188c55e43c0b790c01c3bf001d52559f55	0
+cpandc/Test-TestCoverage/t/Test-TestCoverage.t	25cd417ad13d03cab743522137820680656112d753dc5ec896cf113dd0e3c61b	51e6cba7c9ef41dfe663c1948481f57503b4a46beb4cd564861619c4974dd768	0
+cpandc/Test-TestCoverage/t/bug_101251.t	27f4f37981584a3e41e20257a0135b1c251c1606d4795108378a7988945d683f	db7faa8d368620e555bc208e0ba5c67df1a45973a0c6917b54fa3c29bdb6b09d	0
+cpandc/Test-TestCoverage/t/bug_67862.t	ae9686677122ae7be16a5e0a369c02ca7eb0944353b356f39fa46a1aabd98704	97943b21bd2382bb686b92d27efdeb30d898aec89010a6eda3cc151e1e28efaf	0
+cpandc/Test-TestCoverage/t/coverage_except.t	106a7741cb9fed5ae164224ef19fe7d507bd1d9a7385c040a63d8925c58a5906	642891aa8c3f7f5f81315a9d82f47eb8cdcc76dc2e81118897efeb44a0225473	0
+cpandc/Test-TestCoverage/t/except.t	ebade29bccd147f84567417be59facec07428f7fee7edc781b5d83ed54eb83f5	5a8b77382f381ddafefc86554b64ce582a8cb5f11729170768aa81c7da7bb256	0
+cpandc/Text-ANSI-Highlight/t/00_compile.t	a5e831d85a7adec820d1a960d7e9213afa386eb82c702d450f7d495e8314d189	b1182c24d30b6b102b515bcc49f48106541bf5a681192de7df3c3517d575c69e	0
+cpandc/Text-ANSI-Highlight/t/07_block.t	8a9846f5cbe028baa766971e0fdf1ee4fcd53d3961221f6ed2c2084836b9f361	28bf5ff72ac711206ffd05ec158ce0220e286439e44bce97887a18d2a76950cd	0
+cpandc/Text-Format/t/00-compile.t	1c6a445ff961eb09ae7fae0d2d8c44a395e9f898e6851fb0a656ed0acac1cb1b	55d517a2d98a9cb5c31bd08fb5cbe8cb9b2b123cc4db43104ac4dc7ae475bf70	0
+cpandc/Text-Format/t/format.t	17673529aaaaf114f0a24bcee24362516ee155e82ce38efb1b85d473cf6af764	fab4fdc30f866b8402e7faac10b88f6697c107ac51fef8f632f2e921a1100b6a	0
+cpandc/Text-Format/t/justify.t	9053cb47cd489d839d58cca972da764f714b2f5c01c7fe301107d1f8143335f9	cf79c90f25703349a6063610e7ff63ac69f3132ab7f0f704cde94f00ecad8e09	0
+cpandc/Text-TFIDF-Ngram/t/01-methods.t	cd466873f4fcbc2ceadcc550789aaf373670c2147d11a0cec88457fe7caffa7f	88c1da648c2cabb273ba5e0458ae2b486cdd0c03edbf3d6acb179962b3548db9	0
+cpandc/Throwable-SugarFactory/t/01_constructor_sugar.t	c485d8babad3bc2d01aee6557aab7e9ff4d41c542c756309b322deb9142ace27	481edd45c20ce46298f124283f576f730a498506f1f11b18b309a9addabace4a	0
+cpandc/Throwable-SugarFactory/t/02_constructor_sugarlibrary.t	50080201d09944a506bbf3e863a0ef2c99e6a25d0457eb5465de7b3ee5a0a9a5	9f0769659a2e15ed01e856566aee4a19bf732b62d963f783edddde97061aba1a	0
+cpandc/Throwable-SugarFactory/t/04_moox_buildclass.t	7ef1180a9085176be9a4fa8caa34d62843f19e65d002879b0f1f844325f0c6a8	ae0daa570f0ec8daadaa1c24a4357fd038bf7bc94ead0ed895520720b3242b9d	0
+cpandc/Throwable-SugarFactory/t/04a_moox_buildrole.t	bfd133ad1127c8e3fa4cfbdc44a019b58e28635a98920c64258df691460e29f0	f9dd5b84ab1533bf1328ed2c041f60320d2036803039ede5cf84e08f0efcf0ee	0
+cpandc/Throwable-SugarFactory/t/05_moox_sugarfactory.t	94013e8fe6754f6f451b6a8df2a3e1c6c3e3a63db3274153c6defea1f3421801	c75eb6a4ae2a061564a536b47d709b81d8af292f376cffdd6be9396e7244a19c	0
+cpandc/Throwable-SugarFactory/t/06_throwable_sugarfactory.t	cf3f9f7c8f4bda5553437638a4604113010f8d016a77b795a7371425c2f8a56b	53e5f1473348f0f5e4ac072b8f0faf904bc1b01baab19d713a67ab0836060dad	0
+cpandc/URI-magnet/t/00.load.t	3c92bf0907d4d86cf8affd8c1f123215a4318649d24f7817c9e00487cfebe23a	04ee5cfeaae7010713917659601caf0f6de4b179141d99a8a43af7b1962c01ba	0
+cpandc/URI-magnet/t/01.urn-magnet.t	ae19d3465be05da6b7fbbcd966775a3cdcfb3824d86c54b9bfe20472214ab72c	b5a537f6f64d9204ebd8ef4288d60c8f311e4aad5bb3807d5123f678228d3fac	0
+cpandc/Unexpected/t/00report-metadata.t	e6c8740b7fefd59af11bf46337bb3b397914a588f54be22edc1637f7ac3a1e26	3a4f0ef79c026e3dc739b78567cf627b5ecaf21bb2edafe3d97e9016ab1e612f	0
+cpandc/Unix-SearchPathGuess/t/test.t	800a35c8ad16e65ab5f5e9f6347ff64c384084dee6b1ac520a2978264a561a88	61b00a36c3f4a9ef2b25f329072b93008804acf0d144daf72ecea70fbb87968b	0
+cpandc/WebService-Wikimapia/t/00-load.t	d4d1c56c17fee67606e8d7f0e36924dced13670d1250fe071c2c219efcdbb2e2	d19f1ea02917c279c4dad2d9f6207aa58d8cb0e1fd76c5c1e63b557868b907fa	0
+cpandc/WebService-Wikimapia/t/01-new.t	c2be7766cf0f463a250c7cd8b346cce1709b170823657d599cdb12b5fd84403c	810764743ba45967557950f8453b42d49dbf44d3313af0358b034824976b5603	0
+cpandc/WebService-Wikimapia/t/02-search.t	fab9bc7d0ee36fa059040818b6ad4d0d0e3c762bdd779b8f6ad5b24de0567757	164c25704546ad144bbb5115d913200892bc2a7691ddb45a8d182d88437ae83d	0
+cpandc/WebService-Wikimapia/t/03-box.t	28ce2f929c4127a5b4c181a6dbfce9dc6b3744cbebf33d87568e6036eb9cd4b5	164c25704546ad144bbb5115d913200892bc2a7691ddb45a8d182d88437ae83d	0
+cpandc/WebService-Wikimapia/t/04-object.t	670255d5ac5058d3865a5af83caede88f684066021ac7e6be7cef86cd8c75efd	22fe41ff6d40cca951384ad9baf6cb57111c33ca6161c95ecc8bbee79e584e1e	0
+cpandc/aliased-factory/t/00-load.t	1aaaff5462079a5bc9c03b89a79ab610bdbe1ff9cac3a1239fb878cb6c4218c1	d09c1a0c5e6f6788de0e007d8b1696d13d60a0ec92f6e35ca94e553c2d6fe031	0
+cpandc/aliased-factory/t/basic.t	9d055cffa0d84c0d3f467b485200e403a150fdcf7e88cfd854afc57411b1909b	4f6d1d6bd50ac7a8bb93c63d502611fdbd879ca53a558097d9c2afe03dacfa85	0
+cpandc/autolocale/t/00_compile.t	7ca93be5341989710c72c8815b61fcb575939066d2f199ebff44a19290d7a6a5	2fc2b078f6e0b75b7810e14d88a2f6a02ac2abc47cb3fe5c00cd5b80d286677d	0
+cpandc/autolocale/t/01_basic.t	a7a15f390e4f62640472f8a5940283fb32771eb6355c1a063ddb0160b19ac321	46994c6b1e8c61f22013877f356ee60b0a2833872682d92da7e949ae7495db83	0
+cpandc/i18n/t/1-basic.t	2d2d84888321de8f16c4599e9afadfccd7a6139dc8d6e97fd63426c318fe16f0	61b1e6da20fef929152573c5ae18680034ea61c81263623bf2486a12e7917bfd	0

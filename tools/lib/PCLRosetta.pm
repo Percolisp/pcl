@@ -9,7 +9,7 @@ package PCLRosetta;
 # fourth, a third kind -- CPAN distributions' own tests -- s547a;
 # docs/rosetta-plan.md sections 2, 7, 8 and 9).
 # tools/rosetta-corpus is the ONE recipe that applies them (`--corpus
-# rosetta|pwc|pwcin|pwcz|pwcfed|pwcb|cpanr|cpand|cpanrb|cpanrc|cpanrd|cpandb|cpanx|cpanxb`, default rosetta); Pl/t/verdict-register-01.t reads the
+# rosetta|pwc|pwcin|pwcz|pwcfed|pwcb|cpanr|cpand|cpanrb|cpanrc|cpanrd|cpandb|cpandc|cpanx|cpanxb`, default rosetta); Pl/t/verdict-register-01.t reads the
 # class list, the corpora and their manifests from here; tools/t/rosetta-corpus.t
 # drives them on synthetic trees.
 #
@@ -838,6 +838,19 @@ $CORPUS{cpandb} = {
     manifest => 'baselines/cpandb-corpus.tsv', causes => 'baselines/cpandb-causes.tsv',
     history  => 'baselines/cpandb-history.tsv', outdir => '.cpandb',
     title    => 'the MANIFEST of the FRESH DRAW of the fourth kind of program, CPAN distributions whose whole dependency closure is pure Perl, from a part of the order no closure walk had read (tools/rosetta-corpus --corpus cpandb; docs/rosetta-plan.md section 10)',
+};
+# THE SECOND FRESH DRAW OF THE FOURTH KIND (s556r2, draw round 1 of the details
+# plan's budget; briefs-and-rules-for-claude-subagents/s556/s556r2-prompt.md):
+# cpandb's rule on the part B2a (c, d) cpanrc walked; B2b (e, f) is not touched here.
+# The refusals by name read every earlier corpus's manifest.
+$CORPUS{cpandc} = {
+    %{ $CORPUS{cpandb} },
+    name => 'cpandc', label => 'CPAN-D3', area => 'cpandc', dir_fn => 'cpandc_dir', half => { %{ $CORPUS{cpanrc}{half} } },
+    walk_from => 'cpanrc', refuse_dists_of => ['cpanr', 'cpanrb', 'cpanrc'], refuse_deps_of => ['cpand', 'cpandb', 'cpanx', 'cpanxb'],
+    kept_from => ['cpanr', 'cpand', 'cpanrb', 'cpandb'],
+    manifest => 'baselines/cpandc-corpus.tsv', causes => 'baselines/cpandc-causes.tsv',
+    history  => 'baselines/cpandc-history.tsv', outdir => '.cpandc',
+    title    => 'the MANIFEST of the SECOND FRESH DRAW of the fourth kind of program, CPAN distributions whose whole dependency closure is pure Perl, from a part of the order no closure walk had read (tools/rosetta-corpus --corpus cpandc; docs/rosetta-plan.md section 10)',
 };
 
 # THE FIFTH KIND (s553x; the rule in briefs-and-rules-for-claude-subagents/s553/

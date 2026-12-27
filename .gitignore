@@ -61,6 +61,8 @@ scratch/*/out/
 /.cpanxb/
 # tools/rosetta-corpus --corpus cpandb run's results and its reductions (the fresh draw of the fourth kind, s555d).
 /.cpandb/
+# and of --corpus cpandc (the second fresh draw of the fourth kind, s556r2)
+/.cpandc/
 
 # Claude Code's lock file inside the task store, which lives in the repo
 # (dot-claude-in-home-dir/README.md).  The tasks and notes are tracked; the

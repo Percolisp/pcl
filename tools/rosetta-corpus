@@ -147,6 +147,9 @@
 #        the walk goes on in the same part; c-f stays reserved.  Refused by name
 #        besides: a distribution of either CPAN-R corpus (`cpanr`) and one a
 #        CPAN-D or CPAN-X closure loaded (`seen-as-dep`).
+#        THE SECOND FRESH DRAW (s556r2, `--corpus cpandc`, label CPAN-D3): the same
+#        on the keys c-d, from the CPAN-R3 walk (e-f stays reserved); every earlier
+#        corpus's members and dependencies are refused by name.
 #
 #   tools/rosetta-corpus --corpus cpanx  build    [--dir DIR] [--slice SECONDS] [--sample N] [--walk-max N] ...
 #   tools/rosetta-corpus --corpus cpanx  switched [--dir DIR] [--slice SECONDS]
@@ -208,7 +211,8 @@
 #        for cpanr $PCL_CPANR_DIR, else <cache root>/cpanr; for cpand
 #        $PCL_CPAND_DIR, else <cache root>/cpand; for cpanrb $PCL_CPANRB_DIR,
 #        else <cache root>/cpanrb; for cpanrc $PCL_CPANRC_DIR, else <cache
-#        root>/cpanrc; for cpanrd $PCL_CPANRD_DIR, else <cache root>/cpanrd; for cpandb $PCL_CPANDB_DIR, else <cache root>/cpandb.
+#        root>/cpanrc; for cpanrd $PCL_CPANRD_DIR, else <cache root>/cpanrd; for cpandb $PCL_CPANDB_DIR, else <cache root>/cpandb;
+#        for cpandc $PCL_CPANDC_DIR, else <cache root>/cpandc.
 #        It holds corpus/<area>/ (the programs), refused/ (what the admission
 #        refused, with REASONS.tsv), work/<clone> (the clone), BUILD-INFO,
 #        build.log; a walked corpus also WALK.tsv.  pwcin keeps no clone of its
