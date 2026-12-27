@@ -143,20 +143,6 @@
 (defpackage :pcl
   (:use :cl)
   (:export
-   ;; TAP layer (cl/pcl-test.lisp, loaded ON DEMAND by p-ensure-test-lib).
-   ;; The NAMES are exported eagerly so user packages inherit pcl::pl-ok etc.
-   ;; from the start: v2 hoists definition-bucket forms (anon-block defuns)
-   ;; ABOVE the runtime `use Test::More` form, so a pl-diag reference can be
-   ;; READ before the test lib loads — without the eager export that interns
-   ;; a distinct main::pl-diag and the test lib's own (export …) then dies
-   ;; with SB-EXT:NAME-CONFLICT (and the compiled call would name the wrong
-   ;; symbol anyway).  Definitions still load lazily; fboundp is untouched.
-   #:pl-plan #:pl-done_testing #:pl-ok #:pl-is #:pl-isnt
-   #:pl-like #:pl-unlike #:pl-cmp_ok #:pl-pass #:pl-fail
-   #:pl-skip #:pl-skip_all #:pl-diag #:pl-note #:pl-BAIL_OUT
-   #:pl-eq_array #:pl-curr_test
-   #:pl-is_deeply #:pl-use_ok #:pl-require_ok #:pl-isa_ok #:pl-new_ok #:pl-can_ok
-   #:pl-explain #:pl-todo_skip #:pl-locales_enabled #:pl-_diag
    ;; Value boxing
    #:p-box #:make-p-box #:p-box-p #:p-box-value
    #:unbox #:ensure-boxed #:p-copy-scalar-arg
@@ -959,9 +945,10 @@
    later, before the name is read.  Loading a FASL, SBCL reads the symbols of a
    whole top-level component before the component runs, and keeps those of a
    package that does not exist yet in a deferred one, which MAKE-PACKAGE then
-   hands over -- so main::pl-ok of `sub ok { }' is there from the start, and
-   using :pcl, which exports pl-ok, died of the name conflict on every run
-   from the fasl.  Such a symbol is the program's own by construction: an
+   hands over -- so main::pl-NAME of `sub NAME { }' is there from the start,
+   and using :pcl, when that exports a pl-NAME of its own, died of the name
+   conflict on every run from the fasl.  (The test layer's 27 names were such
+   exports until s555ae; pl-unicode_to_native and pl-native_to_unicode are.)  Such a symbol is the program's own by construction: an
    inherited one is dumped under its home package."
   (let ((p (make-package name :use '()))
         (own '()))
@@ -1726,10 +1713,10 @@
   (defun %p-sub-name-home (name sym-name)
     "The package a sub named by the symbol NAME belongs to: the symbol's own
      -- except a :pcl symbol *package* only INHERITS, or has already shadowed
-     with its own.  The reader reads `(p-sub pl-explain ...)` in package E as
-     pcl's exported TAP function pl-explain, and defining THAT redefined
-     Test::More's explain program-wide while E got no method (#3405); E's own
-     sub is E's symbol, as perl's `sub explain` in package E is E::explain.
+     with its own.  The reader reads `(p-sub pl-NAME ...)` in package E as the
+     inherited symbol of a pl-NAME the runtime exports, and defining THAT
+     redefined it program-wide while E got no method (#3405, met on the test
+     layer's `explain` while :pcl held it); E's own sub is E's symbol.
      The second case is a form read BEFORE the section-head reservation
      (p-declare-sub NAME :body) shadowed the name: it still names E's sub."
     (let ((home (symbol-package name)))
@@ -5017,6 +5004,14 @@
    select()ed one, else STDOUT."
   (or (and *p-selected-out* (%p-live-stream *p-selected-out*))
       *standard-output*))
+
+(defvar *p-program-stdout* nil
+  "The program's STDOUT stream while a module's fasl is being built: the build
+   discards *standard-output*, and code its compile pass loads may have to name
+   the real one (%P-PROGRAM-STDOUT).")
+
+(defun %p-program-stdout ()
+  (or *p-program-stdout* *standard-output*))
 
 (defvar *p-autoflush-handles* (make-hash-table :test 'eq :weakness :key)
   "Streams whose $| is 1.  ONLY autoflushing handles get an entry, so
@@ -22352,12 +22347,20 @@ Labeled form uses throw so it works across function calls (like p-next/p-redo)."
       `(throw ',(%pcl-loop-tag "LAST" label) nil)
       `(return nil)))
 
-(defun p-last-dynamic (label-name)
-  "Dynamic (cross-function) labeled last: throws to LAST-<LABEL> catch tag.
-Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
-  ;; The loop's catch tag is built from the label SYMBOL (LAST-<sym-name>), whose
-  ;; name is the :invert-read form; invert the runtime string label to match.
-  (throw (%pcl-loop-tag "LAST" label-name) nil))
+(defun %p-loop-exit-location ()
+  "The location registers of a labelled exit that leaves its own file: back to
+   the call site of the running sub, whose file's code goes on after the loop
+   (a `(p-file ..)' is written once per unit, so nothing there says it again).
+   A string eval's code has no file of its own to leave."
+  (when (and (plusp *pcl-sub-call-depth*) (not (minusp *p-src-file-id*)))
+    (%p-frame-restore-location *pcl-sub-call-depth*)))
+
+(defmacro p-last-dynamic (label &optional (kind "LAST"))
+  "`last LABEL' (KIND \"LAST\"; also \"NEXT\", \"REDO\") when no loop of that label
+is written in this file: Test::More's skip, whose `last SKIP' ends a block of the
+file that called it.  The same throw as p-last's, with the location set back."
+  `(progn (%p-loop-exit-location)
+          (throw ',(%pcl-loop-tag kind label) nil)))
 
 (defmacro p-next (&optional label)
   "Perl next (continue) - optionally with label to continue specific loop"
@@ -34293,7 +34296,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-25300"
+(defparameter *pcl-cache-generation* "v2-25400"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")
@@ -34703,17 +34706,21 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 ;;; for the displaced copy's version.  That copy is READ, never run: only a
 ;;; literal version answers, anything else is NIL and the check dies.
 
+(defun %p-copy-beside-shim (rel-path shim)
+  "The first file REL-PATH names on @INC, in perl's order, that is not SHIM, or
+   NIL.  An @INC hook is skipped, never called (as in P-FIND-MODULE-IN-INC)."
+  (loop for dir in (%p-inc-search-dirs)
+        for file = (and (not (%p-inc-hook-p dir))
+                        (%p-inc-dir-file dir rel-path))
+        when (and file (string/= file shim))
+        return file))
+
 (defun %p-displaced-copy (rel-path)
   "The file REL-PATH names on @INC when a must-win shim was loaded in its
-   place, else NIL: the first one, in perl's order, that is not the shim.
-   An @INC hook is skipped, never called (as in P-FIND-MODULE-IN-INC)."
+   place, else NIL."
   (let ((shim (%p-must-win-shim rel-path)))
     (when (and shim (equal shim (unbox (gethash rel-path *p-inc-table*))))
-      (loop for dir in (%p-inc-search-dirs)
-            for file = (and (not (%p-inc-hook-p dir))
-                            (%p-inc-dir-file dir rel-path))
-            when (and file (string/= file shim))
-            return file))))
+      (%p-copy-beside-shim rel-path shim))))
 
 (defun %p-static-version-number (text)
   "The value of the unquoted version literal TEXT (`1.23', `1.2.3', `v1.2'),
@@ -36351,8 +36358,9 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 
 (defvar *p-deferred-fasl-builds* nil
   "(SOURCE LISP-PATH FASL-PATH) of each module a NESTED load ran from its text
-   during another module's fasl build (task #4963): built when the outermost
-   build returns, in the same run.")
+   during another module's fasl build (task #4963), and of an extension met there
+   (SOURCE = LISP-PATH; s555ae): built when the outermost build returns, in the
+   same run.")
 
 (defun %p-build-module-fasl (lisp-path fasl-path)
   "Compile the cached module text LISP-PATH into FASL-PATH.  T on success.
@@ -36408,6 +36416,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                   (*error-output* (if (sb-posix:getenv "PCL_FASL_DEBUG")
                                       *error-output*
                                       (make-broadcast-stream)))
+                  (*p-program-stdout* (%p-program-stdout))
                   (*standard-output* (make-broadcast-stream)))
               (handler-bind ((sb-ext:compiler-note #'muffle-warning)
                              (warning #'muffle-warning))
@@ -36640,7 +36649,8 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 (defun %p-ext-fasl-enabled-p (file)
   "True when the extension at FILE may be compiled to, and loaded from, a
    cached fasl.  The module gate's conjuncts (%P-FASL-CACHE-ENABLED-P) minus
-   one, and the one is deliberate:
+   one, and the one is deliberate (a NESTED load defers its build, as a module's
+   does: %P-LOAD-EXTENSION-FILE):
 
    *PCL-SKIP-CACHE* (`--no-cache` / PCL_NO_CACHE) IS NOT CONSULTED.  That
    switch turns off the caches of DERIVED TEXT — a module's transpile, a
@@ -36655,7 +36665,6 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    %P-COMPILE-MODULE-P, together with every other fasl in the image."
   (and *pcl-cache-fasl*
        *pcl-runtime-identity*
-       (not *pcl-fasl-build*)
        (%p-compile-module-p file :extension)))
 
 (defun %p-ext-superseded-p (file keep-name prefix suffix)
@@ -36708,6 +36717,11 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
            (%p-fasl-note "PCL: extension ~A -> FASL HIT (~,3Fs)~%"
                          name (%p-secs-since start)))
           (t
+           ;; Asked for by a module whose own fasl is being built (lib/Test/Builder.pm
+           ;; and the TAP kernel): the text now, the fasl when that build ends.
+           (when (and fasl *pcl-fasl-build*)
+             (push (list file file fasl) *p-deferred-fasl-builds*)
+             (setf fasl nil))
            (%p-fasl-note "PCL: extension ~A -> ~:[TEXT~;fasl-build~] ~
                           (~,3Fs to here)~%"
                          name (and fasl t) (%p-secs-since start))
@@ -36845,23 +36859,12 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 ;;; $INC{NAME} = the file.  A later require that finds the undef entry dies
 ;;; "Attempt to reload NAME aborted." -- a file that died never runs twice.
 
-(defvar *p-inc-shown* (make-hash-table :test 'equal)
-  "%INC key -> value of an entry that is SHOWN because perl's copy of a provided
-   module loads that file, while PCL's own file for it has not run (#6696): a
-   require of it still loads it (%p-inc-loaded-p).")
-
 (defun %p-inc-loaded-p (key)
   "True when %INC says KEY is loaded, NIL when KEY is absent; perl's die
    when the entry is there but undef (a load that died, or a program's own
    `$INC{KEY} = undef')."
   (multiple-value-bind (v found) (gethash key *p-inc-table*)
     (cond ((not found) nil)
-          ;; only SHOWN, and still the entry the layer wrote (#6696): load it
-          ((and (plusp (hash-table-count *p-inc-shown*))
-                (eq v (gethash key *p-inc-shown* '%none)))
-           (remhash key *p-inc-shown*)
-           (remhash key *p-inc-table*)
-           nil)
           ((%pcl-definedp v) t)
           (t (p-die (format nil "Attempt to reload ~A aborted.~%~
                                  Compilation failed in require" key))))))
@@ -37579,23 +37582,6 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                       checked: ~{~A~^ ~})"
                  rel-path (map 'list #'to-string @INC))))
 
-(defparameter *p-pcl-provided-modules*
-  '(("Test::More" . "1.302199") ("Test::Simple" . "1.302199")
-    ("Test2::Bundle::More" . "0.000162") ("Test::Builder" . "1.302199"))
-  "(NAME . VERSION) of the modules whose interface PCL supplies INTERNALLY.
-  VERSION is the $VERSION of perl 5.40's copy, which the TAP layer stands for:
-  p-use sets $NAME::VERSION from it, so `use Test::More 0.88` passes its
-  version check (#1689) and `$Test::More::VERSION` reads as perl's.
-  The interface: here the Test::More TAP API
-  lives in cl/pcl-test.lisp; Test::Builder is the bridge object it answers
-  as, #3346).  `use`-ing them must NOT load the real .pm — the
-  real Test::More is a front of the Test2 stack, and PCL answers it with its
-  own TAP layer (one plan, one counter, its own descriptor: #3530); perl's
-  Test2 stack itself runs as perl's text since s545b (`use Test2::V0`,
-  #5881).  Instead, `use Test::More` loads the
-  TAP layer ON DEMAND (p-ensure-test-lib), so a non-test program never pulls in
-  the test infrastructure, and a .t file is self-contained.")
-
 (defparameter *p-pragma-modules*
   '("strict" "warnings" "feature" "utf8" "open"
     "locale" "integer" "re" "overloading" "warnings::register")
@@ -37607,70 +37593,17 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   are a file, lib/bytes.pm, #6984.)  So skip the load entirely (the import/unimport
   methods are separately stubbed as no-ops below).")
 
-(defvar *pcl-test-lib-loaded* nil
-  "T once cl/pcl-test.lisp has been loaded — by the harness preloading it, or
-  on demand from `use Test::More`.  Guards against re-loading.")
-
-(defvar *p-test-builder-used* nil
-  "T once a Test::Builder module (Test::More, Test::Simple, Test::Builder,
-  Test2::Bundle::More) has been use'd or require'd.  The TAP layer's END hook
-  then ENDS THE RUN AS Test::Builder DOES -- its exit status and its closing
-  diagnostics (#3651, cl/pcl-test.lisp) -- where a file driven by perl's
-  t/test.pl keeps that harness's ending, which sets no status.")
-
-;;; WHICH PACKAGE HAS A TAP SUB (#7011).  The TAP layer's functions are :pcl
-;;; symbols every user package INHERITS, so finding pl-note from package R does
-;;; not say R has a sub `note'.  Each such symbol carries its HOLDERS, the
-;;; packages an import or a glob install gave it (property %tap-holders, made by
-;;; the layer's %tap-export); a package holding a symbol of its OWN is not asked.
-(defun %p-tap-hold (pkg sym)
-  "PKG was given the TAP function SYM under its shared :pcl symbol."
-  (let ((holders (get sym '%tap-holders :none)))
-    (unless (or (eq holders :none) (member pkg holders :test #'eq))
-      (setf (get sym '%tap-holders) (cons pkg holders)))))
-
-(defun %p-package-has-sub-p (pkg sym)
-  "Is SYM, the pl- symbol found from PKG, a name of PKG's own stash as far as
-   `defined &', `exists &' and *glob{CODE} may see it?  True for every symbol
-   but a TAP layer function PKG only inherits.  In t/test.pl's personality (no
-   Test::Builder module loaded) the layer stands for the file required into main."
-  (let ((holders (get sym '%tap-holders :none)))
-    (or (eq holders :none)
-        (eq pkg (symbol-package sym))
-        (and (member pkg holders :test #'eq) t)
-        (and (not *p-test-builder-used*)
-             (eq pkg (find-package (perl-pkg-to-cl-pkg-name "main")))))))
-
-(defun p-ensure-test-lib ()
-  "Load the Test::More TAP layer (cl/pcl-test.lisp) on demand, exactly once.
-  This is what lets the runner stop preloading the test infrastructure for every
-  program: it is pulled in only when a script `use`s Test::More.  Idempotent —
-  if the harness already loaded it (pl-ok is fbound) this is a no-op.
-  It loads through the EXTENSION fasl cache (task #4962), the path
-  cl/pcl-pack.lisp takes: compiled once per content + runtime identity, then
-  a fasl load (< 10 ms) where SBCL compiled the whole file in every program
-  that said `use Test::More` (0.37 s, 611 CPAN-board files).
-  PCL_NO_FASL_CACHE=1 loads the text; an edit of the file is a new entry."
-  (unless (or *pcl-test-lib-loaded* (fboundp 'pl-ok))
-    (let ((path (and *pcl-runtime-directory*
-                     (merge-pathnames "pcl-test.lisp" *pcl-runtime-directory*))))
-      (when (and path (probe-file path))
-        (%p-load-extension-file "pcl-test" path))))
-  (setf *pcl-test-lib-loaded* t
-        *p-test-builder-used* t))
-
 ;;; --- %INC for a module perl loads and PCL does not (task #511) ------------
 ;;; Perl populates %INC on EVERY successful use/require, and programs read it:
 ;;; the `require Foo unless $INC{"Foo.pm"}` idiom, `if.pm`'s string require,
 ;;; IO/Handle.pm's `!$INC{"IO/File.pm"}` test.  PCL deliberately does not LOAD
-;;; three classes of module — a lexical pragma (no $^H bitmask to set), an
-;;; XS-only module, and one whose interface PCL supplies itself (Test::More's
-;;; TAP layer) — and each of those used to leave %INC empty, so the key perl
+;;; two classes of module — a lexical pragma (no $^H bitmask to set) and an
+;;; XS-only module — and each of those used to leave %INC empty, so the key perl
 ;;; guarantees was simply absent.
 ;;;
 ;;; The VALUE is perl's: the file that WOULD have been loaded, resolved through
 ;;; @INC, falling back to the relative path when @INC does not hold it (a
-;;; pragma whose .pm is missing; a module only PCL provides).
+;;; pragma whose .pm is missing).
 ;;;
 ;;; ONLY the no-load paths may call this.  Recording a module PCL might still
 ;;; have to load would poison p-use's own already-loaded guard below and the
@@ -37685,7 +37618,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
             (or (p-find-module-in-inc rel-path) rel-path))))
 
 (defun p-note-inc (module-name)
-  "%INC entry for MODULE-NAME (`strict`, `Test::More`) — the module-name face
+  "%INC entry for MODULE-NAME (`strict`) — the module-name face
    of %p-note-inc-path.  Emitted by codegen for the `use`/`no`/`require` of a
    pragma, which PCL drops at parse time and so never reaches p-use."
   (%p-note-inc-path (p-module-to-path module-name)))
@@ -37744,12 +37677,6 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   (when (member module-name *p-xs-only-modules* :test #'string=)
     (p-note-inc module-name)
     (return-from %p-use t))
-  ;; Modules PCL provides internally (Test::More TAP API): don't load the real
-  ;; .pm; load PCL's TAP layer on demand instead (no-op if already loaded).
-  (let ((provided (assoc module-name *p-pcl-provided-modules* :test #'string=)))
-    (when provided
-      (return-from %p-use
-        (%p-use-provided provided import-args do-import into version))))
   ;; Lexical pragmas (strict/warnings/feature/...): never load the core .pm —
   ;; PCL doesn't model the hint bitmasks they touch.  Reached only via a string
   ;; require (the `if` pragma) or an explicit `require strict`.
@@ -37771,56 +37698,6 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   (when do-import
     (%p-at-import-line)
     (%p-do-import module-name caller-pkg import-args)))
-
-(defun %p-provided-note (provided)
-  "What the load of a provided module leaves behind: its stash entry, its
-   $VERSION and its %INC key."
-  (let ((module-name (car provided)))
-    ;; The module's package EXISTS, as perl's stash tree has it once the module
-    ;; loaded: its perl name is registered the way a `package' statement does
-    ;; (p-register-pkg-name), so `%main::' lists `Test::' and `%Test::' lists
-    ;; `More::' (#6311: an is-it-loaded walk down the stash tree).
-    (let ((own (%pcl-find-package module-name)))
-      (when own (p-register-pkg-name own module-name)))
-    ;; ... and its $VERSION is perl's copy's, which a `use M VERSION` checks.
-    (let ((name (concatenate 'string module-name "::VERSION")))
-      (when (member (%p-symref-scalar-value name) (list nil *p-undef*))
-        (%p-symref-scalar-set name (cdr provided))))
-    (p-note-inc module-name)))
-
-(defun %p-provided-note-deps (module-name)
-  "perl's Test::More and Test::Simple load Test::Builder and Test::Builder::Module,
-   and test modules pick their back end by those %INC keys (#6696).  The layer IS
-   Test::Builder; Test::Builder::Module is a file of lib/, so its key is only
-   SHOWN.  The Test2/ keys stay out: the layer has no Test2 stack under it."
-  (when (member module-name '("Test::More" "Test::Simple") :test #'string=)
-    (%p-provided-note (assoc "Test::Builder" *p-pcl-provided-modules* :test #'string=))
-    (let ((key "Test/Builder/Module.pm"))
-      (unless (nth-value 1 (gethash key *p-inc-table*))
-        (setf (gethash key *p-inc-shown*) (%p-note-inc-path key))))))
-
-(defun %p-use-provided (provided import-args do-import into version)
-  "p-use of a module PCL provides (*p-pcl-provided-modules*): the TAP layer."
-  (let ((module-name (car provided)))
-    (p-ensure-test-lib)
-    ;; %INC first, as perl's require sets it: the check may ask it (#6711).
-    (%p-provided-note provided)
-    (%p-provided-note-deps module-name)
-    (%p-use-version-check module-name version)
-    ;; Which package imported WHICH TAP flavour: the TAP layer decides what a
-    ;; module's import changes for its caller (#3436: Test::More's like reads
-    ;; a string pattern as maybe_regex does).
-    (when do-import
-      (funcall (intern "%TEST-MODULE-IMPORTED" :pcl) module-name
-               (or (and into (%pcl-find-package into)) *package*)))
-    ;; `use Test::More tests => N` / 'no_plan' / skip_all => REASON: the import
-    ;; list IS the plan for these modules, so it must reach the TAP layer.
-    ;; Dropping it published a plan-less TAP stream (task #275).  The handler
-    ;; lives in cl/pcl-test.lisp — that is where Test::More's semantics belong,
-    ;; and it is only loadable once p-ensure-test-lib has run.
-    (when (and do-import (not (eq import-args :default)))
-      (funcall (intern "%TEST-IMPORT" :pcl) import-args))
-    t))
 
 (defun %p-use-load (module-name import-args do-import caller-pkg version)
   "p-use of a module that is a FILE: load it once, then %p-use-finish."
@@ -40425,19 +40302,18 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   "PKG's OWN symbol for the sub SYM-NAME, about to receive the function
    INCOMING (an import, a `*name = \\&code` install, a glob copy).  A name PKG
    only INHERITS is another package's symbol -- for every user package that is
-   :pcl's, whose function is the runtime's own (the TAP layer's pl-ok, ...);
+   :pcl's, whose function is the runtime's own;
    setting its fdefinition redefined that built-in PROGRAM-WIDE, so
    Template::Test's exported `ok`, which calls `$TB->ok`, re-entered itself
    through Test::Builder's ->ok until the binding stack ran out (#4081).  perl's
    `*main::ok = \\&Foo::ok` changes main's stash only: the name is SHADOWED
    first (through %p-symref-intern, which also drops the symbol memo).  An
    install of the very function the inherited symbol already holds changes
-   nothing and keeps the shared symbol, which PKG then HAS (#7011)."
+   nothing and keeps the shared symbol."
   (multiple-value-bind (sym status) (find-symbol sym-name pkg)
     (cond ((not (eq status :inherited)) (intern sym-name pkg))
           ((and (fboundp sym) (not (macro-function sym))
                 (eq (fdefinition sym) incoming))
-           (%p-tap-hold pkg sym)
            sym)
           (t (%p-symref-intern pkg sym-name t)))))
 
@@ -42357,6 +42233,17 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
     (1 (/ 1.0d0 (coerce internal-time-units-per-second 'double-float)))
     (t (p-die (format nil "clock_getres: unimplemented clock id ~A" id)))))
 
+(defvar *pcl-loaded-extensions* (make-hash-table :test 'equal)
+  "Extension NAME (cl/NAME.lisp) -> T once it is loaded (p-load-extension).")
+
+(defun %p-load-shim-extension (name)
+  "builtin::load_extension(NAME): 1 once cl/NAME.lisp is loaded; a name with no
+   such file dies."
+  (let ((name (to-string name)))
+    (unless (or (gethash name *pcl-loaded-extensions*) (p-load-extension name))
+      (p-die (format nil "PCL: extension ~A is not installed" name)))
+    1))
+
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (unless (find-package "BUILTIN")
     (%p-make-package "BUILTIN")))
@@ -42549,6 +42436,10 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
     (def "BASE64_DECODE" #'%p-base64-decode)
     ;; A deep copy of a value graph (#4989): (COPY, CLASS...) or ().
     (def "DEEP_COPY" #'%p-deep-copy)
+    ;; load_extension(NAME): the Lisp half of a shim, cl/NAME.lisp, loaded once
+    ;; through the extension fasl cache (docs/extensions.md) -- for a shim whose
+    ;; primitives are too big for this table (lib/Test/Builder.pm, s555ae).
+    (def "LOAD_EXTENSION" #'%p-load-shim-extension)
     ;; Queue CODE to run when the unit compiling now has compiled (#6634):
     ;; 1, or undef when no unit is compiling.  lib/B/Hooks/EndOfScope.pm.
     (def "QUEUE_END_OF_COMPILE" #'%p-queue-end-of-compile)
@@ -43804,7 +43695,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
          ;; the stash view's one rule (#6724: namespace::clean's snapshot at
          ;; its import took a sub defined below it, and deleted it).
          (let ((sym (find-sym "PL-")))
-           (when (and (%p-stash-sub-p sym) (%p-package-has-sub-p pkg sym))
+           (when (%p-stash-sub-p sym)
              (make-p-box (fdefinition sym)))))
         ;; A glob's SCALAR slot always EXISTS in perl: `*x{SCALAR}` is a
         ;; reference to the (possibly undef) package scalar, created on
@@ -45160,15 +45051,11 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   "The symbol a literal `&Pkg::name` reflection names, or NIL."
   (let ((pkg (%pcl-find-package pkg-str)))
     (when pkg
-      (let ((sym (find-symbol (%pcl-cl-sub-name name-str) pkg)))
-        (and sym (%p-package-has-sub-p pkg sym) sym)))))
+      (find-symbol (%pcl-cl-sub-name name-str) pkg))))
 
 (defun %p-reflect-named-sub (name)
   "%p-sub-reflect-symbol for a run-time NAME (`defined &{\"Pkg::name\"}')."
-  (multiple-value-bind (sym perl-pkg) (%p-resolve-sub-symbol name)
-    (and sym
-         (%p-package-has-sub-p (find-package (perl-pkg-to-cl-pkg-name perl-pkg)) sym)
-         sym)))
+  (values (%p-resolve-sub-symbol name)))
 
 (defun %p-sub-deleted-at-load (pkg-str name-str)
   "T when a stash delete had removed PKG-STR::NAME-STR when the site loaded."
@@ -52813,7 +52700,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 ;; one did not), and SBCL printed "redefining pcl:pl-unicode_to_native" on
 ;; stderr for 17 files of the perl-tests sweep.  The unboxing body is the one
 ;; the whole corpus has actually been running, so it is the one that stays; the
-;; other four charset_tools names have no runtime twin and remain there.
+;; other charset_tools names are Perl subs of perl-tests/t/charset_tools.pl.
 (in-package :pcl)
 (defun pl-unicode_to_native (&optional cp) (unbox cp))
 (defun pl-native_to_unicode (&optional cp) (unbox cp))
@@ -53896,8 +53783,6 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                 (p-die (format nil "PCL: ~A is not implemented" what))))
         (setf (gethash sym *p-declared-subs*) :defined)))))
 
-;;; Extension loading registry — tracks which extension files have been loaded.
-(defvar *pcl-loaded-extensions* (make-hash-table :test 'equal))
 
 ;;; Load a named extension .lisp file from *pcl-runtime-directory*.
 ;;; Skips if already loaded. Returns t if the file was found and loaded, nil otherwise.

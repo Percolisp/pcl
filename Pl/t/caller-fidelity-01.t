@@ -46,7 +46,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 14;
+plan tests => 15;
 
 sub write_pl {
     my ($code) = @_;
@@ -349,3 +349,19 @@ f Main2|26|(eval)|0||1 NAME
 g 7
 i 0
 OUT
+
+# -- `last LABEL' out of a sub of ANOTHER file (s555ae; Test::More's skip). ----
+# The loop's own file and line are current again after the jump.  INVERSE
+# (ad1f49361): the module's file and line stay (`Jump.pm:3').
+{
+    my $dir = File::Temp::tempdir(CLEANUP => 1);
+    open my $fh, '>', "$dir/Jump.pm" or die $!;
+    print $fh "package Jump;\n\nsub out { no warnings; last OUT }\n1;\n"; close $fh;
+    my $o = run_cl(<<"PL");
+use lib '$dir'; use Jump;
+sub where { my \@c = caller; \$c[1] =~ s/.*\\///; \$c[1] =~ s/\\w+\\.pl\$/main/; print "\$c[1]:\$c[2]\\n" }
+OUT: { Jump::out(); }
+where();
+PL
+    is($o, "main:4\n", 'a statement after a dynamic `last LABEL` from another file reports its own file and line');
+}

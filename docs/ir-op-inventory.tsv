@@ -509,7 +509,7 @@ p-kill	function	process	(&rest args)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCL
 p-kv-aslice	function	elements	(arr &rest indices)	insensitive	num	none	yes	no	no	none		Perl KV array slice %arr[indices] - returns vector of (index, value) pairs. Handles individual indices, lists, and vectors (e.g. from range operator). Repeated 
 p-kv-hslice	function	elements	(hash &rest keys)	insensitive	str	none	yes	no	no	none		Perl KV hash slice %hash{keys} - returns vector of key-value pairs. Handles individual keys, lists, and vectors (from range operator). Strings are vectors in CL
 p-last	macro	control-flow	(&optional label)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		Perl last (break) - optionally with label to exit specific loop. Labeled form uses throw so it works across function calls (like p-next/p-redo).
-p-last-dynamic	function	control-flow	(label-name)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		Dynamic (cross-function) labeled last: throws to LAST-<LABEL> catch tag. Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP).
+p-last-dynamic	macro	control-flow	(label &optional (kind "LAST"))	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		`last LABEL' (KIND "LAST"; also "NEXT", "REDO") when no loop of that label is written in this file: Test::More's skip, whose `last SKIP' ends a block of the fil
 p-lc	function	string	(str &optional regime)	insensitive	str	none	no	no	no	none		Perl lc — lowercase, by REGIME (:u = unicode_strings site; nil = /d).
 p-lcfirst	function	string	(str &optional regime)	insensitive	str	none	no	no	no	none		Perl lcfirst — lowercase the first character, by REGIME (see p-lc).
 p-length	function	string	(val)	insensitive	str	none	no	no	no	none		Perl length function - returns undef for undef input. Stringifies via to-string on the original (boxed) value so that a blessed object's overloaded '' handler f
@@ -563,7 +563,7 @@ p-my-cell	macro	dynamic-scope	(bindings &body body)	UNCLASSIFIED	UNCLASSIFIED	UN
 p-next	macro	control-flow	(&optional label)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		Perl next (continue) - optionally with label to continue specific loop
 p-no-version	function	module-system	(ver)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		Perl `no VERSION` — die when the perl PCL emulates is VERSION or NEWER (perl: `Perls since vX too modern`), else return 1 (#1689).
 p-not	function	logical	(a)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		Perl logical NOT (low precedence) — perl's `not', which is `!' with a different precedence and the SAME overload key.
-p-note-inc	function	module-system	(module-name)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		%INC entry for MODULE-NAME (`strict`, `Test::More`) — the module-name face of %p-note-inc-path. Emitted by codegen for the `use`/`no`/`require` of a pragma, whi
+p-note-inc	function	module-system	(module-name)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		%INC entry for MODULE-NAME (`strict`) — the module-name face of %p-note-inc-path. Emitted by codegen for the `use`/`no`/`require` of a pragma, which PCL drops a
 p-note-lowered-use	function	module-system	(&rest module-names)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		Record that this unit `use`s MODULE-NAMES, whose files the compiler did not load (#6485, s552h). perl has loaded them, so a later `constant->import(X => 1)` cal
 p-oct	function	string	(str)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		Perl oct - convert octal/hex/binary string to number. Leading white space (isSPACE), then an optional 0, then x (hex), b (binary) or o (octal, 5.34+) in either 
 p-op=	macro	compound-assignment	(place value vars new slow)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		Perl `PLACE OP= VALUE' with the new value spelled by the compiler: NEW over VARS = (CUR VAL), SLOW the base operator's generic function for a blessed operand. E
@@ -775,34 +775,8 @@ p-xor	function	logical	(a b)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED
 p-__pcl_set_attributes	function	UNCLASSIFIED	(code attrs)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		Perl-side spelling __pcl_set_attributes($code, 'lvalue method'): an ANONYMOUS sub's attributes, applied as perl does when the sub is created (the wrap the anon-
 p-__pcl_set_prototype	function	introspection	(code proto)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		Register PROTO as the Perl prototype of the sub CODE refers to; returns CODE. Perl-side spelling: CORE::__pcl_set_prototype($code, $proto) — emitted by the :pro
 perl-pkg-to-clos-class	function	oo	(name)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		Convert Perl package name to CLOS class name: Foo::Bar -> plc-foo-bar. The plc- prefix guarantees the upcased class symbol never lands on a locked COMMON-LISP/S
-pl-can_ok	function(lazy)	tap		UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
-pl-cmp_ok	function(lazy)	tap		UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
-pl-curr_test	function(lazy)	tap		UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
-pl-diag	function(lazy)	tap		UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
-pl-done_testing	function(lazy)	tap		UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
-pl-eq_array	function(lazy)	tap		UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
-pl-explain	function(lazy)	tap		UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
-pl-fail	function(lazy)	tap		UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
-pl-is	function(lazy)	tap		UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
-pl-isa_ok	function(lazy)	tap		UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
-pl-isnt	function(lazy)	tap		UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
-pl-is_deeply	function(lazy)	tap		UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
-pl-like	function(lazy)	tap		UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
-pl-locales_enabled	function(lazy)	tap		UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
 pl-native_to_unicode	function	tap	(&optional cp)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
-pl-new_ok	function(lazy)	tap		UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
-pl-note	function(lazy)	tap		UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
-pl-ok	function(lazy)	tap		UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
-pl-pass	function(lazy)	tap		UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
-pl-plan	function(lazy)	tap		UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
-pl-require_ok	function(lazy)	tap		UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
-pl-skip	function(lazy)	tap		UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
-pl-skip_all	function(lazy)	tap		UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
-pl-todo_skip	function(lazy)	tap		UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
 pl-unicode_to_native	function	tap	(&optional cp)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
-pl-unlike	function(lazy)	tap		UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
-pl-use_ok	function(lazy)	tap		UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
-pl-_diag	function(lazy)	tap		UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
 to-number	function	box	(val)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		Convert value to number (Perl semantics). Inline numberp fast path; lazy caching for boxed values.
 to-string	function	box	(val)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		Convert value to string (Perl semantics). Inline stringp fast path; lazy caching for boxed values.
 unbox	function	box	(val)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		Extract value from a box, or return val if not boxed. If the box contains a p-tie-proxy, dispatches to FETCH. If the box contains a p-magic-cell, dispatches to 
@@ -819,5 +793,4 @@ p--W	macro	filetest	(arg)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UN
 p--X	macro	filetest	(arg)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		Perl p--x — a bareword filehandle in the operand slot is a NAME, not a variable (#1032). Body: %p--x-impl.
 p-BEGIN	macro	phase	(&body body)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
 p-CHECK	macro	phase	(&body body)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
-pl-BAIL_OUT	function(lazy)	tap		UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
 pl-__SUB__	function	introspection	nil	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		

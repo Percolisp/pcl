@@ -208,8 +208,8 @@ print subtest(), " ", defined &eq_set ? "def" : "undef", "\n";
 PERL
 {
   open my $fh, '<', "$project_root/cl/pcl-test.lisp" or die $!;
-  my @bare = grep { /^\s*\(export\b/ } <$fh>;
-  is(scalar(@bare), 0, '#7441 every export of the TAP layer goes through %tap-export');
+  my @bare = grep { /^\s*\((?:export|import)\b/ } <$fh>;
+  is(scalar(@bare), 0, '#7441 #7671 the TAP kernel exports no name');
 }
 
 # #7011: a TAP function is a symbol every user package inherits; `defined &`,
@@ -249,5 +249,69 @@ use Test::More tests => 1; my (@none, $u); my $t = Test::Builder->new;
 note(undef); note("a", undef); diag("a", undef, "b"); note(@none); note(""); note(explain($u));
 $t->note($u, 0); $t->diag(undef); note("x\n", undef); print note("r"), "\n"; ok(1);
 PERL
+
+# ── #7671 shape B: Test::More, Test::Simple and Test::Builder are MODULES ────
+# Every row below compares with perl; INVERSE (ad1f49361): each prints something else.
+test_mc('#7560 `use Test::More import => [...]` imports the list and no more, beside an own ok', <<'PERL');
+BEGIN { package Mine; $INC{"Mine.pm"} = 1; use Exporter "import"; our @EXPORT = ("ok"); sub ok { print "mine\n" } }
+use Mine; use Test::More import => ["is"];
+print defined &note ? 1 : 0, "\n"; main->can("ok")->(1); is(1, 1); Test::More::done_testing();
+PERL
+
+test_mc('#7561 local *diag = sub {...} replaces the function for the block, and only there', <<'PERL');
+use Test::More; Test::More->builder->failure_output(\*STDOUT);
+{ no warnings; local *diag = sub { print "loc @_\n" }; print defined &diag ? 1 : 0, "\n"; diag("x"); }
+diag("real"); ok 1; done_testing;
+PERL
+
+test_mc('#6843 `&Test::More::ok;` with the live @_, a glob alias, a reference: the verdict is the function\'s', <<'PERL');
+#line 1 "clash.pl"
+use Test::More; my $e = ""; Test::More->builder->failure_output(\$e); no warnings;
+sub h { &Test::More::ok } my $r = h(0, "must fail"); print defined $r ? "[$r]" : "undef", "\n";
+*myok = \&Test::More::ok; $r = myok(0, "again"); print defined $r ? "[$r]" : "undef", "\n";
+my $c = Test::More->can("is"); print $c->(1, 2, "by ref") ? "yes" : "no", "\n";
+print prototype("Test::More::is") // "none", " ", prototype(\&Test::More::ok) // "none", "\n";
+END { $? = 0 } done_testing; print grep { /\S/ } $e =~ /(.*\n)/g;
+PERL
+
+test_mc('#7602 use_ok hands the import arguments over as they are written', <<'PERL');
+BEGIN { package Q; $INC{'Q.pm'} = 1; sub import { my ($c, @a) = @_; print scalar(@a), " ", ref $a[0], "\n" } }
+use Test::More; use_ok('Q', [ H => 'a', 'b' ]); use_ok('Q'); use_ok('Q', 1, 2); done_testing;
+PERL
+
+test_mc('#7671 redefining Test::More::diag, and a wrapper of Test::Builder::ok, reach every caller', <<'PERL');
+use Test::More; no warnings "redefine";
+{ my $old = \&Test::Builder::ok; my $n = 0;
+  *Test::Builder::ok = sub { $n++; local $Test::Builder::Level = $Test::Builder::Level + 1; $old->(@_) };
+  ok(1, "one"); is(1, 1, "two"); pass("three"); print "seen $n\n"; }
+*Test::More::note = sub { print "my note @_\n" }; Test::More::note("x"); note("y"); done_testing;
+PERL
+
+test_mc('#7671 Test::Builder->create is a second builder; todo_start, level, reset and is_passing are methods', <<'PERL');
+use Test::More; my $m = Test::More->builder; my $b = Test::Builder->create;
+my ($out, $err, $todo) = ("") x 3; $b->output(\$out); $b->failure_output(\$err); $b->todo_output(\$todo); $b->no_ending(1);
+$b->plan(tests => 3); $b->ok(1, "inner"); $b->todo_start("later"); $b->ok(0, "t"); $b->todo_end;
+print $b->current_test, " ", $m->current_test, " ", $b->is_passing ? 1 : 0, " ", $b->level, "\n";
+$out .= "err $err"; $out .= "\ntodo $todo"; $out =~ s/ at \S+ line \d+\.?//g; print map { "> $_\n" } grep { !/^#\s*$/ } split /\n/, $out;
+$b->reset; print $b->current_test, "\n"; print $m == Test::Builder->new ? "one\n" : "two\n";
+ok(1, "outer"); done_testing;
+PERL
+
+test_mc('#7671 `use Test::More qw(no_plan)`: the prototypes are known to the parse', <<'PERL');
+use Test::More qw(no_plan); my @a = (1, 2);
+is @a, 2, "count"; is_deeply \@a, [1, 2], "deep"; ok !0, "not";
+PERL
+
+
+# The FIRST run builds the layer's fasls, and a build discards its own STDOUT:
+# the program's STDOUT must be autoflushed by then too, or its lines come after
+# the rows.  (s555ae; a fresh cache directory is the first run.)
+{
+    my $cache = File::Temp::tempdir(CLEANUP => 1);
+    local $ENV{PCL_CACHE_DIR} = $cache;
+    test_mc('#7671 the first run of all: a program line and the rows keep their order', <<'PERL');
+use Test::More; ok(1, "a"); print "# mid\n"; note "n"; ok(1, "b"); done_testing;
+PERL
+}
 
 done_testing;

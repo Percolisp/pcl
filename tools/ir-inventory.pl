@@ -167,7 +167,7 @@ my %FAMILY_META = (
   'capture-io'       => { note => 'the harness output-capture hooks' },
   'runtime-config'   => { note => 'runtime switches a test or REPL may flip' },
   'misc-builtin'     => { note => 'builtins with no family of their own' },
-  'tap'              => { note => 'the Test::More layer (cl/pcl-test.lisp) — not part of the language' },
+  'tap'              => { note => '`pl-` subs the runtime itself exports (the test layer has none since s555ae)' },
 );
 
 # name → family.  Written down once, reviewable, and complete: a name that
@@ -541,20 +541,6 @@ sub unesc {
   return $s;
 }
 
-# The TAP names cl/pcl-test.lisp defines — MEASURED, so a name added there is
-# covered the day it lands and one removed stops being excused.
-sub lazy_tap_names {
-  my $f = "$root/cl/pcl-test.lisp";
-  open my $fh, '<', $f or die "ir-inventory.pl: cannot read $f: $!\n";
-  my %n;
-  while (my $l = <$fh>) { $n{$1} = 1 if $l =~ /^\((?:defun|defmacro)\s+(pl-\S+)/ }
-  close $fh;
-  die "ir-inventory.pl: found no `pl-` definitions in $f — the lazy-TAP "
-    . "measurement broke, and every TAP export would now die (rule 12)\n"
-    unless keys %n;
-  return \%n;
-}
-
 # ── Parse the `Contract:` tail out of a docstring ────────────────────────
 # The tail is the last paragraph, starting with `Contract:` at the head of a
 # line (leading whitespace allowed) and running to the end of the docstring.
@@ -608,7 +594,6 @@ sub parse_contract {
 
 # ── Build the rows ───────────────────────────────────────────────────────
 my $lines = dump_runtime();
-my $lazy  = lazy_tap_names();
 my (@rows, %exported, %internal);
 for my $l (@$lines) {
   chomp $l;
@@ -625,8 +610,7 @@ for my $l (@$lines) {
   $doc = unesc($doc);
   $exported{$name} = 1;
   if ($kind eq 'UNDEFINED') {
-    if ($lazy->{$name})          { $kind = 'function(lazy)' }
-    elsif ($NO_DEFINITION{$name}) { $kind = 'name-only' }
+    if ($NO_DEFINITION{$name}) { $kind = 'name-only' }
     else {
       die "ir-inventory.pl: exported name '$name' has NO definition in the "
         . "loaded runtime and no declared reason.  Either define it, or add it "

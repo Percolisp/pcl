@@ -1741,7 +1741,7 @@ sub _filecell_note {
 # Used by _lower_expr's native attempt AND VarAnnotator's analysis parses.
 our @PPI_ADHOC_KEYS = qw(_bareword_string _bareword_runtime
                          _has_match_context _pcl_decl_list
-                         _pcl_dyn_loop_exit
+                         _pcl_dyn_loop_exit _pcl_label_elsewhere
                          _core_qualified);
 
 sub _ppi_state_snapshot {
@@ -8971,9 +8971,18 @@ sub _mark_dynamic_loop_exits {
   my $words = $doc->find(sub {
     $_[1]->isa('PPI::Token::Word')
       && $_[1]->content =~ /\A(?:last|next|redo)\z/ }) || [];
+  my %label;    # the labels this file writes; `last L' of any other leaves the file
+  if (@$words) {
+    $label{ $_->content =~ s/\s*:\z//r } = 1 for @{ $doc->find('PPI::Token::Label') || [] };
+  }
   for my $w (@$words) {
-    delete $w->{_pcl_dyn_loop_exit};
-    next unless _is_bare_loop_control($w);
+    delete @$w{qw(_pcl_dyn_loop_exit _pcl_label_elsewhere)};
+    if (!_is_bare_loop_control($w)) {
+      my $nx = $w->snext_sibling;
+      $w->{_pcl_label_elsewhere} = 1
+        if $nx && $nx->isa('PPI::Token::Word') && !$label{ $nx->content };
+      next;
+    }
     my ($in_loop, $sub_name) = _loop_scope_of($w);
     next if $in_loop;
     $w->{_pcl_dyn_loop_exit} = defined $sub_name ? $sub_name : '';

@@ -64,8 +64,8 @@ if (open(my $ef, '<', "/tmp/runpcl_$$.err")) {
 
 # Run SBCL.
 # NB: we deliberately do NOT preload cl/pcl-test.lisp.  The test infrastructure
-# is loaded on demand when (and only when) the program does `use Test::More`
-# (p-ensure-test-lib in the runtime).  A non-test program — a fuzzer snippet, an
+# is loaded by lib/Test/Builder.pm (`use Test::More`) or t/test.pl
+# (builtin::load_extension).  A non-test program — a fuzzer snippet, an
 # arbitrary .pl — never pulls it in.
 # quote => 0: this path was never shell-quoted here, and the #344 move is
 # byte-identical by construction (see tools/lib/PCLSbcl.pm).

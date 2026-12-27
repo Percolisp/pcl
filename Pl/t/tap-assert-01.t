@@ -154,16 +154,18 @@ not ok 6 - negated bind matches
 # Looks like you failed 3 tests of 6.
 TAP
 
-# An operator the dispatch does not implement must NAME itself, not become a
-# plausible verdict (CLAUDE.md rule 12, announce-flavoured: the row is a
-# visible failure carrying the reason, so the rest of the file still runs).
+# cmp_ok runs the OPERATOR (#7562, s555ae): any operator perl parses, `&&'
+# included.  One perl does not parse is a visible failure NAMING it, never a
+# plausible verdict, and the rest of the file still runs (perl's own shape:
+# `An error occurred while using ...').  These rows asked `&&' until s555ae,
+# which PCL could not evaluate and perl can.
 my $unknown_op = run_cl(q{use Test::More tests => 2;
-cmp_ok(1, '&&', 1, 'unhandled operator');
+cmp_ok(1, 'foo bar', 1, 'unhandled operator');
 ok(1, 'the file keeps running');
 });
 like($unknown_op, qr/^not ok 1 - unhandled operator/m,
    'an unhandled cmp_ok operator is not a pass');
-like($unknown_op, qr/cannot evaluate the operator '&&'/,
+like($unknown_op, qr/expected: foo bar '1'\n.*foo bar/s,
    'the unhandled operator is named in the diagnostic');
 like($unknown_op, qr/^ok 2 - the file keeps running/m,
    'an unhandled operator does not abort the file');
@@ -444,7 +446,9 @@ TAP
 
 # ------------------------------------------- 5. skip_without_dynamic_extension
 
-my $skip_ext = run_cl(q{use Test::More tests => 2;
+# It is t/test.pl's function: Test::More has none, and perl dies on a call.
+my $test_pl = qq{BEGIN { require "$project_root/perl-tests/t/test.pl"; }\n};
+my $skip_ext = run_cl($test_pl . q{plan(tests => 2);
 SKIP: { skip_without_dynamic_extension("No::Such::Extension", 1);
         fail("must not run"); }
 SKIP: { skip_without_dynamic_extension("File::Basename", 1);
@@ -552,8 +556,9 @@ OUT
 # — a one-element vector — and the form dispatch DIED, which left that whole
 # file with no TAP at all.  pl-plan now spreads its arguments through
 # p-flatten-args, the same flattening a p-sub does to build @_.
-# (Probed against perl: `plan reverse 3` there prints `1..3`.)
-is(run_cl(q{use Test::More;
+# (Probed against perl: `plan reverse 3` there prints `1..3`.  Test::More's own
+# plan dies on it, `plan() doesn't understand 3', and so does PCL's since s555ae.)
+is(run_cl($test_pl . q{
 plan reverse 3;
 ok(1, 'one'); ok(1, 'two'); ok(1, 'three');
 }), "1..3\nok 1 - one\nok 2 - two\nok 3 - three\n",
@@ -604,8 +609,8 @@ print "I:", ref(scalar(\%g)), "\n";
 # Sortkeys 1) and passes a non-ref through.  PCL stringified instead, so every
 # is_deeply failure that printed its operands read `got 'ARRAY(0x53)'` and was
 # undiagnosable.  The expected text below is the LIVE Data::Dumper output for
-# each value (probed s374), minus Dumper's trailing newline — PCL omits it so
-# pl-diag does not emit a bare `# ` line after every dump.
+# each value (probed s374), Dumper's trailing newline included (s555ae: PCL
+# dropped it until explain became perl's own three lines over the kernel).
 
 is(run_cl(q{use Test::More;
 plan tests => 1;
@@ -622,18 +627,21 @@ ok(1);
     2,
     3
   ]
-]|
+]
+|
 {
   'a' => 1,
   'b' => 2
-}|
+}
+|
 [
   undef,
   '1.5',
   'x',
   '10',
   -3
-]|
+]
+|
 plain|
 ok 1
 EXPECT
@@ -650,14 +658,20 @@ ok(1);
 1..1
 bless( {
   'a' => 1
-}, 'Foo' )|
-\'str'|
-sub { "DUMMY" }|
-[]|{}|
+}, 'Foo' )
+|
+\'str'
+|
+sub { "DUMMY" }
+|
+[]
+|{}
+|
 [
   'it\'s',
   'a\\b'
-]|
+]
+|
 ok 1
 EXPECT
 
@@ -675,13 +689,15 @@ ok(1);
 [
   1,
   $VAR1
-]|
+]
+|
 [
   {
     'k' => 1
   },
   $VAR1->[0]
-]|
+]
+|
 ok 1
 EXPECT
 
@@ -875,6 +891,8 @@ SKIP: {
 }
 # 44. The TAP layer loads through the EXTENSION FASL CACHE (task #4962): built
 # once per content + runtime identity, a fasl hit after that, the text with
+# (Since s555ae lib/Test/Builder.pm asks for it, inside that module's own fasl
+# build: the first run loads the text and builds the fasl when the outer build ends.)
 # PCL_NO_FASL_CACHE=1 -- and the same TAP all three ways.  (Before: `load` of
 # the text in every program that said `use Test::More`, no extension line.)
 {
@@ -900,7 +918,7 @@ SKIP: {
   };
   my @r = ($run->(0), $run->(0), $run->(1));
   is(join('|', @r[0, 2, 4]) . '|' . ($r[1] eq $r[3] && $r[3] eq $r[5] ? 'same' : 'DIFF') . "|$r[1]",
-     "fasl-build|FASL HIT|TEXT|same|1..2\nok 1 - a\nok 2 - b\n",
+     "TEXT|FASL HIT|TEXT|same|1..2\nok 1 - a\nok 2 - b\n",
      'the TAP layer: built, then a fasl hit, the text under PCL_NO_FASL_CACHE; same TAP (#4962)');
 }
 # 45. todo_skip (#4884): COUNT `not ok N # TODO & SKIP WHY` rows and `last

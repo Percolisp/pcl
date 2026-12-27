@@ -13,9 +13,9 @@ family have no textual `defun` anywhere).  The semantics of each op are its
 docstring in `cl/pcl-runtime.lisp`; the family RULES are `docs/ir-spec.md` §10
 and are quoted below per family.
 
-* names exported: **817**
+* names exported: **790**
 * families: **19** with an ir-spec §10 rule, **36** without one
-* with a machine-readable `Contract:` tail: **76** of 817
+* with a machine-readable `Contract:` tail: **76** of 790
 * UNCLASSIFIED (no family rule matches): **17**
 
 The contract columns come from a final `Contract:` paragraph of the op's own
@@ -524,7 +524,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-goto-unlowered` | function | `(label)` | — | — | — | — | — | — | — |
 | `p-if` | macro | `(condition then-form &optional else-form)` | — | — | — | — | — | — | — |
 | `p-last` | macro | `(&optional label)` | — | — | — | — | — | — | — |
-| `p-last-dynamic` | function | `(label-name)` | — | — | — | — | — | — | — |
+| `p-last-dynamic` | macro | `(label &optional (kind "LAST"))` | — | — | — | — | — | — | — |
 | `p-next` | macro | `(&optional label)` | — | — | — | — | — | — | — |
 | `p-outline-exits` | macro | `(&body body)` | — | — | — | — | — | — | — |
 | `p-redo` | macro | `(&optional label)` | — | — | — | — | — | — | — |
@@ -1120,41 +1120,14 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-defpackage` | macro | `(name &rest options)` | — | — | — | — | — | — | — |
 | `p-sub-frame` | macro | `(&body body)` | — | — | — | — | — | — | — |
 
-## tap (29)
+## tap (2)
 
-*No ir-spec §10 row.*  the Test::More layer (cl/pcl-test.lisp) — not part of the language
+*No ir-spec §10 row.*  `pl-` subs the runtime itself exports (the test layer has none since s555ae)
 
 | name | kind | lambda list | ctx | coerce | magic | dies | dynamic | phase | host |
 |---|---|---|---|---|---|---|---|---|---|
-| `pl-BAIL_OUT` | function(lazy) | `` | — | — | — | — | — | — | — |
-| `pl-_diag` | function(lazy) | `` | — | — | — | — | — | — | — |
-| `pl-can_ok` | function(lazy) | `` | — | — | — | — | — | — | — |
-| `pl-cmp_ok` | function(lazy) | `` | — | — | — | — | — | — | — |
-| `pl-curr_test` | function(lazy) | `` | — | — | — | — | — | — | — |
-| `pl-diag` | function(lazy) | `` | — | — | — | — | — | — | — |
-| `pl-done_testing` | function(lazy) | `` | — | — | — | — | — | — | — |
-| `pl-eq_array` | function(lazy) | `` | — | — | — | — | — | — | — |
-| `pl-explain` | function(lazy) | `` | — | — | — | — | — | — | — |
-| `pl-fail` | function(lazy) | `` | — | — | — | — | — | — | — |
-| `pl-is` | function(lazy) | `` | — | — | — | — | — | — | — |
-| `pl-is_deeply` | function(lazy) | `` | — | — | — | — | — | — | — |
-| `pl-isa_ok` | function(lazy) | `` | — | — | — | — | — | — | — |
-| `pl-isnt` | function(lazy) | `` | — | — | — | — | — | — | — |
-| `pl-like` | function(lazy) | `` | — | — | — | — | — | — | — |
-| `pl-locales_enabled` | function(lazy) | `` | — | — | — | — | — | — | — |
 | `pl-native_to_unicode` | function | `(&optional cp)` | — | — | — | — | — | — | — |
-| `pl-new_ok` | function(lazy) | `` | — | — | — | — | — | — | — |
-| `pl-note` | function(lazy) | `` | — | — | — | — | — | — | — |
-| `pl-ok` | function(lazy) | `` | — | — | — | — | — | — | — |
-| `pl-pass` | function(lazy) | `` | — | — | — | — | — | — | — |
-| `pl-plan` | function(lazy) | `` | — | — | — | — | — | — | — |
-| `pl-require_ok` | function(lazy) | `` | — | — | — | — | — | — | — |
-| `pl-skip` | function(lazy) | `` | — | — | — | — | — | — | — |
-| `pl-skip_all` | function(lazy) | `` | — | — | — | — | — | — | — |
-| `pl-todo_skip` | function(lazy) | `` | — | — | — | — | — | — | — |
 | `pl-unicode_to_native` | function | `(&optional cp)` | — | — | — | — | — | — | — |
-| `pl-unlike` | function(lazy) | `` | — | — | — | — | — | — | — |
-| `pl-use_ok` | function(lazy) | `` | — | — | — | — | — | — | — |
 
 ## tie (8)
 

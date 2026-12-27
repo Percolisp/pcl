@@ -1,6 +1,6 @@
 # Minimal test.pl for PCL test infrastructure
-# These functions are provided by pcl-test.lisp at runtime,
-# but we need stubs here so the transpiler can parse them.
+# The TAP functions are the kernel's (cl/pcl-test.lisp), bound into main at the
+# end of this file; the declarations here are what the transpiler parses by.
 
 package main;  # Explicitly in main package (Perl's default)
 
@@ -21,9 +21,9 @@ our $IS_ASCII = (ord('A') == 65);
 
 # plan - provided by pcl-test.lisp, do NOT define here or it will override
 
-# TAP assertions are provided by pcl-test.lisp at runtime (pl-is/pl-ok/...).
-# We declare ONLY their prototypes here (no bodies — bodies would override the
-# runtime versions) so the transpiler's prototype extractor learns them.  These
+# TAP assertions are the kernel's (builtin::tap_is/tap_ok/..., bound below).
+# We declare ONLY their prototypes here (no bodies — a body would win over the
+# kernel's) so the transpiler's prototype extractor learns them.  These
 # match perl-core t/test.pl exactly (`sub is ($$@)`, etc.).  The leading scalar
 # ($) slots impose SCALAR context on those arguments in PExpr.pm::child_context,
 # so e.g. `is(unpack(...), $exp)` evaluates unpack in scalar context — matching
@@ -907,12 +907,26 @@ sub warning_like (&$;$) {
 }
 
 # ------------------------------------------------------------------------
+# THE KERNEL, BOUND (s555ae, #7671).  Under PCL the TAP functions are
+# cl/pcl-test.lisp's, reached as builtin::tap_NAME; no package has them unless
+# it binds them, as here.  A name this file defines itself keeps its own body.
+if (defined &builtin::load_extension) {
+    builtin::load_extension('pcl-test');
+    no strict 'refs';
+    for my $name (qw(plan done_testing ok is isnt like unlike cmp_ok pass fail
+                     skip skip_all diag note BAIL_OUT curr_test next_test
+                     use_ok require_ok can_ok which_perl _diag _qq
+                     skip_without_dynamic_extension)) {
+        *{"main::$name"} = \&{"builtin::tap_$name"} if !defined &{"main::$name"};
+    }
+}
+
+# ------------------------------------------------------------------------
 # Real-perl fallback (#70).  Some tests (closure.t) fork+exec a REAL perl
 # child whose piped program does `require './test.pl'` — under that perl the
 # prototype declarations above have no bodies.  Under PCL the TAP functions
-# are provided by pcl-test.lisp and registered as defined, so the guard is
-# false and the eval never runs (a body here would override the runtime
-# versions).  The bodies live in a string eval so PCL only ever parses them
+# are bound just above, so the guard is
+# false and the eval never runs.  The bodies live in a string eval so PCL only ever parses them
 # as data.
 unless (defined &main::is) {
     eval <<'REAL_PERL_TAP' or die $@;

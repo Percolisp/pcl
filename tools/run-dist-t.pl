@@ -240,14 +240,12 @@ if ($rc != 0) {
 # changes nothing there.
 #
 # THE LOAD (#6371): `p-load-with-recovery`, as the other two measurement
-# runners load (see the header).  It lives in cl/pcl-test.lisp, the TAP layer,
-# which the runtime otherwise loads on demand at `use Test::More`
-# (p-ensure-test-lib); it is loaded FIRST here, through the SAME extension
-# loader that on-demand load calls (the cached fasl, #4962: no compile, no
-# style-warnings on stderr) -- not through p-ensure-test-lib itself, which also
-# marks the run as Test::Builder's (*p-test-builder-used*: the TAP layer's END
-# would then end a file that never said `use Test::More` as Test::Builder ends
-# one).  Its dups of descriptors 1 and 2 are taken at `use Test::More`, not at
+# runners load (see the header).  It lives in cl/pcl-test.lisp, the TAP kernel,
+# which lib/Test/Builder.pm otherwise loads (builtin::load_extension); it is
+# loaded FIRST here, through the SAME extension loader (the cached fasl, #4962:
+# no compile, no style-warnings on stderr).  That alone does not mark the run
+# as Test::Builder's: lib/Test/Builder.pm does (builtin::tap_builder_load), so a
+# file that never says `use Test::More` is not ended as Test::Builder ends one.  Its dups of descriptors 1 and 2 are taken at `use Test::More`, not at
 # load (#3530 #6140), so loading it early changes nothing a file sees.
 my $testlib_eval = '(pcl::%p-load-extension-file \"pcl-test\" (merge-pathnames \"pcl-test.lisp\" pcl::*pcl-runtime-directory*))';
 my $sbcl_cmd = PCLSbcl::sbcl_prefix_str(runtime => "$root/cl/pcl-runtime.lisp", quote => 0)

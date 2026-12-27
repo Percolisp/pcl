@@ -3,20 +3,69 @@
 ;;;; same terms as the Perl 5 programming language system itself.
 ;;;; SPDX-License-Identifier: Artistic-1.0-Perl OR GPL-1.0-or-later
 
-;;; pcl-test.lisp - TAP test framework for PCL
+;;; pcl-test.lisp - the KERNEL of PCL's test layer: it counts and writes TAP.
 ;;;
-;;; Provides Perl test.pl compatible functions:
-;;; plan, done_testing, ok, is, isnt, like, unlike, cmp_ok,
-;;; pass, fail, skip, skip_all, diag, note
-;;;
-;;; Usage: Load after pcl-runtime.lisp, before test code
+;;; A PCL extension (docs/extensions.md), loaded by builtin::load_extension from
+;;; lib/Test/Builder.pm and perl-tests/t/test.pl, and by the measuring runners.
+;;; The boundary to Perl: docs/tap-assertion-audit.md "The boundary".
 
 (in-package :pcl)
 
-(defvar *tap-indent* ""
-  "The subtest indentation of every TAP line (#1576): four spaces per nested
-   subtest, put before each line %tap-out writes -- a child's stream is the
-   SAME stream, indented, as Test::Builder writes it.")
+;;; ─── THE KERNEL'S STATE: ONE HUB PER TAP STREAM (s555ae, #7671) ────────────
+;;; This file is the KERNEL of the test layer and exports nothing: no name of
+;;; it is a Perl sub of any package.  Perl reaches it through `builtin::tap_*'
+;;; (the table at the end of the file), and it has two customers:
+;;;   - perl's t/test.pl: the stub perl-tests/t/test.pl binds the first family
+;;;     (builtin::tap_ok, tap_is ..) into `main';
+;;;   - lib/Test/Builder.pm (and lib/Test/More.pm over it): real Perl files over
+;;;     the second family (builtin::tap_hub_*), whose first argument is the
+;;;     builder's hub.
+;;; What used to be a set of counters is one TAP-HUB: the numbering, the plan,
+;;; the rows and the TODO state of ONE stream, as Test2::Hub holds them.  A
+;;; subtest and a second builder (Test::Builder->create) have a hub each.
+(defstruct tap-format
+  "How a stream is written (Test::Builder::Formatter): the handles a program SET
+   with output / failure_output / todo_output (0 1 2; NIL = the layer's own
+   stream) and the three switches.  A subtest shares its parent's."
+  (handles (vector nil nil nil))
+  no-numbers no-header no-diag)
+
+(defstruct tap-hub
+  (count 0) (planned nil) (no-plan nil) (failures 0) (skipped 0) (todo 0)
+  ;; Test::Builder's Test_Results (#3495): one entry per row, (OK ACTUAL-OK
+  ;; NAME TYPE REASON).  Written ONLY by %test-record-row.
+  (results (make-array 0 :adjustable t :fill-pointer 0))
+  (indent "")                           ; four spaces per nested subtest (#1576)
+  (format (make-tap-format))
+  (parent nil) (name nil)
+  (id nil)                              ; its Perl handle, once one was asked (%tap-hub-handle-of)
+  (done-testing nil)                    ; `FILE line N' of the first done_testing
+  (passing t) (ended nil) (no-ending nil)
+  (skip-all nil)                        ; the reason once skip_all ended it
+  (bailed nil)
+  (todo-stack '())                      ; todo_start's messages, newest first
+  (todo-outside nil))                   ; made while a TODO was in force
+
+(defvar *tap-hub* (make-tap-hub)
+  "The hub of the CURRENT stream: the program's, or the running subtest's.")
+
+(define-symbol-macro *tap-indent* (tap-hub-indent *tap-hub*))
+(define-symbol-macro *test-count* (tap-hub-count *tap-hub*))
+(define-symbol-macro *test-planned* (tap-hub-planned *tap-hub*))
+(define-symbol-macro *test-no-plan* (tap-hub-no-plan *tap-hub*))
+(define-symbol-macro *test-failures* (tap-hub-failures *tap-hub*))
+(define-symbol-macro *test-skipped* (tap-hub-skipped *tap-hub*))
+(define-symbol-macro *test-todo* (tap-hub-todo *tap-hub*))
+(define-symbol-macro *test-results* (tap-hub-results *tap-hub*))
+(define-symbol-macro *tap-handles* (tap-format-handles (tap-hub-format *tap-hub*)))
+
+(defvar *tap-builder* nil
+  "T once lib/Test/Builder.pm has loaded: the run is a Test::Builder program's
+   (its row escapes, its ending and exit status, #3651); NIL = t/test.pl's.")
+
+(defvar *tap-todo* :main
+  "The TODO in force for the line being written: :MAIN = ask main's $TODO
+   (t/test.pl's rule); else the reason string a builder call found, or NIL.")
 
 (defun %tap-indent-lines (text)
   "TEXT with *tap-indent* before every line (a no-op at the top level)."
@@ -32,7 +81,7 @@
 
 (defvar *tap-stream* nil
   "Test::More's OWN output stream (#3530): a dup of descriptor 1 taken when a
-   package first `use's Test::More / Test::Simple, as Test::Builder dups
+   program loads lib/Test/Builder.pm, as Test::Builder dups
    STDOUT at load (`open $Testout, \">&STDOUT\"').  NIL until then -- perl's
    t/test.pl prints to the CURRENT STDOUT (t/io/dup.t re-opens STDOUT and
    expects its `ok' through the re-open), so a file that never imports
@@ -53,7 +102,7 @@
    their order on one descriptor through two streams, and a run with `2>&1'
    keeps perl's order of rows and diagnostics."
   (unless *tap-stream*
-    (finish-output *standard-output*)
+    (finish-output (%p-program-stdout))
     (setf *tap-stream*
           (sb-sys:make-fd-stream (sb-posix:dup 1) :output t :buffering :full
                                  :external-format (stream-external-format
@@ -64,7 +113,7 @@
                                                    sb-sys:*stderr*)))
     (setf (gethash *tap-stream* *p-autoflush-handles*) t
           (gethash *tap-err-stream* *p-autoflush-handles*) t
-          (gethash *standard-output* *p-autoflush-handles*) t)))
+          (gethash (%p-program-stdout) *p-autoflush-handles*) t)))
 
 ;;; ─── THE TWO STREAMS AND THE ONE DECISION POINT (#6140, s548c) ─────────────
 ;;; perl writes a TAP run to TWO streams (Test2::Formatter::TAP's OUT_STD /
@@ -94,11 +143,6 @@
 ;; Defined further down; declared so the text load of this file does not warn.
 (declaim (ftype function %current-todo %tap-comment))
 
-(defvar *tap-handles* (vector nil nil nil)
-  "The handles a program SET with Test::Builder's output / failure_output /
-   todo_output (indices 0 1 2; NIL = the layer's own stream).  Read by
-   %tap-stream-for only; written by %tap-handle-method only.")
-
 (defun %tap-stream-for (kind)
   "THE decision point (#6140): the stream, or the handle a program set, that a
    TAP line of KIND goes to.  KIND :OUT -- a row and its name's continuation
@@ -112,7 +156,8 @@
       ((eq kind :out) (values (or (svref *tap-handles* 0) out) :out))
       ((not (eq kind :diag))
        (error "PCL internal: %tap-stream-for: a TAP line of kind ~S" kind))
-      ((%current-todo) (values (or (svref *tap-handles* 2) out) :todo))
+      ((or (%current-todo) (tap-hub-todo-outside *tap-hub*))
+       (values (or (svref *tap-handles* 2) out) :todo))
       (t (values (or (svref *tap-handles* 1) *tap-err-stream* *error-output*) :err)))))
 
 (defvar *tap-last-target* nil
@@ -136,7 +181,7 @@
    TODO row's lines are on the TODO side and get none; under the switch every
    line is on one side and gets none."
   (and (eq side :err)
-       *p-test-builder-used*
+       *tap-builder*
        (not (eq target (or *tap-last-target* (values (%tap-stream-for :out)))))
        (%tap-failed-header-p raw)
        (p-true-p (%p-env-read "HARNESS_ACTIVE"))))
@@ -164,8 +209,10 @@
         (when fh (%p-write-list fh (list text) nil "print")))))
 
 (defun %tap-diag (control &rest args)
-  "A DIAGNOSTIC line (#6140): `diag', a failing row's lines, the ending's."
-  (%tap-write :diag control args))
+  "A DIAGNOSTIC line (#6140): `diag', a failing row's lines, the ending's.
+   None once the program said ->no_diag(1)."
+  (unless (tap-format-no-diag (tap-hub-format *tap-hub*))
+    (%tap-write :diag control args)))
 
 (defun %tap-out (control &rest args)
   "Every TAP line this layer emits, through ONE writer (task #1115).
@@ -201,9 +248,6 @@
   (%tap-write :out control args))
 
 ;;; Test state
-(defvar *test-count* 0)
-(defvar *test-planned* nil)
-(defvar *test-no-plan* nil)
 ;; PID that set the plan: a fork child inherits the exit hook, and must not
 ;; run the parent's plan-count check when it exits.  The t/test.pl
 ;; personality's rule; a Test::More program asks *test-original-pid*.
@@ -214,27 +258,10 @@
 ;; exits with its OWN status and writes no ending, whether or not the parent
 ;; had a plan yet (a done_testing program has none before its fork).
 (defvar *test-original-pid* nil)
-(defvar *test-failures* 0)
-(defvar *test-ended-early* nil
-  "T once skip_all or BAIL_OUT has ended the run: Test::Builder's ending
-   says nothing after either (its plan is SKIP; a bail-out is its own end).")
-(defvar *test-skipped* 0)
-(defvar *test-subtest-depth* 0
-  "How many `subtest' bodies are running (#1576).  Inside one, skip_all ends
-   the CHILD (throws to pl-subtest), never the program.")
-(defvar *test-todo* 0
-  "Count of TODO tests (Test::More `local $TODO = ...`).  A failing TODO test is
-   an *expected* failure (it does not count toward *test-failures*); an
-   unexpectedly-passing TODO test counts as a normal pass.")
 (defvar *last-test-name* nil
   "Description of the last assertion that ran. Used by the exit hook for crash
    localization: when a file aborts mid-run, this names the last test that
    completed, so the next assertion (~test *test-count*+1) is the crash site.")
-(defvar *test-results* (make-array 0 :adjustable t :fill-pointer 0)
-  "Test::Builder's Test_Results (#3495): one entry per row of the CURRENT
-   stream, (OK ACTUAL-OK NAME TYPE REASON) as ->details and ->summary report
-   them.  A subtest rebinds it (the child keeps its own rows; the parent gets
-   the one row %subtest-report writes).  Written ONLY by %test-record-row.")
 
 (defun %test-record-row (pass actual-pass name type reason)
   "Record one row as Test::Builder's details see it: PASS / ACTUAL-PASS are
@@ -334,56 +361,9 @@
    exact test-number integer (for unnamed tests)."
   `(%register-skips ,basename ',entries))
 
-;;; THE ONE DOOR by which this layer's names leave :pcl (#7441).  A program may
-;;; load the layer LATE (a string eval's `use Test::Pod', a run-time require),
-;;; when a user package already holds its OWN symbol of a name exported here --
-;;; a sub an import, a glob assignment or `sub' gave it, or a call the reader
-;;; met -- and a bare EXPORT dies there of SBCL's name conflict.  In perl the
-;;; load of Test::More touches no other package, so the package keeps its own
-;;; symbol: it is SHADOWED first, the calls already compiled still name it, and
-;;; only an import INTO that package re-points it (%test-more-rewin-exports).
-;;; Never write a bare EXPORT below (guard: Pl/t/method-name-clash-01.t).
-(defun %tap-export (names)
-  "Export NAMES (symbols) from :pcl; a package using :pcl keeps the symbols of
-   those names it already has.  A conflict left over -- a name the package
-   inherits from a third package -- is a one-line die naming the sub."
-  (dolist (pkg (package-used-by-list :pcl))
-    (dolist (sym names)
-      (multiple-value-bind (own status) (find-symbol (symbol-name sym) pkg)
-        (when (and (member status '(:internal :external))
-                   (not (eq own sym)))
-          (shadow (list (symbol-name sym)) pkg)))))
-  (dolist (sym names)                    ; nobody has it yet (#7011)
-    (setf (get sym '%tap-holders) (get sym '%tap-holders)))
-  (handler-case (export names :pcl)
-    (sb-ext:name-conflict (c)
-      (p-die (format nil "PCL: Test::More's sub ~A conflicts with another sub ~
-                          of that name in package ~A"
-                     (%pcl-invert-case
-                      (subseq (symbol-name (first (sb-ext:name-conflict-symbols c))) 3))
-                     (package-name (package-error-package c)))))))
-
-;;; THE TAP API: one list, exported AND registered as DEFINED subs (these were
-;;; two copies of one list that had to agree; #1576 routed them through one).
-;;; Registered so Perl-level `defined &is' introspection reports them —
-;;; test.pl's real-perl fallback (used when a test fork+execs a real perl
-;;; child that requires './test.pl') keys on `unless (defined &main::is)' to
-;;; decide whether to eval its own bodies.  (%test-more-stash-install's list
-;;; is a different thing: perl's @Test::More::EXPORT, by perl name.)
-(defparameter *tap-api*
-  '(pl-plan pl-done_testing pl-ok pl-is pl-isnt
-    pl-like pl-unlike pl-cmp_ok pl-pass pl-fail
-    pl-skip pl-skip_all pl-diag pl-note pl-BAIL_OUT
-    pl-eq_array pl-eq_hash pl-eq_set pl-curr_test pl-subtest
-    pl-is_deeply pl-use_ok pl-require_ok pl-isa_ok pl-new_ok pl-can_ok pl-explain
-    pl-todo_skip))
-(%tap-export *tap-api*)
-(dolist (s *tap-api*)
-  (setf (gethash s *p-declared-subs*) :defined))
-
 ;;; curr_test() - provided here (not as a stub in test.pl) so it reads the
-;;; real *test-count* counter that pl-ok/pl-is/etc. maintain.
-(defun pl-curr_test (&optional n)
+;;; real *test-count* counter that %tpl-ok/%tpl-is/etc. maintain.
+(defun %tpl-curr_test (&optional n)
   "Perl curr_test() - get or set the current test number."
   (when n (setf *test-count* (1- (to-number n))))
   (make-p-box (1+ *test-count*)))
@@ -411,25 +391,11 @@
         "undef"
         (format nil "'~A'" v))))
 
-;;; Helper: comment lines
-(defun test-comment (&rest args)
-  (dolist (line (apply #'p-. args))
-    (if (and (> (length (to-string line)) 0)
-             (char= (char (to-string line) 0) #\#))
-        (%tap-out "~A~%" line)
-        (%tap-out "# ~A~%" line))))
-
 ;;; skip_all(reason)
-;;; Defined BEFORE pl-plan: `plan(skip_all => …)` calls it (perl's t/test.pl
+;;; Defined BEFORE %tpl-plan: `plan(skip_all => …)` calls it (perl's t/test.pl
 ;;; does the same), and a forward reference would be a load-time style-warning.
-(defun pl-skip_all (&optional reason)
-  (when (plusp *test-subtest-depth*)
-    (throw '%subtest-skip-all (if reason (to-string (unbox reason)) "")))
-  (setf *test-ended-early* t)
-  ;; Test::More writes the directive `# SKIP', perl's t/test.pl `# Skip'.
-  (if reason
-      (%tap-out "1..0 # ~:[Skip~;SKIP~] ~A~%" *p-test-builder-used* reason)
-      (%tap-out "1..0~%"))
+(defun %tpl-skip_all (&optional reason)
+  (%tap-out "1..0~@[ # Skip ~A~]~%" reason)
   (sb-ext:exit :code 0))
 
 ;;; A Test::More function is a perl SUB, so its argument LIST flattens: `f(@a)`
@@ -446,17 +412,7 @@
 ;;; checks can compare it.  Test::Builder refuses what is no count
 ;;; (_plan_tests / expected_tests, its texts); perl's t/test.pl checks nothing.
 (defun %test-plan-count (v)
-  "The integer of the plan count V, dying as Test::Builder does in its
-   personality (*p-test-builder-used*)."
-  (when *p-test-builder-used*
-    (when (not (%pcl-definedp v))
-      (p-die "Got an undefined number of tests"))
-    (let ((s (to-string v)))
-      (when (not (p-true-p s))
-        (p-die "You said to run 0 tests"))
-      (unless (ppcre:scan "\\A\\+?\\d+\\n?\\z" s)
-        (p-die (format nil "Number of tests must be a positive integer.  You gave it '~A'"
-                       s)))))
+  "The integer of the plan count V."
   (values (truncate (to-number v))))
 
 (defun %test-plan-unknown (args)
@@ -466,8 +422,8 @@
                        when (%pcl-definedp a) collect (to-string a)))))
 
 ;;; plan(N) or plan(tests => N) or plan(skip_all => REASON) or plan('no_plan')
-(defun pl-plan (&rest args)
-  (when (and *p-test-builder-used* (or *test-planned* *test-no-plan*))
+(defun %tpl-plan (&rest args)
+  (when (and *tap-builder* (or *test-planned* *test-no-plan*))
     (p-die "You tried to plan twice"))
   (setf *test-plan-pid* (sb-posix:getpid))
   ;; FLATTEN first, then unbox.  `plan` is a perl SUB in t/test.pl, so its
@@ -505,7 +461,7 @@
                for val = (nth (1+ i) args)
                do (cond ((equal key "tests")    (setf tests-value val))
                         ((equal key "skip_all") (setf skip-reason val))))
-         (when skip-reason (pl-skip_all skip-reason))   ; exits
+         (when skip-reason (%tpl-skip_all skip-reason))   ; exits
          (unless tests-value
            (%test-plan-unknown args))
          (setf *test-planned* (%test-plan-count tests-value))
@@ -515,81 +471,16 @@
       ;; nobody can check — exactly the shape task #202 exists to remove.
       (t (%test-plan-unknown args)))))
 
-;;; done_testing() or done_testing(N).  Two personalities, told apart as the
-;;; ending is (*p-test-builder-used*): perl's t/test.pl prints `1..N' (the
-;;; rows run, or N) unconditionally; Test::Builder prints a plan only when
-;;; none was printed -- no plan yet, or no_plan's -- and FAILS a row when a
-;;; declared plan disagrees with N (without N: with the rows run).  Probed
-;;; 5.40.3 (task #4282 (c)): `use Test::More tests => 2; ok; ok;
-;;; done_testing();' prints `1..2' once.  A SECOND done_testing call fails a
-;;; row in perl ("done_testing() was already called at F line N"); here it is
-;;; silent -- docs/not-supported.md ns-tap-layer-rare.
-(defun %test-builder-done-testing (n)
-  "Test::Builder::done_testing over the layer's state (see above)."
-  (let ((declared (and *test-planned* (not *test-no-plan*)
-                       (truncate (to-number *test-planned*))))
-        (count (if n (truncate (to-number (unbox n))) *test-count*)))
-    (cond
-      (declared
-       (unless (= count declared)
-         (test-ok nil (format nil "planned to run ~A but done_testing() expects ~A"
-                              declared count))))
-      (t
-       (%tap-out "1..~A~%" count)
-       (setf *test-planned* count
-             *test-no-plan* nil)))))
-
-(defun pl-done_testing (&optional n)
-  (if *p-test-builder-used*
-      (%test-builder-done-testing n)
-      (let ((count (if n (%test-plan-count (unbox n)) *test-count*)))
-        (%tap-out "1..~A~%" count)
-        (setf *test-planned* count))))
-
-;;; `use Test::More tests => N` — the IMPORT-ARG spelling of the plan.
-;;;
-;;; Test::More's import IS its plan setter: Test::Builder::Module::import
-;;; strips an `import => [...]` export list and hands EVERYTHING ELSE to
-;;; plan().  So `use Test::More tests => 23`, `use Test::More 'no_plan'` and
-;;; `use Test::More skip_all => "why"` mean exactly the corresponding plan()
-;;; call.  PCL used to drop the whole import list (p-use returns as soon as it
-;;; recognises a PCL-provided module), so a file that spelled its plan this way
-;;; published a TAP stream with no plan line AND no done_testing — one no
-;;; harness can judge.  That is the #202 family ("a claim that cannot be
-;;; evaluated must say so"), and it hid from our own measurements only because
-;;; tools/sweep-perl-tests.pl counts rows itself instead of reading the plan.
-;;; Task #275.
-;;;
-;;; The export list is consumed and ignored: PCL exports the whole TAP API
-;;; unconditionally, and letting `import` reach pl-plan would look like an
-;;; unknown plan key there.  Anything else unrecognised is pl-plan's to reject
-;;; — perl's Test::Builder croaks "'X' is not a valid plan" on it too.
-(defun %test-import (import-args)
-  "Apply a Test::More import list as a plan.  IMPORT-ARGS is whatever p-use
-   was handed: a vector (`use Test::More tests => 2`), a bare string
-   (`use Test::More 'no_plan'`), or NIL/empty for a plain `use Test::More`."
-  (let ((vals (mapcar #'unbox
-                      (cond ((null import-args) nil)
-                            ((stringp import-args) (list import-args))
-                            ((and (vectorp import-args)
-                                  (not (stringp import-args)))
-                             (coerce import-args 'list))
-                            ((listp import-args) import-args)
-                            (t (list import-args)))))
-        (plan-args '()))
-    (loop while vals
-          for a = (pop vals)
-          do (if (and (stringp a) (string= a "import"))
-                 (pop vals)                       ; the export list — ignored
-                 (push a plan-args)))
-    (let ((plan-args (nreverse plan-args)))
-      (when plan-args
-        (apply #'pl-plan plan-args)))))
+;;; done_testing() or done_testing(N), as perl's t/test.pl has it: `1..N' (the
+;;; rows run, or N), unconditionally.  Test::Builder's is lib/Test/Builder.pm's.
+(defun %tpl-done_testing (&optional n)
+  (let ((count (if n (%test-plan-count (unbox n)) *test-count*)))
+    (%tap-out "1..~A~%" count)
+    (setf *test-planned* count)))
 
 ;;; BAIL_OUT(reason)
-(defun pl-BAIL_OUT (reason)
+(defun %tpl-BAIL_OUT (reason)
   (%tap-out "Bail out!  ~A~%" reason)
-  (setf *test-ended-early* t)
   (sb-ext:exit :code 255))
 
 ;;; Core: _ok(pass, name, @diag)
@@ -610,17 +501,20 @@
             (return e)))))))
 
 (defun %current-todo ()
-  "Return the active Test::More $TODO reason string, or NIL.
-   Test files mark known-broken tests with `local $TODO = \"reason\"` (or the
-   fully-qualified `local $::TODO`).  Both resolve to the symbol $TODO in package
-   main (perl-tests run in main), so reading that symbol's dynamic value here lets
-   the harness honor TODO without any codegen change or variable hijacking.
+  "Return the active $TODO reason string, or NIL.
+   A builder call has looked it up already (*tap-todo*, %with-tap-hub).
+   In t/test.pl's personality test files mark known-broken tests with `local
+   $TODO = \"reason\"` (or `local $::TODO`).  Both resolve to the symbol $TODO in
+   package main (perl-tests run in main), so reading that symbol's dynamic value
+   here lets the harness honor TODO without any codegen change.
    Generated code is read under (readtable-case :invert), so the interned
    symbol's NAME is the inverted \"$todo\" -- look that up via the same
    %pcl-invert-case transform every runtime name-builder uses (the literal
    \"$TODO\" fallback keeps this correct if the readtable ever reverts).
    When the binding is out of scope the symbol holds its defvar'd undef box,
    which test-undef-p rejects."
+  (unless (eq *tap-todo* :main)
+    (return-from %current-todo *tap-todo*))
   (let* ((pkg (find-package :main))
          (sym (and pkg (or (find-symbol (%pcl-invert-case "$TODO") pkg)
                            (find-symbol "$TODO" pkg)))))
@@ -665,26 +559,28 @@
 (defun %tap-row (verb name directive &optional pass)
   "Write ONE row: `VERB N[ - NAME][DIRECTIVE]' and, in the Test::Builder
    personality, NAME's further lines as `# LINE' lines (see above).  NAME is
-   the display string or NIL; DIRECTIVE NIL or its text (` # TODO why')."
-  (if (or (null name) (not *p-test-builder-used*))
-      (%tap-out "~A ~A~@[ - ~A~]~@[~A~]~%" verb *test-count* name directive)
-      (let* ((pieces (%tap-name-pieces name))
-             (first (car pieces))
-             (fast (and pass (null directive) (null (cdr pieces))
-                        (not (find #\# first)))))
-        (when (or (find #\# first)
-                  (and (not fast) (plusp (length first))
-                       (char= (char first (1- (length first))) #\\)))
-          (setf first (%tap-escape-name first)))
-        (%tap-out "~A ~A - ~A~@[~A~]~%" verb *test-count* first directive)
-        (dolist (more (cdr pieces))
-          (%tap-out "# ~A~%" more)))))
+   the display string or NIL; DIRECTIVE NIL or its text (` # TODO why').  The
+   number is left out under ->use_numbers(0)."
+  (let ((number (if (tap-format-no-numbers (tap-hub-format *tap-hub*)) nil *test-count*)))
+    (if (or (null name) (not *tap-builder*))
+        (%tap-out "~A~@[ ~A~]~@[ - ~A~]~@[~A~]~%" verb number name directive)
+        (let* ((pieces (%tap-name-pieces name))
+               (first (car pieces))
+               (fast (and pass (null directive) (null (cdr pieces))
+                          (not (find #\# first)))))
+          (when (or (find #\# first)
+                    (and (not fast) (plusp (length first))
+                         (char= (char first (1- (length first))) #\\)))
+            (setf first (%tap-escape-name first)))
+          (%tap-out "~A~@[ ~A~] - ~A~@[~A~]~%" verb number first directive)
+          (dolist (more (cdr pieces))
+            (%tap-out "# ~A~%" more))))))
 
 (defun %tap-skip-reason (reason)
   "A skip / todo_skip REASON as the row prints it: in the Test::Builder
    personality `$why ||= \"\"' and every newline continued as `\\n# '
    (Test::Builder::skip / todo_skip), NIL for an empty one; else the text."
-  (if *p-test-builder-used*
+  (if *tap-builder*
       (let ((why (if (and reason (p-true-p reason)) (to-string (unbox reason)) "")))
         (and (plusp (length why))
              (ppcre:regex-replace-all "\\n" why (format nil "~%# "))))
@@ -698,35 +594,24 @@
 ;;; statement that called the assertion.  The header and a TODO row's lines are
 ;;; written only on perl's streams: PCL_TAP_DIAG=stdout keeps the runners' stream
 ;;; as it was before #6140 (no header; a failing TODO row with no lines).
-(defvar *tap-builder-method* nil
-  "T while a Test::Builder assertion METHOD runs (%as-builder-method).")
-
-(defmacro %as-builder-method (&body body)
-  "BODY as an assertion METHOD of the builder (`$tb->ok', ->is_eq ..).  perl's
-   Level counts from the sub that CALLS the method -- Test::More's own `ok' is
-   one -- and PCL's Test::More functions have no frame of their own, so only a
-   method called by a Perl sub, a test module's, has that frame to skip
-   (#6627: the header named the module's line, not its caller's)."
-  `(let ((*tap-builder-method* t)) ,@body))
+(defvar *tap-frame* 0
+  "The call frame of the assertion being reported (%with-tap-hub): its caller is
+   perl's `caller($Level)' from the Test::Builder method that asked.")
 
 (defun %tap-caller-location ()
   "(values FILE LINE) of the row's caller; LINE NIL when no location was
    recorded (a program built without line tracking)."
-  (let* ((lv (%p-symref-scalar-value "Test::Builder::Level"))
-         (level (+ (if (%pcl-definedp lv) (truncate (to-number lv)) 1)
-                   (if *tap-builder-method* 1 0)))
-         (depth (- *pcl-sub-call-depth* (- level 2))))
-    (multiple-value-bind (file line)
-        (if (or (<= level 1) (< depth 1))
-            (values (%p-src-file-name) *p-src-line*)
-            (%p-frame-location depth))
-      (values file (and (integerp line) (plusp line) line)))))
+  (multiple-value-bind (file line)
+      (if (plusp *tap-frame*)
+          (%p-frame-location *tap-frame*)
+          (values (%p-src-file-name) *p-src-line*))
+    (values file (and (integerp line) (plusp line) line))))
 
 (defun %tap-failure-diag (name todo diag)
   "The lines after a failing row NAME (the display string or NIL); TODO true
    inside a TODO; DIAG the assertion's own lines."
   (let ((perl-streams (eq (%tap-diag-mode) :stderr)))
-    (when (and perl-streams *p-test-builder-used*)
+    (when (and perl-streams *tap-builder*)
       (multiple-value-bind (file line) (%tap-caller-location)
         (let ((msg (if todo "Failed (TODO)" "Failed")))
           (cond ((null name)
@@ -752,7 +637,8 @@
     (when todo
       (let ((dn (test-display-value name)))
         (%test-record-row t pass dn "todo" todo)
-        (%tap-row (if pass "ok" "not ok") dn (format nil " # TODO ~A" todo) pass)
+        (%tap-row (if pass "ok" "not ok") dn
+                  (format nil " # TODO~@[ ~A~]" (and (plusp (length todo)) todo)) pass)
         (cond
           ((not pass)
            (incf *test-todo*)
@@ -792,7 +678,7 @@
   pass)
 
 ;;; ok(test, name)
-(defun pl-ok (test &optional name)
+(defun %tpl-ok (test &optional name)
   (test-ok (p-true-p test) name))
 
 ;;; Helper: check if value represents Perl undef
@@ -828,7 +714,7 @@
       x)))
 
 ;;; is(got, expected, name)
-(defun pl-is (got expected &optional name)
+(defun %tpl-is (got expected &optional name)
   (let* ((got (test-to-scalar got))
          (expected (test-to-scalar expected))
          (pass (cond
@@ -842,7 +728,7 @@
                  (format nil "expected: ~A" (test-quote-value expected))))))
 
 ;;; isnt(got, expected, name)
-(defun pl-isnt (got expected &optional name)
+(defun %tpl-isnt (got expected &optional name)
   (let* ((got (test-to-scalar got))
          (expected (test-to-scalar expected))
          (pass (cond
@@ -865,104 +751,37 @@
 ;;;
 ;;; A pattern may also arrive as a plain STRING: perl's t/test.pl passes
 ;;; strings and interpolates them as patterns (`$got =~ /$expected/`), so the
-;;; harness must too.  Test::More reads a string pattern DIFFERENTLY
-;;; (Test::Builder::maybe_regex, #3436, which supersedes the s331 one-reading
-;;; ruling for Test::More): `"/RE/flags"` and `"m<d>RE<d>flags"` are that
-;;; regex, anything else is "doesn't look much like a regex to me" -- a
-;;; failed row.  The two callers are told apart by the IMPORT, as perl tells
-;;; them apart by which `like' the caller's stash holds: a package that `use'd
-;;; Test::More (%test-module-imported) gets Test::More's reading, every
-;;; other caller (perl-tests/t/test.pl's `require'rs) keeps test.pl's.  See
-;;; docs/tap-assertion-audit.md §like-string-patterns.
-(defvar *test-more-importers* (make-hash-table :test 'eq :weakness :key)
-  "The CL packages a `use Test::More' / `use Test::Simple' imported into
-   (#3436): their `like'/`unlike' calls read a string pattern as Test::More
-   does.  Keyed by package object; written only by %test-module-imported.")
-
-(defvar *test-builder-exported-to* nil
-  "Test::Builder's Exported_To: a Perl package name, or NIL (undef) --
-   ->exported_to (#4186) reads and writes it.")
-
-(defun %test-module-imported (module-name pkg)
-  "p-use's hook: MODULE-NAME (one PCL provides) was imported into PKG, a CL
-   package.  Test::More and Test::Simple make PKG a Test::More caller (#3436)."
-  (when (and pkg (member module-name '("Test::More" "Test::Simple")
-                         :test #'string=))
-    (unless *test-original-pid*
-      (setf *test-original-pid* (sb-posix:getpid)))
-    (%tap-open-stream)
-    ;; Test::Builder::Module::import: `$tb->exported_to($caller)' (#4186).
-    (setf *test-builder-exported-to* (pcl-pkg-perl-name pkg))
-    ;; ... and Exporter's glob assignment: the import re-wins a shadowed name.
-    (%test-more-rewin-exports pkg module-name)
-    (setf (gethash pkg *test-more-importers*) t)))
-
-(defun %test-more-caller-p ()
-  "Is the calling Perl package one that imported Test::More (#3436)?"
-  (and (plusp (hash-table-count *test-more-importers*))
-       (let ((p (%pcl-find-package (to-string *pcl-current-package*))))
-         (and p (gethash p *test-more-importers*)))))
-
-(defun %test-more-maybe-regex (text)
-  "Test::Builder::maybe_regex on a STRING pattern: (values PATTERN MODS) for
-   `/RE/flags' or `m<d>RE<d>flags' (the same delimiter twice -- `m{RE}' is
-   NOT a regex there, probed), else NIL."
-  (multiple-value-bind (m regs)
-      (ppcre:scan-to-strings "(?s)\\A/(.*)/(\\w*)\\z" text)
-    (when m (return-from %test-more-maybe-regex (values (aref regs 0) (aref regs 1)))))
-  (multiple-value-bind (m regs)
-      (ppcre:scan-to-strings "(?s)\\Am([^\\w\\s])(.+)\\1(\\w*)\\z" text)
-    (when m (values (aref regs 1) (aref regs 2)))))
+;;; harness must too.  Test::More reads a string pattern DIFFERENTLY (#3436);
+;;; that reading is Perl, in lib/Test/Builder.pm (maybe_regex), and never comes
+;;; here.  See docs/tap-assertion-audit.md §like-string-patterns.
 (defun %test-regex-pattern-text (regex)
   "The pattern text of REGEX (a qr// match object or a plain pattern string)."
   (let ((rx (unbox regex)))
     (if (p-regex-match-p rx) (p-regex-match-pattern rx) (to-string regex))))
 
-(defun %test-regex-match-p (got-str regex &optional tm-pattern tm-mods)
-  "T/NIL: does GOT-STR match REGEX?  SIGNALS whatever the scanner signals —
-   the CALLER must decide what an unusable pattern means, because silently
-   turning a scanner error into a verdict is how `unlike` became an assertion
-   that could not fail (task #202).  TM-PATTERN / TM-MODS: a Test::More
-   string pattern already read by %test-more-maybe-regex (#3436)."
+(defun %test-regex-match-p (got-str regex)
+  "T/NIL: does GOT-STR match REGEX (t/test.pl's `like' and `cmp_ok')?  SIGNALS
+   whatever the scanner signals — the CALLER must decide what an unusable
+   pattern means, because silently turning a scanner error into a verdict is how
+   `unlike` became an assertion that could not fail (task #202)."
   (let ((rx (unbox regex)))
-    (cond
-      ((p-regex-match-p rx)
-       (let ((scanner (%pcl-create-scanner
-                       (p-regex-match-pattern rx)
-                       (build-ppcre-options (p-regex-match-modifiers rx)))))
-         (if (ppcre:scan scanner got-str) t nil)))
-      (tm-pattern
-       (let ((scanner (%pcl-create-scanner
-                       tm-pattern
-                       (build-ppcre-options (parse-regex-modifiers tm-mods)))))
-         (if (ppcre:scan scanner got-str) t nil)))
-      (t (if (ppcre:scan (to-string regex) got-str) t nil)))))
+    (if (p-regex-match-p rx)
+        (let ((scanner (%pcl-create-scanner
+                        (p-regex-match-pattern rx)
+                        (build-ppcre-options (p-regex-match-modifiers rx)))))
+          (if (ppcre:scan scanner got-str) t nil))
+        (if (ppcre:scan (to-string regex) got-str) t nil))))
 
-(defun %test-like (got regex name negated &optional builder)
+(defun %test-like (got regex name negated)
   "Body of like (NEGATED nil) and unlike (NEGATED t) — one matcher, one
-   error policy: an unusable pattern is NOT a verdict in either direction.
-   BUILDER: called as Test::Builder's own ->like / ->unlike, which reads a
-   string pattern through maybe_regex whoever the caller is."
+   error policy: an unusable pattern is NOT a verdict in either direction."
   (let* ((got (test-to-scalar got))
          (got-str (if got (to-string got) ""))
          (pattern (%test-regex-pattern-text regex))
-         (tm (and (not (p-regex-match-p (unbox regex)))
-                  (or builder (%test-more-caller-p))))
-         (err nil))
-    (multiple-value-bind (tm-pattern tm-mods)
-        (if tm (%test-more-maybe-regex pattern) (values nil nil))
-      ;; Test::More: a string that is not `/RE/' or `m<d>RE<d>' is not a
-      ;; pattern at all -- a failed row naming why, in either direction.
-      (when (and tm (null tm-pattern))
-        (return-from %test-like
-          (test-ok nil name
-                   (format nil "    ~A doesn't look much like a regex to me."
-                           (test-quote-value pattern)))))
-      (%test-like-verdict got pattern name negated
-                          (handler-case (%test-regex-match-p got-str regex
-                                                             tm-pattern tm-mods)
-                            (error (e) (setf err e) nil))
-                          err))))
+         (err nil)
+         (matched (handler-case (%test-regex-match-p got-str regex)
+                    (error (e) (setf err e) nil))))
+    (%test-like-verdict got pattern name negated matched err)))
 
 (defun %test-like-verdict (got pattern name negated matched err)
   "The row %test-like reports, once the match is known (or ERR says why not)."
@@ -984,80 +803,46 @@
                 (format nil "expected to match: ~A" pattern)))))
 
 ;;; like(got, regex, name)
-(defun pl-like (got regex &optional name)
+(defun %tpl-like (got regex &optional name)
   (%test-like got regex name nil))
 
 ;;; unlike(got, regex, name)
-(defun pl-unlike (got regex &optional name)
+(defun %tpl-unlike (got regex &optional name)
   (%test-like got regex name t))
 
-;;; cmp_ok(got, op, expected, name)
-;;;
-;;; Test::More evaluates `$got $op $expect` in a string eval, so its operator
-;;; set is whatever perl parses.  Ours is a dispatch, i.e. a CLOSED set — and
-;;; a closed set needs a loud last arm (CLAUDE.md rule 12).  The old `(t nil)`
-;;; arm printed a comment and then reported a FAILURE, so `cmp_ok(1,'<=>',2)`
-;;; and `cmp_ok($s,'=~',qr/x/)` — both perfectly ordinary perl — were published
-;;; as test failures.  Those four operators are implemented below; anything
-;;; still unhandled reports `not ok` NAMING the operator, which is loud, cannot
-;;; be mistaken for a pass, and keeps the rest of the file's rows alive.
-(defun %test-num-compare (got expected fn)
-  "FN applied to the numifications of GOT and EXPECTED, with perl's NaN rule:
-   a NaN operand makes every ORDERED comparison false (!= is its own case)."
-  (let ((n1 (to-number got)) (n2 (to-number expected)))
-    (if (or (%pcl-nan-p n1) (%pcl-nan-p n2)) nil (funcall fn n1 n2))))
+;;; cmp_ok(got, op, expected, name) of perl's t/test.pl, which evaluates
+;;; `$got $op $expect' in a string eval, so its operator set is whatever perl
+;;; parses.  Ours is a CLOSED set of the runtime's own operators -- each one asks
+;;; overloading, NaN and undef by itself -- with a loud last arm (rule 12): an
+;;; operator outside it is a `not ok' row NAMING it.  Test::More's cmp_ok is Perl
+;;; (lib/Test/Builder.pm) and never comes here.
+(defun %tpl-compare (got op expected)
+  "The verdict of `GOT OP EXPECTED'.  A second value, a STRING, says why the
+   claim could not be evaluated."
+  (macrolet ((ops (&rest table)
+               `(cond ,@(loop for (name fn) in table
+                              collect `((string= op ,name) (p-true-p (,fn got expected))))
+                      ((or (string= op "=~") (string= op "!~"))
+                       (handler-case
+                           (let ((m (%test-regex-match-p (to-string got) expected)))
+                             (if (string= op "=~") m (not m)))
+                         (error (e) (values nil (format nil "Unusable regex: ~A" e)))))
+                      (t (values nil (format nil "cmp_ok() cannot evaluate the operator '~A'" op))))))
+    (ops ("==" p-==) ("!=" p-!=) ("<" p-<) (">" p->) ("<=" p-<=) (">=" p->=) ("<=>" p-<=>)
+         ("eq" p-str-eq) ("ne" p-str-ne) ("lt" p-str-lt) ("gt" p-str-gt)
+         ("le" p-str-le) ("ge" p-str-ge) ("cmp" p-str-cmp))))
 
-(defun %test-cmp-ok (got op expected)
-  "The verdict of `GOT OP EXPECTED`.  Second value NIL means the verdict is
-   real; a STRING means the claim could not be evaluated and names why."
-  (cond
-    ((equal op "==")  (%test-num-compare got expected #'=))
-    ((equal op "!=")  (let ((n1 (to-number got)) (n2 (to-number expected)))
-                        (if (or (%pcl-nan-p n1) (%pcl-nan-p n2)) t (/= n1 n2))))
-    ((equal op "<")   (%test-num-compare got expected #'<))
-    ((equal op ">")   (%test-num-compare got expected #'>))
-    ((equal op "<=")  (%test-num-compare got expected #'<=))
-    ((equal op ">=")  (%test-num-compare got expected #'>=))
-    ;; <=> and cmp yield -1/0/1, so the TRUTH of the comparison is "unequal";
-    ;; <=> on a NaN operand yields undef, which is false.
-    ((equal op "<=>") (let ((n1 (to-number got)) (n2 (to-number expected)))
-                        (if (or (%pcl-nan-p n1) (%pcl-nan-p n2)) nil (/= n1 n2))))
-    ((equal op "cmp") (not (equal (to-string got) (to-string expected))))
-    ((equal op "eq")  (equal (to-string got) (to-string expected)))
-    ((equal op "ne")  (not (equal (to-string got) (to-string expected))))
-    ((equal op "lt")  (and (string< (to-string got) (to-string expected)) t))
-    ((equal op "gt")  (and (string> (to-string got) (to-string expected)) t))
-    ((equal op "le")  (and (string<= (to-string got) (to-string expected)) t))
-    ((equal op "ge")  (and (string>= (to-string got) (to-string expected)) t))
-    ((or (equal op "=~") (equal op "!~"))
-     (handler-case (let ((m (%test-regex-match-p (to-string got) expected)))
-                     (if (equal op "=~") m (not m)))
-       (error (e) (values nil (format nil "Unusable regex: ~A" e)))))
-    (t (values nil (format nil "cmp_ok() cannot evaluate the operator '~A'" op)))))
-
-(defun pl-cmp_ok (got op expected &optional name)
+(defun %tpl-cmp_ok (got op expected &optional name)
   (let* ((got (test-to-scalar got))
          (expected (test-to-scalar expected))
          (op (to-string (unbox op))))
-    (multiple-value-bind (pass problem) (%test-cmp-ok got op expected)
+    (multiple-value-bind (pass problem) (%tpl-compare got op expected)
       (if (and pass (not problem))
           (test-ok t name)
           (apply #'test-ok nil name
                  (format nil "     got: ~A" (test-quote-value got))
                  (format nil "expected: ~A ~A" op (test-quote-value expected))
                  (when problem (list (format nil "    ~A" problem))))))))
-
-;;; eq_array(\@a, \@b) - compare two array refs for element-wise equality
-(defun pl-eq_array (a b)
-  (let ((av (if (p-box-p a) (p-box-value a) a))
-        (bv (if (p-box-p b) (p-box-value b) b)))
-    (let ((av (if (vectorp av) av (make-array 0)))
-          (bv (if (vectorp bv) bv (make-array 0))))
-      (when (= (length av) (length bv))
-        (every (lambda (x y)
-                 (equal (to-string x) (to-string y)))
-               av bv)))))
-
 
 ;;; is_deeply's walk state (Test::More's @Data_Stack and %Refs_Seen; the walk
 ;;; itself is %test-deep-check below).  Declared here, before eq_set binds them.
@@ -1070,33 +855,6 @@
    reference met twice side by side ([\\$a, \\$a]) is not a cycle.")
 (defvar *test-dne* (make-symbol "DOES-NOT-EXIST")
   "Test::More's $DNE: the element / key one side does not have.")
-
-;;; eq_set(\@a, \@b) (#3432) -- Test::More's, which IS eq_array over two
-;;; normalised copies: each array's REFERENCES first, in their own order, then
-;;; its non-references sorted as strings (`[grep(ref, @$a), sort(grep(!ref,
-;;; @$a))]`), compared by Test::More's eq_array -- a DEEP compare
-;;; (test-deeply-equal, is_deeply's), so [[1],[2]] vs [[2],[1]] is false and
-;;; [[1],[2]] vs a fresh [[1],[2]] is true.  Duplicates count; a length
-;;; mismatch is 0.  The operands are dereferenced as perl's strict
-;;; `@$a1' does (p-cast-@ :strict): a non-reference dies with perl's message.
-(defun %test-set-normal (arr)
-  (let ((refs '()) (plain '()))
-    (loop for e across arr
-          do (if (and (p-box-p e) (p-box-is-ref e))
-                 (push e refs)
-                 (push e plain)))
-    (concatenate 'vector (nreverse refs)
-                 (sort (coerce plain 'vector) #'string<
-                       :key (lambda (x) (if (test-undef-p x) "" (to-string x)))))))
-
-(defun pl-eq_set (a b)
-  (let ((av (p-cast-@ a :strict))
-        (bv (p-cast-@ b :strict)))
-    (if (and (= (length av) (length bv))
-             (let ((*test-deep-stack* nil) (*test-deep-seen* nil))
-               (%test-deep-arrays (%test-set-normal av) (%test-set-normal bv))))
-        1
-        0)))
 
 ;;; ----- Test::More structural / module asserts (for CPAN module test suites) -----
 
@@ -1266,41 +1024,17 @@
   (let ((*test-deep-stack* nil) (*test-deep-seen* nil))
     (%test-deep-check a b)))
 
-;;; is_deeply(got, expected, name).  Test::More's is_deeply has NO prototype,
-;;; so its argument LIST flattens as a sub's @_ does (%test-flat-values' rule,
-;;; without the unbox: a reference stays the reference): `is_deeply($g, $w,
-;;; Dumper($x))` names the row with Dumper's text, where the list value
-;;; arrived whole and named it ARRAY(0x..) (#5882, s545b).  Two or three
-;;; arguments, else Test::More's own complaint on STDERR and a failing row
-;;; (probed 5.40.3: `is_deeply(1, 1, f())` with f returning two elements).
-(defun pl-is_deeply (&rest args)
-  (let* ((flat (coerce (p-flatten-args args) 'list))
-         (n (length flat)))
-    (if (not (<= 2 n 3))
-        (progn
-          (%p-diag "is_deeply() takes two or three args, you gave ~D.~%~
-                    This usually means you passed an array or hash instead ~%~
-                    of a reference to it~%"
-                   n)
-          (test-ok nil nil))
-        (destructuring-bind (got expected &optional name) flat
-          ;; Test::More's is_deeply: two non-references are is_eq's (`is');
-          ;; a reference against a non-reference fails at the top; two
-          ;; references are walked (#6157).
-          (let* ((got (%test-unoverload-str got))
-                 (expected (%test-unoverload-str expected))
-                 (r1 (%test-deep-ref-p got))
-                 (r2 (%test-deep-ref-p expected)))
-            (cond
-              ((not (or r1 r2)) (pl-is got expected name))
-              ((not (eq r1 r2))
-               (apply #'test-ok nil name
-                      (%test-deep-diag (list (list "" nil got expected)))))
-              (t (let ((*test-deep-stack* nil) (*test-deep-seen* nil))
-                   (if (%test-deep-check got expected)
-                       (test-ok t name)
-                       (apply #'test-ok nil name
-                              (%test-deep-diag (reverse *test-deep-stack*))))))))))))
+;;; builtin::tap_deep(GOT, EXPECTED): Test::More's _deep_check for its
+;;; is_deeply / eq_array / eq_hash / eq_set.  The empty list when the two are
+;;; deeply equal, else ONE string: _format_stack's text, the path to the first
+;;; difference (#6157).
+(defun %tap-deep (got expected)
+  (let ((*test-deep-stack* nil) (*test-deep-seen* nil))
+    (if (%test-deep-check got expected)
+        (%p-empty-list)
+        (format nil "~{~A~%~}"
+                (%test-deep-diag (or (reverse *test-deep-stack*)
+                                     (list (list "" nil got expected))))))))
 
 ;;; use_ok(module, ...) / require_ok(module) — these must ACTUALLY load the
 ;;; module; nothing else in the pipeline does.  The transpiler resolves a
@@ -1311,7 +1045,7 @@
 ;;; and each later row that used it failed with no visible cause.  Found via
 ;;; Capture-Tiny's 01-Capture-Tiny.t, where require_ok said ok and the eight
 ;;; can_ok rows behind it all said "method(s) not found" (task #199).
-(defun %test-load-module (name &key import-args (do-import t))
+(defun %test-load-module (name &key import-args (do-import t) version)
   "Load NAME as `use`/`require` would.  A path-ish NAME ('t/lib/Foo.pm') goes
    through p-require-file, a bareword through p-use — matching Test::More,
    which accepts both."
@@ -1319,37 +1053,21 @@
                                (string= ".pm" name :start2 (- (length name) 3))))
       (p-require-file name)
       (p-use name :import-args import-args :do-import do-import
-             :into *pcl-current-package*)))
+             :into *pcl-current-package* :version version)))
 
-(defun pl-use_ok (module &rest args)
+(defun %tpl-use_ok (module &rest args)
+  (declare (ignore args))
   (let* ((name (to-string (unbox module)))
-         (vals (%test-flat-values args))
-         ;; Test::More: a lone numeric argument is a VERSION, not an import
-         ;; list — `use_ok('Foo', 1.23)` means `use Foo 1.23;`, which imports
-         ;; the defaults.  PCL does not verify module versions anywhere, so
-         ;; this only picks the right import shape.
-         (version-p (and (= (length vals) 1)
-                         (let ((s (to-string (first vals))))
-                           (and (plusp (length s))
-                                (every (lambda (c) (or (digit-char-p c) (char= c #\.)))
-                                       s)))))
-         ;; Test::More's description is "use $module;" for EVERY form — the
-         ;; import list and the version never appear in it.  Descriptions are
-         ;; join keys here (skip-registry, tools/sweep-diff.pl), so a prettier
-         ;; text is a different row (ruled s329, fable-answers-s328.md §3).
          (desc (format nil "use ~A;" name)))
     (handler-case
-        (progn (%test-load-module name
-                                  :import-args (if (or version-p (null vals))
-                                                   :default
-                                                   (coerce vals 'vector)))
+        (progn (%test-load-module name :import-args :default)
                (test-ok t desc))
       (error (e)
         (test-ok nil desc
                  (format nil "    Tried to use '~A'." name)
                  (format nil "    Error:  ~A" e))))))
 
-(defun pl-require_ok (module)
+(defun %tpl-require_ok (module)
   (let* ((name (to-string (unbox module)))
          (desc (format nil "require ~A;" name)))
     (handler-case
@@ -1358,114 +1076,6 @@
         (test-ok nil desc
                  (format nil "    Tried to require '~A'." name)
                  (format nil "    Error:  ~A" e))))))
-
-;;; isa_ok(object, class, [name])
-;;;
-;;; The DEFAULT description is Test::More's, which names what the thing is —
-;;; "An object of class 'Foo' isa 'Bar'" / "A reference of type 'ARRAY' isa …"
-;;; / "The class (or class-like) 'Foo' isa …" / "undef isa …".  PCL used to
-;;; print "The object isa Bar" for all four, which is both wrong text and, more
-;;; importantly, the same KEY for four different assertions (descriptions are
-;;; join keys for the skip-registry and tools/sweep-diff.pl).
-(defun %test-thing-kind (thing)
-  "Test::More's four-way classification of an isa_ok/can_ok invocant.  An
-   object is what Scalar::Util::blessed answers for (Test::More asks it), so
-   a qr// is an object of class Regexp (#6141)."
-  (cond ((test-undef-p thing) :undef)
-        ((zerop (length (to-string (p-ref thing)))) :class)
-        ((not (eq (%p-builtin-blessed thing) *p-undef*)) :object)
-        (t :reference)))
-
-(defun %test-thing-name (thing)
-  "How Test::More names THING in an isa_ok description."
-  (let ((kind (%test-thing-kind thing)))
-    (case kind
-      (:undef     "undef")
-      (:object    (format nil "An object of class '~A'" (to-string (p-ref thing))))
-      (:reference (format nil "A reference of type '~A'" (to-string (p-ref thing))))
-      (:class     (format nil "The class (or class-like) '~A'" (to-string thing)))
-      (t (error "%test-thing-name: unhandled thing kind ~S" kind)))))
-
-(defun %test-isa-diag (thing class)
-  "Test::More's failure diagnostic for isa_ok."
-  (let ((kind (%test-thing-kind thing)))
-    (case kind
-      (:undef     "    undef isn't defined")
-      (:object    (format nil "    The object of class '~A' isn't a '~A'"
-                          (to-string (p-ref thing)) class))
-      (:reference (format nil "    The reference of type '~A' isn't a '~A'"
-                          (to-string (p-ref thing)) class))
-      (:class     (format nil "    The class (or class-like) '~A' isn't a '~A'"
-                          (to-string thing) class))
-      (t (error "%test-isa-diag: unhandled thing kind ~S" kind)))))
-
-;;; THE VERDICT is Test::More's: `$thing->isa($class)` -- the METHOD, so an
-;;; overriding isa answers -- with an error that says the thing has no isa
-;;; method (`Can't (locate|call) method "isa"`) read as false and any other
-;;; error a die; and for an UNBLESSED reference UNIVERSAL::isa($thing,
-;;; $class), the function whose reftype rule makes `isa_ok([], 'ARRAY')` pass
-;;; (#206).  An undefined value has no method at all: false without the call.
-(defun %test-isa-verdict (thing class kind)
-  (case kind
-    (:undef nil)
-    (:reference (p-true-p (UNIVERSAL::pl-isa thing class)))
-    ((:object :class)
-     (handler-case (p-true-p (p-method-call thing "isa" class))
-       (error (e)
-         (let ((err (to-string (%p-caught-perl-value e))))
-           (if (ppcre:scan "^Can't (locate|call) method \"isa\"" err)
-               nil
-               (p-die (format nil "WHOA! I tried to call ->isa on your ~A and got some weird error.~%Here's the error.~%~A~%"
-                              (string-downcase (symbol-name kind)) err)))))))
-    (t (error "%test-isa-verdict: unhandled thing kind ~S" kind))))
-
-;;; THE DESCRIPTION (#6141): a given NAME -- any defined value, '' included --
-;;; is quoted into Test::More's `'NAME' isa 'CLASS'`, and the failure says
-;;; `'NAME' isn't a 'CLASS'` (`'NAME' isn't defined` for an undefined thing);
-;;; without one, the four kinds' own wording above.
-(defun pl-isa_ok (object class &optional name)
-  (let* ((cls  (to-string (unbox class)))
-         (kind (%test-thing-kind object))
-         (given (test-display-value name))
-         (nm   (if given
-                   (format nil "'~A' isa '~A'" given cls)
-                   (format nil "~A isa '~A'" (%test-thing-name object) cls))))
-    (if (%test-isa-verdict object cls kind)
-        (test-ok t nm)
-        (test-ok nil nm (cond ((null given) (%test-isa-diag object cls))
-                              ((eq kind :undef) (format nil "    '~A' isn't defined" given))
-                              (t (format nil "    '~A' isn't a '~A'" given cls)))))))
-
-;;; new_ok(CLASS, \@ARGS, NAME) (#6142, s548c) -- Test::More's: no prototype
-;;; (the argument list flattens, as is_deeply's); `$args ||= []' and
-;;; `$obj = $class->new(@$args)' under _try (an eval that leaves $@ alone).
-;;; When new returns, the row is isa_ok's on what it returned, CLASS and NAME
-;;; (so `new_ok('Foo')' is "An object of class 'Foo' isa 'Foo'", an undef or
-;;; another class's object fails with isa_ok's diagnostic); when new DIES, a
-;;; failing row `CLASS->new() died' (`undef' for an undefined CLASS) and
-;;; `    Error was:  ERROR'.  Returns the object (undef after a die).  No
-;;; argument at all is Test::Builder's croak.
-(defun pl-new_ok (&rest args)
-  (let ((flat (coerce (p-flatten-args args) 'list)))
-    (when (null flat)
-      (p-die "new_ok() must be given at least a class"))
-    (destructuring-bind (class &optional argsref name &rest more) flat
-      (declare (ignore more))
-      (let ((obj *p-undef*) (err nil))
-        (handler-case
-            (setf obj (apply #'p-method-call class "new"
-                             (if (and argsref (p-true-p argsref))
-                                 (coerce (p-cast-@ argsref :strict) 'list)
-                                 '())))
-          (error (e) (setf err (to-string (%p-caught-perl-value e)))))
-        (if err
-            (apply #'test-ok nil
-                   (format nil "~A->new() died"
-                           (if (test-undef-p class) "undef" (to-string class)))
-                   (ppcre:split "\\n" (format nil "    Error was:  ~A"
-                                              (string-right-trim '(#\Newline) err))))
-            (pl-isa_ok obj class name))
-        obj))))
 
 ;;; can_ok(object, methods...)
 ;;; Test::More: the class is `ref $proto || $proto`, the description names the
@@ -1477,7 +1087,7 @@
   (let ((r (to-string (p-ref object))))
     (if (plusp (length r)) r (to-string (unbox object)))))
 
-(defun pl-can_ok (object &rest methods)
+(defun %tpl-can_ok (object &rest methods)
   ;; `can_ok($class, @methods, @accessors)`: the METHOD list flattens (#3245;
   ;; it read `main->can('ARRAY(0x1)')`).  The object is can_ok's `$` slot.
   (let ((names (mapcar #'to-string (%test-flat-values methods)))
@@ -1512,9 +1122,7 @@
 ;;; anything is_deeply can WALK, explain can PRINT.
 ;;;
 ;;; Layout, key order, quoting and the bless/backslash/sub forms are the live
-;;; `perl` answers (probed s374).  Two deliberate differences from Dumper:
-;;;   * no trailing newline — pl-diag splits on newline and would print a bare
-;;;     `# ` line after every dump;
+;;; `perl` answers (probed s374).  One deliberate difference from Dumper:
 ;;;   * an integer prints bare and everything else quoted ('1.5', and '10' for
 ;;;     the string "10").  Dumper's XS reads the SV's flags; PCL's CL
 ;;;     integer-vs-float-vs-string types carry the same distinction.
@@ -1610,141 +1218,40 @@
                body))))))
 
 ;;; explain(undef) answers undef, as perl's `map { ref $_ ? dump : $_ }' does,
-;;; so `note explain $x' prints the word (#7445).
-(defun pl-explain (&rest args)
-  (when (and args (null (rest args)) (not (%pcl-definedp (first args))))
-    (return-from pl-explain (p-undef)))
-  (format nil "~{~A~^~%~}"
-          (mapcar (lambda (a)
-                    (let ((inner (if (p-box-p a) (p-box-value a) a)))
-                      (if (%dumper-ref-p inner)
-                          (let ((*dumper-seen* nil)) (%dumper-value a 0 "$VAR1"))
-                          (to-string a))))
-                  args)))
+;;; so `note explain $x' prints the word (#7445); a dump ends in the newline
+;;; Dumper writes, which `note' and `diag' drop.
+(defun %tap-explain (&rest args)
+  "builtin::tap_explain(LIST): the list Test::Builder::explain answers."
+  (map 'vector
+       (lambda (a)
+         (let ((inner (if (p-box-p a) (p-box-value a) a)))
+           (if (%dumper-ref-p inner)
+               (let ((*dumper-seen* nil))
+                 (format nil "~A~%" (%dumper-value a 0 "$VAR1")))
+               a)))
+       (p-flatten-args args)))
 
 ;;; pass(name)
-(defun pl-pass (&optional name)
+(defun %tpl-pass (&optional name)
   (test-ok t name))
 
 ;;; fail(name)
-(defun pl-fail (&optional name)
+(defun %tpl-fail (&optional name)
   (test-ok nil name))
 
 ;;; skip(reason, count)
 ;;; Prints skip lines then throws to exit the SKIP: { } labeled block.
 ;;; This mirrors Perl's Test::More which calls (last SKIP) from inside skip().
-(defun pl-skip (reason &optional (count 1))
+(defun %tpl-skip (reason &optional (count 1))
   (let ((n (truncate (to-number count)))
         (r (to-string (unbox reason))))
     (dotimes (i n)
       (incf *test-count*)
       (%test-record-row t t nil "skip" r)
       (%tap-out "ok ~A # skip~@[ ~A~]~%" *test-count* (%tap-skip-reason reason))))
-  (p-last-dynamic "SKIP"))
+  (p-last-dynamic SKIP))
 
-;;; todo_skip(why, count) (#4884): COUNT rows `not ok N # TODO & SKIP WHY` --
-;;; ->details reports each as ok 1, actual_ok 0, type todo_skip -- then `last
-;;; TODO`, as Test::More's does.  No COUNT (undef) is one row.
-(defun %test-todo-skip-row (why)
-  (incf *test-count*)
-  (%test-record-row t nil nil "todo_skip" why)
-  (%tap-out "not ok ~A # TODO & SKIP~@[ ~A~]~%" *test-count* (%tap-skip-reason why)))
-
-(defun pl-todo_skip (reason &optional count)
-  (let ((n (if (and count (%pcl-definedp count)) (truncate (to-number count)) 1))
-        (r (to-string (unbox reason))))
-    (unless (or (and count (%pcl-definedp count)) *test-no-plan*)
-      (p-warn "todo_skip() needs to know $how_many tests are in the block"))
-    (dotimes (i n)
-      (%test-todo-skip-row r)))
-  (p-last-dynamic "TODO"))
-
-;;; subtest NAME => CODE, ARGS (#1576).  Test::Builder's nested stream: the
-;;; child has its OWN plan and numbering, written through the SAME %tap-out
-;;; four spaces deeper (*tap-indent*), and is reported to the parent as ONE
-;;; row.  The child's state is the parent's counters REBOUND, not a second
-;;; plan machine (rule 11).  Probed against perl 5.40's Test::More:
-;;;   - `# Subtest: NAME' first, at the parent's indentation;
-;;;   - no plan by the end: `1..N' printed at the END (done_testing too);
-;;;   - no assertions: `1..0', `# No tests run!', and the parent row FAILS as
-;;;     `No tests run for subtest "NAME"';
-;;;   - skip_all inside: `1..0 # SKIP R', parent `ok N # skip R';
-;;;   - a die inside: the child is closed (its plan, the parent row as the
-;;;     rows so far say) and the die PROPAGATES -- perl 5.40 does not trap it;
-;;;   - the answer is 1 when the child passed, else 0.
-(defun %subtest-close (name skip)
-  "Close a child stream in the CHILD's state: its plan line and diagnostics.
-   Answers (values PASS PARENT-ROW-NAME SKIP-REASON)."
-  (cond
-    (skip
-     (%tap-out "1..0 # SKIP ~A~%" skip)
-     (values t nil skip))
-    ((zerop *test-count*)
-     (%tap-out "1..0~%")
-     (%tap-diag "# No tests run!~%")
-     (values nil (format nil "No tests run for subtest \"~A\"" name) nil))
-    (t
-     (when (or *test-no-plan* (null *test-planned*))
-       (%tap-out "1..~A~%" *test-count*))
-     (let ((planned (and *test-planned* (not *test-no-plan*)
-                         (truncate (to-number *test-planned*)))))
-       (when (and planned (/= planned *test-count*))
-         (%tap-diag "# Looks like you planned ~A test~:P but ran ~A.~%"
-                    planned *test-count*))
-       (when (plusp *test-failures*)
-         (%tap-diag "# Looks like you failed ~A test~:P of ~A~:[~; run~].~%"
-                    *test-failures* *test-count*
-                    (and planned (/= planned *test-count*))))
-       (values (and (zerop *test-failures*)
-                    (or (null planned) (= planned *test-count*)))
-               nil nil)))))
-
-(defun %subtest-report (name pass row-name skip)
-  "The child's ONE row in the PARENT's stream."
-  (cond
-    (skip
-     (incf *test-count*)
-     (%test-record-row t t name "skip" skip)
-     (%tap-out "ok ~A # skip ~A~%" *test-count* skip))
-    (t (test-ok pass (or row-name name)))))
-
-;;; A fork inside the CODE (#6144): Test::Builder keeps `$start_pid' and a
-;;; process other than it writes NO ending -- a child that `exit's or dies
-;;; inside leaves without the child's plan or the parent row; one whose CODE
-;;; returns warns "Forked inside subtest, but subtest never finished!" and
-;;; exits 255 (Test::Builder::subtest, perl 5.40.3).
-(defun %subtest-forked-return (start-pid)
-  (unless (= start-pid (sb-posix:getpid))
-    (p-warn (format nil "Forked inside subtest, but subtest never finished!~%"))
-    (p-exit 255)))
-
-(defun pl-subtest (name code &rest args)
-  (let ((name (to-string (unbox name)))
-        (pass nil) (row-name nil) (skip nil)
-        (start-pid (sb-posix:getpid)))
-    ;; Test::Builder's `$ctx->note("Subtest: $name")': a NOTE, so a newline
-    ;; in NAME continues as a `# ' line (#6143).
-    (%tap-comment (list (format nil "Subtest: ~A" name)))
-    (unwind-protect
-         (let ((*tap-indent* (concatenate 'string *tap-indent* "    "))
-               (*test-subtest-depth* (1+ *test-subtest-depth*))
-               (*test-count* 0) (*test-planned* nil) (*test-no-plan* nil)
-               (*test-failures* 0) (*test-skipped* 0) (*test-todo* 0)
-               (*test-results* (make-array 0 :adjustable t :fill-pointer 0)))
-           (unwind-protect
-                (progn
-                  (setf skip (catch '%subtest-skip-all
-                               (apply #'p-funcall-ref code args)
-                               nil))
-                  (%subtest-forked-return start-pid))
-             (when (= start-pid (sb-posix:getpid))
-               (multiple-value-setq (pass row-name skip)
-                 (%subtest-close name skip)))))
-      (when (= start-pid (sb-posix:getpid))
-        (%subtest-report name pass row-name skip)))
-    (if pass 1 0)))
-
-;;; Helper: split string (must be before pl-diag/pl-note which use it)
+;;; Helper: split string (must be before %tpl-diag/%tpl-note which use it)
 (defun split-string (str delims)
   (let ((result nil)
         (start 0))
@@ -1762,7 +1269,9 @@
 ;;; "\n\n"` two `# ` lines, `diag ""` one).  KIND is the line's kind (#6140): :DIAG
 ;;; for `diag', :OUT for `note' and a subtest's heading.
 (defun %tap-comment-text (msg kind)
-  "Write MSG as comment lines of KIND."
+  "Write MSG as comment lines of KIND; none once the program said ->no_diag(1)."
+  (when (tap-format-no-diag (tap-hub-format *tap-hub*))
+    (return-from %tap-comment-text nil))
   (when (and (plusp (length msg))
              (char= (char msg (1- (length msg))) #\Newline))
     (setf msg (subseq msg 0 (1- (length msg)))))
@@ -1781,10 +1290,10 @@
                          kind)
       0)))
 
-(defun pl-diag (&rest args)
+(defun %tpl-diag (&rest args)
   (%tap-comment args :diag))
 
-(defun pl-note (&rest args)
+(defun %tpl-note (&rest args)
   (%tap-comment args))
 
 ;;; END hook: check test count.  Skipped entirely in a fork child (pid
@@ -1825,7 +1334,7 @@
 
 (defun %test-builder-plan-verdict (plan count failed)
   "The closing lines and status for a run that met no real exit: PLAN is
-   the plan's count (a no_plan run's plan is printed now, from COUNT)."
+   the plan's count."
   (let ((extra (- count plan)))
     (unless (zerop extra)
       (%tap-diag "# Looks like you planned ~A test~:P but ran ~A.~%" plan count))
@@ -1834,29 +1343,51 @@
                  failed count (/= extra 0)))
     (cond ((plusp failed) (min failed 254))
           ((/= extra 0) 255)
-          (t 0))))
+          ((tap-hub-passing *tap-hub*) 0)
+          (t (%tap-diag "# All assertions passed, but errors were encountered.~%")
+             255))))
+
+(defun %test-builder-root-ending (root top real)
+  "%test-builder-ending for the stream ROOT, its lines written as TOP's.  A plan
+   of 0 (`done_testing' or no_plan with no row) is no plan here: perl says
+   nothing about it, and the run fails."
+  (let* ((used (or (tap-hub-planned root) (tap-hub-no-plan root)
+                   (plusp (tap-hub-count root)) (plusp (tap-hub-failures root))))
+         (count (tap-hub-count root))
+         (failed (tap-hub-failures root)))
+    (%tap-hub-finalize root)
+    (let ((plan (tap-hub-planned root)) (*tap-hub* top))
+      (cond
+        ((not used) nil)
+        ((and (zerop count) (zerop failed) (eql plan 0)) (if (plusp real) real 255))
+        ((null plan)
+         (%tap-diag "# Tests were run but no plan was declared and done_testing() was not seen.~%")
+         (cond ((plusp real) (%test-builder-exited real count))
+               ((plusp failed) (min failed 254))
+               (t 254)))
+        ((plusp real) (%test-builder-exited real count))
+        ((zerop count) (%tap-diag "# No tests run!~%") 255)
+        (t (%test-builder-plan-verdict plan count failed))))))
 
 (defun %test-builder-ending (real)
-  "Test::Builder::_ending: print its closing diagnostics and answer the exit
-   status (NIL = leave the status alone).  REAL = %test-entry-status."
-  (let ((count *test-count*)
-        (failed *test-failures*)
-        (plan (cond (*test-no-plan* :no-plan)
-                    (*test-planned* (truncate (to-number *test-planned*))))))
+  "The end of a Test::Builder run (Test2::API's set_exit, then Test::Builder's
+   _ending): its closing lines, and the exit status it asks for (NIL = leave the
+   status alone).  REAL = %test-entry-status.  The verdict is the OUTERMOST
+   stream's; a subtest the program left by `exit' is still open here and only
+   indents the lines, as in perl."
+  (let* ((top *tap-hub*)
+         (root (loop for h = top then (tap-hub-parent h)
+                     while (tap-hub-parent h) finally (return h)))
+         (*tap-frame* 0)
+         (*tap-todo* nil))
     (cond
-      ((or *test-ended-early* (not (or plan (plusp count) (plusp failed)))) nil)
-      ((and (null plan) (plusp count))
-       (%tap-diag "# Tests were run but no plan was declared and done_testing() was not seen.~%")
-       (cond ((plusp real) (%test-builder-exited real count))
-             ((plusp failed) (min failed 254))
-             (t 254)))
-      ((plusp real) (%test-builder-exited real count))
-      ((zerop count) (%tap-diag "# No tests run!~%") 255)
+      ((or (tap-hub-no-ending root) (tap-hub-bailed root) (tap-hub-skip-all root)) nil)
       (t
-       (when (eq plan :no-plan)
-         (%tap-out "1..~A~%" count)
-         (setf plan count))
-       (%test-builder-plan-verdict plan count failed)))))
+       (unless (eq top root)
+         (let ((*tap-hub* root))
+           (%tap-diag "# Test ended with extra hubs on the stack!~%")))
+       (let ((new (%test-builder-root-ending root top real)))
+         (if (eq top root) new 255))))))
 
 (defun %test-harness-ending (real)
   "perl's t/test.pl END: the planned-but-ran line and a no_plan run's plan;
@@ -1878,7 +1409,7 @@
         (unless (let ((owner (or *test-original-pid* *test-plan-pid*)))
                   (and owner (/= owner (sb-posix:getpid))))
           (let* ((real (%test-entry-status))
-                 (new (if *p-test-builder-used*
+                 (new (if *tap-builder*
                           (%test-builder-ending real)
                           (%test-harness-ending real))))
             (when (and new (/= new real))
@@ -1889,45 +1420,15 @@
           ;; --non-interactive, and cannot itself tell which).  The *sweep* knows
           ;; the SBCL exit code and refines this into either "crashed mid-file
           ;; (crash site ~test N+1)" or "reached EOF but under-counted".  Like
-          ;; PCL-EXIT it is a line for the RUNNERS, written as a diagnostic
-          ;; (#6140): on their single stream under PCL_TAP_DIAG=stdout, on
-          ;; STDERR otherwise -- never a line on a program's STDOUT perl lacks.
-          (when (and *test-planned* (< *test-count* *test-planned*))
+          ;; PCL-EXIT it is a line for the RUNNERS (#6140): a Test::Builder program
+          ;; gets it on their single stream only (PCL_TAP_DIAG=stdout), never on
+          ;; the streams perl writes.
+          (when (and *test-planned* (< *test-count* *test-planned*)
+                     (or (not *tap-builder*) (eq (%tap-diag-mode) :stdout)))
             (%tap-diag "# PCL-INCOMPLETE last=~A planned=~A desc=~A~%"
                        *test-count* *test-planned* (or *last-test-name* "?"))
             (force-output))))
       *end-blocks*)
-
-;;; Stubs for common test-infrastructure functions that may not be loaded yet.
-;;; These are typically provided by loc_tools.pl or similar helpers.
-;;; Exported from :pcl so user packages that (:use :pcl) get the default.
-(%tap-export '(pl-locales_enabled))
-(defun pl-locales_enabled (&rest args) (declare (ignore args)) 0)
-
-;;; _diag: helper used in some Perl core tests (e.g. index.t) to print
-;;; diagnostic info on failure. Defined in Perl's lib/Test/More.pm as
-;;; a simple alias for diag(). We stub it here to prevent crashes when
-;;; a test fails and calls _diag.
-(%tap-export '(pl-_diag))
-(defun pl-_diag (&rest args)
-  (apply #'pl-diag args))
-
-;;; charset_tools.pl stubs — identity functions on non-EBCDIC platforms.
-;;; Perl test files require './charset_tools.pl' to get these, but since
-;;; BEGIN-block require doesn't reliably define functions at the right time,
-;;; we provide them here (test-only; not in the production runtime).
-;;; `unicode_to_native` and `native_to_unicode` are NOT here: they are real
-;;; utf8:: builtins, defined once in cl/pcl-runtime.lisp.  Defining them again
-;;; here redefined the same :pcl symbol — the TAP layer loads after the runtime,
-;;; so this copy silently won and the function behaved differently depending on
-;;; whether Test::More was loaded, with a "redefining …" warning on stderr for
-;;; 17 sweep files.  Only the four names with no runtime twin belong here.
-(%tap-export '(pl-uni_to_native pl-native_to_uni
-          pl-byte_utf8a_to_utf8n pl-utf8_to_byte))
-(defun pl-uni_to_native (n) (pcl:unbox n))
-(defun pl-native_to_uni (n) (pcl:unbox n))
-(defun pl-byte_utf8a_to_utf8n (n) (pcl:unbox n))
-(defun pl-utf8_to_byte (n) (pcl:unbox n))
 
 ;;; skip_without_dynamic_extension(module, count)
 ;;; Perl's t/test.pl asks %Config whether the extension was BUILT and skips
@@ -1936,8 +1437,7 @@
 ;;; fact load (`IO` resolves to lib/IO.pm, so readline.t's four rows were
 ;;; skipped on a false premise while Devel::Peek's two really are missing).
 ;;; Ask the loader, which is our %Config.
-(%tap-export '(pl-skip_without_dynamic_extension))
-(defun pl-skip_without_dynamic_extension (module &optional (count 1))
+(defun %tpl-skip_without_dynamic_extension (module &optional (count 1))
   (let* ((mod (pcl:to-string (pcl:unbox module)))
          ;; The probe is deliberate, so its FAILURE is not news: a missing
          ;; module's load banner on *error-output* would land in the middle of
@@ -1950,13 +1450,12 @@
                           t)
                       (error () nil))))
     (unless available
-      (pl-skip (format nil "~A was not built" mod) count))))
+      (%tpl-skip (format nil "~A was not built" mod) count))))
 
 ;;; next_test()
 ;;; Perl test.pl: allocate and return the next test number.
 ;;; Useful when a test block prints "ok N" directly rather than calling ok/is.
-(%tap-export '(pl-next_test))
-(defun pl-next_test (&rest args)
+(defun %tpl-next_test (&rest args)
   (declare (ignore args))
   (pcl:make-p-box (incf *test-count*)))
 
@@ -1983,8 +1482,7 @@
 ;;; backtick child (task #346, the cause turned out to be #358 — `open` on a
 ;;; closed fd spun on EBADF) and closure.t lost rows to PCL's nested-sub capture
 ;;; gap (task #347).  Both are fixed, which is what unblocked this.
-(%tap-export '(pl-which_perl))
-(defun pl-which_perl (&rest args)
+(defun %tpl-which_perl (&rest args)
   (declare (ignore args))
   (let* ((x (and (boundp '|$^X|)
                  (pcl:to-string (pcl:unbox (symbol-value '|$^X|)))))
@@ -1995,72 +1493,13 @@
       (error "which_perl(): no interpreter resolved — $^X names none"))
     (pcl:make-p-box chosen)))
 
-;;; run_perl(switches => [...], prog => "code") — Perl test.pl helper.
-;;;
-;;; Deliberately NOT implemented here: the transpilable stub perl-tests/t/test.pl
-;;; defines run_perl in Perl on top of _pcl_child_perl, and BOTH populations
-;;; reach that stub (perl-tests/test.pl is a redirect to it, the companion
-;;; suite's shadow t/ overlays it), so a second copy in Lisp would be the same
-;;; behaviour maintained twice.  This arm is reached only by a file that calls
-;;; run_perl WITHOUT requiring test.pl — measured s400: zero such files in
-;;; perl-tests/ and in perl's t/.
-;;;
-;;; It used to return undef, which the caller then judged: a value that cannot
-;;; be right, produced silently, i.e. exactly the rule-12 (and #202) failure
-;;; mode.  If the arm is ever reached, it says so.
-(%tap-export '(pl-run_perl))
-(defun pl-run_perl (&rest args)
-  (declare (ignore args))
-  (error "run_perl(): PCL's CL harness has no child launcher — the test must ~
-          require './test.pl' (perl-tests/t/test.pl), which defines run_perl"))
-
-;;; unlink_all(@files) — Perl test.pl helper: delete the named files, returning
-;;; the count that are gone afterwards (t/test.pl counts an already-absent file
-;;; too).  A standard cleanup helper across t/op and t/io; defined here in the
-;;; harness lib (not pcl-runtime.lisp) because it is test infrastructure.
-(%tap-export '(pl-unlink_all))
-(defun pl-unlink_all (&rest files)
-  (let ((count 0))
-    (dolist (f files)
-      (let ((path (pcl:to-string (pcl:unbox f))))
-        (when (> (length path) 0)
-          (ignore-errors (delete-file path))
-          (unless (probe-file path)
-            (incf count)))))
-    (pcl:make-p-box count)))
-
 ;;; _qq(val) — Perl test.pl helper: wrap a value in double-quotes for display.
 ;;; e.g., _qq("hello") → '"hello"'
-(%tap-export '(pl-_qq))
-(defun pl-_qq (&rest args)
+(defun %tpl-_qq (&rest args)
   (let* ((raw (if args (car args) pcl::*p-undef*))
          (s   (if (eq raw pcl::*p-undef*) nil (pcl:to-string raw))))
     (pcl:make-p-box
      (if (null s) "undef" (format nil "\"~A\"" s)))))
-
-;;; eq_hash(\%h1, \%h2) — Perl test.pl helper: deep-equal comparison of two hash refs.
-;;; Returns 1 (true) if both hashes have the same keys/values, "" (false) otherwise.
-(defun pl-eq_hash (ref1 ref2 &rest rest)
-  (declare (ignore rest))
-  ;; UNWRAP ONCE.  This used to be (p-box-value (unbox ref)) — two unwraps for
-  ;; one box — so every real call type-errored on the hash-table `unbox`
-  ;; already returned, killing the whole test file.  The function had never
-  ;; worked; an inverse probe (task #202) was the first thing to run it.
-  ;; Same shape as pl-eq_array's unwrap, deliberately.
-  (let ((h1 (if (pcl:p-box-p ref1) (pcl:p-box-value ref1) ref1))
-        (h2 (if (pcl:p-box-p ref2) (pcl:p-box-value ref2) ref2)))
-    (unless (and (hash-table-p h1) (hash-table-p h2))
-      (return-from pl-eq_hash (pcl:make-p-box "")))
-    (unless (= (hash-table-count h1) (hash-table-count h2))
-      (return-from pl-eq_hash (pcl:make-p-box "")))
-    (maphash (lambda (k v)
-               (unless (nth-value 1 (gethash k h2))
-                 (return-from pl-eq_hash (pcl:make-p-box "")))
-               (let ((v2 (gethash k h2)))
-                 (unless (equal (pcl:to-string v) (pcl:to-string v2))
-                   (return-from pl-eq_hash (pcl:make-p-box "")))))
-             h1)
-    (pcl:make-p-box 1)))
 
 ;;; ----------------------------------------------------------------------------
 ;;; Sweep-harness loader with per-form recovery.
@@ -2215,93 +1654,303 @@
           (%p-diag "~&; PCL recovery: ~D top-level form(s) aborted in ~A~%" errs path)))
       (values))))
 
-;;; ----- Test::More->builder / Test::Builder ------------------------------
-;;;
-;;; PCL's TAP layer *is* the builder — there is no Test::Builder object behind
-;;; it — but essentially every CPAN suite opens with
-;;;   my $builder = Test::More->builder;
-;;;   binmode($builder->failure_output, ':utf8') if $] >= 5.008;
-;;; so with no `builder` method at all the file dies before its first
-;;; assertion.  That was the single cause of 22 of Capture-Tiny's 24 t-files
-;;; (task #199).  Only the three output-handle accessors are answered, and
-;;; they answer with PCL's own filehandle designators (handle NAME strings,
-;;; which p-get-stream/%p-resolve-fh accept everywhere a handle is taken), so
-;;; `binmode`, `print {…}` and `fileno` on them all work for real.
-;;;
-;;; Besides those, has_plan / skip_all / skip / is_passing and the
-;;; Test::Builder::Module->builder class method are answered (#3400, the
-;;; Test::Requires skip path), and the methods with a one-line faithful
-;;; meaning a Test::Builder-based module calls (ok diag note plan done_testing
-;;; current_test cmp_ok exported_to maybe_regex -- #3346 #4186 #4203; the
-;;; census of Test::Pod / Test::Warn / Test::Deep / Test::Fatal /
-;;; Test::NoWarnings / Test::LeakTrace is in task #4186), and since s539a the
-;;; state reads and delegations at the end of this file (parent
-;;; expected_tests level in_todo todo details summary no_plan BAIL_OUT is_eq
-;;; isnt_eq is_num isnt_num like unlike explain subtest -- #3823 #3495; the census against
-;;; perl's method list is in docs/tap-assertion-audit.md).  Every OTHER Test::Builder method is deliberately absent: method dispatch
-;;; then dies "Can't locate object method \"X\" via package \"Test::Builder\"",
-;;; naming the gap, instead of a stub returning a plausible wrong value that
-;;; would silently corrupt a file's counts (CLAUDE.md rule 12).
-(p-defpackage |Test::Builder|)
-(p-defpackage |Test::More|)
-(p-defpackage |Test::Simple|)
-;; The skip / skip_all METHODS share their names with the TAP layer's own
-;; pl-skip / pl-skip_all, which Test::Builder inherits from :pcl -- shadow them
-;; so the method defuns below define Test::Builder's symbols, never the
-;; runtime's (the %p-reserve-sub-name rule).
-(eval-when (:compile-toplevel :load-toplevel :execute)
-  (shadow '("PL-SKIP" "PL-SKIP_ALL" "PL-OK" "PL-DIAG" "PL-NOTE" "PL-PLAN"
-            "PL-DONE_TESTING" "PL-CMP_OK")
-          (find-package "Test::Builder"))
-  ;; The #3823 / #3495 methods: every name shadowed, so a defun below can
-  ;; never redefine a :pcl function a user package inherits (pl-like, …).
-  (shadow (mapcar #'%pcl-cl-sub-name
-                  '("parent" "expected_tests" "level" "in_todo" "todo"
-                    "summary" "details" "no_plan" "BAIL_OUT" "BAILOUT"
-                    "explain" "is_eq" "isnt_eq" "is_num" "isnt_num" "like"
-                    "unlike" "subtest" "todo_skip"))
-          (find-package "Test::Builder")))
+;;; ─── THE BUILDER FAMILY: what lib/Test/Builder.pm is written over ─────────
+;;; Every entry takes the builder's HUB HANDLE first -- undef for the singleton
+;;; (Test::Builder->new), whose stream is the current one, or the number
+;;; tap_new_hub answered for a `create'd builder or a child -- and, where a line
+;;; may be written, $Test::Builder::Level and the builder's Exported_To.
+;;; The Perl side decides what a method means; these write and count.
+(defvar *tap-hubs* (make-hash-table)
+  "Hub handle (an integer) -> TAP-HUB, for the hubs a Perl object names.")
 
-(defvar *test-builder-singleton* nil
-  "The one Test::Builder object.  Test::Builder->new is a singleton in real
-   Test::Builder too, and test files compare identity.")
+(defun %tap-find-hub (h)
+  (let ((v (unbox h)))
+    (if (%pcl-definedp v)
+        (or (gethash (truncate (to-number v)) *tap-hubs*)
+            (error "PCL internal: no TAP hub ~A" (to-string v)))
+        *tap-hub*)))
 
-(defun %test-builder ()
-  (or *test-builder-singleton*
-      (setf *test-builder-singleton*
-            (p-bless (p-backslash (make-hash-table :test #'equal)) "Test::Builder"))))
+(defun %tap-hub-handle-of (hub)
+  "HUB's handle, given at the first asking."
+  (or (tap-hub-id hub)
+      (let ((id (1+ (hash-table-count *tap-hubs*))))
+        (setf (gethash id *tap-hubs*) hub
+              (tap-hub-id hub) id))))
 
-(defun |Test::Builder|::pl-new (&rest args)
-       (declare (ignore args))
-       (%test-builder))
+(defun %tap-hub-parent-handle (h)
+  "builtin::tap_hub_parent(HUB): the enclosing stream's handle, undef at the top."
+  (let ((up (tap-hub-parent (%tap-find-hub h))))
+    (if up (%tap-hub-handle-of up) (p-undef))))
 
-;; `Test::More->import(LIST)` written as a call (`BEGIN { require Test::More;
-;; Test::More->import(tests => 2) }`): what p-use does with the list (#6860).
-(defun %test-import-method (self args)
-  (%test-module-imported (to-string (unbox self))
-                         (or (%pcl-find-package *pcl-current-package*) *package*))
-  (%test-import (p-flatten-args args))
-  (p-undef))
-(defun |Test::More|::pl-import (self &rest args)
-  (%test-import-method self args))
-(defun |Test::Simple|::pl-import (self &rest args)
-  (%test-import-method self args))
+(defun %tap-new-hub (parent name)
+  "builtin::tap_new_hub(PARENT, NAME): a new hub's handle.  PARENT true: a
+   subtest's, below the CURRENT hub, sharing its format; else a stream of its
+   own (Test::Builder->create)."
+  (let* ((up (and (p-true-p parent) *tap-hub*))
+         (hub (make-tap-hub :parent up
+                            :name (test-display-value name))))
+    (when up
+      (setf (tap-hub-indent hub) (concatenate 'string (tap-hub-indent up) "    ")
+            (tap-hub-format hub) (tap-hub-format up)))
+    (%tap-hub-handle-of hub)))
 
-(defun |Test::More|::pl-builder (&rest args)
-       (declare (ignore args))
-       (%test-builder))
+(defun %tap-hub-child (h name)
+  "builtin::tap_hub_child(HUB, NAME): a subtest's hub below HUB."
+  (let ((*tap-hub* (%tap-find-hub h)))
+    (%tap-new-hub 1 name)))
 
-;; ->output / ->failure_output / ->todo_output (#6140): the three streams
-;; %tap-stream-for reads.  A SETTER is Test::Builder::_new_fh: a filehandle
-;; (a glob, a glob reference, an IO object, a lexical or tied handle) is kept
-;; as it is; a SCALAR reference is opened for appending in memory; anything
-;; else is a file NAME opened for writing and autoflushed; an open that fails
-;; dies as perl's croak does.  The GETTER answers what was set, else the
-;; layer's own stream in a handle -- so `binmode($builder->failure_output,
-;; ':utf8')' re-layers the stream the diagnostics really go to (in place,
-;; #2777).  Under PCL_TAP_DIAG=stdout (the runners' single stream) a setter is
-;; ignored and a getter answers the handle NAME, as before #6140: real
-;; Test::Builder's defaults, STDOUT / STDERR / STDOUT.
+(defun %tap-set-hub (h)
+  "builtin::tap_set_hub(HUB): make HUB the current stream; undef = the parent
+   of the current one.  A subtest's push and pop."
+  (setf *tap-hub*
+        (if (%pcl-definedp h)
+            (%tap-find-hub h)
+            (or (tap-hub-parent *tap-hub*)
+                (error "PCL internal: the outermost TAP hub has no parent"))))
+  1)
+
+;;; THE TODO OF A LINE (Test::Builder's _add_ts_hooks and todo_start): the
+;;; newest todo_start of the hub, else $TODO of the package that called the
+;;; assertion, else $TODO of the package the builder was exported to.
+(defvar *tap-todo-name* (cons nil nil)
+  "The last package asked and its `PKG::TODO', so a row builds no string.")
+
+(defun %tap-package-todo (pkg)
+  "The text of $PKG::TODO when it is defined and not empty, else NIL."
+  (unless (eq pkg (car *tap-todo-name*))
+    (setf *tap-todo-name* (cons pkg (concatenate 'string pkg "::TODO"))))
+  (let ((v (%p-symref-scalar-value (cdr *tap-todo-name*))))
+    (when (%pcl-definedp v)
+      (let ((s (to-string v)))
+        (and (plusp (length s)) s)))))
+
+(defun %tap-todo-for (hub exported)
+  (cond ((tap-hub-todo-stack hub) (car (tap-hub-todo-stack hub)))
+        ((%tap-package-todo (if (plusp *tap-frame*) (%p-frame-slot *tap-frame* 0) "main")))
+        ((%pcl-definedp exported) (%tap-package-todo (to-string exported)))))
+
+(defun %tap-frame-at (level)
+  "The call frame whose caller is perl's caller at LEVEL ($Test::Builder::Level),
+   counted from the Perl method running now; the outermost when there are fewer
+   (Test2's context `fudge')."
+  (let ((depth *pcl-sub-call-depth*))
+    (if (plusp depth)
+        (max 1 (min depth (- depth (truncate (to-number level)))))
+        0)))
+
+(defmacro %with-tap-hub ((h level exported) &body body)
+  "BODY with HUB current, and the place and the TODO of the assertion found."
+  `(let* ((*tap-hub* (%tap-find-hub ,h))
+          (*tap-frame* (%tap-frame-at ,level))
+          (*tap-todo* (%tap-todo-for *tap-hub* ,exported)))
+     ,@body))
+
+(defun %tap-number-name-p (name)
+  "Test::Builder::ok's `0 + $name && $name =~ /^[\\d\\s]+$/'."
+  (and (plusp (length name))
+       (every (lambda (c) (or (digit-char-p c)
+                              (member c '(#\Space #\Tab #\Newline #\Return #\Page))))
+              name)
+       (not (zerop (to-number name)))))
+
+(defun %tap-hub-ok (h level exported test name)
+  "builtin::tap_hub_ok(HUB, LEVEL, EXPORTED, TEST, NAME): one row and, when it
+   fails, its `Failed test' header.  1 / 0."
+  (%with-tap-hub (h level exported)
+                 (let ((pass (p-true-p test)) (shown (test-display-value name)))
+                   (when (and shown (eq (%tap-diag-mode) :stderr) (%tap-number-name-p shown))
+                     (%tap-comment-text
+                      (format nil "    You named your test '~A'.  You shouldn't use numbers for your test names.~%    Very confusing." shown)
+                      :diag))
+                   (test-ok pass shown)
+                   (if pass 1 0))))
+
+(defun %tap-hub-comment (h level exported kind text)
+  "builtin::tap_hub_comment(HUB, LEVEL, EXPORTED, KIND, TEXT): KIND `diag',
+   `note', or `row' -- a failing row's own lines, which the runners' single
+   stream leaves out inside a TODO (%tap-failure-diag)."
+  (%with-tap-hub (h level exported)
+                 (let ((kind (to-string kind)) (text (to-string text)))
+                   (cond
+                     ((string= kind "note") (%tap-comment-text text :out))
+                     ((not (member kind '("diag" "row") :test #'string=))
+                      (error "PCL internal: a TAP comment of kind ~S" kind))
+                     ((and (string= kind "row") *tap-todo* (eq (%tap-diag-mode) :stdout)))
+                     (t (%tap-comment-text text :diag))))
+                 0))
+
+(defun %tap-hub-skip (h level exported why name todo-skip)
+  "builtin::tap_hub_skip(HUB, LEVEL, EXPORTED, WHY, NAME, TODO_SKIP): the row of
+   ->skip, or of ->todo_skip when TODO_SKIP is true."
+  (%with-tap-hub (h level exported)
+                 (let* ((why (to-string (unbox why)))
+                        (shown (%tap-skip-reason why))
+                        (todo-skip (p-true-p todo-skip)))
+                   (incf *test-count*)
+                   (%test-record-row t (not todo-skip) (test-display-value name)
+                                     (if todo-skip "todo_skip" "skip")
+                                     (if todo-skip why shown))
+                   (%tap-row (if todo-skip "not ok" "ok") nil
+                             (format nil " # ~:[skip~;TODO & SKIP~]~@[ ~A~]"
+                                     (or todo-skip *tap-todo*) shown)))
+                 1))
+
+(defun %tap-hub-plan (h what reason)
+  "builtin::tap_hub_plan(HUB, PLAN, REASON): set and print the plan -- a count,
+   `NO PLAN', or `SKIP' with its reason."
+  (let* ((*tap-hub* (%tap-find-hub h))
+         (what (to-string (unbox what)))
+         (quiet (tap-format-no-header (tap-hub-format *tap-hub*))))
+    (when (and (or *test-planned* (tap-hub-skip-all *tap-hub*)) (not *test-no-plan*))
+      (p-die "You cannot change the plan"))
+    (cond
+      ((string= what "NO PLAN") (setf *test-no-plan* t))
+      ((string= what "SKIP")
+       (let ((why (if (p-true-p reason) (to-string (unbox reason)) "")))
+         (setf (tap-hub-skip-all *tap-hub*) (if (plusp (length why)) why "1"))
+         (unless quiet
+           (%tap-out "1..0 # SKIP~@[ ~A~]~%"
+                     (and (plusp (length why)) (string-right-trim '(#\Newline) why))))))
+      (t
+       (setf *test-planned* (values (truncate (to-number what)))
+             *test-no-plan* nil)
+       (unless quiet
+         (%tap-out "1..~A~%" *test-planned*))))
+    1))
+
+(defun %tap-hub-finalize (hub)
+  "Test2::Hub::finalize: a no_plan stream's plan is printed; the stream ended."
+  (let ((*tap-hub* hub))
+    (unless (tap-hub-ended hub)
+      (when *test-no-plan*
+        (%tap-hub-plan nil *test-count* nil))
+      (setf (tap-hub-ended hub) t))))
+
+(defun %tap-hub-passing-p (hub)
+  "Test2::Hub::is_passing."
+  (let ((plan (tap-hub-planned hub)) (count (tap-hub-count hub)))
+    (setf (tap-hub-passing hub)
+          (and (tap-hub-passing hub)
+               (zerop (tap-hub-failures hub))
+               (or (and (tap-hub-skip-all hub) t)
+                   (if (tap-hub-ended hub)
+                       (and (plusp count) plan (= count plan))
+                       (or (null plan) (<= count plan))))))))
+
+;;; builtin::tap_hub_state(HUB, FIELD [, VALUE]): a CLOSED set of fields, read
+;;; and written by the builder's methods; an unknown one dies (rule 12).
+(defun %tap-hub-set-count (n)
+  "->current_test(N): renumber, and grow or cut the recorded rows with it."
+  (setf *test-count* n)
+  (loop while (< (fill-pointer *test-results*) n)
+        do (vector-push-extend (list 1 (p-undef) (p-undef) "unknown"
+                                     "incrementing test number")
+                               *test-results*))
+  (setf (fill-pointer *test-results*) n))
+
+(defun %tap-hub-flag (get set args)
+  (when args (funcall set (p-true-p (first args))))
+  (if (funcall get) 1 0))
+
+(defmacro %tap-flag (place args)
+  `(%tap-hub-flag (lambda () ,place) (lambda (v) (setf ,place v)) ,args))
+
+(defun %tap-hub-state (h field &rest args)
+  (let* ((*tap-hub* (%tap-find-hub h)) (hub *tap-hub*)
+         (fmt (tap-hub-format hub))
+         (field (to-string field))
+         (v (first args)))
+    (flet ((is (name) (string= field name)))
+      (cond
+        ((is "count") (when args (%tap-hub-set-count (truncate (to-number v)))) *test-count*)
+        ((is "plan") (cond ((tap-hub-skip-all hub) "SKIP")
+                           (*test-no-plan* "NO PLAN")
+                           (*test-planned*)
+                           (t (p-undef))))
+        ((is "failed") (when args (setf *test-failures* (truncate (to-number v)))) *test-failures*)
+        ((is "passing")
+         (when args (setf (tap-hub-passing hub) (p-true-p v)))
+         (if (%tap-hub-passing-p hub) 1 0))
+        ((is "skip_all") (or (tap-hub-skip-all hub) (p-undef)))
+        ((is "nested") (if (tap-hub-parent hub) 1 0))
+        ((is "name") (or (tap-hub-name hub) (p-undef)))
+        ((is "ended") (if (tap-hub-ended hub) 1 0))
+        ((is "done_testing")
+         (when args (setf (tap-hub-done-testing hub) (to-string v)))
+         (or (tap-hub-done-testing hub) (p-undef)))
+        ((is "finalize") (%tap-hub-finalize hub) 1)
+        ((is "todo_outside") (%tap-flag (tap-hub-todo-outside hub) args))
+        ((is "no_ending") (%tap-flag (tap-hub-no-ending hub) args))
+        ((is "no_header") (%tap-flag (tap-format-no-header fmt) args))
+        ((is "no_diag") (%tap-flag (tap-format-no-diag fmt) args))
+        ((is "no_numbers") (%tap-flag (tap-format-no-numbers fmt) args))
+        ((is "reset")
+         (setf *test-count* 0 *test-planned* nil *test-no-plan* nil *test-failures* 0
+               *test-skipped* 0 *test-todo* 0 (tap-hub-passing hub) t
+               (tap-hub-ended hub) nil (tap-hub-skip-all hub) nil (tap-hub-bailed hub) nil
+               (tap-hub-done-testing hub) nil
+               (fill-pointer *test-results*) 0
+               *test-original-pid* (sb-posix:getpid))
+         1)
+        (t (error "PCL internal: no TAP hub field ~S" field))))))
+
+(defun %tap-hub-todo (h level exported)
+  "builtin::tap_hub_todo(HUB, LEVEL, EXPORTED): the TODO in force, or undef."
+  (%with-tap-hub (h level exported)
+                 (or *tap-todo* (p-undef))))
+
+(defun %tap-hub-todo-push (h message)
+  "builtin::tap_hub_todo_push(HUB, MESSAGE): todo_start.  An undef MESSAGE is
+   todo_end's pop, which answers whether there was one."
+  (let ((hub (%tap-find-hub h)))
+    (cond ((%pcl-definedp message)
+           (push (to-string message) (tap-hub-todo-stack hub))
+           1)
+          ((tap-hub-todo-stack hub) (pop (tap-hub-todo-stack hub)) 1)
+          (t 0))))
+
+(defun %tap-hub-details (h)
+  "builtin::tap_hub_details(HUB): one hash per row -- ok, actual_ok, name, type,
+   reason, exactly perl's five fields (#3495)."
+  (map 'vector
+       (lambda (r)
+         (destructuring-bind (ok actual name type reason) r
+           (make-p-box (p-hash "ok" ok "actual_ok" actual "name" name
+                               "type" type "reason" reason))))
+       (tap-hub-results (%tap-find-hub h))))
+
+(defun %tap-bail-out (reason)
+  "builtin::tap_bail_out(REASON): `Bail out!' at the outermost indentation; no
+   stream says anything after it."
+  (let* ((why (test-display-value reason))
+         (root *tap-hub*))
+    (loop do (setf (tap-hub-bailed root) t)
+          while (tap-hub-parent root)
+          do (setf root (tap-hub-parent root)))
+    (let ((*tap-hub* root))
+      (%tap-out "Bail out!~@[  ~A~]~%" (and why (plusp (length why)) why)))
+    1))
+
+(defun %tap-caller (level)
+  "builtin::tap_caller(LEVEL): (PACKAGE, FILE, LINE, SUB) of perl's caller at LEVEL
+   from the Perl method running now -- the place a row, a carp or a croak names."
+  (let ((*tap-frame* (%tap-frame-at level)))
+    (multiple-value-bind (file line) (%tap-caller-location)
+      (vector (if (plusp *tap-frame*) (%p-frame-slot *tap-frame* 0) "main")
+              file (or line 0)
+              (if (plusp *tap-frame*) (%p-frame-sub-name *tap-frame*) (p-undef))))))
+
+;;; ->output / ->failure_output / ->todo_output (#6140): the three streams
+;;; %tap-stream-for reads.  A SETTER is Test::Builder::_new_fh: a filehandle
+;;; (a glob, a glob reference, an IO object, a lexical or tied handle) is kept
+;;; as it is; a SCALAR reference is opened for appending in memory; anything
+;;; else is a file NAME opened for writing and autoflushed; an open that fails
+;;; dies as perl's croak does.  The GETTER answers what was set, else the
+;;; layer's own stream in a handle -- so `binmode($builder->failure_output,
+;;; ':utf8')' re-layers the stream the diagnostics really go to (in place,
+;;; #2777).  Under PCL_TAP_DIAG=stdout (the runners' single stream) a setter is
+;;; ignored and a getter answers the handle NAME, as before #6140: real
+;;; Test::Builder's defaults, STDOUT / STDERR / STDOUT.
 (defun %tap-new-fh-1 (v)
   "V: the argument's VALUE -- a reference (an is-ref box), a stream, a glob,
    a string."
@@ -2323,329 +1972,109 @@
   (let ((v (if (and (p-box-p a) (not (p-box-is-ref a))) (p-box-value a) a)))
     (%tap-new-fh-1 v)))
 
-(defun %tap-handle-method (index args)
-  "Test::Builder's output (INDEX 0), failure_output (1), todo_output (2)."
-  (let ((a (first args)))
+(defun %tap-hub-handle (h index &optional (fh nil fh-p))
+  "builtin::tap_hub_handle(HUB, INDEX [, FH]): INDEX 0 output, 1 failure_output,
+   2 todo_output."
+  (let* ((*tap-hub* (%tap-find-hub h)) (index (truncate (to-number index))))
     (cond
       ((eq (%tap-diag-mode) :stdout)
        (make-p-box (if (= index 1) "STDERR" "STDOUT")))
       (t
-       (when (and args (%pcl-definedp a))
-         (setf (svref *tap-handles* index) (%tap-new-fh a)))
+       (when (and fh-p (%pcl-definedp fh))
+         (setf (svref *tap-handles* index) (%tap-new-fh fh)))
        (or (svref *tap-handles* index)
            (let ((own (if (= index 1) *tap-err-stream* *tap-stream*)))
              (make-p-box (or own (if (= index 1) "STDERR" "STDOUT")))))))))
 
-(defun |Test::Builder|::pl-output (self &rest args)
-       (declare (ignore self))
-       (%tap-handle-method 0 args))
+(defun %tap-reset-handles (h)
+  "builtin::tap_reset_handles(HUB): ->reset_outputs."
+  (let ((*tap-hub* (%tap-find-hub h)))
+    (fill *tap-handles* nil)
+    1))
 
-(defun |Test::Builder|::pl-failure_output (self &rest args)
-       (declare (ignore self))
-       (%tap-handle-method 1 args))
+(defun %tap-builder-load ()
+  "builtin::tap_builder_load(): lib/Test/Builder.pm has loaded -- this run is a
+   Test::Builder program's.  Answers true when the run writes the runners' single
+   stream (PCL_TAP_DIAG=stdout), whose got / expected text the baselines hold."
+  (setf *tap-builder* t)
+  (unless *test-original-pid*
+    (setf *test-original-pid* (sb-posix:getpid)))
+  (%tap-open-stream)
+  (if (eq (%tap-diag-mode) :stdout) 1 0))
 
-(defun |Test::Builder|::pl-todo_output (self &rest args)
-       (declare (ignore self))
-       (%tap-handle-method 2 args))
+(defun %tap-load-module (package verb module imports version)
+  "builtin::tap_load_module(PACKAGE, VERB, MODULE, IMPORTS, VERSION): `require
+   MODULE' or `use MODULE VERSION LIST' as code of PACKAGE runs it.  IMPORTS is
+   a reference to the list, undef for none written; VERSION may be undef."
+  (let ((*pcl-current-package* (to-string package))
+        (name (to-string module)) (verb (to-string verb)))
+    (cond
+      ((string= verb "use")
+       (%test-load-module name
+                          :import-args (if (%pcl-definedp imports) (p-cast-@ imports) :default)
+                          :version (and (%pcl-definedp version) (to-string version))))
+      ((string= verb "require") (%test-load-module name :do-import nil))
+      (t (error "PCL internal: tap_load_module: verb ~S" verb)))
+    1))
 
+;;; ─── THE TWO FAMILIES AS PERL SEES THEM ────────────────────────────────────
+;;; The mechanism of every other shim over a Lisp primitive (the BUILTIN package,
+;;; as lib/Scalar/Util.pm and lib/List/Util.pm use it); nothing here is exported.
+(eval-when (:load-toplevel :execute)
+  (flet ((def (name fn &optional proto)
+           (let ((sym (intern (%pcl-cl-sub-name name) "BUILTIN")))
+             (when proto (%p-register-prototype fn proto))
+             (setf (symbol-function sym) fn
+                   (gethash sym *p-declared-subs*) :defined))))
+    ;; perl's t/test.pl: bound into `main' by perl-tests/t/test.pl,
+    ;; with the prototypes that file declares
+    (def "tap_plan" #'%tpl-plan)
+    (def "tap_done_testing" #'%tpl-done_testing)
+    (def "tap_ok" #'%tpl-ok "$@")
+    (def "tap_is" #'%tpl-is "$$@")
+    (def "tap_isnt" #'%tpl-isnt "$$@")
+    (def "tap_like" #'%tpl-like "$$@")
+    (def "tap_unlike" #'%tpl-unlike "$$@")
+    (def "tap_cmp_ok" #'%tpl-cmp_ok "$$$@")
+    (def "tap_pass" #'%tpl-pass)
+    (def "tap_fail" #'%tpl-fail)
+    (def "tap_skip" #'%tpl-skip)
+    (def "tap_skip_all" #'%tpl-skip_all)
+    (def "tap_diag" #'%tpl-diag)
+    (def "tap_note" #'%tpl-note)
+    (def "tap_BAIL_OUT" #'%tpl-BAIL_OUT)
+    (def "tap_curr_test" #'%tpl-curr_test)
+    (def "tap_use_ok" #'%tpl-use_ok "$")
+    (def "tap_require_ok" #'%tpl-require_ok "$")
+    (def "tap_can_ok" #'%tpl-can_ok "$@")
+    (def "tap__diag" #'%tpl-diag)
+    (def "tap__qq" #'%tpl-_qq)
+    (def "tap_next_test" #'%tpl-next_test)
+    (def "tap_which_perl" #'%tpl-which_perl)
+    (def "tap_skip_without_dynamic_extension" #'%tpl-skip_without_dynamic_extension)
+    ;; lib/Test/Builder.pm and lib/Test/More.pm
+    (def "tap_builder_load" #'%tap-builder-load)
+    (def "tap_new_hub" #'%tap-new-hub)
+    (def "tap_hub_child" #'%tap-hub-child)
+    (def "tap_hub_parent" #'%tap-hub-parent-handle)
+    (def "tap_set_hub" #'%tap-set-hub)
+    (def "tap_hub_ok" #'%tap-hub-ok)
+    (def "tap_hub_comment" #'%tap-hub-comment)
+    (def "tap_hub_skip" #'%tap-hub-skip)
+    (def "tap_hub_plan" #'%tap-hub-plan)
+    (def "tap_hub_state" #'%tap-hub-state)
+    (def "tap_hub_todo" #'%tap-hub-todo)
+    (def "tap_hub_todo_push" #'%tap-hub-todo-push)
+    (def "tap_hub_details" #'%tap-hub-details)
+    (def "tap_hub_handle" #'%tap-hub-handle)
+    (def "tap_reset_handles" #'%tap-reset-handles)
+    (def "tap_bail_out" #'%tap-bail-out)
+    (def "tap_caller" #'%tap-caller)
+    (def "tap_deep" #'%tap-deep)
+    (def "tap_explain" #'%tap-explain)
+    (def "tap_load_module" #'%tap-load-module)))
 
-;;; Test::More's functions ARE subs in the Test::More stash (#3245): perl's
-;;; `Test::More->can('ok')`, `defined &Test::More::ok` and `\&Test::More::is`
-;;; answer the sub.  Here they are pcl: functions the Test::More package
-;;; INHERITS, and p-can counts only a package's OWN symbols (an inherited pcl:
-;;; built-in is not a method), so each exported name gets its own symbol in
-;;; |Test::More| -- shadowed, as a p-sub's name is (%p-reserve-sub-name) --
-;;; bound to the same function.  The list is perl's @Test::More::EXPORT; a name
-;;; the TAP layer does not implement is left absent (can answers false, as for
-;;; any undefined sub), never stubbed.
-(defparameter *test-more-export-names*
-  '("ok" "use_ok" "require_ok" "is" "isnt" "like" "unlike"
-    "is_deeply" "cmp_ok" "skip" "todo" "todo_skip" "pass" "fail"
-    "eq_array" "eq_hash" "eq_set" "plan" "done_testing" "can_ok"
-    "isa_ok" "new_ok" "diag" "note" "explain" "subtest"
-    "BAIL_OUT")
-  "perl's @Test::More::EXPORT, as far as the TAP layer implements it.")
-
-(defun %test-more-stash-install ()
-  (let ((pkg (%pcl-find-package "Test::More")))
-    (dolist (name *test-more-export-names*)
-      (let* ((cl-name (%pcl-cl-sub-name name))
-             (src (find-symbol cl-name :pcl)))
-        (when (and src (fboundp src))
-          (handler-bind ((warning #'muffle-warning))
-            (shadow cl-name pkg))
-          (let ((own (intern cl-name pkg)))
-            (setf (fdefinition own) (fdefinition src)
-                  (gethash own *p-declared-subs*) :defined)))))))
-
-(%test-more-stash-install)
-
-;;; A LATER `use Test::More' re-wins a name an earlier import took (#4363):
-;;; perl's Exporter assigns the glob again (`*main::ok = \&Test::More::ok', with
-;;; a "Prototype mismatch" warning).  The TAP functions are :pcl's, INHERITED by
-;;; every user package, so the import itself installs nothing -- and a name an
-;;; earlier user-module import SHADOWED (%p-own-code-symbol, #4081) kept that
-;;; module's function.  Each such OWN symbol is pointed at the TAP function;
-;;; an inherited name is left alone (it already is the TAP function).
-(defun %test-more-rewin-exports (pkg module-name)
-  "MODULE-NAME (Test::More or Test::Simple) was imported into PKG."
-  (dolist (name (if (string= module-name "Test::Simple")
-                    '("ok")
-                    *test-more-export-names*))
-    (let* ((cl-name (%pcl-cl-sub-name name))
-           (src (find-symbol cl-name :pcl)))
-      (multiple-value-bind (own status) (find-symbol cl-name pkg)
-        (when (and src (fboundp src) own (not (eq own src))
-                   (member status '(:internal :external)))
-          (setf (fdefinition own) (fdefinition src))
-          (%p-insensitive-guard own))       ; an import over a proven sub (#6560)
-        (when (and src (eq own src))        ; the shared symbol: PKG has it (#7011)
-          (%p-tap-hold pkg src))))))
-;; Test::Builder::Module->builder (#3400): Test::Requires and every module
-;; written on Test::Builder::Module (`use base 'Test::Builder::Module'`)
-;; ask its CLASS for the builder; it is the same singleton.  Here for a program that
-;; only loads Test::More; lib/Test/Builder/Module.pm (#6627) is the class itself.
-(p-defpackage |Test::Builder::Module|)
-
-(defun |Test::Builder::Module|::pl-builder (&rest args)
-       (declare (ignore args))
-       (%test-builder))
-
-;; The plan as Test::Builder answers it: undef before any plan, "no_plan",
-;; or the planned count -- what Test::Requires branches on before it skips.
-(defun |Test::Builder|::pl-has_plan (self &rest args)
-       (declare (ignore self args))
-       (cond (*test-no-plan* "no_plan")
-             (*test-planned* (truncate (to-number *test-planned*)))
-             (t (p-undef))))
-
-;; ->skip_all(REASON) is plan(skip_all => REASON): prints 1..0 and exits.
-(defun |Test::Builder|::pl-skip_all (self &optional reason &rest args)
-       (declare (ignore self args))
-       (pl-skip_all (and reason (to-string (unbox reason)))))
-
-;; ->skip(REASON) writes ONE skip row and returns; unlike Test::More's skip()
-;; it does not leave a SKIP block.
-(defun |Test::Builder|::pl-skip (self &optional reason &rest args)
-       (declare (ignore self args))
-       (let ((why (and reason (to-string (unbox reason)))))
-         (incf *test-count*)
-         (%test-record-row t t nil "skip" why)
-         (%tap-out "ok ~A # skip~@[ ~A~]~%" *test-count* (%tap-skip-reason reason)))
-       1)
-
-;; ->is_passing: 1 while no assertion has failed, else 0.
-(defun |Test::Builder|::pl-is_passing (self &rest args)
-       (declare (ignore self args))
-       (if (zerop *test-failures*) 1 0))
-
-;; The assertion / output / plan METHODS (#3346): a module written on the
-;; builder object -- Test::NoWarnings' END block runs `$TEST->ok($ok, $name)
-;; || $TEST->diag(...)` -- reaches the SAME TAP layer the functions do, so the
-;; counter, the plan and the failure count stay one.  Each drops the invocant.
-(defun |Test::Builder|::pl-ok (self test &optional name &rest args)
-       (declare (ignore self args))
-       (%as-builder-method (pl-ok test name)))
-
-(defun |Test::Builder|::pl-diag (self &rest args)
-       (declare (ignore self))
-       (apply #'pl-diag args)
-       0)
-
-(defun |Test::Builder|::pl-note (self &rest args)
-       (declare (ignore self))
-       (apply #'pl-note args)
-       0)
-
-;; ->plan with NO arguments returns (Test::Builder: `return unless $cmd`) --
-;; Test::Pod's import calls `$Test->plan(@_)` with an empty import list.
-(defun |Test::Builder|::pl-plan (self &rest args)
-       (declare (ignore self))
-       (when (%test-flat-values args)
-         (apply #'pl-plan args)))
-
-(defun |Test::Builder|::pl-cmp_ok (self got op expected &optional name &rest args)
-       (declare (ignore self args))
-       (%as-builder-method (pl-cmp_ok got op expected name)))
-
-;; ->exported_to([PACKAGE]) (#4186): Test::Builder's Exported_To, the package
-;; the TAP functions were exported to -- Test::Builder::Module's import (`use
-;; Test::More`) records its caller (%test-module-imported), and a module
-;; written on the builder sets it itself (Test::Pod's import).
-(defun |Test::Builder|::pl-exported_to (self &optional pack &rest args)
-       (declare (ignore self args))
-       (when (and pack (%pcl-definedp pack))
-         (setf *test-builder-exported-to* (to-string pack)))
-       (or *test-builder-exported-to* (p-undef)))
-
-;; ->maybe_regex(RE) (#4203): Test::Builder's own sub -- a qr// object passes
-;; through; a `/RE/flags' or `m<d>RE<d>flags' string becomes `(?FLAGS)RE'
-;; (RE alone when there are no flags) -- the reading Test::More's like uses
-;; (%test-more-maybe-regex, #3436); anything else is undef.  Test::Warn's
-;; warning_like calls it for every expected message.
-(defun |Test::Builder|::pl-maybe_regex (self &optional re &rest args)
-       (declare (ignore self args))
-       (cond ((or (null re) (not (%pcl-definedp re))) (p-undef))
-             ((p-regex-match-p (unbox re)) re)
-             (t (multiple-value-bind (pat mods)
-                    (%test-more-maybe-regex (to-string re))
-                  (cond ((null pat) (p-undef))
-                        ((plusp (length mods)) (format nil "(?~A)~A" mods pat))
-                        (t pat))))))
-
-(defun |Test::Builder|::pl-done_testing (self &rest args)
-       (declare (ignore self))
-       (apply #'pl-done_testing args))
-
-;; ->current_test: the number of the last test run (a setter is not answered:
-;; renumbering would desynchronise the TAP layer's own counter -- it dies
-;; naming the gap, rule 12).
-(defun |Test::Builder|::pl-current_test (self &rest args)
-       (declare (ignore self))
-       (when args
-         (p-die "PCL: Test::Builder->current_test(N) (setting the counter) is not supported"))
-       *test-count*)
-
-;;; ----- #3823 / #3495: the state reads and the one-line delegations -------
-;;; Measured against perl's Test::Builder 1.302199 (the method census is in
-;;; docs/tap-assertion-audit.md "Test::Builder's methods").  Each is a read of
-;;; state the TAP layer keeps or a call of the function Test::More's own sub
-;;; delegates to; a method that would need NEW state stays absent (it dies
-;;; naming itself) and is filed there.
-
-;; ->parent (#3823): undef at the top level; inside a subtest the builder of
-;; the enclosing stream.  PCL has ONE builder object, whose methods answer
-;; the CURRENT stream (as perl's Test::Builder->new does inside a subtest), so
-;; the answer is that object: its truth is what the census's callers ask
-;; (Test::Warnings: "are we in a subtest?", Test::Needs the same).
-(defun |Test::Builder|::pl-parent (self &rest args)
-       (declare (ignore self args))
-       (if (plusp *test-subtest-depth*) (%test-builder) (p-undef)))
-
-;; ->expected_tests([N]) (#3823): the declared plan, 0 for none (no plan yet,
-;; or no_plan); done_testing's count once it ran.  With N it IS plan(N).
-(defun |Test::Builder|::pl-expected_tests (self &rest args)
-       (declare (ignore self))
-       (let ((n (%test-flat-values args)))
-         (when n
-           (let ((max (to-string (first n))))
-             (unless (ppcre:scan "\\A\\+?\\d+\\z" max)
-               (p-die (format nil "Number of tests must be a positive integer.  You gave it '~A'"
-                              max)))
-             (pl-plan (parse-integer max :start (if (char= (char max 0) #\+) 1 0))))))
-       (if (and *test-planned* (not *test-no-plan*))
-           (truncate (to-number *test-planned*))
-           0))
-
-;; ->level([N]): $Test::Builder::Level (1 unless a caller localized it).
-(defun |Test::Builder|::pl-level (self &rest args)
-       (declare (ignore self))
-       (let ((n (%test-flat-values args)))
-         (when (and n (%pcl-definedp (first n)))
-           (%p-symref-scalar-set "Test::Builder::Level" (first n))))
-       (or (%p-symref-scalar-value "Test::Builder::Level") (p-undef)))
-
-;; Test::Builder's `our $Level = 1', at load.  A program that names the
-;; variable has its cell already (p-defcell runs before the `use'), holding
-;; undef: that is the cell to fill.
-(unless (%pcl-definedp (%p-symref-scalar-value "Test::Builder::Level"))
-  (%p-symref-scalar-set "Test::Builder::Level" 1))
-
-;; ->in_todo: 1 while a $TODO is in force, else 0.  ->todo: its reason, or
-;; undef (both read %current-todo, the rows' own TODO test).
-;; ->todo_skip(WHY): ONE `not ok N # TODO & SKIP WHY` row, no `last` (#4884).
-(defun |Test::Builder|::pl-todo_skip (self &optional reason &rest args)
-       (declare (ignore self args))
-       (%test-todo-skip-row (if reason (to-string (unbox reason)) ""))
-       1)
-
-(defun |Test::Builder|::pl-in_todo (self &rest args)
-       (declare (ignore self args))
-       (if (%current-todo) 1 0))
-
-(defun |Test::Builder|::pl-todo (self &rest args)
-       (declare (ignore self args))
-       (or (%current-todo) (p-undef)))
-
-;; ->details (#3495): one hash per row of the current stream -- ok, actual_ok,
-;; name, type, reason, exactly the five fields perl gives (a failing TODO row
-;; is ok 1 / actual_ok 0 / type "todo"; a skip row type "skip"; a subtest's
-;; skip row carries the subtest's name).  ->summary: the ok fields.  Scalar
-;; context: the number of rows.
-(defun %test-results-list (fn)
-  (if (eq *wantarray* t)
-      (map 'vector fn *test-results*)
-      (length *test-results*)))
-
-(defun |Test::Builder|::pl-details (self &rest args)
-       (declare (ignore self args))
-       (%test-results-list
-        (lambda (r)
-          (destructuring-bind (ok actual name type reason) r
-            (make-p-box (p-hash "ok" ok "actual_ok" actual "name" name
-                                "type" type "reason" reason))))))
-
-(defun |Test::Builder|::pl-summary (self &rest args)
-       (declare (ignore self args))
-       (%test-results-list #'first))
-
-;; ->no_plan is plan('no_plan'); ->BAIL_OUT / ->BAILOUT is BAIL_OUT.
-(defun |Test::Builder|::pl-no_plan (self &rest args)
-       (declare (ignore self args))
-       (pl-plan "no_plan"))
-
-(defun |Test::Builder|::pl-BAIL_OUT (self &optional reason &rest args)
-       (declare (ignore self args))
-       (pl-BAIL_OUT (if reason (to-string reason) "")))
-
-(defun |Test::Builder|::pl-BAILOUT (self &optional reason &rest args)
-       (declare (ignore self args))
-       (pl-BAIL_OUT (if reason (to-string reason) "")))
-
-;; The assertions Test::More's own subs delegate to: is -> is_eq, isnt ->
-;; isnt_eq, like / unlike (maybe_regex on a string pattern, whoever calls),
-;; explain, subtest.
-(defun |Test::Builder|::pl-is_eq (self got expected &optional name &rest args)
-       (declare (ignore self args))
-       (%as-builder-method (pl-is got expected name)))
-
-(defun |Test::Builder|::pl-isnt_eq (self got expected &optional name &rest args)
-       (declare (ignore self args))
-       (%as-builder-method (pl-isnt got expected name)))
-
-;; ->is_num / ->isnt_num: Test::Builder's numeric pair -- undef matches only
-;; undef (an undef on either side is that test, with is's diagnostic), else
-;; cmp_ok with == / !=.
-(defun %test-builder-num (got expected name negated)
-  (let ((got (test-to-scalar got)) (expected (test-to-scalar expected)))
-    (if (or (test-undef-p got) (test-undef-p expected))
-        (let ((both (and (test-undef-p got) (test-undef-p expected))))
-          (if negated
-              (pl-isnt got expected name)
-              (if both (test-ok t name) (pl-is got expected name))))
-        (pl-cmp_ok got (if negated "!=" "==") expected name))))
-
-(defun |Test::Builder|::pl-is_num (self got expected &optional name &rest args)
-       (declare (ignore self args))
-       (%as-builder-method (%test-builder-num got expected name nil)))
-
-(defun |Test::Builder|::pl-isnt_num (self got expected &optional name &rest args)
-       (declare (ignore self args))
-       (%as-builder-method (%test-builder-num got expected name t)))
-
-(defun |Test::Builder|::pl-like (self got regex &optional name &rest args)
-       (declare (ignore self args))
-       (%as-builder-method (%test-like got regex name nil t)))
-
-(defun |Test::Builder|::pl-unlike (self got regex &optional name &rest args)
-       (declare (ignore self args))
-       (%as-builder-method (%test-like got regex name t t)))
-
-(defun |Test::Builder|::pl-explain (self &rest args)
-       (declare (ignore self))
-       (apply #'pl-explain args))
-
-(defun |Test::Builder|::pl-subtest (self name code &rest args)
-       (declare (ignore self))
-       (apply #'pl-subtest name code args))
-
+;;; The harness preloads this file by name (--load, or %p-load-extension-file);
+;;; lib/Test/Builder.pm and the t/test.pl stub ask for it through
+;;; builtin::load_extension.  Whoever came first, it is loaded once.
+(setf (gethash "pcl-test" *pcl-loaded-extensions*) t)

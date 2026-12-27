@@ -36,6 +36,17 @@ sub import {
     my @names = $class->_strip_imports(\@args);
     $test->plan(@args);
 
+    # No names: all of @EXPORT.  Its scalars (Test::More's $TODO) are given here,
+    # because one of them in the list makes Exporter load Exporter::Heavy.
+    my $to = caller;
+    no strict 'refs';
+    if (!@names && !@{"$class\::EXPORT_FAIL"}) {
+        my @all = @{"$class\::EXPORT"};
+        @names = grep { !m{^\$} } @all;
+        if (@names) {
+            for (@all) { *{"$to\::$1"} = \${"$class\::$1"} if m{^\$(\w+)\z} }
+        }
+    }
     local $Exporter::ExportLevel = $Exporter::ExportLevel + 1;
     $class->Exporter::import(@names);
 }

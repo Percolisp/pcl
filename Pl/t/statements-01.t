@@ -17,7 +17,7 @@ use FindBin qw($RealBin);
 use lib $RealBin;
 use PCLCore ();
 
-use Test::More tests => 41;
+use Test::More tests => 42;
 BEGIN { use_ok('Pl::Parser2') };
 
 
@@ -236,9 +236,14 @@ output_contains('while ($x) { $a = 1; } continue { $b = 2; }',
                 'while loop with continue generates :continue');
 
 # Regression: redo LABEL generates p-redo with label argument
-output_contains('redo OUTER;',
+output_contains('OUTER: while ($a) { redo OUTER; }',
                 '(p-redo OUTER)',
                 'redo LABEL generates p-redo with label');
+# A label no loop of the file has is a CALLER'S, in another file: the exit is
+# found at run time (s555ae; Test::More's `last SKIP').
+output_contains('redo OUTER;',
+                '(p-last-dynamic OUTER "REDO")',
+                'redo LABEL of a label this file does not have leaves dynamically');
 
 # Regression: bare block continue - PPI puts continue as sibling statement
 # Parser must detect and consume the continue sibling

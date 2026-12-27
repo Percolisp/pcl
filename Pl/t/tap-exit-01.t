@@ -249,21 +249,58 @@ PL
     is(streams($cm), streams($pm), 'st-tbm: a module on Test::Builder::Module exports, plans and names its caller (#6627)');
 }
 
-# The t/test.pl ending (the TAP layer preloaded, no `use Test::More`): no status
+# cmp_ok runs the OPERATOR ITSELF (#7562, s555ae): an overloaded operand's own
+# method decides, a method that dies is a failing row with perl's text, and any
+# operator perl parses works.  INVERSE (ad1f49361): the addresses of the two
+# objects were compared, `&&' / `**' were refused, and the die was lost.
+{
+    my ($p, $c) = run_both('st-cmp', <<'PL');
+use Test::More; my $calls = 0;
+{ package Num; use overload '==' => sub { $calls++; $_[0][0] == $_[1][0] }, '!=' => sub { $_[0][0] != $_[1][0] }, 'eq' => sub { 1 }, '""' => sub { "num" }; sub new { bless [$_[1]], $_[0] } }
+{ package Bad; use overload '==' => sub { die "no compare\n" }, '""' => sub { "bad" }; sub new { bless [], shift } }
+cmp_ok(Num->new(1), '==', Num->new(1), "own ==");
+cmp_ok(Num->new(1), '!=', Num->new(1), "own != fails");
+cmp_ok(Num->new(1), 'eq', "zzz", "own eq");
+cmp_ok(Bad->new, '==', 3, "dies");
+cmp_ok(1, '&&', 2, "and"); cmp_ok(2, '**', 3, "pow"); cmp_ok(5, '%', 5, "mod fails");
+{ my $n = 9 ** 9 ** 9; $n = $n - $n; cmp_ok($n, '==', $n, "nan"); }
+cmp_ok(18446744073709551615, '==', 18446744073709551614, "uv");
+$@ = "kept"; cmp_ok(1, '==', 1, "x"); print "# $calls [$@]\n";
+done_testing;
+PL
+    is(streams($c), streams($p), 'st-cmp: cmp_ok asks the operator, overloaded, dying or outside the usual set (#7562)');
+}
+
+# like with a STRING pattern, and the eq_* comparisons of nested data.
+{
+    my ($p, $c) = run_both('st-strre', <<'PL');
+use Test::More;
+like("<p>comtelnetters</p>", '/[^<[:space:]]{10}/', 'posix in a negated class');
+like("a/b", 'm{a/b}', "m"); like("ABC", '/abc/i', "flag"); unlike("abc", '/[[:digit:]]/', "digit");
+print eq_hash({ a => [1] }, { a => [1] }) ? 1 : 0, eq_hash({ a => [1] }, { a => [2] }) ? 1 : 0,
+  eq_array([[1], { b => 2 }], [[1], { b => 2 }]) ? 1 : 0, eq_set([[1], 2], [2, [1]]) ? 1 : 0, "\n";
+done_testing;
+PL
+    is(streams($c), streams($p), 'st-strre: a string pattern with a POSIX class, eq_hash / eq_array / eq_set of nested data (#6632 #7408)');
+}
+
+# The t/test.pl ending (the TAP layer preloaded as the runners do, its functions
+# bound by t/test.pl itself since s555ae, no `use Test::More`): no status
 # of its own, and a non-zero entry status announced by the PCL fact line.
 {
-    my ($rc, $out, $err) = run_pcl('h-fail', "plan(2); ok(1, 'a'); ok(0, 'b');\n", $testlib);
+    my $bind = qq{BEGIN { require "$project_root/perl-tests/t/test.pl" }\n};
+    my ($rc, $out, $err) = run_pcl('h-fail', $bind . "plan(2); ok(1, 'a'); ok(0, 'b');\n", $testlib);
     is($rc, 0, 't/test.pl mode: a failing row leaves the exit status 0, as t/test.pl does');
     unlike($out . $err, qr/^# Looks like you failed/m, 't/test.pl mode: no Test::Builder failed-line, on either stream');
     # The fact line is a DIAGNOSTIC (#6140): on STDERR by default, on the TAP
     # stream under the runners' switch -- where tools/lib/PCLTap.pm reads it.
-    ($rc, $out, $err) = run_pcl('h-exit', "plan(2); ok(1, 'a'); exit 3;\n", $testlib);
+    ($rc, $out, $err) = run_pcl('h-exit', $bind . "plan(2); ok(1, 'a'); exit 3;\n", $testlib);
     is($rc, 3, 't/test.pl mode: an explicit exit keeps its status');
     ok($err =~ /^# PCL-EXIT status=3 after=1$/m && $out !~ /PCL-EXIT/,
        't/test.pl mode: the entry status is announced by the PCL fact line, on STDERR (#6140)');
     {
         local $pcl_env = 'env PCL_TAP_DIAG=stdout';
-        ($rc, $out, $err) = run_pcl('h-exit-sw', "plan(2); ok(1, 'a'); exit 3;\n", $testlib);
+        ($rc, $out, $err) = run_pcl('h-exit-sw', $bind . "plan(2); ok(1, 'a'); exit 3;\n", $testlib);
     }
     ok($out =~ /^# PCL-EXIT status=3 after=1$/m && $err !~ /PCL-EXIT/,
        't/test.pl mode: under PCL_TAP_DIAG=stdout the fact line is on the TAP stream the runners read (#6140)');
@@ -274,7 +311,7 @@ PL
     unlike($out . $err, qr/PCL-EXIT/, 't/test.pl mode: and prints no fact line on either stream (it ran no row and set no plan)');
     # t/test.pl's done_testing prints `1..N' whatever was planned (`_print
     # "1..$n\n"'): that personality keeps it (#4282 (c) changed Test::More's).
-    ($rc, $out) = run_pcl('h-dt', "plan(2); ok(1, 'a'); ok(1, 'b'); done_testing();\n", $testlib);
+    ($rc, $out) = run_pcl('h-dt', $bind . "plan(2); ok(1, 'a'); ok(1, 'b'); done_testing();\n", $testlib);
     is(tap_lines($out), "1..2\nok 1 - a\nok 2 - b\n1..2", 't/test.pl mode: done_testing prints its plan line unconditionally');
 }
 

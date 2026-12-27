@@ -3553,7 +3553,12 @@ sub gen_funcall_form {
       if (@$arg_kids == 1) {
         my $label_node = $self->expr_o->get_a_node($arg_kids->[0]);
         if (ref($label_node) eq 'PPI::Token::Word') {
-          return [$cl_func, cl_sym($label_node->content())];
+          my $label = cl_sym($label_node->content());
+          my $word  = $self->expr_o->get_a_node($kids->[0]);
+          return [$cl_func, $label] if !ref $word || !$word->{_pcl_label_elsewhere};
+          # No loop of this file has the label: it is a caller's, in its file.
+          return ['p-last-dynamic', $label,
+                  $func_name eq 'last' ? () : '"' . uc($func_name) . '"'];
         }
       }
     }

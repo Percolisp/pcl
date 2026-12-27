@@ -1212,8 +1212,11 @@ sub hooks_source { return <<'LISP' }
 (sb-ext:without-package-locks
   (wrap pcl::p-load-module-cached :modload :mod)
   (wrap pcl::%p-load-module-uncached :modload :mod)
-  (wrap pcl::p-load-extension :modload :mod)
-  (wrap pcl::p-ensure-test-lib :tap :tap)
+  (sb-int:encapsulate 'pcl::p-load-extension 'board-timing
+                      (lambda (f &rest args)
+                        (if (equal (first args) "pcl-test")
+                            (call-in :tap :tap f args)
+                            (call-in :modload :mod f args))))
   (wrap pcl::p-transpile-file :xpile nil)
   (wrap pcl::p-transpile-string :evalx nil)
   (wrap pcl::p-ensure-transpiler :xserver nil)
