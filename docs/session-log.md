@@ -2,6 +2,13 @@
 
 Append new entries at the top. One section per session.
 
+## Session s556g (Opus 5.6 agent, 2026-12-27) -- module loading: `%INC` during the load, the package of a package-less file, `use` inside `use`, `use lib` paths at transpile time
+
+The table is 106 small programs, each run on a cold and on a warm module cache (`scratch/s556g`, perl / base / tree); it was written before the fixes and the batch was resumed after the kill of 07:31.
+#8621 (= #8650): the entry moved in front of the load and the second guard went away with it.  #8654: the loading package is a line in front of the text, and only a file that compiles code there gets a cache entry per package, so one program's package cannot reach another's fasl.
+#8659: a `use`'s place in the compile phase is its end.  #8629: an `eval { use M }` whose block is empty after hoisting used to fall to v1's text.
+#3201: 10,000 `use lib` lines of the sample distributions name FindBin; `Pl::IncDirs` computes them from facts in five shipped overlays.
+
 ## Session s556o (Opus 5.6 agent, 2026-12-27) -- `utime` counts the files it changed (#5760)
 
 `utime(undef, undef, $f)` counted every name: sb-posix:utime without times answers -1 for a failure and signals nothing.  So `utime(...) or die` never died and the touch idiom never made its file.

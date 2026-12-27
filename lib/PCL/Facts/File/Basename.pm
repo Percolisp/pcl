@@ -1,0 +1,19 @@
+# Copyright (c) 2025-2026 the PCL authors
+# This is free software; you can redistribute it and/or modify it under the
+# same terms as the Perl 5 programming language system itself.
+# SPDX-License-Identifier: Artistic-1.0-Perl OR GPL-1.0-or-later
+
+# PCL FACTS OVERLAY for File::Basename (task #3201; docs/shipped-modules.md
+# "The compile-time facts").  Declarations only.
+package File::Basename;
+
+# A `use lib` path is computed with these before the next line is parsed: the
+# compiler may run them (each depends on its arguments and the working
+# directory only).
+
+sub dirname :pcl_compile_time;
+sub basename :pcl_compile_time;
+
+our @EXPORT = qw(fileparse fileparse_set_fstype basename dirname);
+
+1;

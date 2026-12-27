@@ -33,7 +33,6 @@
 # s556l (2026-12-27, Opus 5.6, EDITED BY HAND -- 4 rows LEAVE, equal to perl in a confined run of these files): #5643: cpanrd/Unicode-Diacritic-Strip/t/Unicode-Diacritic-Strip.t cpanrd/Unicode-Diacritic-Strip/t/Unicode-StripDiacritics.t cpanrd/Unicode-Diacritic-Strip/t/vietnamese.t cpanrd/Unicode-Security/t/03_mixed_number.t
 # s556h (2026-12-27; one-file, confined, v2-25750): 1 row LEFT by edit -- Test-More-Strict basic.t (#8622).
 cpanrd/Acme-InputRecordSeparatorIsRegexp/t/02-readline.t	DIFF	1	MODULE-MISSING	NS:ns-stash-alias-symbolic -- [listed; loud] *{"Foo::"} = \*{"Bar::"} by symbolic names: the alias package stays empty
-cpanrd/Apache-Emulator/t/Apache-Emulator.t	DIFF	3	MODULE-MISSING	#8621 -- [new; silent] $INC{...} of the module is not set while its file runs, so the directory it puts into @INC is empty
 cpanrd/Attribute-Default/t/basic.t	DIFF	2	LOUD	#8630 -- [new; loud] an @ISA order without a C3 order: a raw Lisp message about the class precedence list
 cpanrd/Attribute-Default/t/exsub.t	DIFF	2	LOUD	#8623 -- [new; silent] an eval text that starts with `package T;` does not know T's (&) prototype, so the attribute's data stays text
 cpanrd/Attribute-Default/t/exsub_defaults.t	DIFF	2	LOUD	#8623 -- [new; silent] an eval text that starts with `package T;` does not know T's (&) prototype, so the attribute's data stays text
@@ -44,7 +43,7 @@ cpanrd/Data-Inspect/t/Data-Inspect.t	DIFF	7	LOUD	#8631 -- [new; silent] the IO s
 cpanrd/Data-Processor/t/002_validate.t	DIFF	1	SILENT	NS:ns-error-location -- [listed; silent] a module found through a relative `use lib` is named by its absolute path in a die message
 cpanrd/Data-Traverse/t/Data-Traverse.t	DIFF	3	DROPPED	NS:ns-begin-installed-parse -- [listed; dropped] a (&$) sub imported by a use_ok in BEGIN that is followed by a comma: its block call is dropped
 cpanrd/DataStructure/t/30-doublelist.t	DIFF	69	LOUD	NS:ns-weaken-no-free -- [listed; silent] a weak reference to a dropped object stays defined
-cpanrd/DataStructure/t/30-linkedlist.t	DIFF	31	LOUD	#8629 -- [new; loud] `eval { use X }` in a sub of a module imports nothing
+cpanrd/DataStructure/t/30-linkedlist.t	DIFF	241	LOUD	NS:ns-weaken-no-free -- [listed; silent] a weak reference to a dropped object stays defined (second cause; #8629 fixed s556g; alone, warm: a cold run beside a full box passes 60 s)
 cpanrd/Devel-EnforceEncapsulation/t/api.t	DIFF	3	LOUD	#8624 -- [new; silent] %overload::ops is empty, so the guard overloads no operator
 cpanrd/Digest-SRI/t/digest_sri.t	DIFF	24	LOUD	NS:ns-begin-installed-parse -- [listed; loud] a (&) sub installed by a test library's own import (export_to_level)
 cpanrd/ExtUtils-CChecker/t/01run.t	DIFF	4	LOUD	#1924 -- [open-key; loud] $Config{obj_ext} is not there: the object file and the program get one name, and the link fails

@@ -708,7 +708,7 @@ is never wrong.
 =cut
 
 sub write_deps_file {
-  my ($file, $source, $frame) = @_;
+  my ($file, $source, $frame, $callers_package) = @_;
   return 0 unless defined $file && length $file;
   my $abs = Cwd::abs_path($source) // $source;
   my @lines = ("# pcl-deps 1",
@@ -720,6 +720,9 @@ sub write_deps_file {
   # manifest names itself as the source and has no size to record.
   my $size = ($source ne $file) ? -s $abs : undef;
   push @lines, join("\t", 'size', $size) if defined $size;
+  # A unit that compiles code in its CALLER's package (#8654): the runtime
+  # keeps one entry per package for it (%p-unit-package).
+  push @lines, join("\t", 'package', 'caller') if $callers_package;
   for my $d (@{ depends_records($frame) }) {
     if (defined $d->{path} && defined $d->{sha}) {
       push @lines, join("\t", 'dep', $d->{kind}, $d->{name},

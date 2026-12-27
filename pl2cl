@@ -230,7 +230,7 @@ BEGIN {
     for (my $i = 0; $i < @ARGV; $i++) {
       my $a = $ARGV[$i];
       if ($a eq '--') { push @nonflag, @ARGV[$i + 1 .. $#ARGV]; last }  # #2693
-      if ($a =~ /^-/) { $i++ if $a eq '--deps' || $a eq '--as' || $a eq '--switches'; next }
+      if ($a =~ /^-/) { $i++ if $a =~ m{^--(?:deps|as|switches|package)\z}; next }
       push @nonflag, $a;
     }
     last XCLIENT if @nonflag != 1 || !-f $nonflag[0];
@@ -511,6 +511,7 @@ sub pipeline_marker {
 my $no_cache = $ENV{PCL_NO_CACHE} // 0;
 my $cache_lisp = 0;
 my $is_module = 0;      # When true, skip preamble (for dynamic module loading)
+my $unit_package;       # --package NAME: the package of the `require' that loads it (#8654)
 my $is_extension = 0;   # When true, skip preamble (checked-in artifact build)
 my $bundle_mode = 0;    # Compile to single .fasl
 my $executable_mode = 0; # Create standalone executable
@@ -564,6 +565,9 @@ Options:
   --cache-lisp    Cache .lisp instead of .fasl (for debugging)
   --module        Emit a module: no program preamble (this is what the
                   runtime spawns when a `use` misses the cache)
+  --package NAME  With --module: the package the module is loaded from; a
+                  file with code before its first `package' line compiles
+                  that code in NAME, as perl does
   --extension     Build a checked-in cl/*.lisp artifact: no program
                   preamble (it loads INTO a program that has one)
   --manifest      Print the program's IR manifest as JSON instead of
@@ -601,6 +605,7 @@ GetOptions(
   'no-cache'     => \$no_cache,
   'cache-lisp'   => \$cache_lisp,
   'module'       => \$is_module,
+  'package=s'    => \$unit_package,  # with --module: the loading package (#8654)
   'extension'    => \$is_extension,  # build a checked-in cl/*.lisp artifact
   'bundle'       => \$bundle_mode,
   'executable'   => \$executable_mode,
@@ -1206,6 +1211,15 @@ if (@ARGV && -f $ARGV[0]) {
   my $text = ($is_module || $is_extension) ? undef
            : program_text(slurp_raw($source_file),
                           defined $source_name ? $source_name : $source_file);
+  # A module unit's own code before its first `package' line is its CALLER's
+  # package's (#8654; the text itself says it, so no pass knows of it).
+  my $callers_package = 0;
+  if ($is_module) {
+    my $raw = slurp_raw($source_file);
+    $callers_package = Pl::Parser::unit_in_callers_package($raw);
+    $text = Pl::Parser::text_in_package($raw, $unit_package)
+      if $callers_package && defined $unit_package && $unit_package ne 'main';
+  }
   my $output;
   eval {
     $output = parse_source('parse_file', $source_file,
@@ -1230,7 +1244,7 @@ if (@ARGV && -f $ARGV[0]) {
   # it reads on stdout: the sidecar must already be there when the .lisp
   # becomes valid, or the very next run would see a manifest-less entry and
   # re-transpile.  A manifest is only ever written when asked for.
-  Pl::ProtoCache::write_deps_file($deps_file, $source_file, $LAST_WALK)
+  Pl::ProtoCache::write_deps_file($deps_file, $source_file, $LAST_WALK, $callers_package)
     if defined $deps_file;
 
   if ($manifest_mode) { print_manifest($source_file); exit 0 }

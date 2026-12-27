@@ -172,6 +172,7 @@ overlay is declarations, never code):
     sub NAME (PROTO) :pcl_import_directive;   # + the import-directive fact (below)
     our @EXPORT = qw(...);  our @EXPORT_OK = qw(...);
     our %EXPORT_TAGS = (tag => [qw(...)], ...);
+    our $NAME :pcl_script_dir;  sub NAME :pcl_compile_time;   # the compile-time facts (below)
     1;                                   # plus comments and POD
 
 **The readability rule.** Every declaration group carries a comment saying
@@ -259,6 +260,25 @@ non-literal first argument has no effect and no die.  Guards:
 directive sub, `Pl/t/lib/DirectiveFix.pm` + its overlay, and the real
 `BEGIN { use_ok(...) }` shape).
 
+### The compile-time facts (task #3201, s556g)
+
+**What they are.** perl runs `use lib LIST` before it parses the next line, so
+the compiler has to know LIST to find the modules below it.  Two facts let it
+compute the ordinary spellings (`Pl::IncDirs`), each declared in an overlay:
+
+    our $Bin     :pcl_script_dir;        # lib/PCL/Facts/FindBin.pm
+    our $RealBin :pcl_script_real_dir;   # ... with the symbolic links followed
+    sub dirname  :pcl_compile_time;      # lib/PCL/Facts/File/Basename.pm
+
+The first two say what a VARIABLE holds; the third says the compiler may RUN
+the sub (or class method) in the host perl, because its answer depends on its
+arguments and the working directory only.  `:pcl_compile_time` counts only in
+an overlay PCL ships: a program's own overlay never makes the compiler run
+code.  The name must reach the line as perl would see it: written in full, or
+imported by a `use` above it and declared by nothing else.  Shipped: FindBin,
+File::Basename, File::Spec, File::Spec::Functions, Cwd.
+
+## Proposed, not built
 ## Proposed, not built
 
 An earlier version of this page proposed a single provider table

@@ -159,12 +159,23 @@ sub _build_environment {
                  : $self->has_filename    ? $self->filename : '-');
 }
 
+# The file names the compiler's own path reading uses (Pl::IncDirs): none for
+# a string eval, `$0' for the program's unit only.
+sub _unit_names {
+  my $self = shift;
+  my $file = $self->eval_mode       ? undef
+           : $self->has_source_name ? $self->source_name
+           : $self->has_filename    ? $self->filename : undef;
+  return (unit_file => $file, script_file => $self->_program_unit ? $file : undef);
+}
+
 # The original parser, used purely as the expression-codegen engine.
 has fallback_parser => (is => 'lazy');
 sub _build_fallback_parser {
   my $self = shift;
   my $p = Pl::Parser->new(
     ($self->has_filename ? (filename => $self->filename) : ()),
+    $self->_unit_names,
     ($self->has_code     ? (code     => $self->code)     : ()),
     environment => $self->environment,
     # E3: mirror v1's eval-mode error contract in the expression seam — e.g.
@@ -1544,18 +1555,16 @@ sub _seed_use_lib {
   # itself puts on @INC is never found and its prototypes (block-form `(&@)`
   # etc.) are silently lost.  v1 got this for free from statement ORDER (its use-lib branch
   # unshifts onto inc_paths as it walks); this pre-pass runs before any
-  # statement, so seed it here.  Literal strings and qw() only — an
-  # interpolated path is runtime-computed (the #235 family) and stays out.
+  # statement, so seed it here.  Pl::IncDirs says which paths are readable.
   # A path already on the list is SKIPPED, which is what makes this sub safe
   # to call again (#484 runs the pre-merge before the token repairs as well;
   # #6638 seeds the list before asking a module whether it turns utf8 on).
-  my $seed = sub {
+  for my $change (Pl::IncDirs::changes($fp, $doc)) {
+    my ($op, @dirs) = @$change;
     my %have = map { $_ => 1 } @{ $fp->inc_paths };
-    unshift @{ $fp->inc_paths }, grep { !$have{$_} } @_;
-  };
-  for my $inc (@{ $doc->find('PPI::Statement::Include') || [] }) {
-    next unless ($inc->type // '') eq 'use' && ($inc->module // '') eq 'lib';
-    $seed->(@$_) for Pl::Parser::use_lib_literal_dirs($inc);
+    @dirs = grep { !$have{$_} } @dirs;
+    if ($op eq 'push') { push @{ $fp->inc_paths }, @dirs }
+    else               { unshift @{ $fp->inc_paths }, @dirs }
   }
 }
 
@@ -15432,6 +15441,10 @@ sub _lower_embedded_body {
   pop @{ $env->scope_stack } while @{ $env->scope_stack } > $scope_depth;
   $self->{_live_lex} = \%saved_lex;
   $self->{_let_bound_vars} = \%saved_lb;
+  # `eval { use M }': the statements were all compile-phase ones, hoisted to
+  # their own positions; what is left is the empty block of above (#8629).
+  $forms = [ ($for_func eq 'do' || $for_func eq 'eval') ? ['p-return-empty'] : 'nil' ]
+    if $forms && !@$forms && !grep { !$_->isa('PPI::Statement::Include') } @stmts;
 
   if (!$forms || !@$forms || grep { _embed_form_unsafe($_) } @$forms) {
     if ($ENV{PCL_E2_RAW_CENSUS}) {
@@ -18036,7 +18049,10 @@ sub _fallback_stmt_capture {
   # A sub definition v1 owns (`def_pos`) joins the same interleave at its
   # definition's position (_def_pos), as ONE entry: its lines, the forms
   # hoisted ahead of it first.
-  my $pos = $opt{sched} ? _src_pos($stmt) : $opt{def_pos};
+  # A `use' or a phase block runs when perl has PARSED it: its key is its END,
+  # so a `use' inside its argument or body (`use constant K => do { use M;
+  # ... }') is compiled, run and known before it (#8659).
+  my $pos = $opt{sched} ? _src_pos($stmt->last_token || $stmt) : $opt{def_pos};
   my $defs_target = defined $pos ? $self->{_sched_defs} : $self->{_captured_decls};
   my @defs = @{ $cap->{defs} };
   @defs = (join "\n", @defs) if defined $opt{def_pos} && @defs;

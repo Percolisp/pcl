@@ -26,6 +26,7 @@ use Pl::ProtoCache;
 use Pl::AskPerl ();   # --ask-perl-about-imports (task #2610, s552a)
 use Pl::Stmt ();
 use Pl::InterpScan ();
+use Pl::IncDirs ();      # the @INC a unit spells, read at transpile time (#3201)
 # THE global partition (task #289): every declaration this file emits, and the
 # `local` lowering below, ask the same function whether a name keeps today's
 # defvar + dynamic-let or becomes a symbol-macro cell.
@@ -49,6 +50,12 @@ has code => (
   is        => 'ro',
   predicate => 'has_code',
 );
+
+# What `__FILE__` and `$0` name in the unit's text, for the paths the compiler
+# reads itself (Pl::IncDirs, #3201); undef = unknown.  `$0` is known in the
+# program's own unit only: a module is compiled once for every program.
+has unit_file   => (is => 'ro', default => sub { $_[0]->filename });
+has script_file => (is => 'ro', default => sub { undef });
 
 # eval_mode: set when transpiling a string for `eval "..."` (via pl2cl
 # --eval-pkg / --server).  In this mode, variables used but not declared
@@ -113,6 +120,8 @@ has environment => (
 # unshifted in front as the walk meets them.
 my $_pcl_root    = dirname(dirname(abs_path(__FILE__)));
 my $_pcl_lib_dir = File::Spec->catdir($_pcl_root, 'lib');
+# Is PATH a file PCL ships (its lib/)?
+sub is_shipped_file { my ($self, $path) = @_; return index($path, "$_pcl_lib_dir/") == 0 }
 my $_paths_loaded;
 sub _program_inc {
   if (!$_paths_loaded) {
@@ -9723,7 +9732,7 @@ sub _process_use_lib {
   return if $type eq 'no';
 
   # Also add to transpiler's inc_paths for module finding
-  unshift @{$self->inc_paths}, $_ for map { @$_ } use_lib_literal_dirs($stmt);
+  unshift @{$self->inc_paths}, Pl::IncDirs::use_lib_dirs($self, $stmt);
 }
 
 
@@ -10023,7 +10032,7 @@ sub validate_facts_overlay {
     die sprintf "PCL: facts overlay %s line %d: an overlay holds declarations"
       . " only (package %s first, then any other package its file declares;"
       . " sub NAME (PROTO); our \@EXPORT/\@EXPORT_OK/"
-      . "%%EXPORT_TAGS = literal list; 1;) -- found: %s\n",
+      . "%%EXPORT_TAGS = literal list; our \$NAME :pcl_script_dir; 1;) -- found: %s\n",
       $path, $st->line_number, $module, substr($show, 0, 70);
   }
   return 1;
@@ -10050,6 +10059,7 @@ sub _facts_overlay_stmt_ok {
   return 1 if $c =~ /\A1\s*;\z/;
   return 0 if !$st->isa('PPI::Statement::Variable');
   return 1 if $c =~ /\Aour\s*\@EXPORT(?:_OK)?\s*=\s*$_QW_LIST\s*;\z/;
+  return 1 if $c =~ /\Aour\s*\$\w+\s*:\s*pcl_script_(?:real_)?dir\s*;\z/;   # Pl::IncDirs
   return 1
     if $c =~ /\Aour\s*%EXPORT_TAGS\s*=\s*\(\s*(?:\w+\s*=>\s*\[\s*$_QW_LIST\s*\]\s*,?\s*)*\)\s*;\z/;
   return 0;
@@ -11022,40 +11032,80 @@ sub _unit_defines_package {
                      @{ $doc->find('PPI::Statement::Package') || [] };
 }
 
-# The `use lib` directories a `use` line at AT sees: each literal `use lib`
-# list above it in its document, in source order (perl unshifts each as it
-# compiles it).  The literal reading is Parser2's pre-merge seed's
-# (use_lib_literal_dirs).
+# The directories a `use` line at AT sees put in front of @INC above it in its
+# document, one list per statement in source order (Pl::IncDirs).
 sub _use_lib_lists_above {
-  my ($at) = @_;
+  my ($self, $at) = @_;
   my $doc = $at->top;
   return () if !$doc->isa('PPI::Document');
-  my @here = @{ $at->location || [0, 0] }[0, 1];
-  my @lists;
-  for my $inc (@{ $doc->find('PPI::Statement::Include') || [] }) {
-    next if ($inc->type // '') ne 'use' || ($inc->module // '') ne 'lib';
-    my @loc = @{ $inc->location || [0, 0] }[0, 1];
-    last if $loc[0] > $here[0] || ($loc[0] == $here[0] && $loc[1] >= $here[1]);
-    my @d = map { @$_ } use_lib_literal_dirs($inc);
-    push @lists, \@d if @d;
-  }
-  return @lists;
+  return map { [ @$_[1 .. $#$_] ] } grep { $_->[0] eq 'unshift' }
+         Pl::IncDirs::changes($self, $doc, $at);
 }
 
-# The directories a `use lib` statement names LITERALLY, one list per token:
-# a quoted string that names no variable, a qw() list.  An interpolated path is
-# computed at run time (the #235 family) and stays out.  THE ONE READING:
-# Parser2's pre-merge and _process_use_lib seed the transpile-time
-# search list with it (token by token, as it always did), the asked child's
-# `use lib` lines are built from it.
-sub use_lib_literal_dirs {
-  my ($inc) = @_;
-  my @lists;
-  for my $child ($inc->schildren) {
-    my @dirs = Pl::PExpr::TokenUtils::literal_value($child);
-    push @lists, \@dirs if @dirs || $child->isa('PPI::Token::QuoteLike::Words');
+# DOES A REQUIRED FILE COMPILE CODE IN ITS CALLER'S PACKAGE (#8654, ir-spec
+# 9.0e)?  perl compiles a file in the package of the `require' / `use' that
+# loads it until the file's first `package NAME;'.  True when TEXT holds code
+# before that statement which can tell -- anything but the compiler's own
+# pragmas and version lines (no import lands anywhere), a `package NAME {...}'
+# or `{ package NAME; ... }' block, and a lone literal (the closing `1;').
+# Read from the TOKENS, lazily: the ordinary module stops at its first line.
+my $NO_PACKAGE_PRAGMA = qr/\A(?:strict|warnings|feature|utf8|integer|bytes|v?[\d._]+)\z/;
+
+sub unit_in_callers_package {
+  my ($text) = @_;
+  my $tk = PPI::Tokenizer->new(\$text) or return 1;
+  my $next = sub {
+    while (my $t = $tk->get_token) { return $t if $t->significant }
+    return undef;
+  };
+  my $is = sub { my $t = shift; $t && $t->content eq $_[0] };
+  my $skip_block = sub {              # the opening brace is read
+    for (my $depth = 1; $depth; ) {
+      my $t = $next->() or return;
+      next if !$t->isa('PPI::Token::Structure');
+      $depth++ if $t->content eq '{';
+      $depth-- if $t->content eq '}';
+    }
+  };
+  while (my $t = $next->()) {
+    next if $is->($t, ';');
+    return 0 if $t->isa('PPI::Token::Separator') || $t->isa('PPI::Token::End')
+             || $t->isa('PPI::Token::Data');
+    if ($is->($t, 'package')) {
+      $next->();                      # its name
+      my $n = $next->();
+      $n = $next->() if $n && $n->isa('PPI::Token::Number');
+      return 0 if !$is->($n, '{');
+      $skip_block->();
+    }
+    elsif ($is->($t, '{')) {
+      return 1 if !$is->($next->(), 'package');
+      $next->();
+      return 1 if !$is->($next->(), ';');
+      $skip_block->();
+    }
+    elsif ($t->content =~ /\A(?:use|no|require)\z/) {
+      my $m = $next->();
+      return 1 if !$m || $m->content !~ $NO_PACKAGE_PRAGMA;
+      while (my $x = $next->()) { last if $is->($x, ';') }
+    }
+    elsif ($t->isa('PPI::Token::Number') || $t->isa('PPI::Token::Quote::Single')) {
+      my $e = $next->();
+      return 1 if $e && !$is->($e, ';');
+    }
+    else { return 1 }
   }
-  return @lists;
+  return 0;
+}
+
+# TEXT as perl compiles it when code in PKG loads it: `package PKG;' in front,
+# on the first line, so every line keeps its number.  A first line that must
+# start at column 1 (POD, a `# line' directive) stays on a line of its own.
+sub text_in_package {
+  my ($text, $pkg) = @_;
+  my $bom = $text =~ s/\A(\xEF\xBB\xBF)// ? $1 : '';
+  my $sep = $text =~ /\A(?:=[a-zA-Z]|#[ \t]*line\b)/ ? "\n# line 1\n" : ' ';
+  return "${bom}package $pkg;$sep$text";
 }
 
 # Ask the host perl what the `use` line INC imports (task #2610, s552a; the
@@ -11078,7 +11128,7 @@ sub _ask_perl_about_use {
       line    => $text,
       module  => $module,
       inc     => [ grep { !ref $_ && $_base_dirs{$_} } @{ $self->inc_paths } ],
-      use_lib => [ _use_lib_lists_above($at) ]);
+      use_lib => [ $self->_use_lib_lists_above($at) ]);
     if (!$ans) {
       print STDERR "PCL: --ask-perl-about-imports: perl could not answer for "
                  . "`use $module` at $file line $line: $fail; the static reading stands\n";

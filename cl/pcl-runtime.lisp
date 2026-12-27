@@ -34424,7 +34424,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-26000"
+(defparameter *pcl-cache-generation* "v2-25700"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")
@@ -34685,10 +34685,6 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
        (%p-compile-module-p source-path class)))
 (defparameter *pcl-pl2cl-path* nil
   "Path to pl2cl script (set at load time)")
-
-;; Track modules currently being loaded (for circular dependency detection)
-(defvar *p-loading-modules* nil
-  "Stack of modules currently being loaded")
 
 ;;; --- Module Path Utilities ---
 
@@ -35553,6 +35549,15 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    one eval's code for another's — %P-EVAL-CACHE-STEM says so.)"
   (format nil "~16,'0X" (logand (sxhash material) #xFFFFFFFFFFFFFFFF)))
 
+(defvar *p-unit-package* nil
+  "The perl package the module entry in hand is compiled FOR, or NIL (#8654;
+   ir-spec 9.0e): perl compiles a required file in the package of the `require'
+   until its first `package' statement.  Non-NIL only for a file whose manifest
+   says it has code there (`package caller'), loaded from a package other than
+   main: %P-LOAD-MODULE-CACHED-1 sets it, the entry's key and its transpile
+   read it.  So one fasl never serves two packages, and an ordinary module has
+   one entry whoever loads it.")
+
 (defun p-compute-cache-path (source-path &optional lisp-p)
   "Compute cache path for a source file: hash of the absolute path, the cache
    GENERATION (*pcl-cache-generation*) and the COMPILER FINGERPRINT
@@ -35579,7 +35584,9 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    location, every (p-file …) a runtime die and caller() read -- so one file
    reached as `/d/./lib/M.pm' (`require \"./lib/M.pm\"') and as `/d/lib/M.pm'
    (an @INC search) is two texts, and a key of the true name alone handed the
-   second spelling the first one's text on a warm cache."
+   second spelling the first one's text on a warm cache.
+   THE LOADING PACKAGE IS IN THE KEY of a file that compiles code in it
+   (*P-UNIT-PACKAGE*)."
   (let* ((true-path (namestring (truename source-path)))
          (spelled (if (stringp source-path) source-path (namestring source-path)))
          (abs-path (if (string= spelled true-path)
@@ -35587,7 +35594,9 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                        (concatenate 'string true-path "|" spelled)))
          (stem (%p-cache-stem (concatenate 'string abs-path "|"
                                            *pcl-cache-generation* "|" "v2" "|"
-                                           (p-compiler-stamp))))
+                                           (p-compiler-stamp)
+                                           (if *p-unit-package* "|package " "")
+                                           (or *p-unit-package* ""))))
          (dir (p-module-cache-dir)))
     (cond (lisp-p (merge-pathnames (concatenate 'string stem ".lisp") dir))
           (*pcl-runtime-identity*
@@ -35682,6 +35691,8 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   ;; the SOURCE file's byte size when the transpile read it (#4165), or NIL
   ;; for a manifest with no `size` line (a string eval's, an older writer's)
   (size nil)
+  ;; the file has code before its first `package' statement (#8654)
+  (callers-package nil)
   (valid-p nil))
 
 (defvar *p-file-hash-cache* (make-hash-table :test 'equal)
@@ -35915,6 +35926,10 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                (when (and (= (length f) 4) (string= (second f) "mod"))
                  (push (cons (third f) (fourth f)) (p-cm-tried manifest))
                  t)))
+            ;; the file compiles code in its caller's package (#8654)
+            ((string= key "package")
+             (when (string= line "caller" :start1 (1+ (or tab (1- len))))
+               (setf (p-cm-callers-package manifest) t)))
             ;; the SOURCE's byte size at transpile time (#4165)
             ((string= key "size")
              (let* ((f (%p-split-fields line #\Tab 2))
@@ -35970,16 +35985,22 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    carries no include path, so it is the one layer that runs R2."
   (%p-manifest-at (%p-manifest-path source-path) :check-move t))
 
+(defun %p-manifest-memo-key (source-path)
+  "SOURCE-PATH's key in *P-CACHE-MANIFEST-CACHE*: one per entry."
+  (if *p-unit-package*
+      (concatenate 'string (namestring source-path) "|package " *p-unit-package*)
+      (namestring source-path)))
+
 (defun %p-cache-manifest (source-path)
   "SOURCE-PATH's manifest, read once per run."
-  (let ((key (namestring source-path)))
+  (let ((key (%p-manifest-memo-key source-path)))
     (or (gethash key *p-cache-manifest-cache*)
         (setf (gethash key *p-cache-manifest-cache*)
               (%p-read-manifest source-path)))))
 
 (defun %p-forget-cache-manifest (source-path)
   "Drop the memo after a re-transpile has written a new sidecar."
-  (remhash (namestring source-path) *p-cache-manifest-cache*))
+  (remhash (%p-manifest-memo-key source-path) *p-cache-manifest-cache*))
 
 (defun p-cache-valid-p (source-path cache-path &optional deps-path)
   "Check if a cached file is valid: it exists, it is newer than the source,
@@ -36108,6 +36129,12 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
           (setf (gethash s seen) t)
           (push s dirs))))))
 
+(defun %p-loading-package ()
+  "The perl package of the `require' / `use' now loading a file, or NIL for
+   main, where every unit starts by itself (#8654)."
+  (let ((pkg *pcl-current-package*))
+    (if (or (null pkg) (string= pkg "main") (string= pkg "")) nil pkg)))
+
 (defun p-transpile-file (source-path &optional deps-path (mode :module) inc-dirs)
   "Transpile a Perl file to Common Lisp code by calling pl2cl.
    Uses --module flag to skip preamble (for dynamic module loading).
@@ -36141,6 +36168,14 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                         (%p-transpile-inc-args))
                     (list (namestring *pcl-pl2cl-path*))
                     (when (eq mode :module) (list "--module"))
+                    ;; the loading package: this entry's, or -- no cache, no
+                    ;; key -- simply the one in force (#8654; pl2cl reads it
+                    ;; only for a file with code before its `package' line)
+                    (when (eq mode :module)
+                      (let ((pkg (if deps-path
+                                     *p-unit-package*
+                                     (%p-loading-package))))
+                        (when pkg (list "--package" pkg))))
                     (when deps-path (list "--deps" (namestring deps-path)))
                     ;; `--`: a program named `-file.pl` is a PATH, never
                     ;; one of pl2cl's options (task #2693).
@@ -37025,11 +37060,15 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    escaping it is %P-REQUIRE-FAILED's.  Any other error leaves $INC{KEY} =
    undef too and goes on unchanged: a CL error is a PCL bug, and its
    backtrace is the diagnosis.  An XS module with no artifact on this host
-   (p-xs-no-artifact, #1917) passes through to p-use's own handler."
+   (p-xs-no-artifact, #1917) passes through to p-use's own handler, and is not
+   installed: the entry goes."
   (let ((where (%p-loc-string)))
     (handler-bind ((error (lambda (c)
-                            (unless (typep c '(or p-die-error p-exception))
-                              (setf (gethash key *p-inc-table*) *p-undef*)))))
+                            (cond ((typep c 'p-xs-no-artifact)
+                                   (remhash key *p-inc-table*))
+                                  ((not (typep c '(or p-die-error p-exception)))
+                                   (setf (gethash key *p-inc-table*)
+                                         *p-undef*))))))
       (handler-case (funcall thunk)
         ((and p-die-error (not p-xs-no-artifact)) (c)
           (%p-require-failed key c where))
@@ -37040,20 +37079,23 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    HOOK supplied (from %P-REQUIRE-LOCATE) -- and give %INC its entry:
    INC-VALUE for a file, the hook element for a hook unless the hook stored
    one itself (perlvar %INC).  The file's value (#1688).
+   THE ENTRY IS THERE BEFORE THE FILE IS COMPILED (#8621, pp_ctl.c
+   S_require_file): the file's BEGIN blocks and body read it, a require of the
+   same file from inside it finds it and answers 1 -- it is the recursion
+   guard, there is no other -- and what the file does to it (deletes it,
+   stores its own) stands.
    The load runs as a FILE frame named KEY, in scalar context (task #2266):
    `caller' at the file's top level is the require's / use's site -- both
    require entries (p-use, p-require-file) and the @INC hooks pass here."
-  (let ((value (%p-require-true-or-die
-                key (%p-require-guard
-                     key (lambda ()
-                           (%p-with-file-frame (key nil)
-                                               (if hook
-                                                   (%p-inc-hook-load key hook)
-                                                   (p-load-module-cached abs-path))))))))
-    (cond ((null hook) (setf (gethash key *p-inc-table*) inc-value))
-          ((not (third hook))
-           (setf (gethash key *p-inc-table*) (second hook))))
-    value))
+  (cond ((null hook) (setf (gethash key *p-inc-table*) inc-value))
+        ((not (third hook)) (setf (gethash key *p-inc-table*) (second hook))))
+  (%p-require-true-or-die
+   key (%p-require-guard
+        key (lambda ()
+              (%p-with-file-frame (key nil)
+                                  (if hook
+                                      (%p-inc-hook-load key hook)
+                                      (p-load-module-cached abs-path)))))))
 
 (defun p-load-module-cached (source-path &optional uncached)
   "Load a Perl module with caching.  Returns the module unit's VALUE
@@ -37099,6 +37141,30 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   (when (%p-skip-cache-p source-path)
     (return-from %p-load-module-cached-1 (%p-load-module-uncached source-path)))
   (p-ensure-cache-dir)
+  (let* ((*p-unit-package* nil)
+         (pkg (%p-loading-package)))
+    ;; Loaded from a package other than main: a file with code before its
+    ;; first `package' statement has one entry PER PACKAGE (#8654).  Its plain
+    ;; entry's manifest says so; the plain entry of a file never seen, or
+    ;; changed, is written first and answers for the next time too.
+    (when pkg
+      (unless (p-cache-valid-p source-path (p-compute-cache-path source-path t))
+        (%p-refresh-module-text source-path))
+      (when (p-cm-callers-package (%p-cache-manifest source-path))
+        (setf *p-unit-package* pkg)))
+    (%p-load-module-entry source-path)))
+
+(defun %p-refresh-module-text (source-path)
+  "Transpile SOURCE-PATH into its cache entry's .lisp and manifest."
+  (let ((lisp-code (p-transpile-file source-path (%p-manifest-path source-path))))
+    (unless lisp-code
+      (error "Failed to transpile ~A" source-path))
+    (%p-write-cache-file (p-compute-cache-path source-path t) lisp-code)
+    (%p-forget-cache-manifest source-path)))
+
+(defun %p-load-module-entry (source-path)
+  "Load SOURCE-PATH from its cache entry (of *P-UNIT-PACKAGE*), made first when
+   there is no valid one."
   ;; A loaded module sets *pcl-current-package* via its own `package` statements;
   ;; rebind here so those changes don't leak into the caller's notion of the
   ;; current package (which caller()/overload::import read).  The orig-case name
@@ -37106,7 +37172,6 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   (let* ((%start (get-internal-real-time))
          (*pcl-current-package* *pcl-current-package*)
          (lisp-path (p-compute-cache-path source-path t))
-         (deps-path (%p-manifest-path source-path))
          ;; The trust class comes from the manifest the last transpile wrote;
          ;; with no manifest the entry is invalid anyway, and :local is the
          ;; conservative answer for the cold path (step 3 re-reads it).
@@ -37123,7 +37188,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
       (%p-fasl-note "PCL: module ~A -> FASL HIT (~,3Fs)~%"
                     (file-namestring (truename source-path))
                     (%p-secs-since %start))
-      (return-from %p-load-module-cached-1 t))
+      (return-from %p-load-module-entry t))
     ;; 2. The text: transpile it when it is missing, older than the source, or
     ;;    a dependency it read has changed.  The transpile writes the manifest
     ;;    sidecar, so the memo of the OLD one has to go.  When it IS valid the
@@ -37132,11 +37197,8 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
     ;;    transpile needs no stamp, its files are new).
     (if (p-cache-valid-p source-path lisp-path)
         (%p-note-cache-use source-path)
-        (let ((lisp-code (p-transpile-file source-path deps-path)))
-          (unless lisp-code
-            (error "Failed to transpile ~A" source-path))
-          (%p-write-cache-file lisp-path lisp-code)
-          (%p-forget-cache-manifest source-path)
+        (progn
+          (%p-refresh-module-text source-path)
           (setf fasl-path (when (%p-fasl-cache-enabled-p
                                  source-path
                                  (p-cm-class (%p-cache-manifest source-path)))
@@ -37843,8 +37905,13 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 (defun %p-use-load (module-name import-args do-import caller-pkg version)
   "p-use of a module that is a FILE: load it once, then %p-use-finish."
   (let ((rel-path (p-module-to-path module-name)))
-    ;; Already loaded?  (An undef entry -- a load that died -- dies, #4162.)
-    ;; Still import for repeated use statements (but not for bare require).
+    ;; Already loaded, or LOADING NOW (%INC has the entry before the file runs,
+    ;; #8621)?  (An undef entry -- a load that died -- dies, #4162.)  No second
+    ;; load, but still the import, on whatever the module has DEFINED SO FAR
+    ;; (#1998): that is how IO::Socket::UNIX gets AF_UNIX out of a mid-load
+    ;; IO::Socket.  A custom `sub import' is defined at compile time and does
+    ;; import; an Exporter import whose `our @EXPORT = ...' sits BELOW the
+    ;; require imports nothing, silently, as in perl.  (Not for a bare require.)
     (when (%p-inc-loaded-p rel-path)
       (%p-use-finish module-name version do-import caller-pkg import-args)
       (return-from %p-use-load t))
@@ -37852,27 +37919,6 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
     ;; INSTALLED, and stays so for the rest of the process (#1917).
     (when (gethash rel-path *p-xs-unavailable-modules*)
       (%p-xs-not-installed rel-path))
-    ;; MID-LOAD (a circular use): perl skips the LOAD and still IMPORTS
-    ;; (task #1998).
-    ;;
-    ;; perl's `use` is `require` + `import`, and `require` is skipped when the
-    ;; file is in %INC — which perl sets BEFORE it runs the file's body, so a
-    ;; module reached again while it is still loading takes exactly the
-    ;; already-loaded path above: no second load, and `import` called on
-    ;; whatever the half-loaded module has DEFINED SO FAR.  That is how
-    ;; IO::Socket::UNIX gets AF_UNIX out of a mid-load IO::Socket, and it is
-    ;; how HTTP::Tiny loads at all.  Probed over the four quadrants ({custom
-    ;; import, Exporter} x {partner reached by require, by use}): a custom
-    ;; `sub import` is defined at compile time and DOES import; an Exporter
-    ;; import whose `our @EXPORT = …` sits BELOW the require imports NOTHING,
-    ;; silently — and perl prints no warning for any of it.
-    ;;
-    ;; Returning here without importing was the bug, and the warning was the
-    ;; second half of it: it announced, on stderr, a state perl treats as
-    ;; ordinary.
-    (when (member rel-path *p-loading-modules* :test #'string=)
-      (%p-use-finish module-name version do-import caller-pkg import-args)
-      (return-from %p-use-load t))
     ;; Find module in @INC -- calling any @INC HOOK on the way (#1815)
     (multiple-value-bind (abs-path hook) (%p-require-locate rel-path)
       (unless (or abs-path hook)
@@ -37886,15 +37932,13 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                        rel-path (map 'list #'to-string @INC))))
       ;; FOUND: perl clears $! here (#4166, %p-set-errno).
       (%p-set-errno 0)
-      ;; Load with circular detection.  THE HANDLER IS THE FAILURE PATH ONLY:
+      ;; THE HANDLER IS THE FAILURE PATH ONLY:
       ;; a load that succeeds never enters it, and the frame is established once
       ;; per module load, not per call into the module (#1917 — see the
       ;; p-xs-no-artifact note above *p-xs-unavailable-modules*).
       ;; %p-require-run gives %INC its entry (#4162: undef when the file dies).
       (let ((value
-             (handler-case
-                 (let ((*p-loading-modules* (cons rel-path *p-loading-modules*)))
-                   (%p-require-run rel-path abs-path hook))
+             (handler-case (%p-require-run rel-path abs-path hook)
                (p-xs-no-artifact () (%p-xs-not-installed rel-path)))))
         ;; The VERSION check, then the import (skipped for bare require)
         (%p-use-finish module-name version do-import caller-pkg import-args)
@@ -38046,18 +38090,10 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                             (loop for ch across bare
                                   do (if (char= ch #\/)
                                          (write-string "::" s)
-                                         (write-char ch s)))))
-             ;; require's answer: the file's value the first time (#1688)
-             (value (p-require module-name)))
-        ;; p-use already records the rel-path (= path-str for a .pm) in %INC;
-        ;; note it too so the guard above fires on a literal repeat.  NOT a
-        ;; plain (setf … path-str): that overwrote the ABSOLUTE path p-use had
-        ;; just stored with the relative one, so `require "File/Basename.pm"`
-        ;; left $INC{"File/Basename.pm"} = "File/Basename.pm" where perl has
-        ;; the file (task #511).  The guard needs the KEY; %INC's contract is
-        ;; the VALUE.
-        (%p-note-inc-path path-str)
-        (return-from p-require-file value)))
+                                         (write-char ch s))))))
+        ;; require's answer: the file's value the first time (#1688); its %INC
+        ;; entry is p-use's, keyed by the same string (= path-str for a .pm).
+        (return-from p-require-file (p-require module-name))))
     ;; Non-.pm: an explicit path (/x, ./test.pl, ../x) is loaded as given,
     ;; cwd-relative; any other name is searched in @INC ONLY -- the cwd is not
     ;; consulted, as in perl 5.26+ (task #2442).  An explicit path that does

@@ -256,6 +256,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [A `use constant` whose NAMES are computed: the bareword in five positions (s548d, listed)](#ns-computed-constant-names)
 * [A no-strict bareword that names a sub only at RUN time, or one an import makes invisibly (s550a, listed)](#ns-bareword-run-time-sub)
 * [`version->new` of a v-string LITERAL keeps no original text (s550a, listed)](#ns-version-vstring-literal)
+* [A `use` line's LIST is evaluated before the module is loaded (s556g, listed)](#ns-use-list-before-load)
 * [`version`'s methods without `use version`: `%INC` has no `version.pm` (s552h, listed)](#ns-version-core-inc)
 * [The value of an eval text whose LAST statement does nothing at run time (s550e, listed)](#ns-eval-tail-compile-time)
 * [A bareword in a `use` line's OWN import list that the line imports is called there (s552a, listed)](#ns-use-list-barewords)
@@ -2287,6 +2288,23 @@ Example: ``use version; print version->new(v1.02.3), " ", version->new(v1.02.3)-
 
 ---
 
+<a id="ns-use-list-before-load"></a>
+## A `use` line's LIST is evaluated before the module is loaded (s556g, listed)
+
+**Perl behaviour:** `use M LIST` is `BEGIN { require M; M->import(LIST) }`: M's
+body runs first, then LIST is evaluated.
+
+**PCL behaviour:** LIST is an argument of the one call that loads and imports,
+so it is evaluated first.  A `use` line inside LIST runs in its right place.
+
+**Rationale:** listed (rare): seen only when LIST has a side effect M's body can
+observe, or calls into M itself (`use M M::defaults()`).
+
+Example: with `M.pm` = `package M; print "loaded\n"; sub import {} 1;` the line
+``use M do { print "arg\n"; 5 };`` prints perl `loaded arg`, PCL `arg loaded`.
+
+---
+
 <a id="ns-version-core-inc"></a>
 ## `version`'s methods without `use version`: `%INC` has no `version.pm` (s552h, listed)
 
@@ -2461,8 +2479,8 @@ RUN, so a sub or a prototype that a BEGIN block installs by running code --
 my $m = "Time::HiRes"; eval "use $m qw(stat utime)" }` (#3200), a constant a
 module GENERATES through a helper and exports by name (Data::Float's
 `*{__PACKAGE__."::".$name} = sub () { $value }`), a module found only through
-`use lib "$FindBin::Bin/lib"` (#3201: that path is not on the transpile-time
-search list) -- governs every LATER statement: `do_it 'a', 'b'` passes one
+a `use lib` path the compiler cannot compute (`use lib where()`; what it can:
+ir-spec 9.0e) -- governs every LATER statement: `do_it 'a', 'b'` passes one
 argument under `($)`, `Y + 1` is `Y() + 1` under `()`.
 
 **What PCL reads statically (so it is NOT this entry):** a LITERAL `use` in an
@@ -2569,8 +2587,8 @@ croak)` installs stubs perl replaces at the first call: S4 of
 docs/static-parse-limits-review-s512.md); a module the host perl cannot load
 (it is absent, dies at load, or takes longer than 10 s: the static reading
 stands and ONE stderr line names the line and why); a module found only
-through a computed `use lib` path (`"$FindBin::Bin/lib"`, #3201: the child is
-given the literal `use lib` directories above the line); a `use M;` whose
+through a `use lib` path the compiler cannot compute (the child is given the
+readable ones above the line: ir-spec 9.0e); a `use M;` whose
 `@EXPORT` the module builds at load time, and a name the module's source
 DEFINES that BEGIN-time code in the module then redefines (no gap the static
 reading can see in the first, a record of the name in the second: the line is

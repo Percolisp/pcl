@@ -11,6 +11,13 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s556g (2026-12-27, Opus agent) -- what is true while a file loads (#8621 #8654 #8659 #8629 #3201); generation v2-25700
+
+- **`$INC{NAME}` is written before the file is compiled and is the ONLY recursion guard** (`*p-loading-modules*` is gone) -> ir-spec 9.0e.
+- **a required file without a `package` line is compiled in the LOADER's package**; such a file has one cache entry per loading package, every other file one -> ir-spec 9.0e, `*p-unit-package*`.
+- **a `use` / phase block takes its compile-phase place from its END**, so one inside its argument runs first -> ir-spec 9.0e; the LIST still precedes the load: NS:ns-use-list-before-load.
+- **`use lib "$FindBin::Bin/lib"` is read at transpile time (#3201)**: `Pl::IncDirs`, keyed on overlay facts (`:pcl_script_dir`, `:pcl_compile_time`), no module name in `Pl/`; `BEGIN { unshift @INC, LIST }` too -> docs/shipped-modules.md "The compile-time facts".
+
 ## s556o (2026-12-27, Opus 5.6 agent) -- `utime` counts the files it changed (#5760); generation v2-26000
 
 - **`utime` answers the files CHANGED (sb-posix:utime without times answers -1 and signals nothing); `chmod` `chown` `unlink` `kill` always did** -> ir-spec "What `utime` answers", guard `fileio-02.t`.

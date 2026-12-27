@@ -4439,7 +4439,7 @@ feature bundles and dies on another.  A feature that changes how the text is
 TOKENIZED -- `try`, `defer`, `class` -- makes the unit be read a second time
 with that `use` line known to turn it on, s555g, #7444:
 `Parser2::_lexer_features_reread`; the module is found on the search list the
-compiler has, so not behind a `use lib` it cannot evaluate, #3201).  ONE predicate,
+compiler has, so not behind a `use lib` it cannot evaluate, 9.0e).  ONE predicate,
 `Pl::Parser::head_is_signature`, answers for every classifier.  Elsewhere a
 `Token::Prototype` head with NAMED parameters is a signature after an enabling
 pragma (#455), and in a unit that holds no enabling site at all (s553g, #6848:
@@ -8501,6 +8501,46 @@ version format (non-numeric data)` (the perl-oracle rows compare it); a
 raw `@_` vector cannot be told from an array REFERENCE at the reader (both
 are the CL vector), so the flattening at entry is the guard, not a test
 there.
+
+### 9.0e What is true WHILE a file loads (normative, s556g, #8621 #8654 #8659 #3201)
+
+**Its `%INC` entry is there.**  `$INC{NAME}` is written when the file is FOUND
+and before it is compiled (`%p-require-run`), so its BEGIN blocks and its body
+read it, and what the file does to the entry (deletes it, stores its own)
+stands.  The entry is the recursion guard; there is no other: a `require` of
+the same file from inside it answers 1, a `use` calls the import on what is
+defined so far.  A failure ends as 9.0c says: undef after a die, no entry after
+a false value, none for an XS module with no build.
+
+**Its package is the LOADER's until its first `package` statement.**  perl
+compiles a required file in the package of the `require` / `use` that loads it.
+A file with code in front of its first `package NAME;` -- anything but `use
+strict` / `warnings` / `feature` / `utf8` / `integer` / `bytes`, a version, a
+`package NAME {...}` block or a lone literal
+(`Pl::Parser::unit_in_callers_package`) -- is compiled with `package LOADER;`
+in front of its text (`pl2cl --module --package LOADER`).  Its manifest says
+`package<TAB>caller`, and the runtime keeps ONE CACHE ENTRY PER LOADING PACKAGE
+for such a file (`*p-unit-package*`, part of the entry's key); every other file
+has one entry whoever loads it.  Loaded from main it is the plain entry.  The
+first loader wins within one run: `%INC` has the file.  Example: `package Zz;
+require "./part.pl";` with `part.pl` = `sub f { __PACKAGE__ } 1;` defines
+`Zz::f`, not `main::f`, and it answers `Zz`.
+
+**A `use` line's place in the compile phase is its END.**  perl runs a `use` or
+a phase block when it has parsed the whole statement, so one inside its argument
+or its body runs first: `use constant K => do { package P; use List::Util
+'sum'; sum(1, 2) };` is 3.  (The LIST itself is evaluated before the module is
+loaded, where perl loads first: NS:ns-use-list-before-load.)
+
+**The compiler's search list has the `use lib` paths it can compute.**  A LIST
+of literals, `.`, `__FILE__`, `$0`, a variable whose module's facts overlay
+calls it the script's directory (`$FindBin::Bin`) and calls the overlay says
+the compiler may run (`dirname`, `File::Spec->catdir`) is evaluated at
+transpile time (`Pl::IncDirs`); so is the LIST of `BEGIN { unshift @INC, LIST
+}` / `push`.  Any other makes that statement unread and the run-time `@INC` is
+right all the same; only the facts of a module found through it alone (its
+prototypes) are missing.  A MODULE's own unit has no script directory: its text
+is compiled once for every program.
 
 ### 9.1 The string-eval protocol (normative, s295)
 
