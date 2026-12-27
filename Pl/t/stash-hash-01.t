@@ -32,7 +32,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 25;
+plan tests => 26;
 
 sub run_cl {
     my ($code, $form) = @_;    # FORM: Lisp run after the program (a mechanism row)
@@ -465,4 +465,21 @@ B.go
 A.go
 B.go
 B.go
+OUT
+
+# #2634: `%{Foo::}' names the stash, as `%Foo::' does.  INVERSE: the base dies
+# under strict at row 1.
+is(run_cl(<<'PL'), <<'OUT', '#2634: the braced stash spelling is the stash; undef %{Foo::} empties it');
+use strict; package Foo; our $v = 3; our %h = (k => 'v'); sub f { 1 } sub g { 2 } package Foo::Bar; sub fb { 'fb' } package Foo; package main;
+print "1 ", join(',', sort keys %{Foo::}), "|", join(',', sort keys %{Foo::Bar::}), "|", ${Foo::h}{k}, "\n";
+print "2 ", ref(\${Foo::}{f}), (exists ${Foo::}{f} ? 1 : 0), (exists ${Foo::}{zz} ? 1 : 0), *{${Foo::}{g}}{CODE}->(), " ", join(",", map { "$_" } @{Foo::}{qw(f g)}), "\n";
+print "3 ", (eval { my @k = keys %{"Foo::"}; 1 } ? 'lives' : $@ =~ /^(Can't use string \("Foo::"\) as a HASH ref)/), "\n";
+delete ${Foo::}{f}; my $r = \%{Foo::}; print "4 ", (Foo->can('f') ? 1 : 0), (exists $r->{g} ? 1 : 0), "\n";
+undef %{Foo::}; print "5 ", (Foo->can('g') ? 1 : 0), "\n";
+PL
+1 Bar::,f,g,h,v|fb|v
+2 GLOB102 *Foo::f,*Foo::g
+3 Can't use string ("Foo::") as a HASH ref
+4 01
+5 0
 OUT

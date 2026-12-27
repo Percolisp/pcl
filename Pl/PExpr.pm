@@ -3186,7 +3186,8 @@ sub _block_sole_bareword {
   }
   return undef unless @ch == 1 && ref($ch[0]) eq 'PPI::Token::Word';
   my $w = $ch[0]->content();
-  return ($w =~ /\A\w+(?:::\w+)*\z/ && $w !~ /\A\d/) ? $w : undef;
+  # `NAME::` names the package's stash, `%{Foo::}` = `%Foo::` (#2634).
+  return ($w =~ /\A\w+(?:::\w+)*(?:::)?\z/ && $w !~ /\A\d/) ? $w : undef;
 }
 
 # A deref block holding exactly one all-DIGIT Number (`{1}`, `{ 12 }`, never

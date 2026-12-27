@@ -15,6 +15,7 @@ not-supported.md → only then probe.*
 - **a backslashed delimiter inside `q{}`, `qw`, `qx''`** (#8620): the value of a single-quoted body is `Pl::InterpScan::single_quoted_value(BODY, OPEN, CLOSE)` and nothing else (its inverse `single_quoted_source` writes a text as `'...'`); a here-doc `<<'E'` and a pattern have no such rule -> ir-spec 3.2g3; a PATTERN's or an `s///e` code's escaped non-bracket delimiter is #8810.
 - **`caller` / Carp name a sub by the name `set_subname` gave it, a NAMED sub too** (#8653), at no cost per call: the frame's name string is the key to the sub (`%p-rename-sub`, `*p-renamed-frame-names*`) -> caller-implementation.md.
 - **The stash element of a SUB is its typeglob** (#8628; `values %Pkg::`, `*{$stash->{f}}{CODE}`, core NEXT), except main's own plain sub, a CODE reference in perl too; `delete` takes the whole glob, sub and variables; `Foo->$glob`, `prototype($glob)` read its sub -> not-supported ns-live-stash-hashes, ir-spec "The stash as a hash".
+- **`%{Foo::}` / `${Foo::}{k}` / `@{Foo::}{...}` are the stash `%Foo::`** (#2634: `_block_sole_bareword` takes the trailing `::`); `undef %Foo::` takes every name out.
 - **`local $h{$x, $y}` localizes ONE key, joined with $;** (#7821; NEXT.pm's second call on one object): `Parser2::_local_key_forms`, all four `local` element plans.
 
 ## s556g (2026-12-27, Opus agent) -- what is true while a file loads (#8621 #8654 #8659 #8629 #3201); generation v2-25700

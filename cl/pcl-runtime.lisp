@@ -7965,6 +7965,7 @@
   "Perl undef: the undef value, or VAL undefined; a slice VAL is its last
    element (%p-undef-value; the rewrite is p-undef's compiler macro).")
 
+(declaim (ftype function %p-stash-undef))
 (defun %p-undef-value (&optional val)
   "Return Perl's undef value, or undefine a variable.
    (p-undef) → undef
@@ -7981,6 +7982,7 @@
        (%p-check-array-writable val)
        (setf (fill-pointer val) 0))
       ((hash-table-p val)
+       (%p-stash-undef val)
        (clrhash val))
       ((p-box-p val)
        (box-set val *p-undef*))
@@ -20675,6 +20677,16 @@ which is one of #1140's escape spellings (probed)."
     (cond (glob)
           (found (%p-hash-unbox-elem v))
           (t *p-undef*))))
+
+(defun %p-stash-undef (view)
+  "`undef %Foo::' (#2634): VIEW, when it is a stash view, takes each of its
+   names out of the package (%p-stash-delete-entry); a child namespace stays
+   (not-supported ns-live-stash-hashes).  Any other table: nothing."
+  (let ((stash-pkg (gethash view *p-stash-pkg-table*)))
+    (when stash-pkg
+      (loop for k in (loop for key being the hash-keys of view collect key)
+            unless (%p-stash-child-key-p k)
+              do (%p-stash-delete-entry stash-pkg k (gethash k view) t)))))
 
 (defun p-delete (hash key)
   "Perl delete function for hashes - returns unboxed value
