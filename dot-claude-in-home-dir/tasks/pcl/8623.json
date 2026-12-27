@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556r1 (the CPAN-R4 census, 2026-12-27; Opus 5.6 agent, worktree agent-a75fdb558d485923d) from THE ONE RUN of kind 3's draw round 1 (708391600 = the code of MAIN-READY-197, generation v2-25400; baselines/cpanrd-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    package T;  sub mk (&) { \"X\" . $_[0]->() }  sub two ($$) { \"@_\" }\n    package main;  my @a = (1, 2, 3);\n    print eval('package T; my $z = mk { return 4 }; \"z$z\"'), \"\\n\";     # perl: zX4    PCL: 4\n    print eval('package T; two(@a, 5)'), \"\\n\";                         # perl: 3 5    PCL: 1 2 3 5\n    print eval('package T; mk { 3 }') // \"u: $@\", \"\\n\";                # perl: X3     PCL: u: Undefined subroutine &T::3 called\n\nRight: `eval 'T::mk { 3 }'`, and all of them when the eval itself stands in package T.  Through Attribute::Handlers `sub f :Default(mk { return 3 }) {}` hands the handler the TEXT of the attribute (its eval failed) instead of the object.  Family: #2870 (completed: the prototypes of the eval's own package).\nFOUND IN: Attribute-Default (exsub.t, exsub_defaults.t).\n",
+   "found_by" : "s556r1 (census)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "the way core Attribute::Handlers (and every code generator with a leading `package`) evaluates text; met in Attribute-Default",
+   "id" : "8623",
+   "mechanism" : "eval-compile-scope",
+   "mechanism_reason" : "a prototype of the package an eval text switches to is not known to the parse of the text",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: in `eval 'package T; mk { 3 }'` the prototypes of T's subs (defined in the enclosing program) are not used when the eval stands in ANOTHER package -- `mk` with (&) runs the block's body as part of the eval, `two(@a, 5)` with ($$) passes the whole array",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent ($@ stays empty in the form below with `return`)"
+}

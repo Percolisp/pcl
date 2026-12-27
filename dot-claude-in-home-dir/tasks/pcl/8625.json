@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556r1 (the CPAN-R4 census, 2026-12-27; Opus 5.6 agent, worktree agent-a75fdb558d485923d) from THE ONE RUN of kind 3's draw round 1 (708391600 = the code of MAIN-READY-197, generation v2-25400; baselines/cpanrd-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    $! = 2;  my $e = $^E;\n    print -$^E, \"|\", -(-$^E), \"|\", -(-$!), \"|\", $^E + 0, \"|\", -$e, \"\\n\";\n    # perl: -2|2|2|2|-2\n    # PCL:  -No such file or directory|+No such file or directory|2|2|-No such file or directory     (a COPY of $^E too)\n\nThe idiom is `my @saved = ($?, -+-$!, -+-$^E, $@); local ($?, $!, $^E, $@) = @saved;` -- the text assigned back to $^E then clears $!.  FOUND IN: IPC-Exe (02_IPC-Exe.t, rows 7 and 8).\n",
+   "found_by" : "s556r1 (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "an arithmetic sign on $^E; one module (IPC-Exe) saves the error number so",
+   "id" : "8625",
+   "mechanism" : "magic-variables",
+   "mechanism_reason" : "unary minus reads $^E as its text, $! as its number",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): unary minus on `$^E` negates the message TEXT -- `$! = 2; -$^E` is \"-No such file or directory\" and `-+-$^E` \"+No such file or directory\", perl -2 and 2; `-$!` is right",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

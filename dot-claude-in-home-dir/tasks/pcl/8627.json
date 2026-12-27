@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556r1 (the CPAN-R4 census, 2026-12-27; Opus 5.6 agent, worktree agent-a75fdb558d485923d) from THE ONE RUN of kind 3's draw round 1 (708391600 = the code of MAIN-READY-197, generation v2-25400; baselines/cpanrd-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    use v5.18;  package A;  use Attribute::Handlers;\n    sub Rec :ATTR(CODE,BEGIN) { my ($p, $g) = @_; print ref $g ? \"GLOB \" . *{$g}{NAME} : $g, \"\\n\" }\n    package main;  BEGIN { our @ISA = 'A' }\n    my sub foo :Rec { 5 }        # perl: ANON      PCL: GLOB foo__lexsub__1\n    sub bar :Rec { 1 }           # GLOB bar in both\n\nFOUND IN: Attribute-RecordCallers (03my.t).  Beside it #3944 (an anonymous sub's attribute is applied at run time).\n",
+   "found_by" : "s556r1 (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "an attribute on a `my sub`; one test file (Attribute-RecordCallers)",
+   "id" : "8627",
+   "mechanism" : "symbol-name-mapping",
+   "mechanism_reason" : "a lexical sub reaches its attribute handler under the compiler's private name",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): an attribute on a LEXICAL sub -- `my sub foo :Rec {...}` with Attribute::Handlers -- hands the handler a glob named `foo__lexsub__1`; perl hands the string ANON",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent; a private name of the compiler is shown"
+}

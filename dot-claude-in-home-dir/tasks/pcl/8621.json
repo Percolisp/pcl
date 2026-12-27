@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556r1 (the CPAN-R4 census, 2026-12-27; Opus 5.6 agent, worktree agent-a75fdb558d485923d) from THE ONE RUN of kind 3's draw round 1 (708391600 = the code of MAIN-READY-197, generation v2-25400; baselines/cpanrd-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    # lib/M.pm:   package M;  BEGIN { print \"begin \", $INC{\"M.pm\"} // \"undef\", \"\\n\" }\n    #             print \"body \", $INC{\"M.pm\"} // \"undef\", \"\\n\";  1;\n    use lib \"lib\";  use M;  print \"after $INC{'M.pm'}\\n\";\n    # perl: begin lib/M.pm / body lib/M.pm / after lib/M.pm\n    # PCL:  begin undef    / body undef    / after /abs/lib/M.pm      (the absolute path itself is listed: #5104)\n\nThe same through `require` and with an absolute directory in @INC.  FOUND IN: Apache-Emulator (`BEGIN { (my $d = $INC{...}) =~ s/\\.pm$//; unshift @INC, $d }` puts an empty string into @INC, so the emulated Apache.pm is not found).\n",
+   "found_by" : "s556r1 (census)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "a module that finds its own directory through $INC{\"My/Module.pm\"} (data files, a private lib directory) does it at the top of the file; met in Apache-Emulator",
+   "id" : "8621",
+   "mechanism" : "module-loading",
+   "mechanism_reason" : "the %INC entry is stored after the file has run, not before",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `$INC{\"M.pm\"}` does not exist WHILE M.pm runs -- in M's BEGIN blocks and in its body it is undef; perl stores the path before the file is compiled",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent (the module then builds a wrong path)"
+}

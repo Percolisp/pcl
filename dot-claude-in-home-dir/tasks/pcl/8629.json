@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556r1 (the CPAN-R4 census, 2026-12-27; Opus 5.6 agent, worktree agent-a75fdb558d485923d) from THE ONE RUN of kind 3's draw round 1 (708391600 = the code of MAIN-READY-197, generation v2-25400; baselines/cpanrd-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    # lib/ExC1.pm:  package ExC1; use base 'Exporter'; our @EXPORT_OK = ('trav'); sub trav { $_[0]->($_[1]) } 1;\n    # lib/Lk6.pm:   package Lk6;  sub chk { eval { use ExC1 qw(trav) };  print trav(sub { 7 }, 1), \"\\n\" }  1;\n    use lib \"lib\";  use Lk6;  Lk6::chk();        # perl: 7     PCL: Undefined subroutine &Lk6::trav called\n\nRight: the `use` in the sub without the `eval { }`, and the eval form in the main program.  FOUND IN: DataStructure (30-linkedlist.t: Test2::Tools::Subtest).\n",
+   "found_by" : "s556r1 (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "the mistaken but common \"optional module\" idiom; one module of 132 (DataStructure)",
+   "id" : "8629",
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "a use inside an eval BLOCK of a sub of a MODULE imports nothing",
+   "status" : "pending",
+   "subject" : "LOUD: `sub f { eval { use X qw(g) }; g() }` in a MODULE file dies \"Undefined subroutine &M::g called\" -- perl runs the `use` at compile time, block or not; the same text in the main program is right",
+   "triage" : "in",
+   "triage_reason" : "valid perl; loud"
+}

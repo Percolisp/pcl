@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556r1 (the CPAN-R4 census, 2026-12-27; Opus 5.6 agent, worktree agent-a75fdb558d485923d) from THE ONE RUN of kind 3's draw round 1 (708391600 = the code of MAIN-READY-197, generation v2-25400; baselines/cpanrd-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    use overload;\n    print scalar(keys %overload::ops), \" $overload::ops{num_comparison}\\n\";      # perl: 15 < <= >  >= == !=     PCL: 0\n\nFOUND IN: Devel-EnforceEncapsulation (api.t: the object is then not guarded and no call dies).\n",
+   "found_by" : "s556r1 (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "the operand is a core pragma's own table; read by modules that overload every operator, one met (Devel-EnforceEncapsulation)",
+   "id" : "8624",
+   "mechanism" : "shipped-module-surface",
+   "mechanism_reason" : "the overload pragma PCL supplies has no %ops table",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `%overload::ops` is empty -- perl's overload.pm documents it as the table of operator categories, and a module that overloads EVERY operator walks it",
+   "triage" : "in",
+   "triage_reason" : "valid perl, documented; silent"
+}

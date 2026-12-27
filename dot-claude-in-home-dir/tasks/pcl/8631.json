@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556r1 (the CPAN-R4 census, 2026-12-27; Opus 5.6 agent, worktree agent-a75fdb558d485923d) from THE ONE RUN of kind 3's draw round 1 (708391600 = the code of MAIN-READY-197, generation v2-25400; baselines/cpanrd-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    opendir(D, \".\"); print defined *D{IO} ? \"io\" : \"undef\", \"\\n\";          # perl: io    PCL: undef\n    opendir(my $d, \".\"); print defined *$d{IO} ? \"io\" : \"undef\", \"\\n\";     # perl: io    PCL: undef\n\nThe same for the glob of an IO::Dir object.  Behind it #3674: the slot of a FILE handle answers a GLOB where perl answers an IO::File object, and Data-Inspect prints the class.  Related: #5123 (fileno of a dirhandle).\nFOUND IN: Data-Inspect (Data-Inspect.t).\n",
+   "found_by" : "s556r1 (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "the IO slot of a dirhandle, read by dumpers and glob walkers; one module (Data-Inspect)",
+   "id" : "8631",
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "a directory handle fills no IO slot of its glob",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `*D{IO}` and `*$dh{IO}` are undef for an open DIRECTORY handle -- perl gives the IO object, as for a file handle",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

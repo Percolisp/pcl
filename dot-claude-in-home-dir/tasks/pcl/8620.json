@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556r1 (the CPAN-R4 census, 2026-12-27; Opus 5.6 agent, worktree agent-a75fdb558d485923d) from THE ONE RUN of kind 3's draw round 1 (708391600 = the code of MAIN-READY-197, generation v2-25400; baselines/cpanrd-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    print q{a\\}b}, \" \", q!a\\!b!, \" \", q(a\\)b), \" \", q[a\\[b\\]\\\\c], \"\\n\";\n    # perl: a}b a!b a)b a[b]\\c        PCL: a\\}b a\\!b a\\)b a\\[b\\]\\c\n\nThe other backslashes stay in both (`q{\\'}` is \\' in perl too).  '...' with \\' and qq{a\\}b} were not seen wrong; `qw{a\\{b c}` is right.  WHERE (read, not changed): the two q arms of the literal reader in Pl/ExprToCL.pm (\"only \\\\ is special in q{}\") replace \\\\ alone; perl also takes the backslash from the opening and the closing delimiter.\nFOUND IN: ExtUtils-Helpers (split_like_shell.t: two hash keys).\n",
+   "found_by" : "s556r1 (census)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "escaping the delimiter is what a q{} text does when it holds one; met in ExtUtils-Helpers",
+   "id" : "8620",
+   "mechanism" : "interpolation-scan",
+   "mechanism_reason" : "the reader of a q literal un-escapes only the backslash, never the delimiter",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: a backslashed DELIMITER inside q{} keeps its backslash -- `q{a}b}` is a}b, `q!a\\!b!` is a\\!b, `q(a\\)b)` is a\\)b; perl drops the backslash before the construct's own delimiter(s)",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

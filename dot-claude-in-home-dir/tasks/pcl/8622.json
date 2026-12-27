@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556r1 (the CPAN-R4 census, 2026-12-27; Opus 5.6 agent, worktree agent-a75fdb558d485923d) from THE ONE RUN of kind 3's draw round 1 (708391600 = the code of MAIN-READY-197, generation v2-25400; baselines/cpanrd-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    # lib/CapM.pm:   package CapM; our $c; sub import { my ($k, %h) = @_; $c = $h{x} } sub go { $c->() } 1;\n    use lib \"lib\";\n    my $d;  use CapM x => sub { $d++ };  CapM::go(); CapM::go();  print $d // 'undef', \"\\n\";       # perl: 2   PCL: undef\n    # my @d; ... sub { push @d, 1 } ...  print scalar @d              perl: 2   PCL: 0\n    # my $d; use CapM x => \\$d;  $d = 5;  print ${$CapM::c}           perl: 5   PCL: empty\n\nRight in both: `our $d`, and the same import written `BEGIN { require CapM; CapM->import(x => sub { $d++ }) }` -- so the BEGIN path has the sharing the `use` path lacks.  Related, not the same: #8051 (the eval's own `my`, loud).\nFOUND IN: Test-More-Strict (basic.t).\n",
+   "found_by" : "s556r1 (census)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "handing a callback or a reference to a module at its use line is ordinary configuration; met in Test-More-Strict",
+   "id" : "8622",
+   "mechanism" : "phase-model",
+   "mechanism_reason" : "the argument list of a use statement does not see the file lexical declared above it",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: a `my` variable captured in the arguments of a `use` line is ANOTHER variable -- `my $n; use M hook => sub { $n++ }; ...; print $n` prints nothing, perl the count; `use M x => \\$n` hands over a reference to a cell the program never touches",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

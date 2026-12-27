@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556r1 (the CPAN-R4 census, 2026-12-27; Opus 5.6 agent, worktree agent-a75fdb558d485923d) from THE ONE RUN of kind 3's draw round 1 (708391600 = the code of MAIN-READY-197, generation v2-25400; baselines/cpanrd-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    package T;  sub TIESCALAR { my $o = $_[1]; bless \\$o }\n    sub STORE { $_[1] ||= '.' }  sub FETCH { ${$_[0]}->{v} }           # the raw element, seen from inside its own tie\n    package main;  my $s = {};  tie $s->{v}, 'T', $s;\n    $s->{v} = 'a';  print $s->{v}, \"\\n\";                                # a in both\n    $s->{v} = undef;  print $s->{v} // 'undef', \"\\n\";                   # perl: .     PCL: undef\n\nFOUND IN: Net-MirrorDir (row 88; its other two rows are #4803: a tied element holding a reference, returned from a sub, loses it).\n",
+   "found_by" : "s556r1 (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "a tie class whose FETCH reads the raw value of the very element it is tied to; one module (Net-MirrorDir)",
+   "id" : "8626",
+   "mechanism" : "tie-dispatch",
+   "mechanism_reason" : "the value handed to STORE is a copy, not the tied variable's own SV",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): in a tie class's STORE, `$_[1]` is the tied variable's own scalar in perl -- `sub STORE { $_[1] ||= '.' }` changes what the raw variable holds; PCL changes a copy",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

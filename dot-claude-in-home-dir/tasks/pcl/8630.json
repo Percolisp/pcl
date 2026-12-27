@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556r1 (the CPAN-R4 census, 2026-12-27; Opus 5.6 agent, worktree agent-a75fdb558d485923d) from THE ONE RUN of kind 3's draw round 1 (708391600 = the code of MAIN-READY-197, generation v2-25400; baselines/cpanrd-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    package Q1;  use Exporter;  use Attribute::Handlers;\n    BEGIN { our @ISA = ('Attribute::Handlers', 'Exporter') }  sub q { 1 }\n    package Q2;  BEGIN { our @ISA = ('Exporter', 'Q1') }\n    package main;  print Q2->q, \"\\n\";            # perl: 1     PCL: \"It is not possible to compute the class precedence list\" + a backtrace\n\nFOUND IN: Attribute-Default (basic.t).\n",
+   "found_by" : "s556r1 (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "two inheritance lists that contradict each other; one test file (Attribute-Default: Exporter before a class that has it last)",
+   "id" : "8630",
+   "mechanism" : "method-resolution",
+   "mechanism_reason" : "an @ISA order that has no C3 order makes the CLOS class impossible",
+   "status" : "pending",
+   "subject" : "LOUD, UNTIDY (rare): a class whose parents are ordered the other way round than a parent's own parents -- `Q1 ISA (A, B)`, `Q2 ISA (B, Q1)` -- dies with a raw Lisp message and backtrace (\"While computing the class precedence list\"); perl's depth-first order accepts it",
+   "triage" : "in",
+   "triage_reason" : "valid perl; loud, but a Lisp backtrace, which the error rule forbids"
+}
