@@ -935,3 +935,22 @@ v2-24600.
   set_subname), #8654 (a required file without `package`), #8655 (a `my` in a `local`'s initialiser), #8656
   (prototypes of a user module named `IO::...`); and ordinary LOUD #8657 .. #8660.  The fix batches are cut
   when the two censuses report.
+
+## 07:16 -- s556r1 MERGED (`b626459a8`, records + corpus tools; no gate of mine: its own full gate 386 / 13,785 PASS on that tip): CPAN-R4 95 of 132 (72.0 %), FOUR new ordinary silent wrongs
+
+- -199 pushed (`37b094dd8`), s556s1's worktree archived.
+- **DRAW ROUND 1, KIND 3** (s556r1, Opus 5.6; 288,384 tokens, 131 calls, 13,651 s): 1,500 candidates walked under
+  digit e, 134 admitted, 132 measured (2 drifted): **95 of 132 identical (72.0 %), files 368 of 440**, on the code
+  of -197.  The level of an unread distribution of this kind, three times measured: 74.8, 76.6, 72.0.
+  **NEW ORDINARY SILENT WRONGS: 4 = 3.0 per 100** (#8620 q{} and its own delimiter; #8621 `$INC{"M.pm"}` while
+  M runs; #8622 a file `my` captured in a `use` line's arguments; #8623 prototypes in `eval 'package T; ...'`).
+  Forecast, kind 3: 11 in 387 = 2.84 per 100 (1.42 - 5.09); the three draws read 1.6, 3.9, 3.0 -- NO FALL
+  VISIBLE; "below 3" needs 100 more units with none or 158 with one.  Of the 37 failing: 24 listed, 9 new, 4
+  open-key.  The 15 time-outs run alone: 1 passes (cold first loads, #7433).
+- THREE distributions each: #8628 (a sub's stash element is a code ref, not its glob: core NEXT stops; listed as
+  ns-live-stash-hashes) -> RE-LABELLED ORDINARY by me (the sample rule: a cause that breaks 2+ programs is
+  fixed); imported prototypes the parse cannot read (import #7300); warnings PCL does not raise.
+- Records: CLAUDE.md (CPAN-R4, `cpanrd`; trimmed for the limit: 39,949), the calendar (row `sample-cpanrd`;
+  `fresh-draw-cpanr` done, digit f alone reserved), the cost row.  STATUS.md carries no per-sample numbers.
+  OWED: `ns-live-stash-hashes` still says "met in no sample" -> corrected by the batch that fixes #8628.
+- s556r2 told to rebase on this (the same tool files) before its MERGE-READY.
