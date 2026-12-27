@@ -1148,3 +1148,30 @@ v2-24600.
 - s556k: five members committed, CLOSE-WITH-ROWS leg (two timeouts = programs that now run past their old failure:
   to be keyed).  s556l: commits and records written, the bars owed.  s556g h j n t2: in tables / bars.
 - Six slots full, three legs waiting, load 12 of 16, 8.7 GB available: the processors are the limit, not memory.
+
+## 09:05 -- s556m MERGED (`12fc49d65`, tools + baselines + docs; no gate: nothing under `Pl/`, `cl/`, `lib/`): THE OPERATOR MATRIX WHOLE -- 238 operators, 99,563 cells, 92.5 % identical or ruled, none without a key
+
+- s556m (Opus 5.6, resumed after the kill; 267,238 tokens, 53 calls, 3,713 s for the resume): identical 85,663 of
+  the 98,987 cells perl accepts (86.5 %), identical or ruled 91,595 (92.5 %), on an open task or a `ROW:` 7,392, 138
+  operators with nothing left.  77 causes; 45 new beside the study's five: **1 ordinary (#8587, fixed as -198), 44
+  rare** -- a rare cause is a `ROW:slug` line with its reproducer in `op-matrix-keys.tsv`, never a task (plan 1c (3);
+  `ClosedSet::key_problems` checks a ROW key has its line).  THE FORECAST of study 4 HELD for all causes (50 against
+  about 60, 19 - 140) and read far below its middle for ordinary ones (2 against about 12, 0 - 67).  Top of the
+  list by cells: ns-strict-refs 4,715, #8538 1,733, #2463 899, #5813 882, a ROW (open with a mode perl does not
+  know) 690, ns-integers-unbounded 689.
+- Re-run on -199: 78 operators (file / handle, bare word or number as a handle): 22 cells became right, none wrong.
+  My TERM of 08:01: a dead server cannot make a wrong cell in a batch (the client falls back to an ordinary
+  transpile; a batch that loses cells is asked again); the seven operators in flight re-run all the same, 0 moved.
+  Its cure of its own leak: each group of operators is a process (the servers end with it); the test row fails with
+  the groups in one process (8 alive against a limit of 4).
+- MY READ: the `ClosedSet.pm` and `run-all` hunks whole (`rm_tree`, the ROW key, a table joins by its causes file);
+  the leg `fable-pre-m` on its rebased tip: `tools/t/op-matrix.t` 27, `closed-set.t` 80, license, hardcoded paths,
+  verdict register 116, executable: 267 rows PASS, 263 s.  #8539 closed.
+- **ONE NOTE OF ITS REPORT WAS A LIVE ORDINARY SILENT WRONG: #5760** (`utime` of a missing file is true: the touch
+  idiom `utime(undef, undef, $f) or open ...` never makes the file; filed rare in s543).  My probe
+  (`scratchpad/pm/a.pl`, eight lines, six differ on main).  RE-LABELLED ordinary by the precedent of #8587;
+  **s556o launched** (`ab52c25c384f8d815`, brief `s556/s556o-prompt.md`, ids 8890-8899, v2-26000; the siblings
+  `chmod` `chown` `unlink` `kill` in its table).  TRIAGE: 15 ordinary silent.
+- OWED: the steering total of TWELVE tables (the agent's sum is 23,349; the whole run on merged main is leg
+  `fable-closed-m`), then CLAUDE.md / REFERENCE; s556t2 rebases its `ClosedSet.pm` hunk over this merge.
+- NEXT FREE id (mine): 8900.  IN FLIGHT (nine): s556g h j k l t2 z n o.
