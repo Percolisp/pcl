@@ -10,7 +10,7 @@
    "id" : "8569",
    "mechanism" : "byte-strings",
    "mechanism_reason" : "the sink rule for file names used where perl has another rule",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "%ENV: a value or key of text whose letters are all below 256 is exported and read back as UTF-8 octets; perl downgrades it",
    "triage" : "in",
    "triage_reason" : "silent wrong in core %ENV"

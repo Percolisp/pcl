@@ -10,7 +10,7 @@
    "id" : "8527",
    "mechanism" : "operand-grammar",
    "mechanism_reason" : "the operand of `return` is cut nowhere: the extent of a list operator's argument",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (ordinary): `return X or Y` / `return X and Y` returns the value of `X or Y` -- perl reads it as `(return X) or Y`: it returns X and never runs Y",
    "triage" : "in",
    "triage_reason" : "core grammar, a silent wrong value"

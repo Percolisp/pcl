@@ -7,7 +7,7 @@
    "id" : "2685",
    "mechanism" : "byte-strings",
    "mechanism_reason" : "@ARGV decoded",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOW / design question (found by a s507 review probe, PRE-EXISTING on main 2e71d4aa): @ARGV elements arrive DECODED as UTF-8 characters -- `pcl -e 'print length($ARGV[0])' été` prints 3 where perl prints 5 (bytes; 3 only under -CA) -- so perl's default byte semantics for command-line arguments, and `-C0`, are not reproducible",
    "triage" : "decision",
    "triage_reason" : "@ARGV elements arrive decoded as UTF-8 characters: a design question"

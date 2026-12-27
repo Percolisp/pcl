@@ -10,7 +10,7 @@
    "id" : "8540",
    "mechanism" : "byte-strings",
    "mechanism_reason" : "names cross the system boundary decoded and encoded as UTF-8, where perl passes bytes",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: file names are CHARACTERS in PCL, bytes in perl -- readdir / glob / @ARGV of `café.txt` print the wrong byte (351 octal), `-e \"café.txt\"` misses the file, `open '>'` creates a doubly encoded name",
    "triage" : "in",
    "triage_reason" : "file names are core I/O (section 3)"

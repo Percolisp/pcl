@@ -20,3 +20,4 @@ s556p7	s556	2026-12-27	346721	54	742	0	-	plan study 7 (#8511): the structural ch
 s556u	s556	2026-12-27	249275	126	2103	2	-	#8502 #8503 closed: the companion`s shortfall causes corrected (324,376 uniprops rows are HARNESS #8561), 232 rows re-keyed, the closed-key gate on; #8561-#8567 filed; fast-forwarded
 s556p6	s556	2026-12-27	325804	72	1273	1	-	plan study 6 (#8510): perl`s own suite as a worklist -- 87 IN tasks own 12,093 rows, two hold 92 %; #8580 filed (re-labelled rare by the reviewing session); cherry-picked
 s556p5	s556	2026-12-27	319025	106	5559	0	-	plan study 5 (#8509): two fuzzers (111,460 cases, 0 new) and the place cross product (6,126 cells, 81.1 % identical, 37 causes, 12 new, all rare); tools/closed-set/place-cross.pl; cherry-picked
+s556e	s556	2026-12-27	183320	114	4740	4	196	#8527 #8540 #2685 #8569 closed (return X or Y; strings from the system are bytes; %ENV downgrades); #8568 filed (rare)

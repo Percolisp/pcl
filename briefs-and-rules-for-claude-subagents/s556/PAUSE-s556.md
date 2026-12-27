@@ -463,3 +463,291 @@ v2-24600.
   and the plan studies 1 and 2 by cherry-pick.  LEFT: s555ae (running its own gate), s555ad member 3 (its cost
   table in the quiet window), s556i, s556t, s556p3 / p4 / p5; then the round, then the quiet window (s553q and
   the owed timings).
+
+## 00:12 -- -194's CI GREEN (run 52014615954, 14m22s); -195 pushed (`17d8badde`); five worktrees archived and removed
+
+- Archived to `~/pcl-agent-scratch/wt-archive/` and removed with their branches: s555aa, s555af, s556b, s556d,
+  s556a (19 worktrees left, 183 GB free).  -195's CI run is read before -196.
+- Alive at 00:11 with a leg each: s555ae (`f1`: emission A/B, since 23:03), s556i (`cells`), s556t (`three`),
+  s556p4 (`ops`), s556p5 (`x`); s556p3 between legs; s555ad waits for the quiet window.
+
+## 00:14 .. 00:29 -- the details plan made FINDABLE (the owner); s556i IN: no new ordinary silent wrong; three cluster design tasks filed
+
+- **THE OWNER, 00:13 (paraphrased): make certain this examination of how PCL becomes viable is found when the
+  question is asked again in a month.**  DONE (`findable.pl`, one commit): section 0 of
+  `docs/details-plan-s556.md` (where it stands, the short answer, updated in place), a CLAUDE.md index line
+  (39,987 characters after three trims), a REFERENCE entry, DECIDED keywords, the calendar row `details-plan`
+  (every third session), the memory note `project_details_plan_s556` with its index line (MEMORY.md 22,589 bytes).
+- **s556i MERGE-READY `137fe7be8`** (284,001 tokens, 138 calls, 13,448 s; measured on -190), cherry-picked (the
+  session log conflicted at its top: both kept).  Calendar 22 due of 37, none BROKEN.  Everyday 116 (second run).
+  Closed sets `--quick` 3,265 of 3,592, NEW 0 (12 cells became identical against the round's run on -173; 400
+  cells are new columns).  The scaling map, all 240 axes against s554i's: WORSE one -- #8370 (rare, loud: deeply
+  nested `foreach` compiles twice as slowly since s554f / #6903: 80 nested 1.9 -> 3.8 s; real nesting at most
+  11); BETTER ten `data-str-*` axes k 2 -> 1 (s555j) and `data-obj-isa-depth` (s555w); a new cap `for-modifiers`
+  at 600 (#6760).  `--done` run for scaling-map, closed-sets-quick, mechanism-read (commit `44a04c0f0`).
+- Its read of four flagged clusters (in its report; the gist is in the design tasks): location-caller-warnings =
+  THREE pieces (the frame stack, the raise path, the missing warnings state); referent-kind = ONE (the box does
+  not record what a reference refers to: #249); size-limits = not one (largest: the one big top-level form,
+  #6760 #7992); phase-model = two (block bodies through the old text path; queues and abnormal ends).
+- The calendar's `mechanism-cluster` named THREE clusters without a design task at 00:20 (the store moved):
+  FILED #8534 (location-caller-warnings), #8535 (local-forms), #8536 (interpolation-scan: every reader of
+  interpolated text that is not the scanner, in `Pl/` and in `cl/`) -- each blocks #8511.  The row reads ok.
+  NEXT FREE id (mine): 8537.
+- LAUNCHED 00:30: **s556p7** = #8511 (`a0b49b44d0b646746`, ids 8554-8560): the structural rank; its FIRST table is whether the structural batches already done lowered their clusters` rate.
+
+## 00:31 .. 00:34 -- s556t IN (`a0e7ccb3b`, tools + docs, no gate): the queue's waiting measured; the sample canary measured NO and not built
+
+- Rebased by me (`git -C`), fast-forwarded; `tools/t/queue-waiting.t` + five guards PASS; #8454 #8450 closed;
+  260,548 tokens, 99 calls, 6,205 s.
+- **#8454, `tools/queue-waiting.pl`** (`docs/method-review-s556.md` 11.1), s553 .. s556 at 23:00: 636 bounded
+  legs waited 74:48 and ran 183:33 (h:mm); 35 exclusive legs waited 8:15 and ran 6:00.  Of the bounded waiting
+  35 % stood behind an exclusive leg (8:02 while one WAITED, 18:03 while one ran), 65 % was full slots.
+  RULING KEPT (it was this session's practice already): exclusive legs in ONE window a session; and a brief says
+  `HEAVY_BOUNDED=1` for every companion one-file leg (`s555j-bars1` cost the others 190 leg-minutes).
+- **#8450, the sample canary: NO.**  A ten-minute draw (first file of each passing distribution of CPAN-R / -D /
+  -X, 109 files) would have caught NONE of the three regressions the method review named (#7740 #7742: each in
+  one file of 655, the distribution's SECOND file; #7741: only in a held-out draw); the uncut two-files draw (36
+  min warm) catches two of three.  A new generation empties the module cache: 186 files then take ~50 min.
+  So the merge gate gets no canary; the samples' re-runs stay with the round.  Closed as measured.
+- LAUNCHED 00:35: **s556u** = #8502 #8503 (`a20c33733a87f78e9`, ids 8561-8567; brief `s556/s556u-prompt.md`): the companion records` hygiene, which plan study 6 (#8510) waits for.
+
+## 00:36 .. 00:38 -- PLAN STUDY 4 IN (s556p4, #8508): the operator matrix by generation -- 20 operators, 10,711 cells, 88.6 % identical; ONE new ordinary silent wrong (#8540: file names are characters, not bytes); FOUR ordinary open
+
+- `a2d1a67d5` cherry-picked (310,591 tokens, 67 calls, 1,847 s).  perl 5.40.3 has 422 ops, 34 internal, 291
+  operators with operands; 66 of the 291 have NO cell in any closed-set table, 34 more only with an overloaded
+  operand.  238 can be run: 30 operand values x 8 contexts = 48.8 million cells in full, about 116,000 as a
+  pairwise cover.  TWENTY operators run: 9,488 of 10,711 identical; of the 1,223 differing 298 ruled, 733 from 11
+  known open tasks, 176 from 5 NEW causes, 16 not ours.  13 CPU-minutes, 7.4 minutes of wall time.
+- YIELD: 5 new causes (1 ordinary, 4 rare) = 23 per CPU-hour (4.6 ordinary), about 7 per agent-hour (1.4
+  ordinary); a fresh CPAN draw (R3) gave 7 per agent-hour with 3.0 ordinary.  SO: generation replaces HAND tables
+  and neighbour probes for the rare; it does not replace the draw.  The whole table: ~2.3 CPU-hours + ~4
+  agent-hours of cause reading, about 60 new causes (19 - 140), about 12 ordinary (0 - 67; rests on ONE find).
+- **#8540 (ordinary, silent; my probe added to it):** PCL is consistent with itself, but the name ON DISK of
+  `caf\xc3\xa9.txt` is doubly encoded -- wrong at the boundary with every other program.  It is the old question
+  #2685 (strings from the system are bytes?), which was filed as a measurement-then-ruling and called low.
+- FILED by me from the study's table: #8537 (rare silent: `sort(KON, $y)` -- perl sorts the string "KON"; probed:
+  perl `KON aa`, PCL `aa`), #8538 (three rare loud ones in one task).  #2015 (`bless {}, CLASS` with a user
+  constant gives class "CLASS"; re-probed) had no frequency: set RARE with the reason.
+- TRIAGE NOW: **4 ordinary** -- #7562 #7563 (s555ae, in its gate), #8527 (`return X or Y`, found by study 3's
+  parse comparer in its own smoke program, study still running), #8540 -- **+ 210 rare**.  My ids: next 8539.
+
+## 00:39 .. 00:40 -- -195's CI GREEN (run 52016333254); pushed `8a055be6b`; s556e LAUNCHED (the two new ordinary silent wrongs)
+
+- Pushed: the -195 follow-ups (the findable plan, s556i, s556t, studies 1, 2, 4, the briefs).  Its CI is read
+  before the next merge push.
+- **s556e** (`ad61abb5c68e36b5c`, ids 8568-8579, v2-25300; brief `s556/s556e-prompt.md`): member 1 #8527
+  (`return X or Y`: ask the existing list-operator ceiling; count the sites in `lib/` and the corpus), member 2
+  #8540 + #2685.  **RULING (mine; it settles #2685's question): perl's rule is the rule -- a string from the
+  system is BYTES, a string handed to the system is its bytes (UTF-8 for a character above 255); where perl's
+  answer depends on the UTF-8 FLAG of a string of characters below 256, PCL cannot tell: that residue is LISTED.**
+  The table of every source and sink comes first; one pair of helpers at the boundary; the loader's paths and
+  cache keys, `use utf8` + `binmode` output and the `-C` switches are the cases that must not move.
+- GENERATIONS RESERVED: s555ae v2-25200 (renumbered at its rebase), s555ad member 3 v2-25250, s556e v2-25300.
+- IN FLIGHT at 00:40: s555ae (its gate), s555ad m3 (waits for the quiet window), s556p3 / p5 / p7 (studies),
+  s556u (hygiene), s556e (fix).
+
+## 00:41 -- PLAN STUDY 3 IN (s556p3, #8507): the parse compared with perl's own -- 13,683 statements of 190 files, NONE of PCL's differs in grouping
+
+- `93f874b24` cherry-picked (315,997 tokens, 78 calls, 2,538 s).  METHOD (s545 had judged whole trees not
+  comparable): PCL's tree is written back into the source as parentheses and BOTH texts go through
+  `perl -MO=Deparse,-p`, so perl's own rewriting cancels out.  200 files by a rule written first; 10 cannot be
+  compiled by perl standing alone; 190 files, 13,683 statements, 6,595 of 9,470 operators compared through PCL's
+  trees (2,665 more are statement-level `=`): 1 differs and it is Deparse's rewriting; 0 are PCL's = below 0.22
+  per 1,000 at 95 %.  The comparer's own errors: 17 false reports on first contact, all read and corrected.
+- Planted errors: all 41 files whose grouping changed were reported.  Known open nesting wrongs: it saw #6309
+  and half of #8202 and MISSED #404, #5700 (= #7781), #1692 (postfix chains and code inside interpolated strings
+  are not seen).  NOT measured: bareword, block-or-hash, call context (designs and site counts only); test files.
+- WHICH WAY IT POINTS: "parsing is done" has a number for GROUPING and four minutes buy it for 200 files (a place
+  in the round is feasible); the one real bug (#8527) came from the study's hand-written smoke line, not from the
+  files -- held code yields little, generated statements could be fed to the same comparer.
+- The comparer is in the archive (`wt-archive/s556p3-.../`: `PclTree.pm`, `one.pl`, `run.sh`, `draw.pl`).
+
+## 00:42 -- PLAN STUDY 7 IN (s556p7, #8511): a structural change closes a QUESTION, not a cluster, and pays only when every asker is moved
+
+- `cb8cd5373` cherry-picked (346,721 tokens, 54 calls, 742 s; DECIDED and the session log conflicted: both kept).
+- DID THE EARLIER STRUCTURAL BATCHES PAY (wrong behaviours filed 2026-11-15 .. 12-27, before / after the merge):
+  overload dispatch (s543af): 10 of 194 -> 2 of 490, ordinary silent 6 -> 0: LOWERED (part may be less probing
+  there).  The builtin class table (s543ag), cluster operand-grammar: 11 of 198 -> 23 of 486, ordinary silent
+  3 -> 5: NOT lowered -- its own question (where a keyword's operand ends) fell 4 -> 2, and for `return` (#8527)
+  the reader never asks the table.  The s555 batches (raw slot, ancestors, `p-comma`, the glob body): too early
+  (17 tasks since).  The capture resolver (s372): not measurable (no mechanism field then).
+- THE RANK: 377 tasks of 24 clusters read, 203 marked "made impossible by one of 21 changes"; five changes hold
+  97 of them and 25 of the period's 83 ordinary silent wrongs: (1) place #7072 (18 open + 25 closed; 15
+  functions / 171 uses; perl has no table), (2) bareword #7073 (7 + 11; 11 / 54; partly), (3) the binding record
+  #7302 (6 + 7; 9 / 43), (4) the term reducer #7670 (5 + 7; 12 / 26; YES: `perly.y`), (5) the import record
+  #7300 (3 + 8; 9 / 35).  Beside any batch: the `shim-exports` guard #7071 (1 + 7, moves no product code).  NOT
+  now: handle and glob objects (20 open tasks for 399 uses).  Other orders: per use the term reducer is first;
+  by tasks that PROGRAMS found bareword is first (32 of the place cluster's 47 came from neighbour probes).
+- Limits: the marking check 35 of 40 (kappa 0.83, one reader: an upper bound); open tasks older than December
+  not judged.  Corrections to my brief: `p-chain` was never built (only `p-comma`, #6883); five suffix families
+  are left, not seven.  The counting scripts are in the archive (`load.pl`, `done.pl`, `rank.pl`, `final.pl`).
+
+## 00:45 -- THE OWNER MAKES THE REVIEW'S TARGET EXPLICIT: a verdict -- is PCL possible at all -- and, if so, the way there
+
+- Paraphrased: after everything is evaluated the owner wants an evaluation of whether PCL is even possible, and
+  if it is, how we get there.  WRITTEN INTO: section 0 of `docs/details-plan-s556.md` (section 1 now opens with
+  THE VERDICT per kind of program, on its numbers, with what would overturn it, against a named finish line; a
+  "no" for a kind is a legitimate result), task #8504, the memory note `project_details_plan_s556`.
+- What I told the owner at that hour as the INTERIM reading (studies 1, 2, 3, 4, 7 in; 5, 6, 8 not): see the
+  reply; it is not the verdict.
+
+## 00:49 -- RULING AMENDED for s556e member 2 (#8540): the SINK reads the content -- valid UTF-8 octets go out as they are, other text is UTF-8-encoded
+
+- s556e's interim question, with two measured lines: under the ruling as written (a string of characters below
+  256 goes out as those octets) `use utf8; open ">", "café"` goes from RIGHT on the base (5 bytes) to WRONG
+  (4 bytes, Latin-1), and `decode_utf8($ARGV[0])` then `-e` is not found.  Every DECODED name is in that residue,
+  not only the upgraded `"\xe9"`.
+- AMENDED (sent 00:49): sources unchanged (bytes).  Sinks, in the one helper: ASCII as is; a character above 255
+  -> UTF-8; else, if the characters read as octets are VALID UTF-8 the string is bytes and goes out as is, else
+  it is text and is encoded.  WHY: PCL strings carry no UTF-8 flag, so the sink can only read the content; this
+  keeps the base's right answers, fixes the double encoding, and is the reading `docs/not-supported.md` already
+  uses for undecoded source text (ONE predicate: rule 11).
+- THE COST, LISTED with an `ns-` id: (a) a deliberate non-UTF-8 byte name (`"caf\xe9"`: perl one byte, PCL two)
+  and the ROUND TRIP of a legacy Latin-1 name through `readdir` -> `open` (to be measured: not found, or a second
+  file); (b) decoded text that is valid UTF-8 as octets (`use utf8; "Ã©"`).  Both judged rarer in 2026 than a
+  `use utf8` literal name or a decoded argument.
+
+## 01:10 -- s556u IN (`76d5b1d47`, tools + baselines + one gate row): the companion's records corrected -- 324,376 of the 422,648 rows PCL never prints are OUR RUNNER, not a bug and not a missing feature
+
+- Fast-forwarded (it sat on main's tip); six test files 239 tests PASS on main incl. the verdict register in
+  strict mode; #8502 #8503 closed; 249,275 tokens, 126 calls, 2,103 s.
+- **#8502: BOTH records of `re/uniprops01-10` were wrong.**  The shortfall rows' key (#1036) is the case-folding
+  task; the file-level reason (a `\p{}` gap) is stale since #2060; the REAL cause: the runner's shadow tree has
+  no `lib/unicore/TestProp.pl`, so the files never run = `HARNESS #8561`.  The shortfall of perl's `t/` (422,648
+  rows), before -> after: not-supported 58,954 -> 34,696; bug 363,138 -> 59,672; harness 225 -> 327,949.  Three
+  more corrected: `uni/fold.t` stops at `charnames::viacode` (ruled not supported), `uni/variables.t` -> #1750,
+  `re/reg_fold.t` = one huge string eval that exhausts the heap (#6760).  `docs/STATUS.md` has the new table.
+- **#8503:** 233 rows of 19 files keyed on 18 closed tasks run and read: 1 left, 232 re-keyed.  THE GATE ROW IS ON
+  (`verdict-register-01.t`): from now on closing a task that still keys companion rows FAILS THE GATE -- my
+  `close-task.pl` already refuses.  13 such rows remain in `fail-baseline.tsv`, 1 in `row-shortfall.tsv`
+  (report only; #8567).  The 500-row cap is `run_one`'s (now one constant, `$PCLCauses::COMPANION_ROW_CAP`); the
+  census names the ten capped files.  Ten files move XDIFF -> DIFF: the round's companion counts will shift.
+- FILED by it: #8561 (harness: TestProp.pl), #8562 (harness: the stub `test.pl` lacks `display_rx`, hiding 3,348
+  rows of `re/reg_mesg.t`), #8563 #8564 #8565 #8566 (rare; triage spelling normalised by me), #8567 (hygiene).
+  TRIAGE: 4 ordinary + 213 rare.  HELD: a harness batch for #8561 #8562 -- AFTER s555ae (the same files).
+- LAUNCHED 01:11: **s556p6** = #8510 (`ab1a90f744eb4db18`, ids 8580-8586): perl`s own suite as a ranked worklist, on the corrected records.  My ids: next 8539, then 8587.
+
+## 01:32 .. 01:33 -- PLAN STUDY 6 IN (s556p6, #8510): perl's own suite is evidence against "impossible", none for "done", and a poor finder of ordinary bugs
+
+- Pushed `b15d9d008` at 01:12 (the CI run of the 00:39 push was green).  `2199d87fb` cherry-picked (325,804
+  tokens, 72 calls, 1,273 s).
+- 87 IN tasks own 12,093 rows of the suite: 4,703 failing + 7,390 hidden (what the hidden ones will be is
+  unknown).  TWO hold 92 %: #6760 (6,891 hidden; the one big top-level form; ordinary) and #1693 (4,192 failing;
+  UTF-16 source; rare); then #1648 183, #1582 106, #1694 93; median 4 rows a task.  Of the 87: 1 ordinary by its
+  field, 4 more met by a held program, 3 rare but met, 79 rare and met by none.  NONE of the four ordinary silent
+  wrongs open owns a row.  Recorded stops are often old: 1,126 of 1,618 hidden rows checked stand behind another
+  stop than their task says (largest #1720, 974 rows, a ruled code block).
+- Harness: 327,949 hidden rows; #8562 (one helper) exposes 3,348; #8561 also needs its generated file split
+  (s556u's sample: 2,388 of 5,484 rows pass -- not to be scaled up).  In NO count: `op/pack.t` (14,722 rows) and
+  `op/list.t`, quarantined since s320.  The 52 unexplained rows all read: rare causes or instrument noise.
+- **#8580** (filed `ordinary`; RE-LABELLED RARE by me): `local(*name) = @_` with ONE name does not alias the
+  caller's glob (perlsub's own old example).  My grep: NO site in perl 5.40.3's whole library, `lib/`,
+  `perl-tests/` or the held CPAN code; today's forms (`local *n = shift`, two names) are right.  TRIAGE: 4
+  ordinary + 214 rare.
+- OWED by a records batch (not launched): re-key the hidden rows of #1720 #1682 #1721 #1922, `base/lex.t`,
+  `op/lvref.t`; causes for the 52 unexplained rows.  My ids: next 8539, then 8587.
+
+## 01:38 -- PLAN STUDY 5 IN (s556p5, #8509): interactions can be generated, and what generation finds is rare -- ALL SEVEN MEASURING STUDIES ARE IN
+
+- `538209c68` cherry-picked (319,025 tokens, 106 calls, 5,559 s).  `tools/closed-set/place-cross.pl` (kept as a
+  tool: the coverage number; not in `run-all`).
+- The two old fuzzers: `difftest-ops.pl` 1,060 cases, 1 differs (a listed limit); `difftest-eval.pl` 276 seeds =
+  110,400 cases, 0 differ -- it knows 163 program shapes, all seen within 20 seeds.  THEY CAN STOP.
+- The cross product, place forms x positions (138 x 54): 6,126 cells perl accepts, 4,966 equal = 81.1 %; 1,160
+  differ in 37 causes: 23 open tasks, 2 listed limits, 12 NEW, ALL RARE (no site in the samples or perl's
+  libraries; not filed, they are in `place-cross.tsv`); 0.14 CPU-hours.  LOOKING BACK at s556b: the grammar makes
+  63 of its 147 hand probes (+35 on a sibling), and on the tree before s556b 450 cells differ that are right
+  today, #7742 and #8143 among them -- it would have shown both.
+- YIELD: 84 new causes per CPU-hour, ~30 per agent-hour, NONE ordinary; the four CPAN fresh draws: 53 new causes,
+  28 ordinary, in 3.0 hours of legs.  If a second cluster is tried: `lexical-cell-identity` (most ordinary
+  silent interactions in study 1's data).
+- THE PATTERN OVER THE SEVEN: every generated or enumerated finder gives mostly rare differences; programs give
+  the ordinary ones.  Draws FIND, generation shows a class finished and keeps it so.  NEXT: I write section 9
+  (study 8) and section 1 (THE VERDICT per kind, then the plan) and bring it to the owner.
+
+## 01:42 -- THE VERDICT IS WRITTEN (section 1 of `docs/details-plan-s556.md`) with section 9 (study 8); a PROPOSAL: six decisions are the owner's
+
+- **THE VERDICT:** PCL is POSSIBLE as a Perl for programs that need core Perl and pure-Perl modules (scripts:
+  reached to within the list of limits; pure-Perl CPAN code: possible to a stated RATE, never "everything"); it
+  is NOT possible on this road as "a Perl that runs CPAN" (two thirds of CPAN reaches XS; 18 % of random
+  distributions work today, about 25 % with every open task fixed).  A table per kind with what it rests on and
+  what would overturn it (1a); why fixing felt endless (1b: two flows counted as one); the way (1c): DRAWS find,
+  GENERATION shows a class finished, STRUCTURE prevents, the rare list is a LIST, the CPAN finish line is a rate
+  under a BUDGET of four rounds per kind; the order as eight steps; the cost (two to four sessions to the END of
+  the rule, most likely on a stated rate and not on zero: said in advance); what would change it (1d).
+- **THE OWNER'S SIX DECISIONS (1e):** (1) is the product "core Perl and pure-Perl modules, to a stated rate";
+  (2) the finish line per kind, the budget for kinds 3 and 4 in place of criterion 2 there; (3) rare differences
+  LISTED, their count off the status line; (4) the order of the structural changes, one at a time with the
+  asker-list bar; (5) scope-exit DESTROY decided after draw round 1 of kind 4 walked with stand-ins; (6) kind 5:
+  report and leave, or a separate evaluation of the XS road.  NO BATCH OF THE PLAN IS LAUNCHED BEFORE THE ANSWERS.
+- Section 9: the stop rule per class as a number with today's value (11 rows); cost per ordinary cause by channel.
+  #8512 closed (written by me); #8504 stays open until the owner has ruled.  DECIDED has the verdict's keywords;
+  the memory note opens with the verdict.
+- 01:43: the CI run of the 01:12 push green; pushed the studies 5 and 6 and THE VERDICT.
+
+## 01:50 -- s556e reports TRAIN-READY `28797e032` (v2-25300) with ONE decision: the `%ENV` follow-up -- TAKEN; resumed for the rebase and a sweep on the final tip
+
+- 169,661 tokens, 105 calls, 4,249 s (first stretch).  **Member 1, #8527:** fixed; 75 probe lines equal perl; NO
+  site moves in `lib`, the sweep's files, everyday, Rosetta or the script samples; SIX sites in the CPAN samples
+  (CPAN-R2 Reconcile-Accounts-Vin; `inc/Test/Builder.pm`'s line in CPAN-D Module-Install-MicroTemplate, CPAN-D2
+  Text-MicroTemplate-Extended, CPAN-X CGI-Application-PSGI; two in CPAN-X App-get_flash_videos), each changing
+  behaviour for some operand values -- NOT re-run: for the round.
+- **Member 2, #8540 + #2685:** fixed as ruled (amended).  Before: no helper at all (SBCL decoded every source; six
+  `run-program` calls encoded by themselves); now one image-wide setting for the sources, ONE sink helper
+  `%p-sys-bytes`, ONE child starter `%p-spawn`, the existing predicate `%p-bytes-look-utf8-p`.  The round trip of
+  a legacy Latin-1 name, MEASURED: `readdir` returns it exactly; `-e`, `open <`, `rename` say "No such file"
+  (loud); **`open >>` silently creates a second file** (listed: `ns-system-string-flag`).  No cost: `readdir`
+  10,000 names 3.9-4.7 -> 3.5-4.4 ms; `open`+`close` 10,000 109-124 -> 104-120 ms.  Also working now: a checkout,
+  cache, script or module in a non-ASCII directory; `-C0`; `-CA` as a real decode.
+- Bars: sweep TOTAL 18,857 (main 18,856), 0 new, GATE clean (END rc=0 01:37:33); corpus-diff identical over 111;
+  emission-ab 64 SAME; ir-conform 337 / 0 / 0; everyday 116 -> 116.
+- **THE DECISION:** under my amended ruling `%ENV` followed the file-name rule, and `use utf8; $ENV{X} = "café";
+  $ENV{X} eq "café"` went from true (perl, base) to FALSE.  perl DOWNGRADES an environment value when it can:
+  `%ENV` is its own sink rule (below 256 one octet each; UTF-8 only with a character above 255).  The follow-up
+  `2e53e2ff9` does that: TAKEN.  Sent 01:49: rebase on main, #8569 fixed by the batch, THE SWEEP once more on the
+  final tip, ir-conform + host-leak again, the two stmt-classify rows against the base, the two unmeasured lines
+  of the not-supported entry measured.
+
+## 01:55 .. 01:57 -- THE OWNER ACCEPTS THE VERDICT AND THE WAY; the plan is the queue
+
+- Paraphrased: the points and the way are accepted; the order of the structural changes does not matter, they
+  all need doing (4); scope-exit DESTROY to be brought up later (5); XS on the stack for when pure Perl works (6).
+  A question back: is it then not realistic to make PCL more like perl and remove the rare differences?
+- RECORDED: `docs/details-plan-s556.md` 1f (the answers) and 1g (my answer to the question: by the CAUSE through a
+  generated table and by structure yes -- 1,223 differing cells of twenty operators are 21 causes; one filed task
+  at a time no; the chosen representations no); DECIDED; #8504; the memory note; line 23 of THE ONE LIST answered
+  and removed.
+- FILED #8539 (the operator matrix whole, step 5 of 1c) and LAUNCHED as s556m.  Draw round 1 of kinds 3 and 4
+  (step 3) waits for s556e and s555ae to merge: a draw on today's main would meet #8527's six sites again.  The
+  bareword batch (#7073, step 4) needs its brief with the asker-list bar: next.
+- s556m = #8539 launched 01:57 (`ae012caa7cd919e6b`, ids 8587-8599).
+
+## 01:58 .. 01:59 -- s556e TRAIN-READY on its final tip; my probe; fast-forwarded as `08bd63aca` (v2-25300); gate 196 running
+
+- Second stretch: 183,320 tokens, 114 calls, 4,740 s in all.  Sweep on the final tip TOTAL 18,859 (+2 = `magic.t`
+  188, 189, "ENV store downgrades utf8"), 0 new, drops 5 (+0), GATE clean (END rc=0 01:58:28); ir-conform 337 / 0
+  / 0, host-leak 31; #8569 fixed by the batch (guard `wild-filename-01.t` row 23 fails on the base AND on the
+  first tip); `stmt-classify-01.t` row 64 is the guard, row 65 an inverse check.  The legacy Latin-1 name after
+  `readdir`, measured: `open ">"` silently creates a second file where perl truncates; `mkdir` returns 1 and makes
+  a second directory where perl fails "File exists" -- both in the `ns-system-string-flag` entry.
+- MY PROBE (`scratchpad/p196/a.pl` 10 lines of `return ... or/and/xor`, `b.pl` 11 lines of names, %ENV, glob,
+  unlink, system; `c.pl` the argument through `pcl`): MAIN differs from perl on 16 + 12 diff lines (and drops
+  `return or 5`); THE TREE EQUALS PERL on every line (`runpcl` passes no arguments: the two argument lines were
+  taken through `pcl`: 5 bytes, 4 after decode, as perl; main 4).
+- Rebased by me (no conflict), fast-forwarded; gate 196 queued 01:59 (`fable-gate196`, id `bl66r5nes`).
+  AT ITS MERGE: close #8527 #8540 #2685 #8569; ordinary count 4 -> 2 (s555ae's two); cost row 183,320 / 114 /
+  4,740.
+
+## 02:16 .. 02:20 -- MAIN-READY-196 = s556e, `08bd63aca` (v2-25300): gate 385 / 13,720 PASS, Rosetta 627, everyday 116 twice; TWO ordinary silent wrongs open
+
+- Gate 196 END rc=0 02:15:52 (`review/merge-gate-196.log`): 385 files / 13,720 rows PASS; Rosetta 627 of 650,
+  everyday 116 of 122 twice, every bucket 0, on v2-25300.  Sweep (the batch's, on its final tip) 18,859.
+- CLOSED #8527 #8540 #2685 #8569.  Triage: **2 ordinary** (#7562 #7563, s555ae's) + 214 rare.  THE STATUS LINE NO
+  LONGER CARRIES THE RARE COUNT (the accepted plan, 1c (3)): CLAUDE.md says "the rare ones are a LIST".
+- No cost flag (the batch's timings: nothing slower).  The known limit `ns-system-string-flag` is rare and stays
+  in `docs/not-supported.md` only.
+- THE BRIEF OF THE FIRST STRUCTURAL BATCH is in: `s556/s556s1-prompt.md` (#7073, one answerer for "what is this
+  word"; THE BAR is the list of askers before and after + a guard; v2-25400; ids 8600-8619) -- launched after
+  this commit, on a base with -196 in.
+- IN FLIGHT: s555ae (its board leg, then the container test), s555ad m3 (the quiet window), s556m (the operator
+  matrix whole), s556s1.  WAITING: draw round 1 of kinds 3 and 4 (after s555ae); the round; the quiet window.
