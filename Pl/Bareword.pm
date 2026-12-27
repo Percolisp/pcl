@@ -66,7 +66,8 @@ our %SLOT = (
   star      => [ [parens => 'call'], [weak_handle => 'handle'], [builtin => 'call'], [sub => 'call'], [handle => 'handle'], [below => 'handle'], [caps => 'handle'] ],
   # print's `{WORD}': capitals are no guess there, the image is asked
   block     => [ [weak_handle => 'handle'], [parens => 'call'], [builtin => 'call'], [sub => 'call'], [handle => 'handle'], [below => 'handle'] ],
-  # the `*' slot of a user's prototype (the same)
+  # the `*' slot of a user's prototype: a word nothing here knows is asked of
+  # the image, where an import may have put a sub
   user_star => [ [parens => 'call'], [builtin => 'call'], [sub => 'call'], [handle => 'string'], [below => 'string'] ],
   # the operand of a filetest, stat, lstat; in an eval string the image holds
   # the subs the unit cannot see
@@ -74,9 +75,9 @@ our %SLOT = (
                  [below => 'handle'], [caps => 'handle'] ],
   # the source of a dup open
   dup       => [ [parens => 'call'], [builtin => 'call'], [sub => 'call'], [any => 'handle'] ],
-  # the class operand of bless / tie: a word nothing here knows is asked of the
-  # image, where an import may have put a sub
-  class     => [ [parens => 'call'], [builtin => 'call'], [sub => 'call'], [package => 'class'], [below => 'class'], [handle => 'class'] ],
+  # the class operand of bless / tie (positive knowledge: no word is asked of
+  # the image here, Pl/t/parser2-01.t)
+  class     => [ [parens => 'call'], [builtin => 'call'], [sub => 'call'], [any => 'class'] ],
   # left of `->'.  A sub only an import's record names is left to the image
   # (p-class-invocant: is the sub there when the site is loaded?).
   invocant  => [ [builtin => 'call'], [stated => 'call'], [below => 'class'], [imported => 'not-known'], [handle => 'handle'] ],
@@ -109,8 +110,9 @@ our %SLOT = (
 
 # The slots whose question the run-time detector records (Pl::Environment
 # _detect_note): the ones where the parse goes on to build a call or a term of
-# the word.  In any other slot the prototype table is read silently.
-my %NOTED = map { $_ => 1 } qw(value term);
+# the word, or takes it for print's handle.  In any other slot the prototype
+# table is read silently.
+my %NOTED = map { $_ => 1 } qw(value term print);
 
 # THE QUESTIONS.  ($name, $site) -> true / false.
 my %FACT = (
@@ -163,7 +165,9 @@ sub kind {
     or die "PCL: Pl::Bareword: no slot '" . ($slot // 'undef') . "' for the word '$name'\n";
   my $env = $site->{env};
   # The detector's table is written by the asking (see %NOTED).
-  local $env->{detect_calls} = undef if $env && !$NOTED{$slot} && $env->{detect_calls};
+  my $noting = $env && $env->{detect_calls};
+  $env->get_prototype($name) if $noting && $NOTED{$slot};
+  local $env->{detect_calls} = undef if $noting;
   for my $row (@$rows) {
     return $row->[1] if $FACT{ $row->[0] }->($name, $site);
   }

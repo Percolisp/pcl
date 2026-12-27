@@ -45,7 +45,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 82;
+plan tests => 83;
 
 sub run_cl {
     my ($code) = @_;
@@ -781,4 +781,10 @@ print defined NOPE ? 1 : 0, "|"; open(F, "<", $0); my $s = F; print $s, "x" . F,
 sub lst { "lst(@_)" } print eval { my $r = lst F; 1 } ? "sub" : "method", "|";
 package A; sub None { A::None->inst } package A::None; sub inst { "inst of $_[0]" } package main; print A->None, "\n";
 package Bar; sub QQ { "barsub" } package main; my $v = QQ; print "$v\n";
+PROG
+test_cl(q{open / close of a handle a VALUE names; `goto &each' is the user's sub (#8604 #7443)},
+    <<'PROG', "11|111|mine 1 2\n");
+open("SN", "<", $0) or print "no"; my $l = <SN>; print defined $l ? 1 : 0, close("SN") ? 1 : 0, "|";
+sub G { 99 } open(G, "<", $0); print defined fileno(G) ? 1 : 0, defined fileno("99") ? 1 : 0, close(G) ? 1 : 0, "|";
+package H; sub each { "mine @_" } sub f { goto &each } package main; print H::f(1, 2), "\n";
 PROG

@@ -13,9 +13,9 @@ family have no textual `defun` anywhere).  The semantics of each op are its
 docstring in `cl/pcl-runtime.lisp`; the family RULES are `docs/ir-spec.md` §10
 and are quoted below per family.
 
-* names exported: **790**
+* names exported: **789**
 * families: **19** with an ir-spec §10 rule, **36** without one
-* with a machine-readable `Contract:` tail: **76** of 790
+* with a machine-readable `Contract:` tail: **76** of 789
 * UNCLASSIFIED (no family rule matches): **17**
 
 The contract columns come from a final `Contract:` paragraph of the op's own
@@ -446,7 +446,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-vec` | function | `(str offset bits)` | — | — | — | — | — | — | — |
 | `p-vec-set` | function | `(str-box offset bits value)` | — | — | — | — | — | — | — |
 
-## box (25)
+## box (24)
 
 *No ir-spec §10 row.*  the box/undef/coercion primitives — ir-spec §2.1, §2.2, §3
 

@@ -514,3 +514,4 @@ builtin's handle slot, a user's `*` slot, filetest and stat, class of bless / ti
 3,241 of the 3,828 cells.
 
     BEFORE (d713f3330, v2-25300): barewords: 2,656 of 3,241 identical (585: 286 loud, 285 silent, 14 dropped statements)
+    AFTER  (s556s1, v2-25500):      barewords: 3,052 of 3,241 identical (189: 86 loud, 103 silent, 0 dropped statements)

@@ -3141,10 +3141,9 @@ sub _class_name_bareword {
   my $name = $word->content;
   return '"' . (($self->environment && $self->environment->current_package) // 'main') . '"'
     if $name eq '__PACKAGE__';
-  my $kind = $self->expr_o->word_kind($word, 'class');
-  return undef if $kind eq 'call';
-  return qq{"$name"} if $name =~ s/::\z// || $kind eq 'class';   # o:: -> o
-  return ['p-bareword-value', qq{"$name"}];
+  return undef if $self->expr_o->word_kind($word, 'class') eq 'call';
+  $name =~ s/::\z//;   # o:: -> o
+  return qq{"$name"};
 }
 
 # The literal a bare `NAME` / `NAME()` folds to (task #4982), or undef.  The
@@ -3557,7 +3556,7 @@ sub gen_funcall_form {
     # goto &funcname — tail-call to a named sub.
     if (ref($arg_node) eq 'PPI::Token::Symbol' &&
         $arg_node->content() =~ /^&(.+)$/) {
-      my $target = $self->cl_name($1, 1);
+      my $target = $self->cl_name($1, 1, 1);   # `&' names no builtin (#7443)
       return ['p-goto-sub', "#'$target"];
     }
 

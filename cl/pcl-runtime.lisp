@@ -24355,6 +24355,7 @@ file that called it.  The same throw as p-last's, with the location set back."
          ((stringp v) (%p-resolve-fh v))
          ;; Ref-to-glob (\*STDOUT): unwrap to the glob designator.
          ((p-typeglob-p v) (%p-resolve-fh v))
+         ((numberp v) (%p-resolve-fh v))
          (t nil))))
     ((streamp fh) fh)
     ;; A BAREWORD (tasks #1423 #4844): the glob %p-bareword-handle-keys names --
@@ -24389,6 +24390,8 @@ file that called it.  The same throw as p-last's, with the location set back."
        (and (packagep pkg)
             (let ((key (%p-handle-key pkg (p-typeglob-name fh))))
               (and key (gethash key *p-filehandles*))))))
+    ;; a number is the name it prints as (`sub G {99} open(G, ...)', #8604)
+    ((numberp fh) (%p-resolve-fh (to-string fh)))
     (t nil)))
 
 (defun p-get-stream (fh)
@@ -26007,6 +26010,12 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
    CLOEXEC nil is for the ONE case that does not open a descriptor: the
    fdopen forms `<&=` / `>&=`, where the handle IS the source's descriptor and
    perl leaves whatever flag that descriptor already carried."
+  ;; A handle named by a VALUE that no variable holds -- `open("FH", ...)',
+  ;; `open(NAME(), ...)' -- or by a number: the symbolic name of the string
+  ;; arm below (#8604).
+  (let ((v (if (p-box-p fh) (p-box-value fh) fh)))
+    (when (or (numberp v) (and (stringp fh) (plusp (length fh))))
+      (setf fh (make-p-box (to-string v)))))
   (%p-register-open-stream stream)
   (when cloexec (%p-set-cloexec stream))
   (let ((std (%p-std-slot fh)))

@@ -1092,6 +1092,10 @@ Before starts on 2026-11-15 (tasks closed earlier carry no mechanism).  The batc
 | a glob body shared by its aliases, s555ac, 12-26 | glob-stash-model | 27 of 672; 3 of 117; 19 / 8 | 1 of 17; 0 of 1 | NOT MEASURABLE yet |
 | one resolver for detector, rewriter, promoter (the rule of s372, 08-09, and s438) | lexical-cell-identity | no mechanism on tasks of that time | -- | NOT MEASURABLE from the records |
 
+**The bareword change (s556s1, #7073, 2026-12-27; too young to judge by the found rate).**  Its bar was the list of askers: 38 at compile time and
+2 at run time before, one of each after, all moved, with a guard that finds a new one.  Its table went from 2,656 to 3,052 of 3,241 cells; the 189
+left are eight causes, four of them words that only the running program can place.
+
 Two corrections to the task's list: `p-chain` was never built, only its batch 0, `p-comma` (#6883); and "the builtin class table" holds how a
 keyword PARSES, not what it answers.
 

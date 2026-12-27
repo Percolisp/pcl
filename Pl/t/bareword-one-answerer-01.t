@@ -46,7 +46,7 @@ my @want = (
     [ user_star => above => 'call', fh => 'string', NOPE => 'not-known', nope => 'not-known' ],
     [ file      => above => 'call', fh => 'handle', NOPE => 'handle', nope => 'not-known' ],
     [ dup       => above => 'call', nope => 'handle' ],
-    [ class     => above => 'call', LATER => 'class', Pkg => 'class', nope => 'not-known' ],
+    [ class     => above => 'call', LATER => 'class', Pkg => 'class', nope => 'class' ],
     [ invocant  => above => 'call', LATER => 'class', lc => 'call', fh => 'handle', Pkg => 'not-known' ],
     [ head      => above => 'call', lc => 'not-known', LATER => 'handle', nope => 'not-known' ],
     [ after     => Pkg => 'class', above => 'call', lc => 'call', if => 'call', Bar => 'class', Nope => 'not-known' ],

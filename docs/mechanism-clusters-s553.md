@@ -236,6 +236,14 @@ K = what it looks at: shape (capitals), sub (declared subs, by position), proto 
 
 38 compile-time askers, 2 at run time.
 
+**THE ASKERS, after the change (s556s1; #7073).**  ONE at compile time, `Pl::Bareword::kind(NAME, SLOT, SITE)`: all 38 are gone or are a slot
+name at their call site (40 sites: PExpr 29, ExprToCL 6, Parser 2, Parser2 2, TokenUtils 1; the slots are data, `%SLOT`, 21 of them).  R2 is folded into R1: `not-known` is
+emitted as `(p-bareword-value "NAME")`, and the filetest slot reads the same form (`%p-image-bareword-names-sub-p`); its capitals test is deleted.
+Of the helpers above, `fh_bareword_shape`, `print_slot_handle`, `all_caps_shape`, `all_caps_call_guess`, `class_bareword_shape`,
+`_bareword_callable_here` and the export `p-defined-fh` no longer exist.  The guard `Pl/t/bareword-one-answerer-01.t` fails on any line of `Pl/`
+outside `Pl::Bareword` that reads the sub, handle or package tables for a word, or guesses from capitals (22 such lines on the base).
+The table `barewords`: 2,656 -> 3,052 of 3,241 cells; no cell went from equal to differing.
+
 NOT askers (read, then left out): `_readline_bareword_name_p` (spelling of an identifier between `<` `>`, asks nothing of the word), `_is_paren_list_term` and `_stringify_trailing_colon_package` (find the slot), `_word_is_method_name` (the slot), `require W` / `goto W` / `next W` (the slot admits one reading), `gated_keyword_at` (is a KEYWORD on, but it reads #5), `Pl/PPIExpect.pm` (the checker of PPI, no emission), `known_subs` in VarAnnotator (what a known sub DOES), `_detect_table_form` (writes the detector's table), the import and prototype merges in Parser.pm (they WRITE the records).
 
 

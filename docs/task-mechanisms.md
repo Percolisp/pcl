@@ -69,10 +69,10 @@ The gate (`Pl/t/verdict-register-01.t`) fails on an open task created on or afte
 
 ### `bareword-resolution`
 - **Is:** whether a bare word is a call, a string, a class or a handle is decided differently at different sites.
-- **Where:** `Pl/PExpr.pm` `_bareword_callable_here`, `_mark_unplaceable_bareword`, `_read_star_slot_bareword`, `_extract_paren_filehandle`; `Pl/Environment.pm` `print_slot_handle`, `fh_bareword_shape`; `Pl/ExprToCL.pm` `_class_name_bareword`; `%p-expr-slot-defers-to-sub` and `p-bareword-value` in the runtime.
-- **Table:** proposed `barewords`: what is known of the word (sub above, sub below, import, constant, opened handle, class, nothing) x the slot it stands in.
+- **Where:** `Pl/Bareword.pm` (`kind`, the slots `%SLOT`) since s556s1; `p-bareword-value` and `p-class-invocant` in the runtime for a word it cannot place.
+- **Table:** `barewords`: what is known of the word (sub above, sub below, import, constant, opened handle, class, nothing) x the slot it stands in.
 - **Examples:** #641 #640 #6628
-- **Fix once:** one resolver with the slot as an argument, answering from what is declared and never from capital letters. The slot list is data beside the builtin table.
+- **Fix once:** DONE (s556s1, #7073): one resolver with the slot as an argument; capitals decide only where nothing is known. A new slot is a row of `%SLOT`, never a test at the site.
 
 ### `interpolation-scan`
 - **Is:** the extent or the content of code inside a string, a regex or a replacement is read wrongly.

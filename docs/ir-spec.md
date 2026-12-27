@@ -1080,14 +1080,15 @@ resolves the referent, and `is-ref` on the wrapper is its only discriminator:
   | `value` | as an operand, a list element | builtin, sub: call; declared BELOW, glob assigned at run time: string |
   | `alone` | as a whole statement or array subscript | any keyword: call; then as `value` |
   | `quoted` | left of `=>`, as a hash subscript | unqualified: string; builtin, sub: call; else string |
-  | `print` | after print / printf / say | builtin, sub: call; handle, below, CAPITALS: handle |
-  | `star` | in a builtin's `*` slot, in `print {WORD}` | `W()`, builtin, sub: call; handle, below, CAPITALS: handle |
-  | `user_star` | in a user sub's `*` slot | `W()`, builtin, sub: call; else string |
+  | `print` | after print / printf / say | builtin, sub: call; handle, below, CAPITALS: handle; and a constant or `()` sub straight before a STRING is the handle (`print KON "a"`) |
+  | `star` | in a builtin's `*` slot | `W()`, builtin, sub: call; handle, below, CAPITALS: handle |
+  | `block` | alone in `print {WORD}` | `W()`, builtin, sub: call; handle, below: handle; else not-known |
+  | `user_star` | in a user sub's `*` slot | `W()`, builtin, sub: call; handle, below: string; else not-known |
   | `file` | after a filetest, in stat / lstat | `W()`, builtin, sub: call; in an eval string not-known; handle, below, CAPITALS: handle |
   | `dup` | as a dup open's source | `W()`, builtin, sub: call; else handle |
   | `class` | as the class of bless / tie | `W()`, builtin, sub: call; else class |
   | `invocant` | left of `->` | builtin, sub stated here: call; below: class; imported: not-known; handle |
-  | `head`, `after`, `after_new` | WORD1, WORD2 of `WORD1 WORD2` | sub: call; a package perl knows: class; ... |
+  | `head`, `after`, `after_new` | WORD1, WORD2 of `WORD1 WORD2` | sub: call; a handle, or a package perl knows: a method's invocant; ... |
   | `sort` | after sort | keyword, builtin: call; else its text names the comparator |
   | `term` | before `/ % < x *` | a `()` sub, a constant, a FUNC0 keyword: call |
   | `label`, `gated`, `leaf` | goto's operand; a keyword only a feature makes one; a word a parse left alone | |
@@ -1101,8 +1102,8 @@ resolves the referent, and `is-ref` on the wrapper is its only discriminator:
   is a Foo.
   *The run-time arm* is the one place the question is asked again:
   `(p-bareword-value "NAME")`, "the sub if the image holds one, else the text",
-  stands for `not-known` in a value slot and in a `file` slot (where
-  `%p-fh-arg`'s `:expr-slot` arm reads "else the handle").  An invocant's
+  stands for `not-known` in a value slot, in the `block` and `user_star` slots, and in a `file` slot (where `%p-fh-arg`'s `:expr-slot` arm reads "else
+  the handle").  An invocant's
   `not-known` is `(p-class-invocant "NAME")`.
 - **A BAREWORD standing alone as a whole STATEMENT is a STRING CONSTANT, not a
   call**, wherever the name is not callable at that point (normative, s473h /
