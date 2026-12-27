@@ -10,7 +10,7 @@
    "id" : "8655",
    "mechanism" : "lexical-cell-identity",
    "mechanism_reason" : "the embedded `my` of a `local` initialiser is one cell for the whole program, not a fresh lexical per entry",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: a `my` embedded in the initialiser of a `local` is NOT fresh at each call -- `sub g { local $H::r = \\ my $s; $$H::r .= \"in\"; $H::r }` returns the same reference every time",
    "triage" : "in",
    "triage_reason" : "valid perl; silent, output of two calls runs together"

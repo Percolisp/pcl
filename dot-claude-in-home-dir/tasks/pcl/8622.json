@@ -10,7 +10,7 @@
    "id" : "8622",
    "mechanism" : "phase-model",
    "mechanism_reason" : "the argument list of a use statement does not see the file lexical declared above it",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: a `my` variable captured in the arguments of a `use` line is ANOTHER variable -- `my $n; use M hook => sub { $n++ }; ...; print $n` prints nothing, perl the count; `use M x => \\$n` hands over a reference to a cell the program never touches",
    "triage" : "in",
    "triage_reason" : "valid perl; silent"

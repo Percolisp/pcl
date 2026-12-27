@@ -10,7 +10,7 @@
    "id" : "8660",
    "mechanism" : "lexical-cell-identity",
    "mechanism_reason" : "the capture test of a file lexical refuses when a sub has its own variable of the name and the file has a string eval",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD: a module with a file lexical `my %seen`, a sub that reads it, ANOTHER sub with its own `my %seen` and an `eval EXPR` at file level is refused whole -- \"Parser2 TODO: file lexical 'seen' captured by sub prompt\"",
    "triage" : "in",
    "triage_reason" : "valid perl; the whole file is refused"

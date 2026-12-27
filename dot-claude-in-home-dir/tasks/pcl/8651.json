@@ -10,7 +10,7 @@
    "id" : "8651",
    "mechanism" : "lexical-cell-identity",
    "mechanism_reason" : "the `my` of a condition is in scope for its own initialiser; perl introduces a name only after the statement (here: the condition)",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: a `my` in the CONDITION of if / elsif / unless / while whose initialiser reads the outer variable of the SAME NAME reads the new, empty one -- `while (my $n = $n->{next}) {...}` never runs, `if (my $x = $x) {...}` is false",
    "triage" : "in",
    "triage_reason" : "valid perl; silent"

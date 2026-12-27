@@ -1253,3 +1253,33 @@ v2-24600.
   (nil or undef), the call and the store only on that arm; then the timing, the 320-access compile case (+57 % as
   reported) and the targeted bars again.
 - CI of the -200 push: in progress at 11:30.
+
+## 11:48 -- s556h MERGED = MAIN-READY-201 `d8fe81f4f` (v2-25750): which variable a `my` is; #8651 #8655 #8622 #8660 closed
+
+- Report 11:15 (TRAIN-READY `fa326cdb9`, one commit, `Pl/Parser2.pm` about 160 lines, no new scope walk / suffix
+  family / repair pass: the re-read rename of #4642 asked of compound heads through the Binder; `_with_embedded_mys`
+  shared by a plain statement and a `local`; a `use` / `no` line counted as a BEGIN block; a segment container's
+  cell published to the evals that see it).
+- MY PROBE (`scratchpad/p202/a.pl`, 18 shapes): main REFUSES the file (`file lexical 'seen' captured by sub bump`);
+  with the two refused lines out, main is silently wrong on EIGHT lines (a head `my` re-reading its outer namesake in
+  while / elsif / C-style for / foreach list / a parenthesised match; one cell for every execution under `local`,
+  a foreach list, an `our` initialiser, a closure maker).  The tree: identical to perl (my line 6 was a `my` in a
+  statement modifier, undefined in perl: not counted).
+- MERGE GATE (leg `fable-gate201`, 11:26 .. 11:47): 387 files / 13,841 rows, **386 files pass and ONE fails:
+  `review-calendar-01.t` -- `sample-pwcb` at 8 of 4 merges with no grace** (the fresh draw of this session; the round
+  in flight has it queued).  A records guard, no code: the row got its s556 grace (commit `f0b1643d0`) and the two
+  guards pass.  The full gate was NOT run a second time for it.  ROSETTA 630 of 650; EVERYDAY 116 of 122 twice.
+- Sweep: the batch's own, before its rebase over s556l (18,861 against 18,861, clean); main's number with both is
+  18,863 BY ADDITION -- the first sweep on a tree that holds s556l AND s556h is the next parser batch's (g / j / k
+  were told to sweep their rebased tips for exactly that reason).
+- Filed by the batch at my asking (its six leftovers were unfiled): #8770, #8771, #8772, a note on #7429.  #8772 I
+  probed (`scratchpad/p203`): `while (my $j = 2 - $n) { $j++ }` and `while (my $left = $n - 1) { $left *= 2 }`
+  DIE (`Modification of a read-only value`) on main before and after; seven neighbours (shift, a concatenation, a
+  comparison around the `my`, index, until, an `if` head, a list) are right.  LOUD and tidy; labelled rare -- a
+  CANDIDATE for "ordinary" at the hand-over (a countdown loop is not exotic).
+- s556o (#5760 utime) reported 11:38, TRAIN-READY `5eb1c2650` on s556h's tip.  MY PROBE (`scratchpad/p204/a.pl`, 18
+  lines): main differs on 8 and dies under autodie; the tree identical but the listed ns-autodie file scope.  Two
+  lines right on main are wrong on its tree (`do { undef }`, `scalar(undef)` as a time: epoch, not now), listed by
+  it as `ns-utime-own-undef` -- accepted as rare.  NEXT: -202 = s556o.
+- CLOCK: the times I wrote in the two sections before this one were about fifteen minutes ahead (written from
+  memory); this section's are read from `date` and the logs.
