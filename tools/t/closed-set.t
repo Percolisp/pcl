@@ -74,6 +74,29 @@ is($v{'t-good-refused'}, 'PERL-REFUSES', 'a cell perl refuses is out, and does n
 like($v{'t-good-exit'}, qr{^(?:SAME|STDERR-ONLY)\z}, 'an uncaught die agrees (its message names the file: stderr may differ)');
 cmp_ok(scalar(@{ $st->{fallback} }), '>=', 1, 'the fallback ran (' . @{ $st->{fallback} } . ' cells)');
 
+# ── cells with module files: a directory each, run twice in a cache of its own ─
+mkdir "$tmp/two";
+{
+  my $mark = q{my $d = $ENV{PCL_CACHE_DIR}; my $first = $d && !-e "$d/mark"; if ($first) { open my $o, '>', "$d/mark"; close $o }};
+  my $mod  = { 'mods/TwCs.pm' => "package TwCs;\nuse Exporter 'import'; our \@EXPORT = ('twf');\nsub twf (\$) { return \"<\$_[0]>\" }\n1;\n" };
+  my $use  = 'use TwCs; my @r = (twf 1, 2); print "@r\n"; ';
+  my @t = map { { set => 'two', name => $_->[0], shape => 's', id => "w-$_->[0]", flags => $_->[1], files => $mod, src => "$_->[2]\n" } }
+    [ equal   => '',           "use lib 'mods'; $use" ],
+    [ iswitch => 'inc-switch', $use ],
+    [ ienv    => 'inc-env',    $use ],
+    [ warm    => '',           "$mark print \$first ? \"x\\n\" : \"y\\n\";" ],
+    [ lost    => '',           "$mark print !\$d || \$first ? \"y\\n\" : \"x\\n\";" ],
+    [ refused => '',           'my $x = ;' ];
+  ClosedSet::write_cells("$tmp/two", \@t);
+  my $both = sub { my ($r) = @_; return join ' ', map { chomp(my $l = $_); my @f = split /\t/, $l; "$f[1]=$f[4]" } @{ $r->{"$tmp/two"} } };
+  my ($r) = ClosedSet::run_batched(tables => [ { dir => "$tmp/two" } ], jobs => 2);
+  is($both->($r), 'equal=SAME iswitch=SAME ienv=SAME warm=SILENT>SAME lost=SAME>SILENT refused=PERL-REFUSES',
+     'cold and warm: equal, right only on the second run, right only on the first; mods/ by use lib, -I, PERL5LIB');
+  my $a = ClosedSet::ask_cells(dir => "$tmp/two", jobs => 1, only => { 'w-equal' => 1 });
+  is(join('', @$a), "equal\ts\tSAME\tSAME\tSAME\t-\tw-equal\n", 'the third run, with --ask-perl-about-imports');
+  ok(!-e "$tmp/two/run/w-equal/cache", 'the cell\'s cache does not outlive it');
+}
+
 # ── run-all: NEW, an empty row, the exit status ─────────────────────────────
 spew($causes, "# none\n");
 my ($out, $rc) = sh($cmd);
