@@ -2,6 +2,14 @@
 
 Append new entries at the top. One section per session.
 
+## Session s556m (Opus 5.6 agent, 2026-12-27) -- the operator matrix, whole (#8539)
+
+Every operator of perl's table that the other tables leave open, x 30 values x 7 contexts: 99,563 cells, 86.5 % identical, 92.5 % identical or ruled, no differing
+cell without a cause; 138 of 238 operators have nothing left.  77 causes, 45 of them new here: one ordinary (#8587, `open` of an undefined variable
+succeeded; fixed by s556f), the others rare and listed as rows with a reproducer.  The study's forecast held for all causes (50, forecast 60, 19 to 140); of ordinary ones there are 2 (forecast 12, 0 to 67).
+Two standing tables join `tools/closed-set/run-all`: `op-matrix` (6,952 cells) and `op-alias` (1,640).  Nothing of PCL changed.
+`docs/closed-set-reads-s543.md` "s556m", `docs/details-plan-s556.md` 5 "The whole table", `baselines/op-matrix.tsv`.
+
 ## Session s556r2 (Opus 5.6 agent, 2026-12-27) -- CPAN-D3, draw round 1 of kind 4: a build, one run, a census, a walk with stand-ins, the DESTROY count; no fix
 
 `tools/rosetta-corpus --corpus cpandc`: 4,000 positions of digits c-d, 91 distributions (M 31, short of 60; O 60), 280 files.  THE ONE RUN: 63 of 90 (70.0 %), files 212 of 276.

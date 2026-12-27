@@ -11,6 +11,9 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s556m (2026-12-27, Opus agent) -- the operator matrix, whole (#8539)
+- **does every operator answer as perl does for every kind of value and context**: `tools/closed-set/op-matrix.pl` (238 operators, 99,563 cells, 92.5 % identical or ruled, 138 operators with nothing left, baseline `baselines/op-matrix.tsv`; a standing sixteenth and `op-alias` in `run-all`); a rare new cause is a `ROW:<slug>` line with its reproducer in `op-matrix-keys.tsv`, never a task; not PCL's: `x` with 2**64-1 where perl itself runs out of memory (`perl-out-of-memory`); one new ordinary silent wrong, #8587 -- `docs/closed-set-reads-s543.md` "s556m"
+
 ## s556r2 (2026-12-27, Opus 5.6 agent) -- CPAN-D3, draw round 1 of kind 4: 63 of 90 distributions (70.0 %), files 212 of 276, on the code of MAIN-READY-197
 
 - **The level of an unread distribution of kind 4 is about two in three, twice measured** (70.0 %, M 26 of 31, O 37 of 59; CPAN-D2 stands at 67.7 %) -> `docs/rosetta-plan.md` 10i; `baselines/cpandc-causes.tsv`.

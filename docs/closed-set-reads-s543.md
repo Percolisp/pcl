@@ -515,3 +515,82 @@ builtin's handle slot, a user's `*` slot, filetest and stat, class of bless / ti
 
     BEFORE (d713f3330, v2-25300): barewords: 2,656 of 3,241 identical (585: 286 loud, 285 silent, 14 dropped statements)
     AFTER  (s556s1, v2-25650):      barewords: 3,038 of 3,241 identical (203: 86 loud, 117 silent, 0 dropped statements)
+
+## s556m: the operator matrix, whole (2026-12-27, #8539)
+
+**The set is perl's operator table, x the VALUE an operand holds, x the context.**  238 operators (the 291 with operands less the 53
+that the tables or a ruling leave out), 30 values, 7 contexts: void, scalar, list, boolean, inside a string, assigned to, `local`.
+The lists and the generator are `tools/closed-set/OpMatrix.pm`.  One operand: every value in every context.  Two: every pair of values, the context along
+the diagonals.  Three and four: an affine plane, in which any two operands meet in every pair of values.  99,563 cells, of which perl refuses 576.
+
+**Run it.**
+
+| command | what | time at `--jobs 4` on the shared box |
+|---|---|---|
+| `tools/closed-set/op-matrix.pl leg STATE`, again until `ALL DONE` | the whole table; an operator is written when its last cell is in | 75 minutes in three legs; 1.9 CPU-hours |
+| `tools/closed-set/op-matrix.pl keys STATE` | every differing cell to its cause (`op-matrix-keys.tsv`), the number per operator, the causes in the order of the cells they close; exits 1 on a cell without a key | 20 s |
+| `tools/closed-set/op-matrix.pl show STATE OP [REGEX]` | the differing cells with both answers | |
+| `tools/closed-set/run-all op-matrix` | the STANDING table: a fixed sixteenth (by a hash of the cell's id) and at least three cells of every operator, 6,952 cells; `--quick` takes a third of them | 9 minutes (`--quick` 4.5), both tables |
+| `tools/closed-set/run-all op-alias` | the operators' results as `foreach` items that are written, 1,640 cells | with the above |
+
+`baselines/op-matrix.tsv` is the whole run, blessed: one `OP` line per operator, and the differing cells by operator and key.  It is taken again after a
+round that closed several of its causes; `causes-op-matrix.tsv` and `causes-op-alias.tsv` list the standing tables' cells one by one.
+
+**The numbers** (generation v2-25650 for 78 operators, v2-25150 for 157, v2-25400 for 3):
+
+| | cells | |
+|---|---|---|
+| perl accepts | 98,987 | |
+| identical | 85,663 | 86.5 % |
+| differing, ruled (`NS:`, `DECIDED:`) | 5,932 | |
+| differing, an open task or a `ROW:` | 7,392 | |
+| without a key | 0 | |
+| **identical or ruled** | 91,595 | **92.5 %** |
+
+**138 of 238 operators are done** (every cell identical or ruled); 106 of them have no differing cell at all.
+
+**A key of its own: `ROW:<slug>`.**  A rare new cause is no task (the details plan, 1c (3)).  It is a comment line of `op-matrix-keys.tsv` with a one-line reproducer,
+what perl prints and what PCL prints, and its rule uses the slug as the key.  `run-all` and the tests check that a used slug is described.
+
+**The causes, by the cells each closes** (the first twenty; all of them: `op-matrix.pl keys`):
+
+| | cause | cells | silent | operators | read |
+|---|---|---|---|---|---|
+| 1 | NS:ns-strict-refs | 4,715 | 4,715 | 20 | 32 |
+| 2 | #8538 | 1,733 | 0 | 29 | 44 |
+| 3 | #2463 | 899 | 0 | 1 | 4 |
+| 4 | #5813 | 882 | 882 | 5 | 4 |
+| 5 | ROW:open-with-a-mode-perl-does-not-know | 690 | 24 | 1 | 8 |
+| 6 | NS:ns-integers-unbounded | 689 | 633 | 38 | 32 |
+| 7 | #661 | 359 | 359 | 16 | 4 |
+| 8 | ROW:system-call-number-out-of-range | 340 | 126 | 9 | 16 |
+| 9 | #1829 | 266 | 266 | 2 | 4 |
+| 10 | NS:ns-number-flag | 263 | 201 | 4 | 4 |
+| 11 | #5161 | 262 | 262 | 13 | 12 |
+| 12 | ROW:read-looks-at-the-handle-first | 256 | 256 | 2 | 4 |
+| 13 | #1683 | 180 | 180 | 1 | 4 |
+| 14 | ROW:weaken-of-no-reference | 180 | 180 | 2 | 4 |
+| 15 | ROW:syswrite-looks-at-the-offset-first | 176 | 0 | 1 | 4 |
+| 16 | #7853 | 155 | 155 | 8 | 12 |
+| 17 | ROW:vec-size-checked-first | 83 | 0 | 1 | 4 |
+| 18 | DECIDED:ref-address | 82 | 82 | 7 | 12 |
+| 19 | #1391 | 69 | 69 | 2 | 8 |
+| 20 | ROW:a-failed-open-makes-no-handle | 66 | 66 | 3 | 4 |
+
+"Read" is how many of the cause's cells were read with both answers in the last pass over the finished rules (four of every rule, spread over its cells); before
+that, up to six cells of every signature of every operator were read to write the rules.  The other cells carry the key by the rule.
+
+**The new ordinary one: #8587**, fixed by s556f before this batch ended.  `open(my $fh, '<', $file)` with an undefined `$file` succeeded, in every mode: PCL
+took the variable for the literal `undef` and opened perl's anonymous temporary file, so the `or die` never fired.
+
+**Against the study's generator** (`docs/details-plan-s556.md` 5): the `foreach` alias is a table of its own; no plain reference goes into an operand that is
+read as a number or an address; an operand that takes a word of its own (an open mode, a pack template, a printf format, a class) also gets one legal word;
+runs of more than eleven digits are broken with `_`, because the address mask had hidden every 64-bit result; string ranges of a million items are skipped.
+
+**Two cautions of the instrument.**  An answer can depend on the other cells of the batch, because the compiler keeps an undefined `my` raw in one program
+and in a box in another: the whole and the `--quick` run agreed on every common cell of `op-matrix` but not on two of `op-alias` (`utime`, which is #5760, and
+`aslice`); those two run alone.  And a group of operators is a process of its own (`leg` starts it): the transpile servers of `ClosedSet.pm` (one a worker, 50 MB)
+live as long as the process that asked for them, and a leg that ran every group itself held 88.
+
+**What it does not see**: warnings (cells that differ on STDERR alone are counted identical), the SPELLING of an operand (every value sits in a `my` variable, in
+`$1`, in `$_` or in a constant), and two operators together.

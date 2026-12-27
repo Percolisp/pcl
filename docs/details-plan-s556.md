@@ -802,6 +802,45 @@ ordinary find is one find**: its 95 % interval is 0.03 to 5.6 per twenty operato
 `gen.pl` (pool, contexts, cells; it runs on `tools/closed-set/ClosedSet.pm`: 219 batches, none lost), `diffs.pl` and
 `key.pl` (causes), `opwalk2.pl`, `pclmap.pl` and `subj.pl` (the operator table), `size.pl`.
 
+### The whole table (s556m, 2026-12-27, #8539)
+
+All 238 operators, 99,563 cells, 75 minutes in three legs at four jobs, 1.9 CPU-hours.  The section above is the study's and unchanged; the tool, the commands and the list of
+causes are in `docs/closed-set-reads-s543.md` "s556m", the data in `baselines/op-matrix.tsv`.
+
+| | the twenty (study 4) | the whole table |
+|---|---|---|
+| cells perl accepts | 10,711 | 98,987 |
+| identical | 88.6 % | 86.5 % |
+| identical or ruled | 91.4 % | **92.5 %** |
+| operators done | 5 of 20 | **138 of 238** |
+| causes in all | 21 | 77 |
+
+The twenty held 435 cells of one cause (#1391, the `foreach` alias); that context is a table of its own now (op-alias: 1,640 cells, 951 identical, 491 of
+the 689 others are #1391).
+
+**The forecast, scored.**
+
+| | forecast | measured |
+|---|---|---|
+| new causes | about 60 (19 to 140) | 50: the study's 5 and 45 more |
+| ordinary among them | about 12 (0 to 67) | **2**: the study's #8540 and #8587 |
+| CPU | 2.3 hours | 1.9 hours (and 0.6 for operators run again after a merge) |
+| keying | about 4 agent-hours | about 1.3 |
+
+- **The number of new causes held, a little under the estimate; the number of ordinary ones is inside its interval and far under its middle.**  The interval
+  came from one find in twenty operators.  The 218 other operators gave one.
+- The 45 are 41 causes of the matrix, 3 that only the alias table shows, and one that s556e repaired while this batch ran
+  (a user name with a wide character); #8587 is one of the 41 and is fixed since (s556f).  Of the 41, 28 were seen in one operator only, so the assumption that causes do not repeat was roughly right.
+- **10 causes hold 81 % of the differing cells.**  The first is a ruling (`strict refs` through a string).
+- What it says for the plan: what is left sits, the two ordinary causes apart, in operands a program rarely passes (infinity, a
+  number beyond 64 bits, a string where a handle belongs), and more than half of the unruled cells are LOUD (3,958 of 7,392).
+- For removing rare differences by the cause (1g): `#8538`'s integer coercion (1,733 cells in 29 operators) and the numbers out of a system call's range
+  (340 cells, 9 operators) are one helper each; `#661` and `#5813`, a builtin on something that is no handle, are one question (1,241 cells).
+- The matrix also scored three merges.  The whole run stood on MAIN-READY-195 and the 55 file and handle operators were run again on -197: s556e's #8540 made 59
+  cells right and 49 wrong, all 49 the names of bytes that are not UTF-8 which it had listed (`ns-system-string-flag`).  No other cell of the 55 changed class.
+  78 operators (files, handles, and those whose operand may be a bare word) were run once more on -199: s556f (#8587) and s556s1 (#7073) made 22 cells right,
+  in `bless`, `sort` and `open`, and none wrong.  The other 160 operators are checked on -199 by the standing sixteenth: 5,989 of its 6,920 cells identical, 0 new, 0 fixed.
+
 ## 6. Feature interactions: the two fuzzers, and a cross product for one cluster (study s556p5, #8509)
 
 Taken on 2026-12-27, tree `323f4fbdf` (generation v2-25150), perl 5.40.3.  **s556b's place fixes of 2026-12-26 are in
