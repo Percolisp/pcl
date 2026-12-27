@@ -259,6 +259,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [`version`'s methods without `use version`: `%INC` has no `version.pm` (s552h, listed)](#ns-version-core-inc)
 * [The value of an eval text whose LAST statement does nothing at run time (s550e, listed)](#ns-eval-tail-compile-time)
 * [A bareword in a `use` line's OWN import list that the line imports is called there (s552a, listed)](#ns-use-list-barewords)
+* [`open FH, MODE, undef`: four rare ways perl's own undef reaches `open` unseen (s556f, listed)](#ns-open-own-undef)
 * [PerlIO layer stacks and `PerlIO::get_layers`](#perlio-layer-stacks-and-perlioget_layers)
 * [`Hash::Util` bucket statistics](#hashutil-bucket-statistics)
 * [Field hashes keep their entries after the key object is gone (`Hash::Util::FieldHash`, s552c)](#ns-fieldhash-no-gc)
@@ -3618,6 +3619,30 @@ that ships only with the install matrix and a macOS leg.
 **Owner:** #3451.
 
 Example: ``open my $f, '>', 'ut1'; rename 'ut1', 'ut2'; print utime(1000, 1000, $f), "\n"; print +(stat 'ut2')[9] == 1000 ? "set\n" : "not set\n"; open my $g, '>', 'ut3'; print utime(1000, 1000, $g), " ", (stat 'ut3')[9], "\n";`` -- first differing line: perl `1`, PCL `0`.
+
+---
+
+<a id="ns-open-own-undef"></a>
+## `open FH, MODE, undef`: four rare ways perl's own undef reaches `open` unseen
+
+**Perl behaviour:** the three-argument `open` makes its anonymous temporary file
+when the file name is perl's OWN undef (the one shared value), however it got
+there; any other undefined name is the file `""` and the open fails.
+
+**PCL behaviour (task #8587, s556f):** the operand's FORM decides (ir-spec,
+"WHICH undefined file name"): the literal `undef`, an element that does not
+exist, `shift` or `pop` of an empty array, and `?:`, `||`, `//` over these.  Not
+seen, so the open FAILS with ENOENT where perl opens the temporary file (loud:
+the program's `or die` runs): `scalar(undef)`, `do { undef }`, `$_[0]` or `shift`
+in a sub that was passed a literal `undef`, and a slice `@h{'k'}` of a missing
+key.  Beside it: a DUP mode (`<&`, `>&`, `>&=`) given an undefined VARIABLE fails
+with EBADF where perl dies "Can't use an undefined value as filehandle
+reference", and `<:nosuch` with a literal `undef` fails where perl opens.
+
+**Rationale:** no program held in the samples, the board or perl's library writes
+one of them; seeing them needs a mark on every undefined value.
+
+Example: ``print open(my $fh, '+>', scalar(undef)) ? "opened\n" : "failed\n";`` -- first differing line: perl `opened`, PCL `failed`.
 
 ---
 

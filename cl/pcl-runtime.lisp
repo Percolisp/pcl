@@ -27569,7 +27569,48 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
                                         (apply #'open (%p-literal-path name) open-args))
                           (file-error () (%pcl-save-errno) nil)))))
 
-(defun %p-open-impl (fh mode filename &optional three-arg-p more-args no-command-p)
+(defun %p-open-named-file (mode-str file-str ef)
+  "The stream of the NAMED file FILE-STR opened in the base mode MODE-STR (one
+   of perl's six file modes), or NIL with `$!` set (%p-open-file)."
+  (cond
+    ((string= mode-str "<")
+     (%p-open-file file-str
+                   :direction :input :if-does-not-exist nil
+                   :external-format ef))
+    ;; The two OUTPUT opens ask %p-line-buffer-if-tty (task #710): CL
+    ;; `open` takes no :buffering, so a handle onto a TERMINAL was
+    ;; block-buffered where perl line-buffers it.  A non-tty target is
+    ;; handed straight back, untouched.
+    ((string= mode-str ">")
+     (%p-line-buffer-if-tty
+      (%p-open-file file-str
+                    :direction :output :if-exists :supersede
+                    :if-does-not-exist :create :external-format ef)))
+    ((string= mode-str ">>")
+     (%p-line-buffer-if-tty
+      (%p-open-file file-str
+                    :direction :output :if-exists :append
+                    :if-does-not-exist :create :external-format ef)))
+    ((string= mode-str "+<")
+     (%p-open-file file-str
+                   :direction :io :if-exists :overwrite
+                   :if-does-not-exist nil :external-format ef))
+    ((string= mode-str "+>")
+     (%p-open-file file-str
+                   :direction :io :if-exists :supersede
+                   :if-does-not-exist :create :external-format ef))
+    ;; "+>>" is read/APPEND: perl's O_RDWR|O_APPEND|O_CREAT.  It does
+    ;; NOT truncate and the handle opens positioned at the end (probed
+    ;; 5.40.3: a 10-byte file gives tell() 10, and a seek(0,0) then
+    ;; reads the first line back).
+    ((string= mode-str "+>>")
+     (%p-open-file file-str
+                   :direction :io :if-exists :append
+                   :if-does-not-exist :create :external-format ef))
+    (t (error "PCL: open: ~S is not a file mode" mode-str))))
+
+(defun %p-open-impl (fh mode filename &optional three-arg-p more-args no-command-p
+                     anon-p)
   "Implementation of Perl open.  THREE-ARG-P says the program wrote the mode and
    the target as SEPARATE arguments; it is the only thing that distinguishes
    perl's bare fork-open `open(F,\"-|\")` — two arguments, no command, both
@@ -27587,7 +27628,11 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
 
    NO-COMMAND-P is the 2-argument pipe string with no command (`\"|    \"`,
    %p-open-parse-2arg's second value): EPIPE, no fork, as the empty command of
-   the 3-argument form (task #4502)."
+   the 3-argument form (task #4502).
+
+   ANON-P: the target was perl's own undef (%p-open-name-form), which a file
+   mode opens as the anonymous temporary file; any OTHER undefined FILENAME is
+   the file name \"\" and fails ENOENT (task #8587)."
   (let ((r (%p-fh-tie fh)))
     ;; open on a tied handle is OPEN(MODE, LIST); a 2-argument open passes
     ;; its one string.
@@ -27632,12 +27677,9 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
          (ef       (third mode-ef))
          (bad-layer (fourth mode-ef))
          (file-str (%p-path-string filename))
-         ;; An UNDEF filename in the three-argument form is perl's anonymous
-         ;; temporary file; NIL means "not that shape", and the mode's own
-         ;; clause below answers instead.
-         (anon-dir (and three-arg-p
-                        (not (%pcl-definedp filename))
-                        (%p-open-anon-temp-direction mode-str)))
+         ;; NIL = no anonymous temporary (a named target, or a pipe / dup
+         ;; mode): the mode's own clause below answers.
+         (anon-dir (and anon-p (%p-open-anon-temp-direction mode-str)))
          (stream
           (cond
             ;; A layer name no layer answers to fails the OPEN in perl, before
@@ -27660,40 +27702,8 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
             ((and (not three-arg-p) (string= file-str "-")
                   (member mode-str '(">" ">>" "+>" "+>>") :test #'string=))
              (%p-fdopen-alias *standard-output* t))
-            ((string= mode-str "<")
-             (%p-open-file file-str
-                           :direction :input :if-does-not-exist nil
-                           :external-format ef))
-            ;; The two OUTPUT opens ask %p-line-buffer-if-tty (task #710): CL
-            ;; `open` takes no :buffering, so a handle onto a TERMINAL was
-            ;; block-buffered where perl line-buffers it.  A non-tty target is
-            ;; handed straight back, untouched.
-            ((string= mode-str ">")
-             (%p-line-buffer-if-tty
-              (%p-open-file file-str
-                            :direction :output :if-exists :supersede
-                            :if-does-not-exist :create :external-format ef)))
-            ((string= mode-str ">>")
-             (%p-line-buffer-if-tty
-              (%p-open-file file-str
-                            :direction :output :if-exists :append
-                            :if-does-not-exist :create :external-format ef)))
-            ((string= mode-str "+<")
-             (%p-open-file file-str
-                           :direction :io :if-exists :overwrite
-                           :if-does-not-exist nil :external-format ef))
-            ((string= mode-str "+>")
-             (%p-open-file file-str
-                           :direction :io :if-exists :supersede
-                           :if-does-not-exist :create :external-format ef))
-            ;; "+>>" is read/APPEND: perl's O_RDWR|O_APPEND|O_CREAT.  It does
-            ;; NOT truncate and the handle opens positioned at the end (probed
-            ;; 5.40.3: a 10-byte file gives tell() 10, and a seek(0,0) then
-            ;; reads the first line back).
-            ((string= mode-str "+>>")
-             (%p-open-file file-str
-                           :direction :io :if-exists :append
-                           :if-does-not-exist :create :external-format ef))
+            ((member mode-str '("<" ">" ">>" "+<" "+>" "+>>") :test #'string=)
+             (%p-open-named-file mode-str file-str ef))
             ((or (string= mode-str "|-") (string= mode-str "-|"))
              ;; Fork-pipe open (#70): bare (the TWO-argument spelling, no
              ;; command) when there is no command text, else the child execs
@@ -27767,11 +27777,69 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
 (defun %p-open-list (fh mode filename more)
   "`open FH, MODE, LIST`: the LIST flattened (%p-open-spread-args); when it
    holds nothing the open is the two-argument form, else the three-argument
-   one (with MORE as the pipe's LIST form)."
-  (multiple-value-bind (file rest empty) (%p-open-spread-args filename more)
-    (if empty
-        (%p-open-2arg fh mode)
-        (%p-open-impl fh mode file t rest))))
+   one (with MORE as the pipe's LIST form).  FILENAME is +p-open-anon-name+
+   where %p-open-name-form found perl's own undef."
+  (let ((anon (eq filename +p-open-anon-name+)))
+    (multiple-value-bind (file rest empty)
+        (%p-open-spread-args (if anon *p-undef* filename) more)
+      (if empty
+          (%p-open-2arg fh mode)
+          (%p-open-impl fh mode file t rest nil anon)))))
+
+;;; WHICH UNDEFINED NAME IS THE ANONYMOUS FILE (task #8587).  perl's PerlIO asks
+;;; `*args == &PL_sv_undef' (perlio.c): the anonymous temporary is for perl's OWN
+;;; undef, never for a variable that holds undef -- that is the name "", ENOENT,
+;;; and the program's `or die' runs.  A PCL value cannot tell the two (both are
+;;; nil / *p-undef*), but the operand's FORM can: the literal `undef', an element
+;;; read that finds no element (`$opt{file}', `$ARGV[0]'), a `shift' / `pop' of
+;;; an empty array, and an operator that hands one of those on.
+(sb-ext:defglobal +p-open-anon-name+ '%p-open-anon-name
+  "The file-name operand of p-open that is perl's own undef.")
+
+(defun %p-open-elem-name (value exists-p container key)
+  "The file name an element read of CONTAINER at KEY gave: VALUE, or the anonymous
+   name when there is no such element.  A TIED container's FETCH answers a value
+   of its own, never perl's undef."
+  (if (or (%pcl-definedp value)
+          (%p-tied (unbox container))
+          (funcall exists-p container key))
+      value
+      +p-open-anon-name+))
+
+(defun %p-open-array-slot-p (arr idx)
+  "True when the array ARR has a slot at IDX.  Not p-exists-array: the alias of a
+   MISSING element passed to a sub (`slurp($opt{file})') is no element to
+   `exists $_[0]', but its slot in @_ is a value of its own, the name \"\"."
+  (let* ((a (%p-designator-array arr))
+         (i (%p-array-index a idx)))
+    (and (vectorp a) (< -1 i (length a)) (aref a i) t)))
+
+(defun %p-open-empty-array-p (arr)
+  "True when `shift' / `pop' of the array ARR hands out perl's own undef."
+  (and (vectorp arr) (not (stringp arr)) (zerop (length arr))
+       (not (%p-tied arr))))
+
+(defun %p-open-name-form (form)
+  "FORM, p-open's file-name operand, rewritten to answer +p-open-anon-name+ where
+   perl hands open its own undef (the block comment above).  Every operand of
+   FORM is still evaluated once, in order; a form of another kind is itself."
+  (let ((head (and (consp form) (car form)))
+        (c (gensym "C")) (k (gensym "K")))
+    (case head
+      (p-undef (if (cdr form) form '+p-open-anon-name+))
+      (p-if (destructuring-bind (test then &optional else) (cdr form)
+              `(p-if ,test ,(%p-open-name-form then) ,(%p-open-name-form else))))
+      ((p-// p-||) `(,head ,(second form) ,(%p-open-name-form (third form))))
+      ((p-gethash p-gethash-deref p-aref p-aref-deref)
+       `(let* ((,c ,(second form)) (,k ,(third form)))
+          (%p-open-elem-name (,head ,c ,k ,@(cdddr form))
+                             ',(if (member head '(p-gethash p-gethash-deref))
+                                   '%p-exists-p '%p-open-array-slot-p)
+                             ,c ,k)))
+      ((p-shift p-pop)
+       `(let ((,c ,(second form)))
+          (if (%p-open-empty-array-p ,c) +p-open-anon-name+ (,head ,c))))
+      (t form))))
 
 (defmacro p-open (fh mode &optional filename &rest more)
   "Perl open - open file with given mode.
@@ -27791,9 +27859,12 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
    and FLATTEN — IPC::Open3's `open $_[0], $_[1], @_[2..$#_]` hands the fd over
    as an array SLICE (#2082) -- and perl counts them AFTER the flattening, so
    an empty LIST is the two-argument open (#6262): %p-open-list decides at
-   run time.  The arguments are evaluated in perl's order, FH MODE LIST."
+   run time.  The arguments are evaluated in perl's order, FH MODE LIST.
+   FILENAME's form says whether an undefined name is perl's own undef
+   (%p-open-name-form)."
   (if filename
-      `(%p-open-list (%p-fh-install-arg ,fh) ,mode ,filename (list ,@more))
+      `(%p-open-list (%p-fh-install-arg ,fh) ,mode ,(%p-open-name-form filename)
+                     (list ,@more))
       `(%p-open-2arg (%p-fh-install-arg ,fh) ,mode)))
 
 ;;; ---------------------------------------------------------------------------
@@ -34296,7 +34367,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-25400"
+(defparameter *pcl-cache-generation* "v2-25600"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")

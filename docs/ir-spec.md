@@ -7177,9 +7177,26 @@ or `+>>` reads as `+>` with a `>` left on the filename.  `+>>` is read/APPEND:
 the file is not truncated, the handle opens positioned at the end, reads see
 the existing contents after a seek, and every write goes to the END whatever
 the position says (perl's O_APPEND) — which also holds for `>>` and `+>>` on
-the ANONYMOUS TEMPORARY (`open $fh, MODE, undef`), where a host that merely
+the ANONYMOUS TEMPORARY (`open $fh, MODE, undef`; which undefined name is one:
+"WHICH undefined file name" below), where a host that merely
 seeks to the end instead of setting the flag diverges the moment the program
 seeks back.
+
+**WHICH undefined file name is the anonymous temporary file (normative, s556f,
+#8587).**  Only perl's OWN undef is (perlio.c: `*args == &PL_sv_undef`), in
+the three-argument open of a file mode; every other undefined name -- a variable,
+an element that EXISTS and holds undef, a sub's value, a constant, a tied
+FETCH -- is the file name `""`: the open fails, `$!` = ENOENT, and the program's
+`or die` runs.  A PCL value cannot tell the two; the operand's FORM does
+(`p-open` -> `%p-open-name-form`, at macro expansion): the literal `(p-undef)`, an
+element read that finds NO element (`$opt{file}`, `$ARGV[0]`, `$_[0]`; a missing
+element passed to a sub is no longer one), `shift` / `pop` of an EMPTY array,
+and `?:` / `||` / `//` handing one of these on.  A caller of `%p-open-impl` that
+means the anonymous file says so (ANON-P).
+
+```perl
+my ($f, %o); print open(my $h, "<", $f) ? 1 : 0, open(my $i, "<", $o{f}) ? 1 : 0;   # 01
+```
 
 **The LIST form of a pipe open takes no shell** (task #1697):
 `open FH, "-|", PROG, ARG…` / `"|-"` execs PROG directly, so a shell

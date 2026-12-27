@@ -50,7 +50,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 15;
+plan tests => 17;
 
 my $dir = tempdir(CLEANUP => 1);
 
@@ -466,3 +466,27 @@ PERL
     is(run_cl($code), $want,
        'opendir on an open filehandle / open on an open dirhandle die as perl does (#5122)');
 }
+
+# ── #8587 (s556f): WHICH undefined file name is perl's anonymous temporary ──
+# Only perl's OWN undef is (the literal, an element that does not exist, a shift
+# of nothing); a VARIABLE that holds undef is the name "" -- ENOENT, and the
+# program's `or die' runs.  PCL opened the temporary for every one of them.
+is(run_cl(<<'PL'), "< 2 0|> 2 0|+< 2 0|>> 2 0\ndied: cannot open\n" . "0 0 0 0 0 0 0\n",
+use strict; my ($n, %h); my %e = (k => undef); my @u = (undef);
+sub f { return undef } sub g { open(my $x, '<', $_[0]) ? 1 : 0 }
+print join("|", map { my $m = $_; $! = 0; my $ok = open(my $fh, $m, $n) ? 1 : 0; "$m " . ($! + 0) . " $ok" } '<', '>', '+<', '>>'), "\n";
+eval { open(my $in, '<', $n) or die "cannot open\n"; 1 } or print "died: $@";
+print join(" ", (map { $_ ? 1 : 0 } open(my $b, '<', $e{k}), open(my $c, '<', $u[0]), open(my $d, '<', f()),
+  open(my $i, '<', shift @u), open(my $j, '<', $n || $e{k})), g($n), g($h{none})), "\n";
+PL
+   'open of an undefined VARIABLE, element value or sub value fails ENOENT and `or die` runs (#8587)');
+
+is(run_cl(<<'PL'), "abc\n1 1 1 1 1 1 1 1\nkeys=0\n",
+use strict; my ($n, @a, %h); my $r = {};
+sub g { open(my $x, '<', $_[0]) ? 1 : 0 } sub s1 { open(my $x, '<', shift) ? 1 : 0 }
+open(my $fh, '+>', undef) or die "literal: $!"; print $fh "abc\n"; seek($fh, 0, 0); print scalar <$fh>;
+print join(" ", (map { $_ ? 1 : 0 } open(my $b, '<', $h{file}), open(my $c, '<', $r->{file}), open(my $d, '<', $a[3]),
+  open(my $e, '<', pop @a), open(my $i, '<', $n // undef), open(my $j, '+>', 1 ? undef : "x")), g(), s1()), "\n";
+print "keys=", scalar(keys %h) + keys(%$r), "\n";
+PL
+   'the literal undef, an element that does not exist and a shift of nothing are the anonymous temporary (#8587)');

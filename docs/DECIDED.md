@@ -11,6 +11,10 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s556f (2026-12-27, Opus agent) -- an undefined file name in `open` (#8587); generation v2-25600
+
+- **`open(my $fh, MODE, $undefined)` fails ENOENT; only perl's OWN undef is the anonymous temporary file**, and the operand's FORM decides (`%p-open-name-form` in `p-open`: literal `undef`, a missing element, `shift` of nothing), never a mark on the value -> ir-spec "WHICH undefined file name"; what the form does not see is NS:ns-open-own-undef.
+
 ## s556p5 (2026-12-27, Opus agent) -- plan study 5 (#8509): feature interactions
 - fuzzers, cross product, place forms x place positions: `difftest-ops.pl` and `difftest-eval.pl` are used up (0 new in 1.00 CPU-h and the whole list); 138 forms x 54 positions = 4,966 of 6,126 cells equal, 37 causes, 12 new, none ordinary; a cross product is the coverage number of a cluster under repair, not a finder of ordinary bugs -> `docs/details-plan-s556.md` 6, `tools/closed-set/place-cross.pl`.
 

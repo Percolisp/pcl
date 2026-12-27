@@ -2,6 +2,10 @@
 
 Append new entries at the top. One section per session.
 
+## Session s556f (Opus 5.6 agent, 2026-12-27) -- `open` of an undefined variable fails, as in perl (#8587)
+
+`open(my $fh, '<', $file)` with an undefined `$file` opened perl's anonymous temporary file, so `or die` never ran.  Perl makes that file only for its own undef.  The table (136 lines, `table.pl` + `table2.pl`) showed that set to be wider than the literal: an element that does not exist (`$opt{file}`, `$ARGV[0]`, `$_[0]`) and `shift` of an empty array open it too, and those are ordinary (102 sites `$_[N]`, 22 `$ARGV[N]`, 26 other elements and 4 `shift` in the samples' sources), so the literal alone would have traded one wrong for another.  The macro `p-open` reads the operand's form (`%p-open-name-form`); no emission and no value changed.  The six file modes moved out of `%p-open-impl` into `%p-open-named-file`.  Guards: `Pl/t/open-modes-01.t`.
+
 ## Session s556p5 (Opus 5.6 agent, 2026-12-27) -- plan study 5 (#8509): the two fuzzers, and a cross product of place forms and place positions
 
 Both old fuzzers are exhausted (1,060 snippets: one known difference; 110,400 eval cases of 163 shapes: 0).  The cross product differs in 1,160 of 6,126 cells: 23 open tasks, 2 listed limits, 12 new causes, all rare.
