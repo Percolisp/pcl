@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FOUND s556n (2026-12-27) beside #8690, which gave the vivifying accessors of ONE level a place to store into (`%p-viv-slot`, ir-spec 3.2c).  LABEL: silent, rare.  What still leaves a raw undef `$o` undef where perl leaves a container:\n\nA read (strict or not): `my $v = $o->{k}`; `$o->{k} ? 1 : 0`; `$o->{k} || 3`; `@{$o->{k} || []}`; `id($o->{k})` for a sub that does not touch @_; `sort {...} $o->{k}`; `reverse $o->{k}`.\nA walk: `values %$o` in foreach, `keys %$o`, `each %$o`.\nUnder `use strict` only: `exists $o->{k}`, `delete $o->{k}`, `delete $o->[0]`.  Without strict they are right since #8690 (`p-ensure-hashref $o`); under strict the container is `(p-cast-% $o :strict-lv)`, and that half belongs to #8871's fix.\n\nPROBES (perl -> tree; every sub prints the parameter afterwards):\n~/pcl-agent-scratch/s556/probes-8872-table1.pl (no strict): b08 b15 b16 b25 b36 b59 b65.\n~/pcl-agent-scratch/s556/probes-8872-table2.pl (strict): b06 b16 b17 b27; b03 b04 are delete / exists.\n~/pcl-agent-scratch/s556/review/p201/a.pl (strict) against out.perl: lines 4 (exists), 5 (delete), 9 (plain read).\nThe other differing lines of the two tables: table 1 b11 b14 b67, table 2 b01 b02 = the cast of the slot, #8871; table 1 b28, table 2 b05 = `local $o->{k}`, #8873.\n\nHISTORY: #1350 (completed) did the plain read for a BOX.  COST: the plain read is the hottest accessor there is; `%p-viv-slot` there adds an inline undef test and a store to every read of a raw slot, so measure run time and compile time first (#8690: compiling 320 accesses in one sub; the figures are in docs/session-log.md, s556n).\nBAR: the three probes equal to perl but for the lines of #8871 and #8873; no sub raw -> boxed.\n",
+   "found_by" : "s556n (probe tables of #8690, and its review)",
+   "frequency" : "rare",
+   "frequency_reason" : "a program must read through an undefined parameter and then look at the parameter itself",
+   "id" : "8872",
+   "mechanism" : "raw-slot-verdict",
+   "mechanism_reason" : "the parameter stays raw, and a function handed the undef of a raw slot has no box to vivify into",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a READ through an undefined parameter leaves it undef where perl vivifies it -- `sub f { my ($o) = @_; my $v = $o->{k}; ref $o }` called with undef (perl: HASH); the residue of #8690",
+   "triage" : "in",
+   "triage_reason" : "valid perl, a different answer in silence"
+}

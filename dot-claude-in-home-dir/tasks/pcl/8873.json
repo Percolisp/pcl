@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FOUND s556n (2026-12-27) beside #8690; the same on main before it (not a regression).  LABEL: loud, rare; the message is a raw type error, not a perl-shaped line.\n\n    sub f { my ($o) = @_; { local $o->{k} = 1; } print ref $o, \"\\n\" }  f(undef);     # perl: HASH    PCL: dies \"The value ...\"\n\nThe same with strict.  PROBES: ~/pcl-agent-scratch/s556/probes-8872-table1.pl line b28, probes-8872-table2.pl line b05.\nIDEA: the `local` element macro reads its container through `%p-viv-slot-form` as p-delete / p-exists do (cl/pcl-runtime.lisp `%p-stash-or-ref-op`).  Not tried.\n",
+   "found_by" : "s556n (probe tables of #8690)",
+   "frequency" : "rare",
+   "frequency_reason" : "localizing an element of a hash that does not exist yet; no program of the samples was seen to do it",
+   "id" : "8873",
+   "mechanism" : "raw-slot-verdict",
+   "mechanism_reason" : "local of an element of a raw parameter that holds undef has no container to save into",
+   "status" : "pending",
+   "subject" : "LOUD (rare): `sub f { my ($o) = @_; { local $o->{k} = 1; } ref $o }` called with undef dies with a raw Lisp type error (\"The value ...\") where perl vivifies $o",
+   "triage" : "in",
+   "triage_reason" : "valid perl dies"
+}
