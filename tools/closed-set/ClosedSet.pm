@@ -251,6 +251,11 @@ sub classify {
 # compiled form of the core modules any cell may load -- of the cell's own
 # modules nothing.  Built once per run of the instrument, in its own temporary
 # directory: a cell never reads or writes the user's cache.
+#
+# Such a cell never uses the loaded transpiler of PCL_XSERVER.  The server is
+# named by PCL_CACHE_DIR too, so each cell would start one of its own (50 MB)
+# that lives until the whole run ends: 150 of them at 08:01 on 2026-12-27.
+my $NO_SERVER = 'PCL_XSERVER=';
 my $TEMPLATE;
 my @WARMED = qw(strict warnings Exporter constant subs feature utf8 lib FindBin Carp vars
                 Scalar::Util Sub::Util);
@@ -261,7 +266,7 @@ sub cache_template {
   _spew("$d/warm.pl", join('', map { "use $_" . ($_ eq 'lib' ? " '.'" : $_ eq 'constant' ? ' CW => 1' : $_ eq 'subs' ? " 'cw2'" : ' ()') . ";\n" } @WARMED)
                       . "print qq{warm\n};\n");
   for (1, 2) {
-    my $rc = _run1("$d/w", 'w', fence(), 'env', '-u', 'PERL5LIB', "PCL_CACHE_DIR=$d/c", pcl_root() . '/pcl', "$d/warm.pl");
+    my $rc = _run1("$d/w", 'w', fence(), 'env', '-u', 'PERL5LIB', $NO_SERVER, "PCL_CACHE_DIR=$d/c", pcl_root() . '/pcl', "$d/warm.pl");
     die "closed-set: the cache template does not run (status $rc): " . _slurp("$d/w/w.err") if $rc || _slurp("$d/w/w.out") ne "warm\n";
   }
   remove_tree("$d/c/scripts", "$d/c/evals");
@@ -286,7 +291,7 @@ sub _fresh_cache {
 sub _twice_cmd {
   my ($c, $wd, $prog, @env) = @_;
   my @inc = $c->{flags}{'inc-switch'} ? '-Imods' : ();
-  return ('env', '-u', 'PERL5LIB', ($c->{flags}{'inc-env'} ? 'PERL5LIB=mods' : ()), @env,
+  return ('env', '-u', 'PERL5LIB', $NO_SERVER, ($c->{flags}{'inc-env'} ? 'PERL5LIB=mods' : ()), @env,
           'timeout', '-k', '2', '60', @$prog, @inc, 'main.pl');
 }
 

@@ -89,7 +89,11 @@ mkdir "$tmp/two";
     [ refused => '',           'my $x = ;' ];
   ClosedSet::write_cells("$tmp/two", \@t);
   my $both = sub { my ($r) = @_; return join ' ', map { chomp(my $l = $_); my @f = split /\t/, $l; "$f[1]=$f[4]" } @{ $r->{"$tmp/two"} } };
+  # a transpile server ends with its owner, this process: one started for a cell is still there after the run
+  my $servers = sub { return scalar grep { /--xserver\b.*--xowner $$\b/ } split /\n/, qx{ps -ww -eo args} };
+  my $before  = $servers->();
   my ($r) = ClosedSet::run_batched(tables => [ { dir => "$tmp/two" } ], jobs => 2);
+  is($servers->(), $before, 'six cells with six cache directories start no transpile server');
   is($both->($r), 'equal=SAME iswitch=SAME ienv=SAME warm=SILENT>SAME lost=SAME>SILENT refused=PERL-REFUSES',
      'cold and warm: equal, right only on the second run, right only on the first; mods/ by use lib, -I, PERL5LIB');
   my $a = ClosedSet::ask_cells(dir => "$tmp/two", jobs => 1, only => { 'w-equal' => 1 });
