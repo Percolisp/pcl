@@ -738,7 +738,7 @@ v2-24600.
   AT ITS MERGE: close #8527 #8540 #2685 #8569; ordinary count 4 -> 2 (s555ae's two); cost row 183,320 / 114 /
   4,740.
 
-## 02:16 .. 02:20 -- MAIN-READY-196 = s556e, `08bd63aca` (v2-25300): gate 385 / 13,720 PASS, Rosetta 627, everyday 116 twice; TWO ordinary silent wrongs open
+## 02:16 -- MAIN-READY-196 = s556e, `08bd63aca` (v2-25300): gate 385 / 13,720 PASS, Rosetta 627, everyday 116 twice; TWO ordinary silent wrongs open
 
 - Gate 196 END rc=0 02:15:52 (`review/merge-gate-196.log`): 385 files / 13,720 rows PASS; Rosetta 627 of 650,
   everyday 116 of 122 twice, every bucket 0, on v2-25300.  Sweep (the batch's, on its final tip) 18,859.
