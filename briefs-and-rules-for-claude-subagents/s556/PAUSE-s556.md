@@ -1189,3 +1189,17 @@ v2-24600.
   on an orphan -- filed as #8900.
 - The others at 09:18: s556z waits on `cpand` (since 08:55), s556o / s556l / s556k each wait for a slot, the rest
   moved within a minute.  CI of the s556m push: in progress.
+
+## 09:36 -- the twelve closed-set tables run WHOLE on merged main: `N of 23526`, NEW 0 everywhere; CLAUDE.md and REFERENCE say twelve
+
+- Leg `fable-closed-m` (1,400 s at `--jobs 4`, rc=0; tree `f6eb6d5e`, code `ff2815ad`, v2-25650): NEW 0 in all
+  twelve.  Identical of the cells perl accepts, from the `-final.tsv` files: barewords 2,848 of 3,241, builtins
+  3,732 of 4,058, decl-sites 734 of 765, hash-readers 804 of 900, list-items 620 of 621, local 743 of 1,087,
+  op-alias 937 of 1,640, op-matrix 5,854 of 6,920, overload 1,334 of 1,561, places 1,297 of 1,405, proto-args 517
+  of 576, tap 725 of 752 = 20,145 of 23,526 identical (the steering N also counts the ruled cells: my log kept
+  only the last 30 lines of the run and lost that line -- the round's own whole run is the recorded one).
+- THE DENOMINATOR: 23,526, not the agent's sum 23,349 -- `places` has 1,405 cells since s556b (-194), 177 more than
+  the 14,789 of CLAUDE.md counted.  Corrected in both files with the parts named.
+- `places`: FIXED 4 (`#7095 name=^(substr|vec)$: 11 -> 7`): the cause row leaves or narrows BY EDIT -- goes to the
+  rows leg after the round, with the other fixed-but-open tasks of -199.
+- 13 transpile servers alive just after the run (the standing tables' fixed keys); 1 a minute later.

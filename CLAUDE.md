@@ -217,7 +217,7 @@ tools/ir-host-leak.pl ; tools/ir-inventory.pl    # the IR stays in its three voc
 tools/ir-conform --jobs 2                        # after any cl/ or emission change: 0 fail / 0 stale
 tools/gate-set-scan.pl ; tools/drop-census.pl    # population-wide instruments
 tools/task-triage.pl [--mechanisms]  # open tasks by triage class (IN silent wrongs, ORDINARY / rare) or by the PIECE of PCL behind them
-tools/closed-set/run-all [--quick] [--record]  # the closed-set tables: `CLOSED-SETS: N of 14789`; NEW = exit 1; `--quick` at session start, whole per round
+tools/closed-set/run-all [--quick] [--record]  # the closed-set tables: `CLOSED-SETS: N of 23526`; NEW = exit 1; `--quick` at session start, whole per round
 tools/review-calendar.pl          # what is DUE (session start); --done SLUG --session sNNN
 tools/rebuild-pack                 # regenerates cl/pcl-pack.lisp ONLY (mro + warnings: "Generated artifacts" below)
 tools/tag-license FILE             # every new code file carries the license tag
@@ -519,7 +519,7 @@ of every entry (what it found, what it ruled) is in
 - `test-infrastructure.md`, `sweep-bug-catalog.md`.
 - `baselines/parse-error-drop-census-s399.tsv` — the #138 drop family,
   counted; rows leave by edit.
-- `closed-set-reads-s543.md` — perl's closed sets read against PCL (`tools/closed-set/`): ten tables,
+- `closed-set-reads-s543.md` — perl's closed sets read against PCL (`tools/closed-set/`): twelve tables,
   a standing instrument (its section s553t); what ONE ported rule covers.
 
 **Product, scope, plans**
