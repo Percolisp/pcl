@@ -148,7 +148,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [`reset()` for one-match `?pattern?` and named captures](#reset-for-one-match-pattern-and-named-captures)
 * [Regex control verbs: `(*SKIP)`, `(*FAIL)`, `(*MARK:name)`, `(*PRUNE)`, …](#regex-control-verbs-skip-fail-markname-prune-)
 * [Regex escapes and constructs: passed through, translated, or refused (the audit table)](#ns-regex-escapes)
-* [The run-time `charnames::` functions (`viacode`, `vianame`, `string_vianame`)](#ns-charnames-runtime)
+* [`charnames` at run time: the options are the file's, not the scope's](#ns-charnames-runtime)
 * [The match variables' block scope: the residue (s550b, listed)](#ns-match-scope-residue)
 
 <a id="ns-index-subs"></a>
@@ -6629,23 +6629,21 @@ LITERAL's `\N{NAME}` -- every one in the corpora -- is perl's own answer.
 ---
 
 <a id="ns-charnames-runtime"></a>
-## The run-time `charnames::` functions (`viacode`, `vianame`, `string_vianame`)
+## `charnames` at run time: the options are the file's, not the scope's
 
-**Perl behaviour:** `charnames::viacode(0x263A)` is "WHITE SMILING FACE",
-`charnames::vianame("GREEK SMALL LETTER BETA")` 0x3B2,
-`charnames::string_vianame(NAME)` the character(s) -- read at run time from
-perl's `unicore/Name.pl`.
+**Perl behaviour:** `charnames::viacode`, `vianame` and `string_vianame` read
+the `use charnames` options in force at the CALL, lexically (`:loose` in one
+block does not reach the next).
 
-**PCL behaviour:** each DIES, one trappable line naming the function
-(`lib/charnames.pm`, task #5643): the value would be read by the program, so a
-wrong answer is not an option (rule 12), and perl's own module cannot run
-here -- `unicore/Name.pl` is one 1.3-million-character string literal, past
-PCL's limit for a single top-level form.  What `use charnames` is FOR works:
-every `\N{NAME}` the source holds is resolved at transpile time by perl's own
-charnames with the unit's options (ir-spec §3.2g), and `use charnames LIST` is
-a no-op at run time (it no longer prints "No such script" or an
-`Internals::SvREADONLY` notice).  No program of the Rosetta corpus, the
-everyday battery or the CPAN board's libraries calls these functions.
+**PCL behaviour** (`lib/charnames.pm`, s556l, #5643; they died by name before):
+the three answer from perl's own `unicore/Name.pl`, but the options are the
+union of the calling FILE's `use charnames` statements, as for the `\N{NAME}`
+of its source (ir-spec §3.2g).  A file with one such statement, or none, is
+perl's; a file that mixes options per block accepts a name in every block that
+perl accepts in one.  Also not perl's: `use bytes` around the call is not
+looked at, a code point above U+10FFFF is U+FFFD, the "No such script" and
+"may clash" notices of a script list are not printed, and the warning for a
+named sequence spells the name as the program did.
 
 A **custom `\N{}` translator** -- a module that sets `$^H{charnames}` at
 compile time, as perl's own t/lib/Cname.pm does -- is user code that would
@@ -6662,7 +6660,7 @@ and the statement drops, announced ("Unknown charname"), trappable.  A literal
 `\N{}` of the file itself takes the file's options.  Seen in one CPAN-R
 distribution (Unicode-Char's AUTOLOAD builds the name and evals it).
 
-Example: ``use charnames (); print eval { charnames::viacode(0x263a) } // "died: $@", "\n";`` -- first differing line: perl `WHITE SMILING FACE`, PCL `died: PCL: charnames::viacode is not supported (the run-time charnames API; \...`.
+Example: ``use charnames ':full'; { use charnames ':loose'; } print charnames::vianame('space') // 'undef', "\n";`` -- first differing line: perl `undef`, PCL `32`.
 
 ---
 

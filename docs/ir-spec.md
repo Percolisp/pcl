@@ -2822,7 +2822,9 @@ program): a full name, a name alias (`LINE FEED`, `NBSP`), a named sequence
 unit's `use charnames` statements -- exact for a valid program, since a name
 one scope does not know is perl's own compile error there.  An unknown name
 is perl's compile error "Unknown charname"; the statement dies.  At run time
-`use charnames` is a no-op (lib/charnames.pm).  Example: `"\N{GREEK SMALL LETTER BETA}"`
+`use charnames` only records its options, per file, for `charnames::viacode`,
+`vianame` and `string_vianame` (lib/charnames.pm over perl's own
+`unicore/Name.pl`, s556l, #5643).  Example: `"\N{GREEK SMALL LETTER BETA}"`
 is the one character U+03B2, `"\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}"` two.
 
 **An interpolated NAME ends where perl's does** (s543y, task #5470): its
