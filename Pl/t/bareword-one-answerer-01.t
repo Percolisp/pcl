@@ -37,7 +37,7 @@ my @want = (
                    'Bar::Other' => 'call', 'Foo::above' => 'not-known', KON => 'call', imported => 'call',
                    lc => 'call', 'CORE::lc' => 'call', last => 'call', NOPE => 'not-known', fh => 'not-known' ],
     [ quoted    => above => 'string', lc => 'string', 'Bar::Other' => 'call', 'Foo::above' => 'string' ],
-    [ subscript => lc => 'call', study => 'call', above => 'call', LATER => 'string', nope => 'not-known' ],
+    [ alone     => lc => 'call', study => 'call', above => 'call', LATER => 'string', nope => 'not-known' ],
     [ print     => above => 'call', KON => 'call', BOTH => 'call', fh => 'handle', LATER => 'handle', Other => 'not-known',
                    NOPE => 'handle', 'Foo::NOPE' => 'handle', nope => 'not-known', Nope => 'not-known' ],
     [ star      => above => 'call', fh => 'handle', NOPE => 'handle', nope => 'not-known', LATER => 'handle' ],

@@ -54,8 +54,9 @@ our %SLOT = (
   # left of `=>', the lone word of a hash subscript: an IDENTIFIER is quoted, a
   # qualified name is a word like any other
   quoted    => [ [plain => 'string'], [builtin => 'call'], [sub => 'call'], [any => 'string'] ],
-  # the lone word of an array subscript
-  subscript => [ [keyword => 'call'], [builtin => 'call'], [sub => 'call'], [below => 'string'] ],
+  # a word ALONE: a whole statement, the whole of an array subscript.  A keyword
+  # the arity table lacks (`study') is the language's too
+  alone     => [ [keyword => 'call'], [builtin => 'call'], [sub => 'call'], [below => 'string'], [run_glob => 'string'] ],
   # the operand of goto / last / next / redo / dump
   label     => [ [any => 'label'] ],
   # the word after print / printf / say, before a term: "If not a declared

@@ -1992,7 +1992,7 @@ sub parse {
 
   # THE REPAIRS BELOW ASK "IS THIS BAREWORD A TERM", AND PERL ANSWERS THAT FROM
   # THE WHOLE COMPILE-TIME ENVIRONMENT — including a `()`-prototype sub that
-  # arrived through a `use` (#484).  `_word_is_declared_term` reads the shared
+  # arrived through a `use` (#484).  `_word_is_term` reads the shared
   # Environment's prototype table for exactly that, so the table has to be
   # FILLED before the repairs run: with the pre-merge left where it was (below,
   # after the whole repair block), every imported name answered "not a term",
@@ -6653,7 +6653,7 @@ sub _rename_lexical_subs {
 
   # The ONE oracle for "is this bareword a term" the operator-position
   # question needs (constants, `()` subs, 0-ary builtins — the repairs' own).
-  my $word_is_term = sub { $self->_word_is_term($_[0], $doc) };
+  my $word_is_term = sub { $self->_word_is_term($_[0], $doc, 1) };
   my %call;   # refaddr of a Word this pass made a `()` CALL — it ends a term
   for my $t ($doc->tokens) {
     my ($name, $sigil) = _lexsub_use_name($t);
@@ -8572,7 +8572,7 @@ sub _local_rhs_may_read {
         return 1 if $none;
         next;
       }
-      next if $self->_word_is_term($w, $t->top);
+      next if $self->_word_is_term($w, $t->top, 1);
       next if Pl::PExpr::Config::is_statement_modifier_word($t);
       return 1;
     }
@@ -8778,7 +8778,7 @@ sub _word_takes_list {
   my $pe = $self->{_local_term_pexpr} ||= Pl::PExpr->new(
     environment => $self->environment, parser => $self->fallback_parser, analysis_only => 1);
   return 0 if $pe->is_named_unary($w->content, $w);
-  return 0 if $self->_word_is_term($w->content, $w->top);
+  return 0 if $self->_word_is_term($w->content, $w->top, 1);
   return 1;
 }
 
@@ -9289,7 +9289,7 @@ sub _repair_punct_hash_name {
     my ($c) = $m->content =~ /\A%([^\w\s{])\z/ or next;   # %X, X punctuation
     my $prev = _prev_sig_token($m);
     next unless $prev && $prev->isa('PPI::Token::Word')
-             && $self->_word_is_declared_term($prev->content, $doc);
+             && $self->_word_is_term($prev->content, $doc);
     $m->set_content("% $c");
     $repaired = 1;
   }
@@ -9364,18 +9364,14 @@ sub _repair_word_match_pass {
                     && $tok[$i - 2]->content eq '<';       # <op/*> glob run
     next if _is_method_name_word($prev);                # $o->w / $o->h: division
     # The slot right after print / printf / say (#5231): there a bareword
-    # that no declaration makes a term is a FILEHANDLE, and after it perl
-    # expects a term (toke.c: the indirect object right after a list
-    # operator sets XTERM), so `print STDOUT /x/` prints a match.  The
-    # lowering's ONE handle question decides it, never the ALL-CAPS guess
-    # of _word_is_term, which reads STDOUT as a constant.
+    # that no declaration makes a term is a FILEHANDLE (or a sub that takes
+    # arguments), and after it perl expects a term (toke.c: the indirect object
+    # right after a list operator sets XTERM), so `print STDOUT /x/` prints a
+    # match: capitals make no constant there.
     my $pw = $i >= 2 ? $tok[$i - 2] : undef;
     my $print_slot = $pw && $pw->isa('PPI::Token::Word')
                   && $pw->content =~ /\A(?:print|printf|say)\z/;
-    my $env = $print_slot ? $self->environment : undef;
-    my $handle = $env && $env->print_slot_handle(
-      $prev->content, sub { $self->_word_is_declared_term($prev->content, $doc) });
-    next if !$handle && $self->_word_is_term($prev->content, $doc);
+    next if $self->_word_is_term($prev->content, $doc, !$print_slot);
     # A match needs a closing delimiter; without one this is not the shape and
     # the statement is left to the ordinary error path to name.
     next unless _match_close_after(\@tok, $i);
@@ -9598,7 +9594,7 @@ sub _repair_glob_pattern_cascade_pass {
     my $prev = _prev_sig_token($lt);
     next if _ends_term($prev);
     next if $prev && $prev->isa('PPI::Token::Word')
-                  && $self->_word_is_declared_term($prev->content, $doc);
+                  && $self->_word_is_term($prev->content, $doc);
     my ($pat, $close, @blank) = ('', undef);
     for (my $t = $lt->next_token; $t; $t = $t->next_token) {
       my $c = $t->content;
@@ -9678,51 +9674,23 @@ sub _repair_word_x_call {
     # as a constant is a FILEHANDLE here (`print STDOUT x(), …`), and a handle
     # is not an operand, so perl reads the `x` as the call.  A declared
     # constant (`use constant FOO => "-"; print FOO x 3`) keeps the operator.
-    next if $self->_word_is_declared_term($prev->content, $doc);
+    next if $self->_word_is_term($prev->content, $doc);
     $t->set_content('+x');
     $repaired = 1;
   }
   return $repaired ? $self->_reparse_doc($doc) : $doc;
 }
 
-# Is this bareword a TERM — the half of perl's rule that keeps `time / 60` and
-# `PI / 2` division?  Three sources, in the order they are cheap:
-#   * the 0-ary builtins (time, times, wantarray, __PACKAGE__, …);
-#   * a constant or `()`-prototyped sub DECLARED IN THIS DOCUMENT — perl learns
-#     both at compile time, and so can we, from the raw tokens;
-#   * the ALL-CAPS convention, which is what the compiler already assumes for a
-#     constant it cannot place (the call guess of PExpr::_all_caps_guess_here).  An
-#     imported constant (`use POSIX qw(DBL_MAX); DBL_MAX / 2`) is invisible to
-#     a token scan, and this is the cheap way not to break it.  Unicode-aware
-#     (#820): under `use utf8` a mis-lexed `Ạ / 2` is a whole DROPPED
-#     statement, which is strictly worse than a division that was meant to be
-#     a match — the same trade the ASCII arm already makes.
+# Is this word a whole TERM, so that an operator follows it -- `time / 60` and
+# `PI / 2` divide?  Pl::Bareword's `term' slots, with the terms a token scan of
+# the document finds (a repair runs before any statement has a position).  CAPS:
+# read an ALL-CAPS word as a constant (`DBL_MAX / 2`, an import a scan cannot
+# see); without it, where such a word is more likely a filehandle (`print
+# STDOUT x()`).
 sub _word_is_term {
-  my ($self, $name, $doc) = @_;
-  return 1 if Pl::Environment::all_caps_shape($name);
-  return $self->_word_is_declared_term($name, $doc);
-}
-
-# The same question WITHOUT the ALL-CAPS guess, for the callers where an
-# ALL-CAPS bareword is more likely a FILEHANDLE than a constant.  `print FOO x
-# 3` needs the guess (FOO is a constant if it is anything); `print STDOUT x()`
-# needs its absence, because a handle is not an operand and perl reads the `x`
-# as a call.  Splitting the predicate keeps ONE copy of each half.
-sub _word_is_declared_term {
-  my ($self, $name, $doc) = @_;
-  my $zero = $self->_zero_arity_builtins;
-  return 1 if $zero->{$name};
-  my $terms = $self->_doc_term_words($doc);
-  return 1 if $terms->{$name};
-  # An IMPORTED term — `use Math::Trig; pi / 2` — is in no token of this
-  # document at all: its empty prototype crossed the `use` into the shared
-  # Environment (#365), which is why the pre-merge now runs before the repairs
-  # that ask this question (#484).  ONE reading of that record shape
-  # (Pl::Environment::proto_is_zero_arg), the same one PExpr::_is_zero_arg_func
-  # uses to decide the bareword is a term — the two must never disagree.
-  my $env = $self->environment or return 0;
-  return 0 unless $env->has_prototype($name);
-  return $env->proto_is_zero_arg($env->get_prototype($name)) ? 1 : 0;
+  my ($self, $name, $doc, $caps) = @_;
+  my $site = { env => $self->environment, terms => $self->_doc_term_words($doc) };
+  return Pl::Bareword::kind($name, $caps ? 'term_caps' : 'term', $site) eq 'call' ? 1 : 0;
 }
 
 # The two per-document name sets ONE token walk produces (_scan_document_terms):
@@ -9768,18 +9736,6 @@ sub _is_method_name_word {
   return ($prev && $prev->isa('PPI::Token::Operator') && $prev->content eq '->') ? 1 : 0;
 }
 
-sub _zero_arity_builtins {
-  my ($self) = @_;
-  return $self->{_zero_arity} ||= do {
-    # The builtins that take NO operand are a CLASS (s543ag): perl's FUNC0
-    # keywords, the class table's (Pl::PExpr::Config::keyword_class) -- after
-    # one of them toke.c expects an OPERATOR, so a `/` is division.  Never a
-    # second list of builtin names here, and not the arity table either.
-    +{ map { $_ => 1 }
-       grep { (Pl::PExpr::Config::keyword_class($_) // '') eq 'FUNC0' }
-       keys %Pl::PExpr::Config::KEYWORD_TOKE };
-  };
-}
 
 # Names this DOCUMENT makes a term: `use constant NAME =>`, the hash form
 # `use constant { A => …, B => … }`, and `sub NAME ()` (the empty prototype IS
@@ -14066,25 +14022,10 @@ sub _is_empty_list_expr {
 # ir-conform 213-oo and 239-refs match perl's stdout byte for byte and differ
 # ONLY in that exit code.
 #
-# #266's THREE-VALUED classifier decides, and its two negatives are not
-# interchangeable here either — this is the SAME asymmetry at a new site:
-#   yes     – callable at this point: the call stands, unchanged.
-#   not-yet – this file declares the name BELOW, so the compiler has POSITIVE
-#             knowledge that perl does not know it here: perl's answer, the
-#             STRING, is emitted directly.
-#   no      – nothing this compiler can see, and PCL's callable set is
-#             INCOMPLETE (a `use` whose export list the prototype scan could
-#             not read).  Guessing either way is wrong, so the question goes
-#             to the IMAGE: `p-bareword-value` calls the sub if one exists at
-#             that name and otherwise answers the string.  Both outcomes are
-#             perl's; the emission it replaces died in both directions.
+# Pl::Bareword answers (the slot `alone'): a call stands; a word declared only
+# BELOW is perl's string; what the compiler cannot see is asked of the IMAGE
+# (`p-bareword-value`: the sub if one exists at that name, else the string).
 #
-# TWO GUARDS, both measured by corpus-diff rather than reasoned about:
-#   * a name the EMITTER maps to a runtime builtin (`study;`, `reset;` — real
-#     perl builtins that Config's arity table does not carry, so the
-#     classifier answers `no`) must keep its `(p-study)` call.  The emitter's
-#     own naming rule answers that, through Pl::ExprToCL::source_call_is_builtin
-#     (a non-keyword runtime name is a sub call there too, #1611);
 #   * the rewrite happens IN the lowered form, replacing only the `(pl-NAME)`
 #     node, so every context wrap the ordinary lowering built around the call
 #     — `p-void-ctx`, a sub-body regime, a tail's caller context — is kept.
@@ -14092,18 +14033,12 @@ sub _rewrite_bareword_stmt {
   my ($self, $word, $form) = @_;
   my $name = $word->content // '';
   return $form if $name !~ /\A[^\W\d]\w*(?:(?:::|')[^\W\d]\w*)*\z/;
-  return $form if Pl::ExprToCL::source_call_is_builtin($name);
-  my $expr_o = Pl::PExpr->new(
-    environment   => $self->environment,
-    parser        => $self->fallback_parser,
-    analysis_only => 1,
-  );
-  my $verdict = $expr_o->_bareword_callable_here($name, $word);
-  return $form if $verdict eq 'yes';
+  my $kind = Pl::Bareword::kind($name, 'alone', Pl::Bareword::site($self->environment, $word));
+  return $form if $kind eq 'call';
   # The shape test above admits only word characters, `::` and `'`, so nothing
   # in the name needs CL string escaping.
   my $lit = '"' . $name . '"';
-  my $new = $verdict eq 'not-yet' ? $lit : ['p-bareword-value', $lit];
+  my $new = $kind eq 'string' ? $lit : ['p-bareword-value', $lit];
   my ($out, $hits) = _swap_lone_call($form, $new);
   # The statement is ONE word, so the lowering holds exactly one call node.
   # Anything else means the shape assumption broke: leave the emission alone
