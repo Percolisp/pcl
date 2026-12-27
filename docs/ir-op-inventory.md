@@ -638,7 +638,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-truncate` | macro | `(fh-or-file size)` | — | — | — | — | — | — | — |
 | `p-umask` | function | `(&optional mode)` | — | — | — | — | — | — | — |
 | `p-unlink` | function | `(&rest files)` | — | — | — | — | — | — | — |
-| `p-utime` | function | `(&optional atime mtime &rest files)` | — | — | — | — | — | — | — |
+| `p-utime` | macro | `(&rest operands)` | — | — | — | — | — | — | — |
 
 ## filetest (29)
 
