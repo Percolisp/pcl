@@ -9,6 +9,7 @@
 # Taken from THE ONE RUN (s556r2, 2026-12-27, db3a4ad57 = the code of MAIN-READY-197, v2-25400): 64 files of 27 distributions differ, 64 rows; the 4 TIMEOUT rows are TIMEOUT alone too.
 # The tag [origin; class] opens each note: open-key / fixed-key / listed / new / harness.
 # area/Name/t/file	verdict	first-diff-line	class	cause (docs/failure-cause-classes.md "The grammar")
+# s556l (2026-12-27, Opus 5.6, EDITED BY HAND -- 9 rows LEAVE, equal to perl in a confined run of these files): #490 #1457 #5643: cpandc/FreeDesktop-Icons/t/FreeDesktop-Icons-1.t cpandc/FreeDesktop-Icons/t/FreeDesktop-Icons-2.t cpandc/Regexp-Common-microsyntax/t/00-load.t cpandc/Regexp-Common-microsyntax/t/01_user.t cpandc/Regexp-Common-microsyntax/t/02_hashtag.t cpandc/Regexp-Common-microsyntax/t/03_grouptag.t cpandc/Regexp-Common-microsyntax/t/04_slashtag.t cpandc/Regexp-Common-microsyntax/t/10_sub.t cpandc/Throwable-SugarFactory/t/05_moox_sugarfactory.t
 cpandc/Acme-Syntax-Python/t/01-function.t	DIFF	1	DROPPED	NS:ns-source-filters -- [listed; loud] the module is a source filter
 cpandc/Acme-Syntax-Python/t/02-lamba.t	DIFF	1	DROPPED	NS:ns-source-filters -- [listed; loud] the module is a source filter
 cpandc/Acme-Syntax-Python/t/03-if-else.t	DIFF	1	DROPPED	NS:ns-source-filters -- [listed; loud] the module is a source filter
@@ -26,8 +27,6 @@ cpandc/Class-Autouse/t/14_sugar.t	DIFF	2	LOUD	#8665 -- [new; loud] a chain of in
 cpandc/Data-CSel-WrapStruct/t/01-basic.t	DIFF	1	LOUD	NS:ns-regex-code-blocks -- [listed; loud] Data::CSel's selector grammar is one pattern of recursive code blocks; it ends in a raw Lisp type error, untidy
 cpandc/Eval-WithLexicals/t/hints.t	DIFF	1	NOT-SUPPORTED	NS:ns-b -- [listed; tidy] B::CV::OUTSIDE: the module reads a pad through B
 cpandc/Eval-WithLexicals/t/simple.t	DIFF	1	NOT-SUPPORTED	NS:ns-b -- [listed; tidy] B::CV::OUTSIDE: the module reads a pad through B
-cpandc/FreeDesktop-Icons/t/FreeDesktop-Icons-1.t	DIFF	4	LOUD	#490 -- [open-key; silent] `<"$base/$dir/*">`: the quotes of a glob pattern are not removed, so no icon is found
-cpandc/FreeDesktop-Icons/t/FreeDesktop-Icons-2.t	DIFF	4	LOUD	#490 -- [open-key; silent] `<"$base/$dir/*">`: the quotes of a glob pattern are not removed, so no icon is found
 cpandc/IPC-Run3-Shell/t/00_smoke.t	DIFF	7	DROPPED	#3201 -- [open-key; loud] `use lib $FindBin::Bin` is not on the search list of the transpile, so the block prototypes of the test's own library are unknown and its statements dropped
 cpandc/IPC-Run3-Shell/t/10_funcs.t	DIFF	2	DROPPED	#3201 -- [open-key; loud] `use lib $FindBin::Bin` is not on the search list of the transpile, so the block prototypes of the test's own library are unknown and its statements dropped
 cpandc/IPC-Run3-Shell/t/11_oo.t	DIFF	3	DROPPED	#3201 -- [open-key; loud] `use lib $FindBin::Bin` is not on the search list of the transpile, so the block prototypes of the test's own library are unknown and its statements dropped
@@ -49,12 +48,6 @@ cpandc/Module-Install-1.20-withdate/t/01_compile.t	DIFF	26	LOUD	#8660 -- [new; l
 cpandc/Music-MelodicDevice-Ornamentation/t/01-methods.t	DIFF	4	NOT-SUPPORTED	NS:ns-begin-installed-parse -- [listed; loud] List::SomeUtils installs `first_index`, an alias, in a loop, so its block prototype is not known
 cpandc/Oktest/t/util.t	DIFF	9	LOUD	NS:ns-number-flag -- [listed; silent] `($x ^ $x) eq "0"` asks whether a value is a number; '123' is one here
 cpandc/Path-Class-Each/t/each.t	DIFF	11	LOUD	#8651 -- [new; loud] `while (defined(my $dir = $dir->next_dir))` reads the new variable in its own initialiser
-cpandc/Regexp-Common-microsyntax/t/00-load.t	DIFF	2	LOUD	#5643 -- [open-key; loud] Regexp::Common::delimited calls charnames::string_vianame at load
-cpandc/Regexp-Common-microsyntax/t/01_user.t	DIFF	1	LOUD	#5643 -- [open-key; loud] Regexp::Common::delimited calls charnames::string_vianame at load
-cpandc/Regexp-Common-microsyntax/t/02_hashtag.t	DIFF	1	LOUD	#5643 -- [open-key; loud] Regexp::Common::delimited calls charnames::string_vianame at load
-cpandc/Regexp-Common-microsyntax/t/03_grouptag.t	DIFF	1	LOUD	#5643 -- [open-key; loud] Regexp::Common::delimited calls charnames::string_vianame at load
-cpandc/Regexp-Common-microsyntax/t/04_slashtag.t	DIFF	1	LOUD	#5643 -- [open-key; loud] Regexp::Common::delimited calls charnames::string_vianame at load
-cpandc/Regexp-Common-microsyntax/t/10_sub.t	DIFF	1	LOUD	#5643 -- [open-key; loud] Regexp::Common::delimited calls charnames::string_vianame at load
 cpandc/RxPerl-Mojo/t/timers.t	DIFF	2	LOUD	#8653 -- [new; loud] caller names a sub renamed by set_subname by its old name, so the back end's timer is not found
 cpandc/Scalar-Classify/t/01-Scalar-Classify-classify.t	DIFF	13	LOUD	#8663 -- [new; silent] reftype of a blessed substr reference; #3674 (the class of *STDIN{IO}) is behind
 cpandc/String-Koremutake/t/simple.t	DIFF	4	LOUD	#8657 -- [new; loud] `throw Error::Simple("...")` calls the class as a sub
@@ -69,7 +62,6 @@ cpandc/Test-TestCoverage/t/coverage_except.t	TIMEOUT	-	TIMEOUT	NS:ns-live-stash-
 cpandc/Test-TestCoverage/t/except.t	TIMEOUT	-	TIMEOUT	NS:ns-live-stash-hashes -- [listed; loud] Devel::Symdump walks a stash with `each`; every call sees a fresh snapshot, so the loop never ends
 cpandc/Text-ANSI-Highlight/t/07_block.t	DIFF	46	SILENT	HARNESS #8664 -- [harness; silent] pandoc cannot start under the 256 MB of the admission, so perl's expectation says skipped; every row passes under PCL
 cpandc/Throwable-SugarFactory/t/02_constructor_sugarlibrary.t	DIFF	1	MODULE-MISSING	NS:ns-warnings -- [listed; loud] strictures makes the warning about a redefined sub fatal, and the test expects that death
-cpandc/Throwable-SugarFactory/t/05_moox_sugarfactory.t	DIFF	12	LOUD	#1457 -- [open-key; loud] String::CamelCase asks pos() inside its s///ge replacement, so CustomCons becomes customcons
 cpandc/Throwable-SugarFactory/t/06_throwable_sugarfactory.t	DIFF	13	MODULE-MISSING	#8652 -- [new; loud] the prototype of Test::Fatal's exception is applied to the library's own exception
 cpandc/autolocale/t/01_basic.t	DIFF	11	LOUD	#8661 -- [new; silent] tie of $ENV{LANG} ties nothing
 cpandc/i18n/t/1-basic.t	DIFF	3	LOUD	NS:ns-bigint -- [listed; silent] overload::constant with an anonymous handler

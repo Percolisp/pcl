@@ -40,11 +40,11 @@
 # (docs/rosetta-plan.md step 1).
 #
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
+# s556l (2026-12-27, Opus 5.6, EDITED BY HAND -- 2 rows LEAVE, equal to perl in a confined run of these files): #5643: rosetta/0346-Determine-if-a-string-is-squeezable rosetta/1488-UTF-8-encode-and-decode
 rosetta/0047-Amb	DIFF	1	NOT-SUPPORTED	NS:ns-regex-code-blocks -- the (?{...}) block is stripped, announced
 rosetta/0193-Character-codes	DIFF	1	NOT-SUPPORTED	NS:ns-charnames-runtime -- charnames::viacode, the run-time charnames API (Unicode::Normalize loads since s552d, #6647; it was the first cause)
 rosetta/0293-Count-the-coins	DIFF	2	EXHAUSTED	#1929 -- a 100,000-deep memoized recursion exhausts the binding stack at depth ~10,000 (one PCL line since s551d, #2556); line 1 is perl's since s551d (#6560, Memoize's wrapper at an insensitive-call site, fixed)
 rosetta/0337-Department-numbers	DIFF	3	NOT-SUPPORTED	NS:ns-regex-code-blocks -- the (?{...}) block is stripped, announced
-rosetta/0346-Determine-if-a-string-is-squeezable	DIFF	1	NOT-SUPPORTED	NS:ns-charnames-runtime -- charnames::viacode, the run-time charnames API (Unicode::Normalize loads since s552d, #6647; it was the first cause)
 rosetta/0477-Fibonacci-sequence	DIFF	24	SILENT	NS:ns-integers-unbounded -- integer + past 2**64 stays exact where perl turns to a double (by design, #1513)
 rosetta/0478-Fibonacci-word	DIFF	1	EXHAUSTED	#8340 -- memory per element: a foreach over split // of a 24 M-char string, the 37 words in turn, needs more than 4 GB where perl needs 2.1 (3.05 GB at 36 words, same output); this verdict is under PCL_DYNAMIC_SPACE_MB=3072, s555af
 rosetta/0632-Host-introspection	DIFF	1	DROPPED	NS:ns-given-when -- refused, announced
@@ -59,7 +59,6 @@ rosetta/1188-Roman-numerals-Decode	DIFF	1	NOT-SUPPORTED	NS:ns-regex-code-blocks 
 rosetta/1300-Solve-the-no-connection-puzzle	DIFF	1	NOT-SUPPORTED	NS:ns-regex-code-blocks -- the (?{...}) block is stripped, announced
 rosetta/1390-Substring-primes	DIFF	1	NOT-SUPPORTED	NS:ns-regex-code-blocks -- the (?{...}) block is stripped, announced
 rosetta/1479-Twos-complement	DIFF	6	SILENT	NS:ns-integers-unbounded -- sprintf %d of a UV above IV_MAX is not reinterpreted as an IV (by design, #1513)
-rosetta/1488-UTF-8-encode-and-decode	DIFF	2	NOT-SUPPORTED	NS:ns-charnames-runtime -- charnames::viacode, the run-time charnames API (Unicode::Normalize loads since s552d, #6647; it was the first cause)
 rosetta/1498-Unicode-variable-names	DIFF	1	DROPPED	NS:ns-lvalue-subs -- an `:lvalue` sub assigned to (`NAME = 1`) is refused
 rosetta/1499-Unicode-variable-names	DIFF	1	DROPPED	NS:ns-lvalue-subs -- an `:lvalue` sub assigned to (`NAME = 1`) is refused
 rosetta/1551-Worthwhile-task-shaving	DIFF	5	DROPPED	NS:ns-given-when -- refused, announced

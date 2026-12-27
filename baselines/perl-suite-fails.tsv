@@ -1,3 +1,4 @@
+# s556l (2026-12-27, Opus 5.6, EDITED BY HAND -- one-file runs --jobs 1, base and tree, scratch/s556l/leg4.log): re/subst.t and re/subst_wamp.t 252/29 -> 256/25, rows 159 160 161 (RT#52104) and 199 ("sets PL_curpm for each iteration": its replacement runs a //g on the target, which starts at pos) REMOVED (#1457).
 # s556u (2026-12-27, Opus 5.6, #8503, EDITED BY HAND -- one-file runs --jobs 1 on facffc72a = MAIN-READY-195 + records, v2-25150; scratch/s556u/comp1.log leg2.log): every row keyed on a CLOSED, missing or id-less task (231 rows, 19 files) read and re-keyed. OUT op/tie.t 1 row (95 records run, 34 fail; its 35 rows were numbered from an older run), op/coreamp.t &bind x2 &binmode &connect (merge not isolated, s543ah .. -195) with the 4 next rows IN from behind the cap. Rows per file unchanged elsewhere. SINCE s556u Pl/t/verdict-register-01.t REFUSES a closed / missing / id-less task key in THIS file: a task is closed together with its rows.
 # THE 500-ROW CAP (#1051): this file holds at most the first 500 diverging rows of a perl file. The cut is made in tools/run-perl-suite.pl (run_one), the number is $PCLCauses::COMPANION_ROW_CAP; tools/cause-census.pl names the files that reach it (CAPPED). What lies behind it is counted only in baselines/row-shortfall.tsv and perl-suite-run.tsv.
 # s554f (2026-12-25, Opus 5.6, EDITED BY HAND -- one-file runs --jobs 1, base = the 91ea2e504 extraction vs the s554f tree fe31ac37f, scratch/s554f/bar3.log; op/sigdispatch.t op/alarm.t op/sleep.t op/kill0.t op/sigsystem.t io/pipe.t op/fork.t: every other row identical): OUT io/pipe.t 27 (#7352: the die of a $SIG{PIPE} handler leaves the print / close that met EPIPE) and its *summary* row (already absent on the base).
@@ -8176,13 +8177,9 @@ re/subst.t	92	ok	not ok	[at t/re/subst.t line 385]	NS:Error message text and for
 re/subst.t	105	ok	not ok	[at t/re/subst.t line 440]	NS:Error message text and format
 re/subst.t	149	ok	not ok	\#20684 s/// with (??{..}) inside	NS:ns-regex-code-blocks -- s556u: the block is stripped, the count / the replacement differ; was #1719
 re/subst.t	153	ok	not ok	[perl \#34171]	NS:ns-use-bytes -- s556u: `use bytes` covers length and substr, not s///; was #1719
-re/subst.t	159	ok	not ok	RT\#52104: 65	#1457 (pos() is not set during an s///ge replacement) -- s556u, was #1719
-re/subst.t	160	ok	not ok	RT\#52104: 163	#1457 (pos() is not set during an s///ge replacement) -- s556u, was #1719
-re/subst.t	161	ok	not ok	RT\#52104: 1040	#1457 (pos() is not set during an s///ge replacement) -- s556u, was #1719
 re/subst.t	190	ok	not ok	Verify that string isn't initially utf8	NS:ns-unicode-semantics -- #1389 (no per-string UTF-8 flag: is_utf8, and \b under /d on Latin-1 letters); s556u, was #1719
 re/subst.t	193	ok	not ok	Verify that string isn't initially utf8	NS:ns-unicode-semantics -- #1389 (no per-string UTF-8 flag: is_utf8, and \b under /d on Latin-1 letters); s556u, was #1719
 re/subst.t	194	ok	not ok	Verify that failed substitute doesn't change string's utf8ness	NS:ns-unicode-semantics -- #1389 (no per-string UTF-8 flag: is_utf8, and \b under /d on Latin-1 letters); s556u, was #1719
-re/subst.t	199	ok	(missing)	s/// sets PL_curpm for each iteration even when the RHS has set it	#1664 (perl's constant.pm stash-slot constant sub `_CAN_PCS`)
 re/subst.t	217	ok	not ok [PCL #212]	now 0 objects	NS:ns-destroy-gc -- s556u: the rows count DESTROY calls after `undef $obj`; was #1719
 re/subst.t	218	ok	not ok [PCL #213]	1 object	NS:ns-destroy-gc -- s556u: the rows count DESTROY calls after `undef $obj`; was #1719
 re/subst.t	221	ok	not ok [PCL #216]	still 1 object	NS:ns-destroy-gc -- s556u: the rows count DESTROY calls after `undef $obj`; was #1719
@@ -8217,13 +8214,9 @@ re/subst_wamp.t	92	ok	not ok	[at ./re/subst.t line 385]	NS:Error message text an
 re/subst_wamp.t	105	ok	not ok	[at ./re/subst.t line 440]	NS:Error message text and format -- as re/subst.t's row (s553r: the file runs)
 re/subst_wamp.t	149	ok	not ok	\#20684 s/// with (??{..}) inside	UNREDUCED #5163 -- as re/subst.t's row, keyed there on #1719 (s553r: the file runs)
 re/subst_wamp.t	153	ok	not ok	[perl \#34171]	UNREDUCED #5163 -- as re/subst.t's row, keyed there on #1719 (s553r: the file runs)
-re/subst_wamp.t	159	ok	not ok	RT\#52104: 65	UNREDUCED #5163 -- as re/subst.t's row, keyed there on #1719 (s553r: the file runs)
-re/subst_wamp.t	160	ok	not ok	RT\#52104: 163	UNREDUCED #5163 -- as re/subst.t's row, keyed there on #1719 (s553r: the file runs)
-re/subst_wamp.t	161	ok	not ok	RT\#52104: 1040	UNREDUCED #5163 -- as re/subst.t's row, keyed there on #1719 (s553r: the file runs)
 re/subst_wamp.t	190	ok	not ok	Verify that string isn't initially utf8	UNREDUCED #5163 -- as re/subst.t's row, keyed there on #1719 (s553r: the file runs)
 re/subst_wamp.t	193	ok	not ok	Verify that string isn't initially utf8	UNREDUCED #5163 -- as re/subst.t's row, keyed there on #1719 (s553r: the file runs)
 re/subst_wamp.t	194	ok	not ok	Verify that failed substitute doesn't change string's utf8ness	UNREDUCED #5163 -- as re/subst.t's row, keyed there on #1719 (s553r: the file runs)
-re/subst_wamp.t	199	ok	not ok	s/// sets PL_curpm for each iteration even when the RHS has set it	UNREDUCED #5163 -- as re/subst.t's row, keyed there on #1664 (s553r: the file runs)
 re/subst_wamp.t	217	ok	not ok	now 0 objects	UNREDUCED #5163 -- as re/subst.t's row, keyed there on #1719 (s553r: the file runs)
 re/subst_wamp.t	218	ok	not ok	1 object	UNREDUCED #5163 -- as re/subst.t's row, keyed there on #1719 (s553r: the file runs)
 re/subst_wamp.t	221	ok	not ok	still 1 object	UNREDUCED #5163 -- as re/subst.t's row, keyed there on #1719 (s553r: the file runs)
