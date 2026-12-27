@@ -1109,3 +1109,14 @@ v2-24600.
   asks the lowering's own predicate (one resolver), a 40-line table with the read-only cases that must stay raw, the
   count of subs moved from raw to boxed (STOP if hundreds), oo.t back at 969.
 - NEXT FREE id (mine): 8890.  IN FLIGHT (nine): s556g h j k l t2 m z n.
+
+## 08:12 -- the same leak in the operator matrix's leg: 86 servers, 4.7 GB (I had called it bounded at 24)
+
+- Read at s556k's waiting notice: 112 perl processes, 5.3 GB; 86 of them `pl2cl --xserver` of s556m-r3 (owner the
+  leg's runner, the oldest 662 s; 24 at 08:01): one per operator, none ends before the run.  MemAvailable 5.4 GB.
+- s556t2 has cured its own table (`ClosedSet.pm` `$NO_SERVER`, commit `02edeca00` in its tree; a 60-cell trial with
+  0 servers; its full run restarted 08:05).  s556m told: end the finished operators' servers now if a dead idle
+  server is harmless, and fix the tool (a server ends with its operator; a test row; the peak count in the report),
+  shaped so that its hunk and s556t2's merge without a conflict.
+- So "the closed-set tooling keeps a transpile server per cache key for the whole run" is ONE defect with two
+  tables on it; the standing tables of `run-all` (the round runs them now) have a small fixed number of keys.
