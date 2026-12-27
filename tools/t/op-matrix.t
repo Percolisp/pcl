@@ -129,6 +129,7 @@ is(join("\t", (split /\t/, $got // '')[0 .. 5]), join("\t", @{ $line{ord} }), '.
   my $text = ClosedSet::_slurp("$tmp/groups.out");
   is(scalar(() = $text =~ /^\w+: \d+ cells/mg), 4, 'four groups of one operator') or diag($text);
   cmp_ok(scalar(keys %seen), '>=', 5, '... which started transpile servers');
+  note "peak: $peak servers";
   cmp_ok($peak, '<=', 4, '... of which two groups\' at most (the last one ends within a second) are alive at a time');
 }
 
