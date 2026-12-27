@@ -1036,3 +1036,32 @@ v2-24600.
   s556t2.  Generations and id ranges unchanged.  NEXT FREE id (mine): 8870.
 - The owner at 07:42: continue; the machine is ours alone, use all of it.  Read with the kill: all of it means up to
   the watchdog's line, not past it.
+
+## 07:53 .. 08:05 -- THE HOLDER IS MEASURED: GNOME's file indexer `localsearch-3` (11.7 GB + 2.8 GB swap); stopped; eight batches resumed
+
+- **The watchdog's first six minutes named it** (`s513/MEMWATCH.log`): 07:49 the indexer at 10.5 GB + 2.2 GB swap,
+  07:50 MemAvailable 200 MB and swap 0, 07:53:50 the KERNEL's OOM killer took it (anon-rss 11,977,816 kB), systemd
+  restarted it (`Restart=on-failure`), 89 seconds later 3.0 GB and rising 1.5 GB every 20 s.  No PCL leg ran in that
+  time.  `localsearch status`: 3,116,176 files indexed, 596 recorded failures ("Crash/hang handling file" under
+  `~/pcl-agent-scratch/s552/...`): it walks the scratch trees.  So the three candidates of the section above are
+  struck for 07:53, and for 07:31 the indexer is the measured kind of holder (its service's peak then: 8.9 G), the
+  legs are not.  s556z's agent saw the same in the log and reported it unasked.
+- **DONE 07:55 (mine, reversible):** `systemctl --user stop localsearch-3.service` -- MemAvailable 11.2 GB at once;
+  it starts again at the owner's next login.  `memwatch.pl` now also STOPS the service if it returns above 3 GB
+  (stopped, not killed: a killed one is restarted at once); restarted as background id `bzm5c9zij`.
+  The memory note and its index line say: check the indexer and start the watchdog at EVERY session start.
+- **FOR THE OWNER (theirs; asked in the reply of 08:0x):** the permanent setting -- the indexer limited to the
+  directories that are documents (`gsettings set org.freedesktop.Tracker3.Miner.Files index-recursive-directories`),
+  or a `MemoryMax` drop-in on `localsearch-3.service`; and `ManagedOOMPreference=avoid` for GNOME Shell.
+  WHAT I DID NOT MEASURE: whether `.trackerignore` in `~/pcl-agent-scratch` alone keeps it small (the restarted
+  process grew with the file already there, but it may have been finishing a queue made before).
+- **RESUMED, eight Opus agents** (frame `s556/resume-after-kill.md`): 07:51 s556z (the round; lane g re-running),
+  s556k, s556g, s556m; 07:58 s556h, s556j, s556l, s556t2 -- the four of the first wave were told the indexer fact by
+  message, the four of the second in their launch.
+- **CI of the last push (`a227c58bc`, records only): RED on ONE row** -- `Pl/t/local-glob-slot-01.t` row 15, the
+  #7993 SCALING row s556c wrote for #8460: t(4N) 0.2563 s against 6 x t(N) + 0.02 = 0.2504 (ratio 6.67 on a linear
+  program whose rounds cost more as N grows, #8461).  Not a regression of the tree.  **#8870 filed, s556c2
+  launched** (test-only: N against 8N, bound 24, the base at `d342162df^` must fail the new row).  The pushes of
+  07:5x and after are read with that row in mind until it merges.
+- NEXT FREE id (mine): 8871.  IN FLIGHT (nine): s556g s556h s556j s556k s556l s556t2 s556m s556z s556c2; waiting
+  for the quiet window: s555ad m3, s553q, the timing runs of s555ab and s555y.
