@@ -695,6 +695,20 @@ sub _is_unary_plus {
   return $p->isa('PPI::Token::Word') || $p->isa('PPI::Token::Operator') && $p->content !~ /^(?:\+\+|--)\z/;
 }
 
+# The word whose operand the word TOK is, and the operand's number, or ():
+# `close FH', `pipe(R, W)'.
+sub operand_callee {
+  my ($tok) = @_;
+  $tok = $tok->{_src} // $tok;
+  my ($w, $idx) = _list_operator_before($tok);
+  return ref($w) ? ($w, $idx) : () if defined $w;
+  my $up = $tok->parent;
+  $up = $up->parent if $up && $up->isa('PPI::Statement');
+  return () if !$up || !$up->isa('PPI::Structure::List');
+  my $p = $up->sprevious_sibling;
+  return $p && $p->isa('PPI::Token::Word') ? ($p, _comma_count($tok)) : ();
+}
+
 # Whose operand is FIRST .. LAST?  Returns (WAY), or (undef, F, L) = the
 # operand is handed on as a part of F .. L, which is asked next.
 sub _operand_way {

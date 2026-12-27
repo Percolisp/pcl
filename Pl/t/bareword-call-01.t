@@ -330,11 +330,12 @@ test_cl('... and as a hash value',
     qq{$USE_EXT\nmy %h = (b => Ext::yes, c => 2);\nprint "\$h{b}\$h{c}\\n";},
     "Y2\n");
 
-# The LEFT of a fat comma is autoquoted whatever the name means — perl's rule,
-# and the one the runtime resolution must not reach.
-test_cl('a qualified name LEFT of `=>` is still the string',
-    qq{$USE_EXT\nmy %h = (Ext::yes => 1);\nprint join(",", keys %h), "\\n";},
-    "Ext::yes\n");
+# The LEFT of a fat comma quotes an IDENTIFIER only: a qualified name is a word
+# like any other (toke.c; probed 5.40.3, s556s1 -- the row said `Ext::yes', the
+# answer PCL gave while it did not know the module's sub).
+test_cl('a qualified name LEFT of `=>` is called when the sub is known, else its text',
+    qq{$USE_EXT\nmy %h = (Ext::yes => 1);\nprint join(",", keys %h), "\\n";\n%h = (Ext::nosuch => 1, yes => 2);\nprint join(",", sort keys %h), "\\n";},
+    "Y\nExt::nosuch,yes\n");
 
 # A package with no such sub: the image answers perl's string, so the rewrite
 # is answer-preserving where the old one was already right.

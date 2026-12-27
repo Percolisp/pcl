@@ -157,6 +157,20 @@ sub kind {
   return 'not-known';
 }
 
+# Does operand number IDX of the core word NAME stand in a handle's slot?  The
+# `*' of its prototype, and the words whose operand may also be a path or a
+# number (asked of the running perl, as Config::is_core_keyword does).
+my %HANDLE_FIRST = map { $_ => 1 } qw(select chdir truncate);
+sub handle_operand {
+  my ($name, $idx) = @_;
+  $name =~ s/^CORE:://;
+  return $idx == 0 ? 1 : 0 if $HANDLE_FIRST{$name};
+  my $p = Pl::PExpr::Config::is_core_keyword($name) ? prototype("CORE::$name") : undef;
+  return 0 if !defined $p;
+  my @slot = grep { $_ ne ';' } $p =~ /\\\[.*?\]|\\?./g;
+  return ($slot[$idx] // '') eq '*' ? 1 : 0;
+}
+
 # A core word that is callable everywhere: the arity table's functions, the
 # control-flow words, either under an explicit CORE::.
 sub _builtin {
@@ -254,7 +268,7 @@ sub _package {
 # asked of the image whatever the unit assigns.
 sub _run_glob {
   my ($name, $site) = @_;
-  return 0 if $name =~ /::|'/ || !$site->{tok};
+  return 0 if $name =~ /::|'/ || !$site->{tok} || !$site->{env};
   my $top = $site->{tok}->top;
   return 0 if !$top || !$top->isa('PPI::Document');
   $top->{_pcl_run_time_globs} //= Pl::Parser::run_time_glob_names($top);

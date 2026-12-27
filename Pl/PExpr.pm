@@ -291,15 +291,9 @@ sub word_kind {
 # argument).  ONE copy, because the two readings must never disagree — a word
 # that is a term for one of them and a handle for the other is how
 # `print FOO x 3` came to be dropped whole (task #361).
-sub _is_zero_arg_func {
-  my ($self, $name) = @_;
-  return 0 unless $self->has_environment && $self->environment->has_prototype($name);
-  # ONE reading of the record shape (Pl::Environment::proto_is_zero_arg): the
-  # same question decides whether a module's prototype crosses a `use`
-  # (Parser::_merge_module_prototypes), and the two tests had drifted apart
-  # into a bug — see #365.
-  return $self->environment->proto_is_zero_arg(
-           $self->environment->get_prototype($name));
+sub _word_is_term {
+  my ($self, $tok) = @_;
+  return $self->word_kind($tok, 'term') eq 'call' ? 1 : 0;
 }
 
 # The maximal run of DEREF Cast tokens immediately before position $p in @$e.
@@ -1110,7 +1104,7 @@ sub parse {
       my $name = $e1->content;
 
       # Check if this is a known zero-arg function (e.g., constant)
-      if ($self->_is_zero_arg_func($name)) {
+      if ($self->_word_is_term($e1)) {
           # Zero-arg function — a funcall node whose ONLY child is the name.
           # That is the shape the rest of this file reads back ("Zero-param
           # funcall has exactly 1 child (the function name)", the `*`
@@ -4384,41 +4378,13 @@ sub handle_subcalls {
       }
     }
 
-    # - - - Check if this is a known filehandle:
-    # Leave as bareword — don't treat as funcall.  It will be emitted as-is
-    # by ExprToCL.
-    #
-    # UNLESS THE NAME IS ALSO CALLABLE HERE (task #532).  perl's registry of
-    # open handles says nothing about what a bareword MEANS: `sub FILE2 {43}
-    # tell FILE2; sub fh(*){…} fh FILE2` passes 43 — the sub is CALLED, and
-    # it wins in a user `(*)` slot even though FILE2 is an open handle (the
-    # asymmetry `_read_star_slot_bareword` documents: only a BUILTIN handle
-    # slot lets the handle win).  Taking this exit for a callable name left a
-    # plain Word that `_read_star_slot_bareword` then declined, so the leaf
-    # emitted the registered handle's CL SYMBOL — an unbound variable that
-    # killed the run, in the `(*)` slot AND in an `open`'s dup source (#594).
-    #
-    # Falling through instead classifies it the ordinary way, and the two
-    # slots where the HANDLE must still win are unaffected: the paren-less
-    # filehandle slot returns above (the `$is_fh_func` skip), and the paren
-    # form is unwrapped back to a Word by `_read_star_slot_bareword`'s
-    # builtin half — which is exactly how `tell(FILE1)` with `sub FILE1`
-    # declared already reaches -1 rather than 42.
-    if ($self->has_environment && $self->environment->is_filehandle($sub_name)
-        && $self->_bareword_callable_here($sub_name, $now) ne 'yes') {
-      # …but as a whole ARGUMENT of a parenthesised sub or method call it is
-      # no handle slot: under `no strict subs` perl passes the TEXT
-      # (`foo(STDERR)` is "STDERR"), where the plain Word emitted the handle's
-      # CL symbol and the load died "unbound variable" (task #2664).
-      # (A fresh token carries the mark: the verdict is this parse's own.)
-      if (!$self->_strict_subs_here($now)
-          && $self->_is_paren_list_term($now, 1)) {
-        my $w = PPI::Token::Word->new($now->content);
-        $w->{_bareword_string} = 1;
-        $e->[$i] = $w;
-      }
-      next;
-    }
+    # - - - An open HANDLE's word in a handle's place stays a word: the leaf
+    # emits its designator.  Anywhere else it is a word like any other -- its
+    # text, or the call of a sub of that name (#530 #532 #2664); under `strict
+    # subs` perl admits it in no other place.
+    next if $self->word_kind($now, 'leaf') eq 'handle'
+         && $self->word_kind($now, 'value') ne 'call'
+         && ($self->_strict_subs_here($now) || $self->_handle_operand($e, $i));
 
     # - - - Does it have zero parameters:
     # Simple case, e.g. time(), wantarray().
@@ -4484,13 +4450,6 @@ sub handle_subcalls {
       next;
     }
 
-    # - - - `- NAME`, a unary minus before a lone word that is no sub here, is
-    # the string "-NAME" even under strict (#7431).
-    if (my $w = $self->_negated_bareword_token($e, $i)) {
-      $e->[$i] = $w;
-      next;
-    }
-
     # - - - If bareword is followed by binary-only operator, treat as zero-arg:
     # e.g., PI/2 should be PI() / 2, not PI(/2) which fails
     # Operators that CAN be unary prefix: + - ! ~ \ not
@@ -4504,41 +4463,10 @@ sub handle_subcalls {
         # BINARY: `PI + 2` is "PI" + 2 (#2877).
         if ($self->_is_binary_only_op($next)
             || (($next_op eq '+' || $next_op eq '-')
-                && $self->_bareword_callable_here($sub_name, $now) eq 'not-yet')) {
-          # Binary-only operator - treat bareword as zero-arg function.
-          # BUT: if the word is not a known function (not in known_no_of_params,
-          # not declared in Environment), it's an unknown bareword string literal
-          # in NO-STRICT code: e.g., !Bare || $x — Bare is the string "Bare".
-          my $verdict_bop = $self->_bareword_callable_here($sub_name, $now);
-          my $is_known_bop = $verdict_bop eq 'yes';
-          # ALL-CAPS words (DIR, FILE, STDIN, MAXSIZE, etc.) are filehandles or
-          # constants — leave them as funcalls so %p-fh-arg can identify them.
-          # Only mixed-case unknown words (like Bare in !Bare) are string literals.
-          # ASCII-ONLY on purpose — see all_caps_call_guess's header for why
-          # this one does not share the Unicode widening (#820).
-          my $is_all_caps_bop = _all_caps_guess_here($sub_name, $verdict_bop);
-          # Under strict-subs an undeclared bareword is a COMPILE ERROR, so by
-          # principle 9 anything that compiles here is a CALL, never a string —
-          # a sub installed through a dynamic glob in a BEGIN loop is invisible
-          # to the transpiler but real at runtime (task #193: File::Path's
-          # `_IS_MSWIN32`, which also slips the ALL-CAPS escape via its leading
-          # underscore).  Two operators autoquote the word to their left even
-          # under strict and keep the string reading: `=>` (fat comma) and
-          # `->` (class-name invocant).  This is the same strict_subs gate the
-          # end-of-expression branch below already applies.
-          my $strict_call_bop = $next_op ne '=>' && $next_op ne '->'
-              && $self->_strict_subs_here($now);
-          if (!($is_known_bop || $is_all_caps_bop || $strict_call_bop)) {
-            $self->_mark_unplaceable_bareword($now, $sub_name, $verdict_bop,
-                                              $next_op);
-            next;
-          }
-          # An ALL-CAPS word nothing here can place, in `no strict subs`
-          # code, is perl's string unless a sub / constant of that name is
-          # known -- asked of the IMAGE (#6148, _image_answers_bareword).
-          if ($verdict_bop eq 'no' && $next_op ne '=>' && $next_op ne '->'
-              && $self->_image_answers_bareword($now)) {
-            $e->[$i] = _image_bareword_token($now);
+                && $self->word_kind($now, 'value') eq 'string')) {
+          # A word that is not called is its text, or the image's answer.
+          if (my $w = $self->_uncalled_word_token($e, $i)) {
+            $e->[$i] = $w;
             next;
           }
           my($top_node, $top_id) = $self->make_node_insert('funcall');
@@ -4663,7 +4591,7 @@ sub handle_subcalls {
         # ONE question, Pl::Environment::print_slot_handle -- the repair of a
         # `/` after the word (Parser2::_repair_word_match) asks it too (#5231).
         my $slot_fh = $self->has_environment
-          ? $self->environment->print_slot_handle($fh_name, sub { $self->_is_zero_arg_func($fh_name) })
+          ? $self->environment->print_slot_handle($fh_name, sub { $self->_word_is_term($maybe_fh) })
           : Pl::Environment::fh_bareword_shape($fh_name);
         if ($slot_fh) {
           # Not a filehandle if followed by -> (class method call: Foo->bar())
@@ -4793,109 +4721,11 @@ sub handle_subcalls {
       }
     }
 
-    # If no parameters would be consumed and the word is not a known function,
-    # treat it as a bareword string literal instead of a zero-arg function call.
-    # This handles e.g. parse([!, Bare]) where Bare is the operand of !, not a func,
-    # and also the RHS of binary ops: "a .. c" — c after .. is also a bareword.
-    # Decision: use strict_subs pragma to gate. Without strict, unknown standalone
-    # words in operator context are strings. With strict, leave as funcall (may
-    # fail at runtime, which is correct Perl behavior for typo'd sub names).
-    if ($end_pars < $i + 1) {
-      my $callable_fb = $self->_bareword_callable_here($sub_name, $now);
-      # ALL-CAPS words are filehandles/constants — leave as funcalls.  ASCII
-      # only; all_caps_call_guess's header says why (#820).  (A `no` verdict
-      # in `no strict subs` code reaches the image instead, below: #6148.)
-      # The guess is over once the word carries a mark (`- ALL`, the operand
-      # parsed again on its own: _negated_bareword_token).
-      my $is_all_caps_fb = !$now->{_bareword_runtime}
-                           && _all_caps_guess_here($sub_name, $callable_fb);
-      unless ($callable_fb eq 'yes' || $is_all_caps_fb) {
-        my $prev_is_unary     = 0;
-        my $prev_is_value_op  = 0;
-        my $prev_is_separator = 0;
-        my $prev_unary_op     = '';
-        if ($i > 0) {
-          my $prev_tok = $e->[$i - 1];
-          my $prev_op  = $self->is_token_operator($prev_tok);
-          if (defined $prev_op) {
-            my %unary_ops = map { $_ => 1 } ('+', '-', '!', '~', '\\', 'not');
-            if    ($unary_ops{$prev_op})                 { $prev_is_unary = 1; $prev_unary_op = $prev_op }
-            elsif ($prev_op eq ',' || $prev_op eq '=>')  { $prev_is_separator = 1 }
-            else                                         { $prev_is_value_op  = 1 }
-          }
-        }
-        # In strict-subs mode: only unary context and already-flagged words → string.
-        # In no-strict mode: any OPERATOR context → string, SEPARATORS INCLUDED.
-        # Separators used to be excluded, on the grounds that a bareword after
-        # `,` could be a class name or a sub call — but a name that is not
-        # callable here and takes no arguments is neither: `print "x=", nosuch;`
-        # fell through to a funcall and crashed at load with an undefined
-        # function, where perl prints "nosuch" (probed, task #266).
-        # NOT widened on 'no': the no-previous-token case ($i == 0).  A word
-        # that starts its own run is `next;`, a `goto LABEL` operand, or a sub
-        # this compiler cannot see (defined in a `require`d file, imported by a
-        # `:DEFAULT` tag).  PCL's compile-time name knowledge is incomplete, so
-        # an ABSENCE of knowledge keeps answering CALL there — measured:
-        # widening that far turned `next`, `goto again` and File::Spec's
-        # `curdir` into strings.  'not-yet' is different: the file declares the
-        # name BELOW, so perl provably does not know it here either, and the
-        # string reading holds with no previous token at all.
-        my $strict_subs = $self->_strict_subs_here($now);
-        # "Already decided" means EITHER marking — the token may carry
-        # `_bareword_runtime` from the binary-only-operator branch above, and
-        # reading only `_bareword_string` here let the same word be marked
-        # there and then built into a funcall here (#1996).
-        my $already = $now->{_bareword_string} || $now->{_bareword_runtime};
-        # A PACKAGE-QUALIFIED name the compiler cannot place, with nothing
-        # after it (`my $y = Foo::nob;`, `return Foo::nob`), is the string
-        # perl reads (#4762) -- at ANY position, the no-previous-token case
-        # included: the absence-of-knowledge worry above is about UNQUALIFIED
-        # words, and a qualified 'no' is asked of the IMAGE anyway
-        # (`_mark_unplaceable_bareword` -> `p-bareword-value`: a sub that
-        # exists at run time, imported past the export scan, is still CALLED).
-        # A word the source follows with `->` or `=>` is a class invocant / a
-        # quoted key, decided by the method-call and pair machinery from the
-        # SAME token when it reaches this branch alone (the invocant parse).
-        my $src_next = ref($now) && $now->can('snext_sibling') ? $now->snext_sibling : undef;
-        my $src_next_op = ($src_next && $src_next->isa('PPI::Token::Operator'))
-                          ? $src_next->content : '';
-        my $qualified_unknown = $callable_fb eq 'no'
-            && $sub_name =~ /::[^\W\d]\w*\z/
-            && $src_next_op ne '->' && $src_next_op ne '=>';
-        my $is_op_context = $strict_subs
-            ? ($prev_is_unary || $already)
-            : ($prev_is_unary || $prev_is_value_op || $prev_is_separator
-               || $callable_fb eq 'not-yet' || $already || $qualified_unknown);
-        if ($is_op_context) {
-          # STRICT SUBS: perl refuses a bareword after `+ ! ~ \ not` unless a
-          # sub of that name exists (only `-WORD` is its own string), so a
-          # program that compiles CALLS it.  This compiler cannot always see
-          # the sub -- one an import installs through a glob (a HashBase-style
-          # `_IS_CANON', read as `$self->{+_IS_CANON}') -- so the IMAGE is
-          # asked (p-bareword-value: the call when the sub exists, else the
-          # text).  A fresh token carries the mark (see the arm above).
-          # s545b, #5881 (Test2::API::Context's release).
-          if ($strict_subs && $prev_is_unary && $prev_unary_op ne '-'
-              && $callable_fb eq 'no' && !$already) {
-            my $w = PPI::Token::Word->new($now->content);
-            $w->{_bareword_runtime} = 1;
-            $e->[$i] = $w;
-            next;
-          }
-          $self->_mark_unplaceable_bareword($now, $sub_name, $callable_fb);
-          next;
-        }
-      }
-      # Still here, the word would be built into a CALL: a sub known here
-      # (`yes`), or a name nothing here can place (`no`) that the two
-      # absence-of-knowledge guesses above keep a call -- an ALL-CAPS word,
-      # or one with no operator before it (`my $y = Foo;`, `use M Pronk;`,
-      # the sole argument `foo(n)` of #2664 / `(n)` of #1594).  In `no strict
-      # subs` code a `no` word is asked of the IMAGE instead (#6148).
-      if ($callable_fb eq 'no' && $self->_image_answers_bareword($now)) {
-        $e->[$i] = _image_bareword_token($now);
-        next;
-      }
+    # A word that takes nothing and is not called is its text, or the image's
+    # answer (`parse([!, Bare])`, `a .. c`, `my $y = Foo;`).
+    if ($end_pars < $i + 1 and my $w = $self->_uncalled_word_token($e, $i)) {
+      $e->[$i] = $w;
+      next;
     }
 
     # Everything to the right of the Expr seems to be parameter(s).
@@ -6651,65 +6481,80 @@ sub _is_paren_list_term {
   return 1;
 }
 
-# THE TWO SITES THAT READ AN UNPLACEABLE BAREWORD AS A VALUE — the
-# binary-only-operator branch and the end-of-expression branch of
-# handle_subcalls — mark the token HERE, so they cannot drift apart (rule 11).
+# A WORD WHERE A VALUE STANDS that is not called: the two branches of
+# handle_subcalls, the word before a binary operator and the word that takes
+# nothing, both ask here and so cannot drift apart.
 #
-# The default is perl's: under `no strict subs` a name that is not callable at
-# this point is its own text, which is what `_bareword_string` emits.
+# Pl::Bareword says call, string or not-known (the slot `value').  A `string'
+# is perl's own text: this file declares the name BELOW, or assigns its glob at
+# RUN time, so perl did not know it here.  `not-known' is an absence of
+# knowledge, and the question goes to the IMAGE (p-bareword-value: the sub when
+# one exists as the word runs, else its text; #1996 #6148 #6695): a sub an
+# import installs through a glob is called, `@ISA = (Exporter)' keeps its text.
 #
-# A PACKAGE-QUALIFIED name is the exception, and the reason is structural, not
-# a guess: neither table this compiler consults crosses a `use`.  `declared_subs`
-# holds only THIS file's subs, and the prototype table is keyed by the BARE name
-# (#421) and only imports names the export scan could read plus `()`-prototypes
-# (#365).  So `no` for `Foo::bar` means "this compiler cannot see into package
-# Foo", never "perl would not find a sub there" — and answering the STRING made
-# `my %h = (b => JSON::PP::true)` store the text "JSON::PP::true" where perl
-# stores a JSON::PP::Boolean (#1996; under `use strict` the same file is
-# already right, because `$strict_call_bop` below reads it as a call).
+# UNDER `strict subs' perl compiles no such word, so a program that compiles
+# CALLS it -- with two exceptions: `- WORD' is the string "-WORD" (op.c clears
+# OPpCONST_STRICT under OP_NEGATE, #7431), and after `+ ! ~ \ not' the image is
+# asked, an unseen glob install being likelier than a typo (#5881).
 #
-# The question therefore goes to the IMAGE, exactly as #266's `no` verdict
-# already does for a bareword standing alone as a whole statement
-# (`Parser2::_rewrite_bareword_stmt` -> `p-bareword-value`): call the sub if one
-# exists at that name, else answer perl's string.  Both outcomes are perl's.
-#
-# An UNQUALIFIED name asks the image too, in `no strict subs` code (s552c,
-# #6695): #266's measured cases -- `print "x=", nosuch;`, `@ISA = (Exporter)`
-# -- still print their text (no sub of that name exists at run time), and a
-# sub an import installs at BEGIN through a glob, which no table here sees
-# (Types::Standard's `Bool`), is CALLED in a list element / a hash or anon
-# constructor value / a call argument / `print`'s and `return`'s list / a
-# binary operand, as the lone scalar position (#6148) already called it:
-# `has x => (isa => Bool)` under a `use Moo` the unit cannot see turn strict
-# on handed Moo the string "Bool".  Under `use strict subs` the call reading
-# is unchanged (_image_answers_bareword answers no).
-#
-# What stays a STRING, and why:
-#   * `not-yet` — POSITIVE knowledge that this file declares the name BELOW, so
-#     perl provably does not know it here either;
-#   * an unqualified name whose glob this unit assigns in a statement that
-#     provably runs at RUN time (`*rt = \&real2;` at file scope:
-#     _unit_assigns_glob_at_run_time) — the image would hold that sub when
-#     the word runs, perl compiled the word before it existed;
-#   * a word autoquoted by the operator to its right, `=>` and `->`, which perl
-#     quotes whatever the name means;
-#   * a trailing-`::` name (`Foo::Bar::`), which is always a string in perl.
-#
-# AND THE ONE PLACE A `no` WORD WOULD STILL BECOME A CALL (#6148).  Two guesses
-# in handle_subcalls kept an unplaceable bareword a CALL because PCL's name
-# knowledge is incomplete: an ALL-CAPS word ("a constant or a handle"), and a
-# word with no operator before it (`my $y = Foo;`, `use M ZERO, ONE;`,
-# `use M Pronk;`, `return Foo`).  A call of a sub that does not exist dies,
-# where perl -- which knows every sub at that point -- reads the word as its
-# own string.  So in `no strict subs` code the word asks the IMAGE, the answer
-# the sole paren argument (#2664), the bare paren list (#1594) and the
-# statement site (#1249(7)) already take: the sub when one exists at run time
-# (an import past the export scan, a constant: still CALLED), else perl's
-# string.  In a `use` import list the image is exact: the list runs at compile
-# time, when only the subs above it exist.  A HANDLE slot reads the marked word
-# as the handle it reads a call form as (`_bareword_slot_word`'s third shape
-# here; `%p-fh-arg`'s image arm in the runtime).  Under `use strict subs` an
-# undeclared bareword does not compile in perl, so the call stays (rule 9).
+# Returns the token that says so -- always a FRESH one, never the shared PPI
+# Word: the answer is this parse's, and a later parse of the same statement may
+# know more -- or undef, the word is a call.
+sub _uncalled_word_token {
+  my ($self, $e, $i) = @_;
+  my $tok = $e->[$i];
+  # decided already (the operand of an operator, parsed again on its own)
+  return $tok if $tok->{_bareword_string} || $tok->{_bareword_runtime};
+  my $kind = $self->word_kind($tok, 'value');
+  return undef if $kind eq 'call';
+  my $prev = $i > 0 ? $self->is_token_operator($e->[$i - 1]) // '' : '';
+  if (!$self->has_environment) {
+    # No program: an operand is its text, a word alone the call it looks like,
+    # and so is one in capitals.
+    return undef if Pl::Bareword::kind($tok->content, 'term_caps', {}) eq 'call';
+    return $prev ne '' || $i < $#$e ? _marked_word_token($tok, '_bareword_string') : undef;
+  }
+  # `=>' quotes the word before it; an invocant is the method call's to read
+  # and a loop control's operand a label, both from the call form.
+  my $src  = $tok->{_src} // $tok;
+  my $next = $src->snext_sibling;
+  my $op   = $next && $next->isa('PPI::Token::Operator') ? $next->content : '';
+  return _marked_word_token($tok, '_bareword_string') if $op eq '=>';
+  return undef if $op eq '->';
+  my $before = $src->sprevious_sibling;
+  return undef if $before && $before->isa('PPI::Token::Word')
+               && $before->content =~ /\A(?:goto|last|next|redo|dump)\z/;
+  # Only a NAME can name a sub (`-word' in one token is its own string).
+  $kind = 'string' if $tok->content !~ /\A(?:::)?[^\W\d]\w*(?:(?:::|')[^\W\d]\w*)*\z/;
+  my $unary = $prev =~ /\A(?:\+|-|!|~|\\|not)\z/;
+  return undef if $self->_strict_subs_here($tok) && !$unary;
+  return undef if $prev eq '-' && Pl::PExpr::Config::is_core_keyword($tok->content)
+               && !$PPI::Singletons::OPERATOR{ $tok->content };   # `- x': no operator there
+  return _marked_word_token($tok, $kind eq 'string' ? '_bareword_string' : '_bareword_runtime');
+}
+
+# A fresh Word carrying MARK, standing where TOK stood.
+sub _marked_word_token {
+  my ($tok, $mark) = @_;
+  my $w = PPI::Token::Word->new($tok->content);
+  $w->{_src}  = $tok->{_src} // $tok;
+  $w->{$mark} = 1;
+  return $w;
+}
+
+# Is the word $e->[$i] an operand that perl reads as a HANDLE (a filetest's, a
+# `*' slot of a builtin)?  Pl::Bareword holds which slots those are.
+sub _handle_operand {
+  my ($self, $e, $i) = @_;
+  my $prev = $i > 0    ? $self->is_token_operator($e->[$i - 1]) // '' : '';
+  my $next = $i < $#$e ? $self->is_token_operator($e->[$i + 1]) // '' : '';
+  return 1 if $prev =~ /\A-[A-Za-z]\z/;
+  return 0 if $prev !~ /\A(?:|,|=>|and|or|xor|not|!)\z/
+           || $next !~ /\A(?:|,|=>|and|or|xor)\z/;
+  my ($callee, $idx) = Pl::PExpr::TokenUtils::operand_callee($e->[$i]);
+  return $callee ? Pl::Bareword::handle_operand($callee->content, $idx) : 0;
+}
+
 # Is `strict 'subs'` in force at this word?  THE ONE strict question of the
 # bareword rule, read by SOURCE POSITION (#6621: a `use strict` further down
 # the file, or in another block, says nothing about a word above it).  A parse
@@ -6719,101 +6564,6 @@ sub _strict_subs_here {
   return 0 if !$self->has_parser;
   return Pl::Parser::lexical_region_at_token($self->parser->lex_home, $tok,
                                              '_strict_subs');
-}
-
-sub _image_answers_bareword {
-  my ($self, $tok) = @_;
-  # No environment, no program: a PExpr parsing a bare token list (a unit
-  # test, a tool) knows neither the pragmas nor the image it would ask, so the
-  # word keeps the call reading it had before #6148 (expr-01.t's zero-argument
-  # paren-less call).  Every compile path hands its environment on.
-  return 0 if !$self->has_environment;
-  return 0 if $self->_strict_subs_here($tok);
-  # Only a NAME can name a sub: PPI's one-token `-bareword` (perl's string at
-  # any strictness) is decided by the emitter's own `-WORD` rule.
-  return 0 if !ref($tok)
-           || $tok->content !~ /\A[^\W\d]\w*(?:(?:::|')[^\W\d]\w*)*\z/;
-  my $next = $tok->can('snext_sibling') ? $tok->snext_sibling : undef;
-  return 0 if $next && $next->isa('PPI::Token::Operator')
-           && ($next->content eq '->' || $next->content eq '=>');
-  # A LABEL slot (`goto AGAIN`, `last OUTER`, `next LINE`, `redo X`): the
-  # word is a label, which the loop-control lowering reads from the call form.
-  my $prev = $tok->can('sprevious_sibling') ? $tok->sprevious_sibling : undef;
-  return 0 if $prev && $prev->isa('PPI::Token::Word')
-           && $prev->content =~ /\A(?:goto|last|next|redo|dump)\z/;
-  return 1;
-}
-
-# A FRESH Word carrying the image mark, never the shared PPI token: the verdict
-# is this parse's, and a later parse of the same statement (after a nested `sub
-# inner` is registered) answers `yes` and must build the call from an unmarked
-# Word (parser2-01.t row 164).
-sub _image_bareword_token {
-  my ($tok) = @_;
-  my $w = PPI::Token::Word->new($tok->content);
-  $w->{_bareword_runtime} = 1;
-  return $w;
-}
-
-# $e->[$i] is a Word.  When it stands ALONE behind a unary minus written as a
-# token of its own (`(- base, 1)`; PPI lexes `use M 1.0 -base, ...` that way
-# too, an operator being due after the number), and is no sub known here, perl
-# reads the string "-NAME" under strict as well: op.c clears OPpCONST_STRICT
-# under OP_NEGATE.  Returns the token that says so, else undef.  A word nothing
-# here can place is asked of the IMAGE (a sub installed through a glob is still
-# called).  ONE site for both readers below, the word before a binary operator
-# and the word at the end: each kept a CALL where its strict or ALL-CAPS guess
-# won.  A `=>` / `->` after the word is the pair's / the method call's.
-sub _negated_bareword_token {
-  my ($self, $e, $i) = @_;
-  return undef if $i < 1 || !$self->has_environment;
-  return undef if ($self->is_token_operator($e->[$i - 1]) // '') ne '-';
-  return undef if $i > 1 && !$self->is_token_operator($e->[$i - 2]);
-  if ($i < $#$e) {
-    my $next_op = $self->is_token_operator($e->[$i + 1]) // '';
-    return undef if $next_op eq '=>' || $next_op eq '->'
-                 || !$self->_is_binary_only_op($e->[$i + 1]);
-  }
-  my $tok  = $e->[$i];
-  my $name = $tok->content;
-  # `- -word`: the inner `-word` is its own string already.
-  return undef if $name =~ /\A-/ || Pl::PExpr::Config::is_core_keyword($name);
-  my $verdict = $self->_bareword_callable_here($name, $tok);
-  return undef if $verdict eq 'yes';
-  return _image_bareword_token($tok) if $verdict eq 'no';
-  # Declared BELOW: the source token keeps its place, which that answer needs.
-  $tok->{_bareword_string} = 1;
-  return $tok;
-}
-
-# Does the UNIT this token sits in assign the word's glob at RUN time
-# (Pl::Parser::run_time_glob_names)?  The image answers when the word RUNS,
-# perl answered when it was COMPILED: `*rt = \&real2; print rt . "!"` holds a
-# sub named rt by then, and perl prints "rt!".  The set is computed once per
-# document and kept on it.  A token outside any document (a unit test's bare
-# token list) has no unit: no.
-sub _unit_assigns_glob_at_run_time {
-  my ($tok) = @_;
-  return 0 if !ref($tok) || !$tok->can('top');
-  my $top = $tok->top;
-  return 0 if !$top->isa('PPI::Document');
-  $top->{_pcl_run_time_globs} //= Pl::Parser::run_time_glob_names($top);
-  (my $bare = $tok->content) =~ s/\A.*(?:::|')//;
-  return $top->{_pcl_run_time_globs}{$bare} ? 1 : 0;
-}
-
-sub _mark_unplaceable_bareword {
-  my ($self, $tok, $name, $verdict, $next_op) = @_;
-  if ($verdict eq 'no'
-      && !(defined $next_op && ($next_op eq '=>' || $next_op eq '->'))
-      && ($name =~ /::[^\W\d]\w*\z/
-          || ($self->_image_answers_bareword($tok)
-              && !_unit_assigns_glob_at_run_time($tok)))) {
-    $tok->{_bareword_runtime} = 1;
-    return;
-  }
-  $tok->{_bareword_string} = 1;
-  return;
 }
 
 # THE reading of a bareword in the `*` (filehandle) slot of a prototyped call
@@ -6978,48 +6728,24 @@ sub _expr_slot_keeps_call {
 
 # THE reading of a lone BAREWORD as an ARRAY subscript (#5463, #246).  perl
 # autoquotes a bareword in a HASH subscript only; in an array subscript the
-# word is an EXPRESSION, and #266's classifier reads it there exactly as it
-# reads a bare word anywhere else:
-#   yes     -- a builtin (on `$_` where it defaults: `$a[length]`, `$a[shift]`
-#              in a sub), a constant, a sub declared above: the CALL;
-#   not-yet -- this file declares the name BELOW: perl's string ("later"
-#              numifies to index 0);
-#   no      -- nothing this compiler can see: the IMAGE answers
-#              (`p-bareword-value`: the sub if one exists, else the string).
-#              That is also the whole eval-text answer, where the enclosing
-#              program's subs exist at run time and in no table here (#246:
-#              `eval q{$a[two_idx] = 1}` wrote $a[0]; the ALL-CAPS call guess
-#              this replaces answered constants only, and died where perl
-#              reads a string).
-# The old predicate quoted everything but a constant or a declared sub, so a
-# BUILTIN -- `$a[length]`, `$bins[shift]`, `$a[abs]` -- read and wrote $a[0].
-# A `-NAME` word is parsed: the negation machinery decides it
-# (`_split_negated_call_words`: the negated call, or perl's "-NAME" string).
+# word is an EXPRESSION (Pl::Bareword's slot `alone'): a call, its text (which
+# numifies to index 0), or the image's answer -- the whole eval-text answer,
+# where the enclosing program's subs exist at run time and in no table here
+# (`eval q{$a[two_idx] = 1}`).  A `-NAME` word is parsed.
 # Returns the node id of the string / the image's answer, or undef: parse the
 # word as the expression it is.  Two sites ask, the code path
 # (_parse_subscript_ix) and the interpolation path
-# (StringInterpolation::_interp_reparse, "$b[length]" -- which used to parse
-# every word as a call and died on "$b[nosuch]"); SITE is the token whose
-# position the declaration order is read at (the string, for the latter).
+# (StringInterpolation::_interp_reparse); SITE is the token whose position the
+# declaration order is read at (the string, for the latter).
 sub _array_subscript_word_node {
   my ($self, $tok, $site) = @_;
   my $name = $tok->content // '';
   return undef if $name =~ /\A-/;
-  # A core FUNCTION the arity table lacks (`study`, `getppid`) is still the
-  # language's, never a string: parsed, as the statement site keeps it a call.
-  return undef if Pl::PExpr::Config::is_core_keyword($name);
-  # No environment (an analysis-only parse): the old fallback, the string.
-  return $self->make_node(PPI::Token::Quote::Single->new("'$name'"))
-    if !$self->has_parser;
-  my $verdict = $self->_bareword_callable_here($name, $site // $tok);
-  return undef if $verdict eq 'yes';
-  return $self->make_node(PPI::Token::Quote::Single->new("'$name'"))
-    if $verdict eq 'not-yet';
-  # A FRESH token carries the mark, never the shared PPI Word (a re-parse of
-  # the same statement may answer differently: `_is_paren_list_term`'s arm).
-  my $w = PPI::Token::Word->new($name);
-  $w->{_bareword_runtime} = 1;
-  return $self->make_node($w);
+  my $kind = $self->word_kind($site // $tok, 'alone', $name);
+  return undef if $kind eq 'call';
+  # No program (an analysis-only parse): the string.
+  $kind = 'string' if !$self->has_parser;
+  return $self->make_node(_marked_word_token($tok, $kind eq 'string' ? '_bareword_string' : '_bareword_runtime'));
 }
 
 # The ONE answer to "does this LONE subscript token autoquote, and to what
@@ -7578,13 +7304,14 @@ sub _split_negated_call_words {
     $name .= '::' if $pkg_word;
     next unless $pkg_word
              || ($nx && ref($nx) eq 'PPI::Structure::List')
-             || ($self->_bareword_callable_here($name, $t) // '') eq 'yes';
+             || $self->word_kind($t, 'value', $name) eq 'call';
     my $minus = PPI::Token::Operator->new('-');
     my $word  = PPI::Token::Word->new($name);
     if (my $loc = $t->location) {
       $minus->{_location} = [@$loc];
       $word->{_location}  = [$loc->[0], $loc->[1] + 1, $loc->[2] + 1, @$loc[3 .. $#$loc]];
     }
+    $word->{_src} = $t;
     splice @$tokens, $i, 1, $minus, $word;
     $i++;
   }
@@ -7592,12 +7319,12 @@ sub _split_negated_call_words {
 }
 
 # Is the Word TOK a package-QUALIFIED name (`Foo::bar`, `-Foo::bar`; never a
-# trailing-`::` package word) that is callable here?  The fat comma's one
-# question about a qualified word (#4701).
+# trailing-`::` package word) that is called where a plain identifier is quoted
+# (before a fat comma, as a hash subscript; #4701)?
 sub _qualified_word_callable {
   my ($self, $tok) = @_;
   return 0 unless ($tok->content // '') =~ /\A-?([A-Za-z_]\w*(?:::\w+)+)\z/;
-  return ($self->_bareword_callable_here($1, $tok) // '') eq 'yes' ? 1 : 0;
+  return $self->word_kind($tok, 'quoted', $1) eq 'call' ? 1 : 0;
 }
 
 
@@ -7694,7 +7421,7 @@ sub _after_declared_term_word {
   my $prev = @$result ? $result->[-1] : undef;
   return 0 if !$prev || ref($prev) ne 'PPI::Token::Word';
   return 1 if $prev->content =~ /\A-/;
-  return $self->_is_zero_arg_func($prev->content) ? 1 : 0;
+  return $self->_word_is_term($prev);
 }
 
 
@@ -7847,7 +7574,7 @@ sub _glob_rebuild_position_p {
   # or a quote-like operator, which PPI reads as a user's sub (`sub y`).
   return 0 if $PPI::Singletons::KEYWORDS{$word}
            && !$PPI::Singletons::OPERATOR{$word} && !$PPI::Singletons::QUOTELIKE{$word};
-  return 0 if $self->_is_zero_arg_func($prev->content);
+  return 0 if $self->_word_is_term($prev);
   return 1;
 }
 
