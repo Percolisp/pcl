@@ -20,6 +20,8 @@ package ClosedSet;
 #   DROP          PCL announced `PCL: statement dropped`
 #   OUT           PCL announced an unsupported construct (a not-supported id)
 #   PERL-REFUSES  `perl -c` rejects the cell: out by rule 9, never compared
+#   A>B           a `twice' cell (below) whose two runs differ: A on the first
+#                 run (nothing cached), B on the second (everything cached)
 #
 # EVERY run of a cell goes through a memory + time fence (the s513 probe
 # rule): $PCL_PROBE if set, else ~/pcl-agent-scratch/s513/probe.sh when it is
@@ -94,6 +96,13 @@ sub tree_ids {
 # runs the cell through the driver `pcl', which keeps what it compiled, and not
 # through `runpcl' -- a cell that loads a module stack too large for the limit).
 #
+# FILES (optional) = { relative path => text }: module files that stand beside
+# the program.  Such a cell is a DIRECTORY, cells/<id>/ (main.pl + the files),
+# copied fresh for each of its runs, never packed; it runs TWICE under PCL,
+# through the driver `pcl', in a cache directory of its own that starts with
+# nothing of the cell in it: the flag is `twice'.  `inc-switch' / `inc-env'
+# hand it its directory mods/ by -I / by PERL5LIB.
+#
 # PACK (optional) = { key, pre, body }: how the cell is written into a BATCH.
 # Cells of one KEY share one program: PRE stands once at its top, each cell's
 # BODY in a block of its own that runs in a FORKED CHILD (run_batched below).
@@ -108,7 +117,15 @@ sub write_cells {
   open my $ix, '>', "$dir/cells.tsv" or die "cells.tsv: $!";
   for my $c (@$cells) {
     die "closed-set: two cells are called $c->{id}\n" if $seen{ $c->{id} }++;
-    _spew("$dir/cells/$c->{id}.pl", $c->{src});
+    if ($c->{files}) {
+      my %f = (%{ $c->{files} }, 'main.pl' => $c->{src});
+      for my $f (sort keys %f) {
+        make_path(dirname("$dir/cells/$c->{id}/$f"));
+        _spew("$dir/cells/$c->{id}/$f", $f{$f});
+      }
+      $c->{flags} = join ',', grep { length } $c->{flags} // '', 'solo,twice';
+    }
+    else { _spew("$dir/cells/$c->{id}.pl", $c->{src}) }
     my $p = $c->{pack};
     if ($p) {
       _spew("$dir/pack/$c->{id}.body", $p->{body});
@@ -229,6 +246,118 @@ sub classify {
   return ($pk, 'SILENT');
 }
 
+# ------------------------------------------------------ cells that run TWICE
+# The cache directory a `twice' cell starts from: the runtime's core, and the
+# compiled form of the core modules any cell may load -- of the cell's own
+# modules nothing.  Built once per run of the instrument, in its own temporary
+# directory: a cell never reads or writes the user's cache.
+my $TEMPLATE;
+my @WARMED = qw(strict warnings Exporter constant subs feature utf8 lib FindBin Carp vars
+                Scalar::Util Sub::Util);
+sub cache_template {
+  return $TEMPLATE if defined $TEMPLATE;
+  my $d = tempdir("pcl-closed-set-cache-$$-XXXXX", TMPDIR => 1, CLEANUP => 1);
+  mkdir "$d/c", 0700 or die "$d/c: $!";
+  _spew("$d/warm.pl", join('', map { "use $_" . ($_ eq 'lib' ? " '.'" : $_ eq 'constant' ? ' CW => 1' : $_ eq 'subs' ? " 'cw2'" : ' ()') . ";\n" } @WARMED)
+                      . "print qq{warm\n};\n");
+  for (1, 2) {
+    my $rc = _run1("$d/w", 'w', fence(), 'env', '-u', 'PERL5LIB', "PCL_CACHE_DIR=$d/c", pcl_root() . '/pcl', "$d/warm.pl");
+    die "closed-set: the cache template does not run (status $rc): " . _slurp("$d/w/w.err") if $rc || _slurp("$d/w/w.out") ne "warm\n";
+  }
+  remove_tree("$d/c/scripts", "$d/c/evals");
+  return $TEMPLATE = "$d/c";
+}
+
+# A fresh cache directory made from the template: its core is shared (nothing
+# writes there), everything else is a copy.
+sub _fresh_cache {
+  my ($to) = @_;
+  my $t = cache_template();
+  remove_tree($to);
+  mkdir $to, 0700 or die "$to: $!";
+  symlink "$t/core", "$to/core" or die "$to/core: $!";
+  my @d = grep { -e } map { "$t/$_" } qw(modules proto ext);
+  system('cp', '-a', @d, "$to/") == 0 or die "closed-set: cp into $to failed\n";
+  return $to;
+}
+
+# The words between the fence and the program for a `twice' cell in the
+# directory WD: its environment, its interpreter, its -I.
+sub _twice_cmd {
+  my ($c, $wd, $prog, @env) = @_;
+  my @inc = $c->{flags}{'inc-switch'} ? '-Imods' : ();
+  return ('env', '-u', 'PERL5LIB', ($c->{flags}{'inc-env'} ? 'PERL5LIB=mods' : ()), @env,
+          'timeout', '-k', '2', '60', @$prog, @inc, 'main.pl');
+}
+
+# A `twice' cell: perl once, PCL cold, PCL warm.  ASK: PCL once more, cold,
+# with the option --ask-perl-about-imports.  Returns the runs.
+sub _runs_twice {
+  my ($dir, $c, $checked, $ask) = @_;
+  my $cd  = File::Spec->rel2abs("$dir/run/$c->{id}");
+  my $src = File::Spec->rel2abs("$dir/cells/$c->{id}");
+  remove_tree($cd);
+  make_path($cd);
+  my $go = sub {
+    my ($wd, $tag, $prog, @env) = @_;
+    if (!-d "$cd/$wd") { system('cp', '-a', $src, "$cd/$wd") == 0 or die "closed-set: cp of $c->{id} failed\n" }
+    my $rc = _run1("$cd/$wd", $tag, fence(), _twice_cmd($c, $wd, $prog, @env));
+    (my $err = _slurp("$cd/$wd/$tag.err")) =~ s/^While evaluating the form.*\n?//mg;
+    return { out => _slurp("$cd/$wd/$tag.out"), err => $err, rc => $rc };
+  };
+  my %r;
+  if (!$checked) { return { refused => 1 } if $go->('perl', 'c', [ $^X, '-c' ])->{rc} }
+  $r{perl} = $go->('perl', 'p', [$^X]);
+  my $pcl = pcl_root() . '/pcl';
+  my @cache = 'PCL_CACHE_DIR=' . _fresh_cache("$cd/cache");
+  $r{cold} = $go->('pcl', 'q', [$pcl], @cache);
+  $r{warm} = $go->('pcl', 'w', [$pcl], @cache);
+  if ($ask) {
+    _fresh_cache("$cd/cache");
+    $r{ask} = $go->('pcl', 'a', [ $pcl, '--ask-perl-about-imports' ], @cache);
+  }
+  remove_tree("$cd/cache");
+  return \%r;
+}
+
+sub _class_of_run {
+  my ($c, $r, $k) = @_;
+  return classify(check_rc => 0, flags => $c->{flags}, perl_out => $r->{perl}{out}, perl_err => $r->{perl}{err}, perl_rc => $r->{perl}{rc},
+                  pcl_out => $r->{$k}{out}, pcl_err => $r->{$k}{err}, pcl_rc => $r->{$k}{rc});
+}
+
+sub _run_twice {
+  my ($dir, $c, $checked) = @_;
+  my $r = _runs_twice($dir, $c, $checked);
+  return row_of($c, check_rc => 1) if $r->{refused};
+  my ($pk, $cold) = _class_of_run($c, $r, 'cold');
+  my (undef, $warm) = _class_of_run($c, $r, 'warm');
+  my $right = qr/^(?:SAME|STDERR-ONLY)\z/;
+  # one class where the two runs are equally right, or equally wrong: a drop is
+  # announced by the transpile, so only on the first.  Wrong and SILENT on the
+  # second run only is a class of its own.
+  my $class = ($cold =~ $right) != ($warm =~ $right) || ($warm eq 'SILENT' && $cold !~ $right) && $cold ne $warm ? "$cold>$warm" : $cold;
+  return join("\t", $c->{set}, $c->{name}, $c->{shape}, $pk, $class, $c->{id}) . "\n";
+}
+
+# The `twice' cells ONLY (a hash of ids) with the ask-perl run added: one TSV
+# row per cell -- name, shape, cold, warm, ask, what the run-time detector said
+# on the first run, id.
+sub ask_cells {
+  my (%o) = @_;
+  my @c = grep { $o{only}{ $_->{id} } } @{ read_index($o{dir}) };
+  my %row;
+  cache_template();
+  _pool($o{jobs} > $MAX_JOBS ? $MAX_JOBS : $o{jobs}, \@c, sub {
+    my ($c) = @_;
+    my $r = _runs_twice($o{dir}, $c, 1, 1);
+    my @k = map { (_class_of_run($c, $r, $_))[1] } qw(cold warm ask);
+    my ($det) = $r->{cold}{err} =~ /^PCL: (.*PCL_DETECT=die.*)$/m;
+    return join("\t", $c->{name}, $c->{shape}, @k, defined $det ? 'announced' : '-', $c->{id}) . "\n";
+  }, sub { $row{ $_[0]{id} } = $_[1]; return });
+  return [ map { $row{ $_->{id} } } @c ];
+}
+
 # ---------------------------------------------------------- the PER-CELL mode
 # Run every cell of DIR (its cells.tsv) with JOBS workers; write one TSV row
 # per cell into OUT: set, name, shape, perl-class, pcl-class, id.  ONLY
@@ -241,6 +370,7 @@ sub run_cells {
   my $cells = read_index($dir);
   @$cells = grep { $only->{$_->{id}} } @$cells if $only;
   my %row;
+  cache_template() if grep { $_->{flags}{twice} } @$cells;
   _pool($jobs, $cells, sub { my ($c) = @_; return _run_alone($dir, $c) },
         sub { my ($c, $text) = @_; $row{ $c->{id} } = $text; return });
   my @rows = map { $row{ $_->{id} } // die "closed-set: no row for $_->{id}\n" } @$cells;
@@ -252,6 +382,7 @@ sub run_cells {
 # CHECKED = the batched mode has already asked `perl -c` and it passed.
 sub _run_alone {
   my ($dir, $c, $checked) = @_;
+  return _run_twice($dir, $c, $checked) if $c->{flags}{twice};
   my @fence  = fence();
   my $runpcl = pcl_root() . ($c->{flags}{cached} ? '/pcl' : '/runpcl');
   my $src = File::Spec->rel2abs("$dir/cells/$c->{id}.pl");
@@ -429,15 +560,23 @@ sub _run_batch {
 }
 
 # `perl -c` over many cells inside ONE fence; "status<TAB>file" per cell.
-my $CHECKER = 'for my $f (@ARGV) { my $p = fork(); if (!$p) { open STDOUT, ">", "/dev/null"; '
-            . 'open STDERR, ">", "/dev/null"; exec "timeout", "-k", "2", "20", $^X, "-c", $f } '
+# An argument `DIR<TAB>FLAG' is a cell that is a directory, checked inside it.
+my $CHECKER = 'for my $a (@ARGV) { my ($f, $inc) = split /\t/, $a; my $p = fork(); if (!$p) { my @i; '
+            . 'if (defined $inc) { chdir $f or exit 9; $f = "main.pl"; delete $ENV{PERL5LIB}; '
+            . '$ENV{PERL5LIB} = "mods" if $inc eq "inc-env"; @i = "-Imods" if $inc eq "inc-switch" } '
+            . 'open STDOUT, ">", "/dev/null"; '
+            . 'open STDERR, ">", "/dev/null"; exec "timeout", "-k", "2", "20", $^X, @i, "-c", $f } '
             . 'waitpid $p, 0; print "$?\t$f\n" }';
+my %c_inc = ('inc-env' => 1, 'inc-switch' => 1);
 sub _run_check {
   my ($dir, $t) = @_;
   my $cd = "$dir/run/check.$t->{n}";
   rm_tree($cd);
   _run1($cd, 'c', fence(), $^X, '-e', $CHECKER,
-        map { File::Spec->rel2abs("$dir/cells/$_->{id}.pl") } @{ $t->{cells} });
+        map {
+          my $f = File::Spec->rel2abs("$dir/cells/$_->{id}");
+          !$_->{flags}{twice} ? "$f.pl" : "$f\t" . ((grep { $c_inc{$_} } keys %{ $_->{flags} })[0] // '-')
+        } @{ $t->{cells} });
   return _slurp("$cd/c.out");
 }
 
@@ -495,6 +634,7 @@ sub run_batched {
       }
     }
   }
+  cache_template() if grep { $_->{flags}{twice} } map { @{ $_->{cells} } } @tasks;    # once, before the workers fork
   # the long tasks first, so that the pool ends together
   @tasks = sort { @{ $b->{cells} } <=> @{ $a->{cells} } } @tasks;
   my $xs = tempdir("pcl-closed-set-xs-$$-XXXXX", TMPDIR => 1, CLEANUP => 1);
