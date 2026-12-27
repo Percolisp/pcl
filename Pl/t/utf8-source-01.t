@@ -135,8 +135,8 @@ is(run_bytes(encode_utf8('use utf8; my $s = "axé"; print index($s,"é"), "\n";'
 # ASCII only.  So the ASCII twin `new Alice` worked and every non-ASCII class
 # name became `nèw(Àlìcè())`, an undefined-subroutine death that took the whole
 # top-level form (t/uni/universal.t's abort, 60 fail rows + 10 never produced).
-# The shape is now Pl::Environment::class_bareword_shape (a NOT-LOWERCASE
-# initial letter), the third member of the all_caps_shape / fh_bareword_shape
+# The shape is now Pl::Bareword (a NOT-LOWERCASE
+# initial letter), the third member of the capitals
 # family; on an ASCII name \p{Lu} IS [A-Z], so every ASCII answer is unchanged
 # by construction (corpus-diff IDENTICAL over 111, emission A/B 571 files
 # 2 DIFF = exactly the two files these rows are taken from).
@@ -144,7 +144,7 @@ is(run_bytes(encode_utf8('use utf8; my $s = "axé"; print index($s,"é"), "\n";'
 # All four answers below are perl 5.40.3's, probed.  Rows 3 and 4 are the
 # NEGATIVES the widening must not swallow: a lowercase non-ASCII bareword stays
 # an ordinary function call, and an ALL-CAPS-shaped non-ASCII invocant is
-# admitted only because `package ÀÉÎ` declared it (all_caps_shape's own rule
+# admitted only because `package ÀÉÎ` declared it (Pl::Bareword::_caps's own rule
 # still applies on top).
 is(run_file_bytes(encode_utf8(
      "use utf8;\nuse open qw( :utf8 :std );\n"
@@ -500,12 +500,12 @@ is(run_bytes('my ($p,$q) = (1,2); my %h = (k=>1);'
    'inverse: a `<` after a value is still the comparison, not a readline');
 
 # Task #820 (s457aj): the ALL-CAPS bareword-handle convention is UNICODE.
-# `Pl::Environment::fh_bareword_shape` — THE shape test for "this word I have
+# `Pl::Bareword` — THE shape test for "this word I have
 # not seen opened is a filehandle" — read `[A-Z][A-Z0-9_]*`, so under `use
 # utf8` one name got THREE answers in one statement: `open Ạ, …` emitted the
 # STRING "Ạ", `close Ạ` a CALL to a sub of that name, and `<Ạ>` the handle
 # (the readline path was already Unicode-aware).  The shape now asks
-# `all_caps_shape` (`\p{Lu}[\p{Lu}\p{Nd}_]*`), a strict superset of the old
+# Pl::Bareword::_caps (`\p{Lu}[\p{Lu}\p{Nd}_]*`), a strict superset of the old
 # pattern on ASCII input, and six hand-written copies of that regex are gone.
 is(run_file_bytes(encode_utf8(
      "use utf8;\nuse open qw( :utf8 :std );\n"
@@ -545,7 +545,7 @@ is(run_file_bytes(
 # for the opposite purpose in `handle_subcalls` — "keep an unplaceable bareword
 # a CALL rather than read it as a no-strict bareword string" — and there a
 # wrong yes turns a value perl PRINTS into an undefined-subroutine death.  That
-# site keeps the ASCII spelling (`all_caps_call_guess`); widening it was
+# site keeps the ASCII spelling (s457aj); widening it was
 # measured and cost exactly this row.
 is(run_file_bytes(encode_utf8(
      "use utf8;\nuse open qw( :utf8 :std );\nno strict;\n"

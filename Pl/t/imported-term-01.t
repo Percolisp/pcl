@@ -29,7 +29,7 @@
 # PROTOTYPE instead — an empty one is a PARSE fact, so it crosses a `use` on
 # the same footing as a block prototype.
 #
-# ONE PREDICATE, `Pl::Environment::proto_is_zero_arg`: PExpr::_is_zero_arg_func
+# ONE PREDICATE, `Pl::Environment::proto_is_zero_arg`: Pl::Bareword's fact `term'
 # (does this bareword parse as a term?) and the merge (must this prototype
 # cross a `use`?) had drifted into two copies of the record test, which is what
 # let this through.

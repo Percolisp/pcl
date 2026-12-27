@@ -150,7 +150,7 @@
    #:to-string #:to-number
    #:%pcl-to-number-strict #:%pcl-to-string-strict #:%pcl-dualvar-p
    #:%pcl-str-buffer #:%pcl-str-append #:%pcl-str-append-interp
-   #:p-undef #:p-defined #:p-defined-fh #:%pcl-definedp #:p-true-p
+   #:p-undef #:p-defined #:%pcl-definedp #:p-true-p
    #:p-let #:p-$
    ;; Arithmetic
    #:p-+ #:p-- #:p-* #:p-/ #:p-% #:p-** #:p-int #:p-abs #:p-double-inf
@@ -24500,20 +24500,6 @@ file that called it.  The same throw as p-last's, with the location set back."
    before #1233 they got it for free, because %p-forget-fh emptied the box and
    the resolver answered NIL."
   (%p-open-stream (p-get-stream fh)))
-
-(defun p-defined-fh (fh-sym)
-  "Check if a bareword filehandle or dirhandle (symbol) is open — codegen's
-   defined(FILEHANDLE).  It resolves through p-get-stream, THE filehandle
-   resolver, and sits here so it can: its own (gethash fh-sym *p-filehandles*)
-   MISSED the standard handles, which are registered under the :pcl symbols
-   while generated code in a user package passes that package's own same-named
-   symbol, so `defined STDIN` answered false where perl says true (s414).
-   Going through p-get-stream also keeps a socket handle from reaching
-   open-stream-p as a raw socket object.  (*p-dirhandles* is defined later in
-   this file; that forward reference is a compile-time warning only.)"
-  (or (let ((stream (p-get-stream fh-sym)))
-        (and stream (open-stream-p stream) t))
-      (and (ignore-errors (gethash fh-sym *p-dirhandles*)) t)))
 
 (defun %p-get-socket (fh)
   "Resolve a Perl filehandle to its underlying sb-bsd-sockets socket object (for

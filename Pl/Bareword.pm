@@ -63,17 +63,17 @@ our %SLOT = (
   # subroutine, it's an indirect object" (toke.c)
   print     => [ [weak_handle => 'handle'], [builtin => 'call'], [sub => 'call'], [handle => 'handle'], [below => 'handle'], [caps => 'handle'] ],
   # the handle operand of a builtin, and print's `{WORD}'
-  star      => [ [weak_handle => 'handle'], [builtin => 'call'], [sub => 'call'], [handle => 'handle'], [below => 'handle'], [caps => 'handle'] ],
+  star      => [ [parens => 'call'], [weak_handle => 'handle'], [builtin => 'call'], [sub => 'call'], [handle => 'handle'], [below => 'handle'], [caps => 'handle'] ],
   # the `*' slot of a user's prototype
-  user_star => [ [builtin => 'call'], [sub => 'call'], [handle => 'string'], [below => 'string'], [caps => 'string'] ],
+  user_star => [ [parens => 'call'], [builtin => 'call'], [sub => 'call'], [handle => 'string'], [below => 'string'], [caps => 'string'] ],
   # the operand of a filetest, stat, lstat; in an eval string the image holds
   # the subs the unit cannot see
-  file      => [ [builtin => 'call'], [sub => 'call'], [unseen => 'not-known'], [handle => 'handle'],
+  file      => [ [parens => 'call'], [builtin => 'call'], [sub => 'call'], [unseen => 'not-known'], [handle => 'handle'],
                  [below => 'handle'], [caps => 'handle'] ],
   # the source of a dup open
-  dup       => [ [builtin => 'call'], [sub => 'call'], [any => 'handle'] ],
+  dup       => [ [parens => 'call'], [builtin => 'call'], [sub => 'call'], [any => 'handle'] ],
   # the class operand of bless / tie
-  class     => [ [builtin => 'call'], [sub => 'call'], [any => 'class'] ],
+  class     => [ [parens => 'call'], [builtin => 'call'], [sub => 'call'], [any => 'class'] ],
   # left of `->'.  A sub only an import's record names is left to the image
   # (p-class-invocant: is the sub there when the site is loaded?).
   invocant  => [ [builtin => 'call'], [stated => 'call'], [below => 'class'], [imported => 'not-known'], [handle => 'handle'] ],
@@ -106,9 +106,10 @@ my %NOTED = map { $_ => 1 } qw(value term);
 # THE QUESTIONS.  ($name, $site) -> true / false.
 my %FACT = (
   any      => sub { 1 },
+  parens   => \&_parens,
   plain    => sub { $_[0] !~ /::|'/ },
-  builtin  => \&_builtin,
-  keyword  => sub { Pl::PExpr::Config::is_core_keyword($_[0]) },
+  builtin  => sub { !$_[1]{no_keyword} && _builtin($_[0]) },
+  keyword  => sub { !$_[1]{no_keyword} && Pl::PExpr::Config::is_core_keyword($_[0]) },
   sub      => sub { (_declared(@_))[0] eq 'above' },
   below    => sub { (_declared(@_))[0] eq 'below' },
   stated   => sub { (_declared(@_))[0] eq 'above' && !(_declared(@_))[1] },
@@ -261,6 +262,13 @@ sub _package {
     return Pl::PExpr::TokenUtils::site_precedes(Pl::PExpr::TokenUtils::decl_site($inc), $at) ? 1 : 0;
   }
   return 0;
+}
+
+# Is the word written with parentheses, `NAME()'?  That is a call, known or not.
+sub _parens {
+  my ($name, $site) = @_;
+  my $next = $site->{tok} ? $site->{tok}->snext_sibling : undef;
+  return $next && $next->isa('PPI::Structure::List') ? 1 : 0;
 }
 
 # Does the unit assign the word's glob in a statement that runs at RUN time

@@ -189,9 +189,8 @@ diag "-------- Constant after print is a list element, not a filehandle:";
 # ALL-CAPS `use constant` NAME in force is the CONSTANT's definedness (perl
 # 5.40.3: 1 for `use constant ON => 1`, '' for `use constant U => undef`) --
 # PCL lowered it `(p-defined-fh 'ON)`, a filehandle test that answered FALSE.
-# The arm asks #266's one callable classifier first; only a name not callable
-# at that point (STDIN, an open FH, a constant declared BELOW) keeps the handle
-# reading.  INVERSE: main c5f618f2 emitted `(p-defined-fh 'ON)` for all three.
+# The word is read by Pl::Bareword as any other value (s556s1).
+# INVERSE: main c5f618f2 emitted `(p-defined-fh 'ON)` for all three.
 {
     my $code = 'use constant ON => 1; print defined ON ? 1 : 0; print defined(ON) ? 1 : 0; print defined ON() ? 1 : 0;';
     my $cl = parse_code($code);
@@ -202,9 +201,11 @@ diag "-------- Constant after print is a list element, not a filehandle:";
 general_contains('use constant U => undef; print defined U ? 1 : 0;',
                  '(p-defined (p-scalar-ctx (pl-U)))',
                  'defined CONST under -const-fold is the definedness of the constant CALL (#4792)');
-output_contains('print defined STDIN ? 1 : 0;', "(p-defined-fh 'STDIN)",
-                'defined STDIN (not callable) keeps the filehandle test (#4792)');
-output_contains('print defined LATER ? 1 : 0; use constant LATER => 5;', "(p-defined-fh 'LATER)",
+# perl 5.40.3 prints 1 for both without strict (under strict each is a compile
+# error): the word is its text there, and perl has no handle test (#398).
+output_contains('print defined STDIN ? 1 : 0;', '(p-defined (p-scalar-ctx (p-bareword-value "STDIN")))',
+                'defined STDIN (not callable) is the definedness of the word (#398)');
+output_contains('print defined LATER ? 1 : 0; use constant LATER => 5;', '(p-defined "LATER")',
                 'a constant declared BELOW the use does not make it callable there (#2871 clock, #4792)');
 
 # A bareword filehandle with NO comma is still a filehandle: `print STDERR LIST`.

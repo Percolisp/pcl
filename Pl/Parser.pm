@@ -1793,8 +1793,8 @@ sub glob_sub_alias_stmts {
 # named or anonymous sub body (a body may be called at BEGIN time, so it
 # proves nothing).  POSITIVE knowledge, like `not-yet`: a word under no strict
 # subs that names one of these is perl's STRING even though the image will
-# hold a sub of that name by the time the word runs (PExpr::
-# _mark_unplaceable_bareword).  Returns a hash ref NAME => 1.
+# hold a sub of that name by the time the word runs (Pl::Bareword's
+# fact `run_glob').  Returns a hash ref NAME => 1.
 sub run_time_glob_names {
   my ($node, $out) = @_;
   $out //= {};

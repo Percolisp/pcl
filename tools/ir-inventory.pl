@@ -180,7 +180,7 @@ my %FAMILY;
                p-copy-scalar-arg box-set box-nv box-sv to-string to-number
                %pcl-to-number-strict %pcl-to-string-strict %pcl-dualvar-p
                %pcl-str-buffer %pcl-str-append %pcl-str-append-interp
-               p-undef p-defined p-defined-fh
+               p-undef p-defined
                %pcl-definedp p-true-p p-$ p-dualvar)],
   'numeric' => [qw(p-+ p-- p-* p-/ p-% p-** p-int p-abs p-double-inf)],
   'math' => [qw(p-sin p-cos p-atan2 p-exp p-log p-sqrt p-rand p-srand)],

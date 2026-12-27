@@ -470,7 +470,6 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-box-value` | function | `(sb-kernel:instance)` | — | — | — | — | — | — | — |
 | `p-copy-scalar-arg` | function | `(val)` | — | — | — | — | — | — | — |
 | `p-defined` | function | `(val)` | — | — | — | — | — | — | — |
-| `p-defined-fh` | function | `(fh-sym)` | — | — | — | — | — | — | — |
 | `p-dualvar` | function | `(num str)` | — | — | — | — | — | — | — |
 | `p-true-p` | function | `(val)` | — | — | — | — | — | — | — |
 | `p-undef` | macro | `(&optional val)` | — | — | — | — | — | — | — |

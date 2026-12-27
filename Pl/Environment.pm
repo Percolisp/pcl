@@ -1002,7 +1002,7 @@ signature's empty case and from `use constant`'s registration).
     $env->proto_is_zero_arg($env->get_prototype('pi'))   # 1
 
 Callable as a class method: it reads only the record.  It is THE one reading
-of that shape — PExpr::_is_zero_arg_func (does this bareword parse as a term?)
+of that shape — Pl::Bareword's fact `term' (does this bareword parse as a term?)
 and Parser::_merge_module_prototypes (must this prototype cross a `use`?) both
 ask it, and they used to carry the test inline.
 
@@ -1028,7 +1028,7 @@ Adds or updates a subroutine signature info.
 =cut
 
 # The prototype table and declared_subs are keyed by the BARE sub name (the
-# convention PExpr::_bareword_callable_here documents and relies on: it splits
+# convention Pl::Bareword::_declared relies on: it splits
 # a qualified CALL into (package, basename) and matches the basename).  A
 # package-QUALIFIED DECLARATION — `sub main::end(&)` written from inside
 # another package (die_unwind.t), `sub Foo::g(&)` — broke that convention on
@@ -1076,147 +1076,6 @@ sub add_prototype {
                                    $self->pkg_prototypes->{$bare}{$owner}, $at);
     $self->prototypes->{$bare} = $rec;
     $self->pkg_prototypes->{$bare}{$owner} = $rec;
-}
-
-=head2 fh_bareword_shape($name)
-
-THE shape test for a bareword FILEHANDLE name — the ALL-CAPS convention every
-parse site uses to guess "handle" for a word it has not seen opened (task
-#491).  A plain sub, not a method: the parse sites that ask it do not all have
-an Environment, and the answer does not depend on one.
-
-It is asked of the NAME, never of the qualifier: C<main::STDOUT> and
-C<Foo::H1> are handle spellings exactly as C<STDOUT> and C<H1> are, and perl
-reads all four the same way.  Testing the whole spelling made every qualified
-handle fail, and the four sites then disagreed with each other — the print
-C<:fh> slot said "not a handle" (a CALL to an undefined sub) while
-C<readline>, which quotes the name itself, said "handle".
-
-=cut
-
-sub fh_bareword_shape {
-    my $name = shift;
-
-    return 0 if !defined $name;
-    $name =~ s/\A.*:://;
-    return all_caps_shape($name);
-}
-
-=head2 print_slot_handle($name, $is_declared_term)
-
-THE handle question of the slot right after C<print> / C<printf> / C<say>: is
-the bareword NAME there a FILEHANDLE?  It is when it has the handle shape or is
-a registered handle -- unless a DECLARATION makes it a term
-(C<$is_declared_term>, the caller's own reading of the prototype table: PExpr's
-C<_is_zero_arg_func>, Parser2's C<_word_is_declared_term>), in which case perl
-calls it (C<use constant FOO =E<gt> 4; print FOO / 2> divides, C<print STDOUT
-/x/> prints a match).  A registered handle wins over a same-named constant.
-Asked by the lowering of C<print NAME LIST> and by
-C<Parser2::_repair_word_match>, which must agree with it (#5231).
-
-=cut
-
-sub print_slot_handle {
-    my ($self, $name, $is_declared_term) = @_;
-
-    my $registered = $self->is_filehandle($name);
-    return 0 unless fh_bareword_shape($name) || $registered;
-    return 1 if $registered;
-    # A CODE ref is asked only here, when the answer matters: the prototype
-    # question has a side effect (an unknown word joins the run-time
-    # detector's table), so a registered handle must never ask it.
-    my $term = ref $is_declared_term eq 'CODE' ? $is_declared_term->() : $is_declared_term;
-    return $term ? 0 : 1;
-}
-
-=head2 all_caps_shape($name)
-
-THE ALL-CAPS bareword convention, as a shape — the one test behind every site
-that guesses "filehandle or constant" for a word it cannot place (task #820).
-
-UNICODE, not ASCII.  Under C<use utf8> a source name is a decoded string and
-C<Ạ> (U+1EA0) is an uppercase letter, so C<open Ạ, …> is exactly as much a
-handle-shaped bareword as C<open BEE, …> — perl reads both the same way.  The
-pattern is a strict superset of the old C<[A-Z][A-Z0-9_]*>: on a pure-ASCII
-name C<\p{Lu}> IS C<[A-Z]> and C<\p{Nd}> IS C<[0-9]>, so every ASCII answer is
-unchanged by construction.
-
-Asked of a PLAIN name.  A caller that must look through a package qualifier
-strips it first — that is what C<fh_bareword_shape> is (a handle NAME is the
-same handle however it is qualified, #491), and the callers that must NOT look
-through one (the indirect-object skip, the C<WORD /> term guess) ask this
-directly.
-
-=cut
-
-sub all_caps_shape {
-    my $name = shift;
-
-    return 0 if !defined $name;
-    return $name =~ /\A\p{Lu}[\p{Lu}\p{Nd}_]*\z/ ? 1 : 0;
-}
-
-=head2 all_caps_call_guess($name)
-
-The SAME convention asked for the opposite purpose: "this bareword cannot be
-placed — keep it a CALL rather than read it as a no-strict bareword string".
-Three sites ask it (the two C<handle_subcalls> string fall-throughs and the
-eval-mode array-subscript autoquote).
-
-ASCII ONLY, and deliberately so — this is the one place where the two
-questions must NOT share an answer, because their false positives point in
-opposite directions.  A wrong "yes" in a HANDLE slot is harmless (the slot
-admits no other reading), while a wrong "yes" HERE turns a value perl prints
-into an undefined-subroutine death: perl reads C<no strict; print "x=", Ẹ;>
-as the string C<Ẹ>, and PCL already gets the ASCII twin C<ABC> wrong for
-exactly this reason (#266's accepted residue — an ALL-CAPS word is far more
-often a constant than a string, so the guess earns its keep).  Widening THAT
-compromise to a new character range was measured: it converts a correct
-answer into a dying one and buys nothing (s457aj probe 08c), so the legacy
-ASCII spelling stays until #266's classifier replaces the guess outright.
-
-=cut
-
-sub all_caps_call_guess {
-    my $name = shift;
-
-    return 0 if !defined $name;
-    return $name =~ /\A[A-Z][A-Z0-9_]*\z/ ? 1 : 0;
-}
-
-=head2 class_bareword_shape($name)
-
-The NOT-LOWERCASE-INITIAL bareword convention, as a shape — "this bareword
-looks like a CLASS NAME", the test the indirect-object invocant slot uses to
-decide that C<nèw Àlìcè> is C<< Àlìcè->nèw >> (task #1736).
-
-UNICODE, not ASCII, for the same reason C<all_caps_shape> is: under C<use utf8>
-a source name is a decoded string and C<À> (U+00C0) is an uppercase letter, so
-C<nèw Àlìcè> is exactly as much a class-name-shaped bareword as C<new Alice>
-is — perl reads both as indirect-object syntax (perl's own heuristic does not
-consult case at all; the case test is PCL's conservative narrowing of it).  The
-pattern is a strict superset of the old C<^[A-Z]>: on an ASCII name C<\p{Lu}>
-IS C<[A-Z]>, so every ASCII answer is unchanged by construction.
-
-AND IT ADMITS A CASELESS SCRIPT (C<\p{Lo}>), because in one there is no
-uppercase to require: perl reads C<< ニュー クラス >> as C<< クラス->ニュー >>
-exactly as it reads C<new Alice> (probed 5.40.3, t/uni/method.t:165).  What the
-narrowing is protecting against is a LOWERCASE invocant — C<cäll ärg> must stay
-an ordinary call — and C<\p{Ll}> is excluded by construction here.  C<\p{Lm}>
-(modifier letters) is left out: it cannot begin a class name in practice, and
-the narrower set is the conservative one.
-
-Asked of the FIRST CHARACTER only — the rest of a class name is unconstrained
-(C<Foo::Bar>, C<HTTP_Tiny>), which is why this is not C<all_caps_shape> with a
-different anchor.
-
-=cut
-
-sub class_bareword_shape {
-    my $name = shift;
-
-    return 0 if !defined $name;
-    return $name =~ /\A[\p{Lu}\p{Lt}\p{Lo}]/ ? 1 : 0;
 }
 
 # gv.c's forced-main IDENTIFIERS (S_find_default_stash): an unqualified glob

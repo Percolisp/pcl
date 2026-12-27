@@ -18,7 +18,7 @@ use Pl::CaseMods ();
 use Pl::InterpScan ();
 use Pl::Passes ();
 use Pl::RegexTier ();     # the regex-literal TIER fact — ir-spec §10 regex row
-use Pl::Environment ();   # fh_bareword_shape — see Pl/PExpr.pm's note
+use Pl::Environment ();
 
 # Per-compilation flip-flop ID counter (increments across all ExprToCL instances)
 my $g_flipflop_count = 0;
@@ -904,7 +904,7 @@ sub gen_leaf_form {
 
   # The ONE Word leaf whose answer is a FORM, not an atom: a qualified
   # bareword the classifier could not place, which asks the image at run time
-  # (PExpr::_mark_unplaceable_bareword, #1996).  It has to be read here rather
+  # (PExpr::_uncalled_word_token, #1996).  It has to be read here rather
   # than through gen_leaf, whose Word arm declines anything starting with "(".
   if ($ref eq 'PPI::Token::Word' && $node->{_bareword_runtime}) {
     return ['p-bareword-value', _cl_string_literal_form($node->content() // '')];
@@ -1776,7 +1776,7 @@ sub gen_leaf {
     # A PACKAGE-QUALIFIED word the classifier could not place: perl reads it as
     # a call when the sub exists and as its own text otherwise, and only the
     # IMAGE knows which, because no table here crosses a `use`
-    # (PExpr::_mark_unplaceable_bareword, #1996).  Same runtime resolver as the
+    # (PExpr::_uncalled_word_token, #1996).  Same runtime resolver as the
     # whole-statement bareword (#266's `no` verdict).
     if ($node->{_bareword_runtime}) {
       (my $escaped = $content) =~ s/"/\\"/g;
@@ -1800,7 +1800,7 @@ sub gen_leaf {
     # A package-QUALIFIED handle name goes out QUOTED and registers its
     # package — see _fh_designator (#491).
     return $self->_fh_designator($content)
-      if $self->environment && $self->environment->is_filehandle($content);
+      if $self->expr_o->word_kind($node, 'leaf') eq 'handle';
     return $content;
   }
 
@@ -3133,41 +3133,17 @@ sub _ternary_list_target_p {
   return ref($op) && $op->content =~ /^[\@%]$/ ? 1 : 0;
 }
 
+# The class operand of bless / tie as a string literal, or undef: an
+# expression, or a sub that perl calls there (Pl::Bareword's slot `class').
 sub _class_name_bareword {
   my ($self, $kid_id) = @_;
-  my $class_node = $self->expr_o->get_a_node($kid_id);
-  # TWO SHAPES, one fact — the same reading `_read_star_slot_bareword` makes
-  # of its own slot.  A bareword the classifier could not place arrives as a
-  # plain Word leaf marked `_bareword_runtime` (#1996) instead of a zero-param
-  # funcall, and it is still a CLASS NAME here: this POSITION is positive
-  # knowledge, and #1996's runtime lookup is for ignorance (`p-bareword-value`
-  # asks the image precisely because nothing else knows).  Without this arm
-  # `tie $s, Tie::StdThing` and `bless $r, Tie::StdThing` lowered to a runtime
-  # sub lookup per call, and the two spellings of the class name stopped
-  # emitting the same bytes (task #142's invariant).
-  if (ref($class_node) eq 'PPI::Token::Word' && $class_node->{_bareword_runtime}) {
-    my $rt_name = $class_node->content();
-    $rt_name =~ s/::\z//;
-    return qq{"$rt_name"};
-  }
-  return undef unless $self->expr_o->is_internal_node_type($class_node)
-                   && $class_node->{type} eq 'funcall';
-  # Bareword funcalls have exactly 1 child (the word itself, no arguments).
-  my $class_kids = $self->expr_o->get_node_children($kid_id);
-  return undef unless @$class_kids == 1;
-  my $word_node = $self->expr_o->get_a_node($class_kids->[0]);
-  return undef unless ref($word_node) eq 'PPI::Token::Word';
-  my $classname = $word_node->content();
-  if ($classname eq '__PACKAGE__') {
-    my $pkg = $self->environment ? $self->environment->current_package : 'main';
-    $pkg //= 'main';
-    return qq{"$pkg"};
-  }
-  # undef keyword: not a bareword class name — the caller's normal generation
-  # gives (p-undef), and the runtime handles an undef class.
-  return undef if $classname eq 'undef';
-  $classname =~ s/::$//;   # o:: -> o
-  return qq{"$classname"};
+  my $word = $self->_bareword_arg_word($kid_id) or return undef;
+  my $name = $word->content;
+  return '"' . (($self->environment && $self->environment->current_package) // 'main') . '"'
+    if $name eq '__PACKAGE__';
+  return undef if $self->expr_o->word_kind($word, 'class') eq 'call';
+  $name =~ s/::\z//;   # o:: -> o
+  return qq{"$name"};
 }
 
 # The literal a bare `NAME` / `NAME()` folds to (task #4982), or undef.  The
@@ -3786,19 +3762,9 @@ sub gen_funcall_form {
   # is two symbols for one handle and a read that finds nothing (#491).
   if (($func_name eq 'readline' || $func_name eq 'select') && @$kids == 2) {
     my $head = $func_name eq 'readline' ? 'p-readline' : 'p-select';
-    my $fh_node = $self->expr_o->get_a_node($kids->[1]);
-    if (ref($fh_node) eq 'PPI::Token::Word' && $fh_node->can('content')) {
-      return [$head, "'" . $self->_fh_sym($fh_node->content() // '')];
-    }
-    if ($self->expr_o->is_internal_node_type($fh_node) && $fh_node->{type} eq 'funcall') {
-      my $fh_kids = $self->expr_o->get_node_children($kids->[1]);
-      if (@$fh_kids == 1) {
-        my $word_node = $self->expr_o->get_a_node($fh_kids->[0]);
-        if (ref($word_node) eq 'PPI::Token::Word' && $word_node->can('content')) {
-          return [$head, "'" . $self->_fh_sym($word_node->content() // '')];
-        }
-      }
-    }
+    my $word = $self->_bareword_arg_word($kids->[1]);
+    return [$head, "'" . $self->_fh_sym($word->content // '')]
+      if $word && $self->expr_o->word_kind($word, 'star') ne 'call';
   }
 
   # tied($a[i]) / tied($h{k}) / tied($r->[i]) / tied($r->{k}): needs the box,
@@ -3884,23 +3850,7 @@ sub gen_funcall_form {
               $self->_paren_deref_base_form($glob_id, 1)
               // $self->gen_node_form($glob_id)];
     }
-    # …and the bareword-filehandle forms, which read the node itself (the
-    # two shapes a bareword argument arrives in, `_bareword_arg_word`).  The
-    # shape test is the one every other handle site asks (#491), so
-    # `defined main::FH` is the handle `FH` here as it is at open/print.
-    # A name CALLABLE at this point -- a `use constant`, a sub declared
-    # above, an import -- is a CALL, as perl reads it (`use constant ON =>
-    # 1; defined ON` is 1): #266's one three-valued classifier, positional
-    # by #2871's parse clock, so a constant declared BELOW stays the handle
-    # reading (#4792).  NB perl has no handle test here at all (task #398):
-    # the handle reading is PCL's answer for an unknown bareword.
-    if (my $word = $self->_bareword_arg_word($kids->[1])) {
-      my $name = $word->content();
-      if (Pl::Environment::fh_bareword_shape($name)
-          && $self->expr_o->_bareword_callable_here($name, $word) ne 'yes') {
-        return ['p-defined-fh', "'" . $self->_fh_sym($name)];
-      }
-    }
+    # A bareword is a word like any other: perl has no handle test here (#398).
   }
 
   # undef &funcname — undefine a sub (keeps it in the exists table).
@@ -4263,7 +4213,7 @@ sub _aggregate_assign_value {
 # CALL, so its node's static context binds *wantarray* exactly as a `NAME()`
 # call's does -- it used to inherit whatever bind surrounded it (#2861).
 # `(p-bareword-value "NAME")` -- an unplaceable bareword the IMAGE answers
-# (PExpr::_image_answers_bareword): the sub's call when one exists, so it takes
+# (PExpr::_uncalled_word_token): the sub's call when one exists, so it takes
 # the context wrap of a user sub call (gen_funcall_form's tail): none in an
 # inherited slot or a tail position, else the node's context, void included.
 sub _image_bareword_ctx_form {
@@ -6396,11 +6346,7 @@ sub _bareword_fh_p {
 #
 # A DECLARED SUB IN THAT SLOT IS CALLED, probed 5.40.3: `sub SRC {"STDERR"}
 # open(my $d, ">&", SRC)` dups STDERR, and it wins even when a handle of that
-# name is open.  That is the same three-valued question
-# `PExpr::_read_star_slot_bareword` asks for a user `(*)` slot, so it is asked
-# through the same classifier rather than a fresh name test (rule 11).
-# ALL-CAPS is NOT required here: `open(lch,…); open(my $d,">&",lch)` dups in
-# perl, and the slot admits no other reading of a non-callable bareword.
+# name is open; any other word is the handle (Pl::Bareword's slot `dup').
 sub _dup_source_handle {
   my ($self, $mode_id, $src_id) = @_;
   my $mode = $self->expr_o->get_a_node($mode_id);
@@ -6412,7 +6358,7 @@ sub _dup_source_handle {
   return undef unless $word;
   my $name = $word->content // '';
   return undef if $name eq '';
-  return undef if $self->expr_o->_bareword_callable_here($name, $word) eq 'yes';
+  return undef if $self->expr_o->word_kind($word, 'dup') eq 'call';
   return "'" . $self->_fh_sym($name);
 }
 

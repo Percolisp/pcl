@@ -17,11 +17,7 @@ use Scalar::Util qw/looks_like_number/;
 use Pl::VendorPPI;   # PPI, from vendor/PPI/lib (s527a)
 use PPI::Dumper;
 use Pl::CLForm ();
-# For fh_bareword_shape — THE shape test for a bareword filehandle name, asked
-# by four parse sites here and by the `defined FH` emitter — and for the plain
-# `all_caps_shape` it is built on, which is the SAME convention asked without
-# looking through a package qualifier (#820).  Pl::Environment has no Pl::
-# dependencies of its own, so this cannot be circular.
+# Pl::Environment has no Pl:: dependencies of its own, so this is not circular.
 use Pl::Environment ();
 
 use Data::Dumper ();
@@ -273,14 +269,21 @@ sub is_list { shift->token_utils->is_list(@_) }
 sub is_word { shift->token_utils->is_word(@_) }
 sub is_internal_node_type { shift->token_utils->is_internal_node_type(@_) }
 
+# The operators that stand only BETWEEN two terms: the word before one is a
+# value, never print's handle or sort's comparator.
+my %AFTER_A_VALUE = map { $_ => 1 }
+  qw(-> => . .. ... = == != > >= <= <=> =~ !~ | || && ^ ? : eq ne lt gt le ge cmp isa), ',';
+
 # WHAT IS THE WORD TOK, standing in SLOT?  Pl::Bareword::kind, the one answerer
 # (#7073), given the site this parse stands at.  NAME: the word's text where it
 # is not the token's own (`-WORD`).
 sub word_kind {
   my ($self, $tok, $slot, $name) = @_;
+  $name //= $tok->content;
   my $site = Pl::Bareword::site($self->has_environment ? $self->environment : undef, $tok,
-               in_eval => $self->has_parser && $self->parser->eval_mode ? 1 : 0);
-  return Pl::Bareword::kind($name // $tok->content, $slot, $site);
+               in_eval  => $self->has_parser && $self->parser->eval_mode ? 1 : 0,
+               no_keyword => $self->_gated_sub_here($name, $tok));
+  return Pl::Bareword::kind($name, $slot, $site);
 }
 
 # Is NAME a zero-argument function — `use constant NAME => …`, `sub NAME () {…}`,
@@ -3299,7 +3302,6 @@ sub handle_subcalls {
       # EXCEPT before the name of a package perl knows here: `PRELOAD
       # IO::WrapTie::Master LIST` is the method call though the file declares
       # `sub PRELOAD` (#7428, toke.c S_intuit_method).
-      my $class_known = $self->_is_known_class_word($e, $i + 1);
       next if $self->_head_word_calls_sub($e, $i);
 
       # Skip if preceded by -> (this is a method name, not an invocant position)
@@ -3311,43 +3313,24 @@ sub handle_subcalls {
       # or a Symbol ($var) as object reference
       my $invocant = _class_slot_word($next) // $next;
       my $invocant_is_class = 0;
-      # `import PACKAGE LIST` (task #1506): perl's own spelling of
-      # PACKAGE->import(LIST), and pragma packages are LOWER-case (`import
-      # constant HAVE_THREADS => 0`, `import threads`), which the class shape
-      # below refuses.  For the method `import` only, any package-shaped word
-      # that is not itself callable here is the invocant -- `import` being
-      # callable was already asked above (a file's own `sub import` keeps
-      # `import "foo", 1` its call, settlement 2 of the task).
-      my $import_invocant = $method_name eq 'import'
-          && ref($invocant) eq 'PPI::Token::Word'
+      if (ref($invocant) eq 'PPI::Token::Word' && !$self->is_token_operator($invocant)) {
+        my $kind = $invocant != $next ? 'class' : $self->word_kind($invocant, 'after_new');
+        # `import PACKAGE LIST` (task #1506): a pragma package is lower-case
+        # (`import constant HAVE_THREADS => 0`), so for `import' any word that
+        # is not itself callable here is the invocant.
+        $kind = 'class'
+          if $kind eq 'not-known' && $method_name eq 'import'
           && $invocant->content =~ /\A[^\W\d]\w*(?:::\w+)*\z/
-          && !exists $self->known_no_of_params->{$invocant->content}
-          && !$_indirect_skip{$invocant->content}
-          && !$self->_is_known_callable($invocant->content, 1);
-      if (ref($invocant) eq 'PPI::Token::Word'
-          && !$self->is_token_operator($invocant)
-          && ($import_invocant || $class_known
-              || Pl::Environment::class_bareword_shape($invocant->content))) {
+          && !$_indirect_skip{$invocant->content};
+        next if $kind ne 'class';
         # A qualified name (Foo::bar) immediately followed by parens is a
         # function call — `is UNIVERSAL::isa($x,$y)` is `is(UNIVERSAL::isa(...))`,
-        # NOT the indirect-object `UNIVERSAL::isa->is(...)`.  (The `new Foo::Bar(...)`
-        # indirect-with-parens form is handled by the dedicated `new` pre-pass.)
-        # `import A::B(...)` with `import` no sub here needs no known package
+        # NOT the indirect-object `UNIVERSAL::isa->is(...)` -- unless perl knows
+        # the package, or the method is an `import' that is no sub here
         # (toke.c: the package test is asked only when the word IS a sub).
-        if ($invocant->content =~ /::/ && !$class_known && !$import_invocant
-            && $i + 2 <= scalar(@$e) - 1
-            && ref($e->[$i+2]) eq 'PPI::Structure::List') {
-          next;
-        }
-        # Skip all-uppercase invocants unless they are known declared packages:
-        # unqualified all-caps words are typically filehandles (STDIN/STDOUT),
-        # special blocks (BEGIN/END), or constants — not class names.
-        # Exception: if the name is a known package, allow it as indirect invocant.
-        if (Pl::Environment::all_caps_shape($invocant->content)) {
-          my $is_known_pkg = $class_known || $self->has_environment
-              && $self->environment->is_package($invocant->content);
-          next unless $is_known_pkg;
-        }
+        next if $invocant->content =~ /::/ && $method_name ne 'import' && $invocant == $next
+             && ref($e->[$i + 2] // '') eq 'PPI::Structure::List'
+             && $self->word_kind($invocant, 'after') ne 'class';
         $invocant_is_class = 1;
       } elsif (ref($invocant) eq 'PPI::Token::Symbol'
                && $invocant->content =~ /^\$/) {
@@ -3724,7 +3707,17 @@ sub handle_subcalls {
           # If NAME is followed immediately by (...), it's a function call: sort(func(args))
           # not a comparator: sort(NAME LIST).
           my $is_funcall = (@inner_ch >= 2 && ref($inner_ch[1]) eq 'PPI::Structure::List');
-          if (!$is_funcall && $self->_sort_word_is_subname($comp_name, $inner_ch[1])) {
+          my $role = $is_funcall ? '' : $self->_sort_word_role($inner_ch[0], $inner_ch[1]);
+          if ($role eq 'element') {
+            my($top_node, $top_id) = $self->make_node_insert('funcall');
+            my $list = $self->cleanup_for_parsing(
+              [_marked_word_token($inner_ch[0], '_bareword_string'), @inner_ch[1 .. $#inner_ch]]);
+            $self->add_child_to_node($top_id, $_)
+              for $self->make_node($now), @{ $self->parse_list($list) };
+            splice @$e, $i, 2, $top_node;
+            next;
+          }
+          if ($role eq 'comparator') {
             my($top_node, $top_id) = $self->make_node_insert('funcall');
             my $node_id = $self->make_node($now);
             $self->add_child_to_node($top_id, $node_id);
@@ -3734,12 +3727,7 @@ sub handle_subcalls {
             $lambda_node->{for_func}        = 'sort';
             $lambda_node->{comparator_name} = $comp_name;
             $self->add_child_to_node($top_id, $lambda_id);
-            # Rest of inner_ch (after NAME, skip optional leading comma)
             my @rest_ch = @inner_ch[1..$#inner_ch];
-            if (@rest_ch && ref($rest_ch[0]) eq 'PPI::Token::Operator'
-                && $rest_ch[0]->content eq ',') {
-              shift @rest_ch;
-            }
             if (@rest_ch) {
               my $rest_expr = $self->cleanup_for_parsing(\@rest_ch);
               my $rest_ids  = $self->parse_list($rest_expr);
@@ -4135,9 +4123,9 @@ sub handle_subcalls {
     if ($now->isa('PPI::Token::Word') && $now->content() eq 'sort'
         && $next->isa('PPI::Token::Word')) {
       my $comp_name = $next->content();
-      # Only treat as comparator if NOT a known built-in (reverse, etc.)
-      # and NOT a keyword (my, if, etc.)
-      if ($self->_sort_word_is_subname($comp_name, $e->[$i+2])) {
+      my $role = $self->_sort_word_role($next, $e->[$i + 2]);
+      $e->[$i + 1] = _marked_word_token($next, '_bareword_string') if $role eq 'element';
+      if ($role eq 'comparator') {
         my($top_node, $top_id) = $self->make_node_insert('funcall');
         my $sort_id = $self->make_node($now);
         $self->add_child_to_node($top_id, $sort_id);
@@ -6074,85 +6062,14 @@ sub get_node_children {
 # $self->[P_ALLOW_NONREF]); otherwise (no strict subs) an unknown bareword is
 # just the string "bar" → numeric 0.  So we autoquote unless it's a known
 # callable, mirroring Perl's compile-time decision.
-# Is NAME something Perl already knows is callable at this point — a declared
-# sub, a constant, or a prototyped/imported one?  Perl's compile-time decision
-# for a bareword hangs on exactly this, so the two places that need the answer
-# (bareword array subscripts, and the indirect-object pre-pass) must ask it the
-# same way.
-# SAME_PKG_ONLY restricts the answer to subs declared in the package the call
-# sits in.  `Widget::show` is NOT visible as a bare `show` from main, so
-# `[ show $w ]` there really IS indirect method syntax — probed, and the
-# unqualified answer broke it.  The PROTOTYPE table cannot answer that
-# question at all: it is keyed by bare name with no package, so `Widget::show`
-# registers as plain `show`.  Under SAME_PKG_ONLY it is therefore not
-# consulted, which makes the qualified answer conservative — an IMPORTED sub
-# (`use List::Util qw(first); [ first $obj ]`) still reads as indirect method
-# syntax, exactly as it did before.  Narrowing that needs the import list as a
-# per-package fact, not the flat prototype table.
-sub _is_known_callable {
-  my ($self, $name, $same_pkg_only) = @_;
-  return 0 unless $self->has_parser;
-  my $env = $self->parser->environment;
-  return 1 if !$same_pkg_only && $env->has_prototype($name);
-  my $cur = $same_pkg_only ? ($env->current_package // 'main') : undef;
-  for my $s (@{ $env->get_declared_subs || [] }) {
-    next unless defined $s->{name} && $s->{name} eq $name;
-    return 1 if !defined $cur;
-    return 1 if defined $s->{package} && $s->{package} eq $cur;
-  }
-  # An IMPORT registers a prototype record (tagged from_module), never a
-  # declared sub, so the same-package question must read that record too --
-  # positionally (get_prototype answers at this parse site, #2871) -- or every
-  # imported name followed by `$var` read as an indirect method call
-  # (`reftype $o, 5` -> $o->reftype(5), #2960).  A record this package
-  # declared itself counts the same way.
-  if (defined $cur) {
-    my $rec = $env->get_prototype($name);
-    return 1 if ref($rec) eq 'HASH'
-      && ($rec->{from_module} || $env->pkg_prototypes->{$name}{$cur})
-      && !$env->is_builtin_seed_record($name, $rec);
-  }
-  return 0;
-}
-
 # Is $e->[$k] the NAME OF A PACKAGE perl knows where it stands, and no sub
-# (toke.c S_intuit_method's test of the word after a method word: not a
-# keyword, not a sub, a stash that exists)?  A `package` statement above, a
-# loaded module's package, a qualified `sub PKG::name` or a `use` / `require`
-# of the name above makes the stash; `NAME::` is a class without one.  A
-# package the compiler does not see answers 0, the call's reading.
+# (Pl::Bareword's slot `after')?  `NAME::' is a class without being known.
 sub _is_known_class_word {
   my ($self, $e, $k) = @_;
   my $tok = $e->[$k];
   return 0 if !$self->has_environment;
-  return 1 if ref($tok) ne 'PPI::Token::Word' && _class_slot_word($tok);   # `Foo::' is a class, whatever is known
-  return 0 if ref($tok) ne 'PPI::Token::Word';
-  my $name = $tok->content;
-  return 0 if $self->is_token_operator($tok)
-           || Pl::PExpr::Config::is_core_keyword($name)
-           || exists $self->known_no_of_params->{$name};
-  return 0 if $self->_bareword_callable_here($name, $tok) eq 'yes';
-  my $env = $self->environment;
-  return 1 if $env->is_package($name);
-  my $site = Pl::PExpr::TokenUtils::decl_site($tok);
-  return 1 if grep { ($_->{package} // '') eq $name
-                     && (Pl::PExpr::TokenUtils::site_precedes($_, $site) // 1) }
-                   @{ $env->get_declared_subs || [] };
-  return _included_above($name, $tok, $site);
-}
-
-# Does a `use NAME' / `require NAME' stand above the token TOK in its document?
-# perl makes the stash as it READS that line (toke.c yyl_require: gv_stashpvn
-# with GV_ADD), whatever the file holds and whether the line has run.
-sub _included_above {
-  my ($name, $tok, $site) = @_;
-  my $doc = $site ? $tok->top : undef;
-  return 0 if !$doc || !$doc->isa('PPI::Document');
-  for my $inc (@{ $doc->find('PPI::Statement::Include') || [] }) {
-    next if ($inc->module // '') ne $name;
-    return Pl::PExpr::TokenUtils::site_precedes(Pl::PExpr::TokenUtils::decl_site($inc), $site) ? 1 : 0;
-  }
-  return 0;
+  return _class_slot_word($tok) ? 1 : 0 if ref($tok) ne 'PPI::Token::Word';
+  return $self->word_kind($tok, 'after') eq 'class' ? 1 : 0;
 }
 
 # THE question of both indirect-object pre-passes, asked of WORD1 WORD2 at
@@ -6168,19 +6085,18 @@ sub _included_above {
 sub _head_word_calls_sub {
   my ($self, $e, $i, $unseen_is_class) = @_;
   my $name     = $e->[$i]->content;
-  my $is_sub   = $self->_is_known_callable($name, 1);
+  my $head     = $self->word_kind($e->[$i], 'head');
   my $is_class = $self->_is_known_class_word($e, $i + 1)
               && $self->_sub_yields_to_class($name, $e, $i + 1);
-  if (!$is_sub) {
-    return 0 if !Pl::Environment::all_caps_shape($name);
+  if ($head ne 'call') {
+    return 0 if $head ne 'handle';
     return 1 if !$is_class && !$self->_is_unseen_qualified_class($name, $e, $i + 1);
-    return $self->environment->is_filehandle($name) ? 1 : 0;
+    return $self->word_kind($e->[$i], 'leaf') eq 'handle' ? 1 : 0;
   }
   return 0 if $is_class;
   return 1 if !$unseen_is_class;
-  my $second = $e->[$i + 1]->content;
-  return Pl::PExpr::Config::is_core_keyword($second)
-      || $self->_is_known_callable($second, 1) ? 1 : 0;
+  return ref($e->[$i + 1]) eq 'PPI::Token::Word'
+      && $self->word_kind($e->[$i + 1], 'after') eq 'call' ? 1 : 0;
 }
 
 # Is $e->[$k], after the all-caps NAME that is no sub here, a QUALIFIED word the
@@ -6193,10 +6109,9 @@ sub _head_word_calls_sub {
 sub _is_unseen_qualified_class {
   my ($self, $name, $e, $k) = @_;
   my $tok = $e->[$k];
-  my ($last) = ref($tok) eq 'PPI::Token::Word' ? $tok->content =~ /::(\w+)\z/ : ();
-  return 0 if !Pl::Environment::class_bareword_shape($last);
+  return 0 if ref($tok) ne 'PPI::Token::Word' || $tok->content !~ /::\w+\z/;
   return 0 if ref($e->[$k + 1] // '') eq 'PPI::Structure::List';
-  return 0 if $self->_bareword_callable_here($tok->content, $tok) ne 'no';
+  return 0 if $self->word_kind($tok, 'after_new') ne 'class';
   return $self->_sub_yields_to_class($name, $e, $k);
 }
 
@@ -6211,50 +6126,6 @@ sub _sub_yields_to_class {
   return 0 if ref($after) eq 'PPI::Token::Operator' && $after->content =~ /\A(?:=>|->)\z/;
   my $rec = $self->environment->get_prototype($name);
   return (ref($rec) eq 'HASH' && ($rec->{proto_string} // '') =~ /\A\s*;?\s*\*/) ? 0 : 1;
-}
-
-# --- The bareword-vs-string question, asked in ONE place (task #266) --------
-#
-# A bare `foo` with no parens and no arguments is a CALL in Perl only if the
-# name is already known to be callable where the call site is COMPILED; with no
-# `strict subs` in force anything else is simply the string "foo".  Two
-# branches of handle_subcalls need that answer — the binary-operator branch
-# (`foo , …`, `foo . $x`) and the end-of-expression branch (`…, foo;`) — and
-# each used to carry its own copy of a name test that could not answer either
-# half of the question:
-#
-#   * a QUALIFIED name never matched.  Both the prototype table and
-#     declared_subs are keyed by the BARE name (plus a package), so `Foo::init`
-#     read as a string even with `sub init` in package Foo above it — perl
-#     calls (probed).
-#   * the answer was position-blind.  Parser2's pre-scan registers every sub in
-#     the FILE before anything is lowered, so a call site ABOVE `sub foo {…}`
-#     was told the name is callable; perl, compiling top-down, does not know it
-#     yet and reads the string "foo" (probed).  When the name was qualified the
-#     two errors compounded into a silent wrong: the tail-position branch
-#     emitted a call to a sub not yet defined, which returned EMPTY.
-#
-# Everything the compiler cannot place in this file — a core builtin, a
-# constant, a name imported by a `use` — stays callable, which is the old
-# whole-file answer.  Positions from two documents (a bundled module, an eval
-# string) are not comparable, and answer callable for the same reason.
-# Three-valued, and the two negatives are NOT interchangeable:
-#   'yes'     — callable here.
-#   'not-yet' — this FILE declares it, but BELOW this point.  Positive
-#               knowledge: perl, compiling top-down, has not seen it either, so
-#               the bareword is the string, wherever it sits.
-#   'no'      — nothing this compiler can see.  That is an ABSENCE of
-#               knowledge, not evidence: the name may be a builtin missing from
-#               the table, a `goto` label, or a sub from a `require`d file.
-# The ALL-CAPS call guess (DIR, FILE, MAXSIZE: filehandles or constants are
-# left as calls) for a name whose callable VERDICT is already known.  A GUESS
-# never outranks 'not-yet', which is positive knowledge: a `use constant PI`
-# BELOW this point makes `PI` here the string perl reads (#2877).  The one
-# copy both bareword sites ask.
-sub _all_caps_guess_here {
-  my ($name, $verdict) = @_;
-  return 0 if $verdict eq 'not-yet';
-  return Pl::Environment::all_caps_call_guess($name) ? 1 : 0;
 }
 
 # perl's rule for `print WORD (LIST)` (#2193): the WORD is a FILEHANDLE unless
@@ -6279,59 +6150,11 @@ sub _print_handle_before_list {
 # that can only stand between two makes the word its left operand
 # (`print FOO . "b"', `print FOO, 1'), and no operand at all prints $_.
 # LAST: the last element of print's run.
-my %AFTER_A_VALUE = map { $_ => 1 }
-  qw(-> => . .. ... = == != > >= <= <=> =~ !~ | || && ^ ? : eq ne lt gt le ge cmp isa), ',';
 sub _is_print_handle_word {
   my ($self, $e, $k, $last) = @_;
   return 0 if $self->word_kind($e->[$k], 'print') ne 'handle';
   my $op = $k < $last ? $self->is_token_operator($e->[$k + 1]) : undef;
   return defined $op && $AFTER_A_VALUE{$op} ? 0 : 1;
-}
-
-sub _bareword_callable_here {
-  my ($self, $name, $tok) = @_;
-  return 'yes' if exists $self->known_no_of_params->{$name};
-  return 'yes' if $self->control_flow_ops->{$name};
-  # `CORE::length` / `CORE::GLOBAL::foo`: the core builtin under an explicit
-  # namespace, never a sub this file could have declared.
-  if ((my $core = $name) =~ s/^CORE::(?:GLOBAL::)?//) {
-    return 'yes' if exists $self->known_no_of_params->{$core};
-  }
-  return 'no' unless $self->has_environment;
-  my $env = $self->environment;
-  my ($pkg, $base) = $name =~ /^(.+)::([^:]+)\z/ ? ($1, $2) : (undef, $name);
-  my $site = Pl::PExpr::TokenUtils::decl_site($tok);
-  # An unqualified name the CURRENT package records itself (a `use constant`,
-  # its own `sub`, an import into it) resolves against THAT record, which is
-  # what perl resolves it against: another package's `sub X` -- above or below
-  # -- neither makes it callable here nor says "declared below" (#4795: a
-  # LATER `package Bar; sub X` turned `package Foo; use constant X => ...;
-  # sub get { X }` into the string "X").  The prototype table asked below is
-  # per-package for such a name already (#421, `Environment::_proto_record`).
-  my $cur = $env->current_package // 'main';
-  my $own = !defined $pkg
-         && exists(($env->pkg_prototypes->{$base} // {})->{$cur});
-  my $declared_below = 0;
-  for my $s (@{ $env->get_declared_subs || [] }) {
-    next unless defined $s->{name} && $s->{name} eq $base;
-    # A qualified call site names its package; an unqualified one stays
-    # package-blind, as the prototype table it replaces here always was --
-    # unless the current package records the name itself (above).
-    next if defined $pkg && (($s->{package} // '') ne $pkg);
-    next if $own && defined $s->{package} && $s->{package} ne $cur;
-    my $before = Pl::PExpr::TokenUtils::site_precedes($s, $site);
-    return 'yes' if !defined $before || $before;
-    $declared_below = 1;
-  }
-  return 'not-yet' if $declared_below;
-  # Not declared in this file at all: a prototype entry means an import or a
-  # constant, which perl knows at compile time.  That table cannot answer for a
-  # qualified name (it is keyed bare), so a qualified unknown is a string.
-  return 'yes' if !defined $pkg && $env->has_prototype($name);
-  # A `use constant` / module import of this FILE, but BELOW this point
-  # (task #2871): positive knowledge, exactly like a sub declared below.
-  return 'not-yet' if !defined $pkg && $env->raw_prototype($name);
-  return 'no';
 }
 
 # Is the `{` after the Word TOK an ANONYMOUS HASH (#1285)?  perl's toke.c,
@@ -6342,10 +6165,10 @@ sub _bareword_callable_here {
 # yet`, `no`) is its indirect-object guess (`NAME {BLOCK} LIST`: a method
 # call on the block's value -- perl dies "Can't locate object method"), left
 # as it is; so are the builtins and keywords (map grep sort do eval print …:
-# their own rules) and a method name after `->`.  #266's classifier answers
-# "known here"; the prototype record answers the rest.
-#   AFTER is the element behind the brace group.  A COMMA there makes a name the
-# classifier does not know (#7422) an import this static reading missed: the
+# their own rules) and a method name after `->`.  Pl::Bareword (slot `head')
+# answers "known here"; the prototype record answers the rest.
+#   AFTER is the element behind the brace group.  A COMMA there makes a name
+# nothing here knows (#7422) an import this static reading missed: the
 # indirect-object call takes its LIST without a comma.  That sub is read as one
 # with no prototype, so the brace is a hash.  It is a DEFAULT, not a proof: an
 # import with an unseen `&' prototype and no list (`ok lives { ... }, 'n'`) looks
@@ -6365,76 +6188,16 @@ sub _brace_after_name_is_hash {
              && $st->schildren == 2;
   }
   (my $core = $name) =~ s/^CORE::(?:GLOBAL::)?//;
-  return 0 if exists $self->known_no_of_params->{$core};
-  return 0 if $self->control_flow_ops->{$core};
-  return 0 if Pl::PExpr::Config::is_core_keyword($core);
   return 0 unless $self->has_environment;
-  my $comma = $after && ref($after) eq 'PPI::Token::Operator'
-              && $after->content =~ /\A(?:,|=>)\z/;
-  return 0 if !$comma && ($self->_bareword_callable_here($name, $tok) // '') ne 'yes';
+  if ($self->word_kind($tok, 'head') ne 'call') {
+    my $comma = $after && ref($after) eq 'PPI::Token::Operator'
+                && $after->content =~ /\A(?:,|=>)\z/;
+    return 0 if !$comma || $name =~ /^CORE::/ || $self->word_kind($tok, 'after') eq 'call';
+  }
   my $proto = $self->environment->get_prototype($name);
   return 0 if ref($proto) eq 'HASH'
            && ($proto->{has_block_arg}
                || ($proto->{is_proto} && !@{ $proto->{params} || [] }));
-  return 1;
-}
-
-# Is the Word TOK the WHOLE content of a parenthesised list where perl reads a
-# bareword as a TERM -- the argument list of a call to a sub or method
-# (`foo(n)`, `foo (n)`, `$o->m(n)`, `&foo(n)`, task #2664) or a BARE list
-# (`(n)[0]`, `@l = (n)`, #1594) -- and not of a builtin or a keyword?  Read
-# from the PPI tree: TOK alone in the Expression of a List, and what precedes
-# the List.  With ANY_ELEMENT, TOK may be any one whole comma-separated
-# element of that list.
-sub _is_paren_list_term {
-  my ($self, $tok, $any_element) = @_;
-  return 0 unless ref($tok) && $tok->isa('PPI::Token::Word');
-  if ($any_element) {
-    # one whole comma-separated ELEMENT: `foo(STDERR, 1)`, `foo(1, FH)`
-    for my $s ($tok->sprevious_sibling, $tok->snext_sibling) {
-      return 0 if $s && !($s->isa('PPI::Token::Operator') && $s->content eq ',');
-    }
-  }
-  else {
-    return 0 if $tok->sprevious_sibling || $tok->snext_sibling;
-  }
-  my $expr = $tok->parent;
-  # PPI wraps a foreach list's content in a plain Statement (`for my $x (W)`)
-  # where a call's argument list gets a Statement::Expression.
-  return 0 unless $expr && ($expr->isa('PPI::Statement::Expression')
-                            || ref($expr) eq 'PPI::Statement');
-  return 0 if $expr->sprevious_sibling || $expr->snext_sibling;
-  my $list = $expr->parent;
-  return 0 unless $list && $list->isa('PPI::Structure::List');
-  my $callee = $list->sprevious_sibling;
-  # A BARE list -- nothing that takes the parens as ITS argument list -- reads
-  # a bareword element as a TERM exactly as a user call's argument list does
-  # (#1594): `(Word)[0]`, `my @l = (Word)`, `our @ISA = (Exporter)`, a
-  # code-ref call's `->(Word)`, `-(Word)`, `return (Word)`, a foreach list
-  # `for my $x (Word)`.  A filetest's parenthesised operand is a HANDLE slot
-  # (`-t (STDIN)`), so it is not one.
-  return 1 if !$callee;
-  if ($callee->isa('PPI::Token::Operator')) {
-    return $callee->content =~ /\A-[A-Za-z]\z/ ? 0 : 1;
-  }
-  return 1 if $callee->isa('PPI::Token::Symbol');            # for my $x (…)
-  return 1 if $callee->isa('PPI::Token::Word')
-           && $callee->content =~ /\A(?:return|for|foreach)\z/;
-  return 0 unless $callee && $callee->isa('PPI::Token::Word');
-  my $name = $callee->content;
-  (my $core = $name) =~ s/^CORE::(?:GLOBAL::)?//;
-  return 0 if exists $self->known_no_of_params->{$core};
-  return 0 if $self->control_flow_ops->{$core};
-  # Any perl keyword at all, asked of the running perl: `pipe(R, W)` /
-  # `socketpair(…)` are builtins absent from known_no_of_params, and their
-  # bareword operands are HANDLES (io/pipe.t, s510).  A METHOD name is no
-  # keyword (`$o->m(zz)`), so the question is asked of a plain call only.
-  my $arrow = $callee->sprevious_sibling;
-  return 0 if !($arrow && $arrow->isa('PPI::Token::Operator') && $arrow->content eq '->')
-              && Pl::PExpr::Config::is_core_keyword($core);
-  return 0 if $core =~ /\A(?:if|elsif|unless|while|until|for|foreach|given|when
-                           |return|my|our|local|state|sub|and|or|not|xor
-                           |qw|eq|ne|lt|gt|le|ge|cmp|x|print|say|printf)\z/x;
   return 1;
 }
 
@@ -6659,7 +6422,8 @@ sub _expr_slot_bareword_operand {
   my ($self, $operand_id) = @_;
   my ($name_id, $name_node, $from_funcall)
       = $self->_bareword_slot_word($operand_id);
-  return $operand_id if !defined $name_id || !$from_funcall;
+  return $operand_id if !defined $name_id
+    || !($from_funcall || $name_node->{_bareword_string} || $name_node->{_bareword_runtime});
   my $kind = $self->word_kind($name_node, 'file');
   return $operand_id if $kind eq 'call';
   if ($kind eq 'handle') {
@@ -6904,10 +6668,6 @@ sub _reduce_pre {
 # LIST — parsed as a comma list, each item attached to $top_id, and the whole
 # run from $i replaced by $top_node; with nothing after the head the two
 # elements are replaced in place.  Once per block-form call.
-# Is WORD, the first thing after `sort` (bare or inside its parentheses), the
-# SUBNAME comparator?  Not a builtin, not a keyword, not CORE::, and -- perl's
-# rule -- not when the next token is `->`: then WORD is a CLASS that starts
-# the LIST (`sort K->new->names`, #3403).  ONE predicate for both forms.
 # The head of a call the COMPILER builds (an anonymous sub's attribute or
 # prototype registration): it names the RUNTIME's operator, so it carries the
 # same `_core_qualified` marker the `CORE::NAME` spelling leaves -- a call the
@@ -6919,12 +6679,18 @@ sub _runtime_op_word {
   return $w;
 }
 
-sub _sort_word_is_subname {
-  my ($self, $comp_name, $after) = @_;
-  return 0 if exists $self->known_no_of_params->{$comp_name};
-  return 0 if $comp_name =~ /^(?:CORE|my|our|local|sub|if|else|elsif|unless|while|until|for|foreach|do|return|use|package|BEGIN|END|not|and|or|eq|ne|lt|gt|le|ge|cmp|x)$/ || $comp_name =~ /^CORE::/;
-  return 0 if $after && $after->isa('PPI::Token::Operator') && $after->content() eq '->';
-  return 1;
+# THE WORD after `sort', bare or inside its parentheses (toke.c KEY_sort,
+# force_word): perl takes it for the comparator's name whether it knows the sub
+# or not, and with nothing or only an infix operator behind it the name's TEXT
+# is the first element of the LIST (`sort k', `sort(k, @l)', #8537).  A builtin
+# or a keyword starts an expression, and so does a class before `->'
+# (`sort K->new->names', #3403).  Returns 'comparator', 'element' or ''.
+sub _sort_word_role {
+  my ($self, $tok, $after) = @_;
+  return '' if $self->word_kind($tok, 'sort') ne 'string';
+  my $op = $after ? $self->is_token_operator($after) // '' : ',';
+  return '' if $op eq '->';
+  return $op ne '' && $AFTER_A_VALUE{$op} ? 'element' : 'comparator';
 }
 
 # Is TOK, the first thing after `sort` (bare or inside its parentheses), the

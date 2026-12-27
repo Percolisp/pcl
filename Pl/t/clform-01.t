@@ -119,7 +119,8 @@ like($ix, qr/\(p-delete-array-slice \@a 0 1\)/,
      'delete @a[...] → (p-delete-array-slice @a idxs)');
 like($ix, qr/\(p-delete \(p-ensure-hashref \$r\) "x"\)/, 'delete $r->{k} → (p-delete (p-ensure-hashref ref) key) — the ref vivifies, #2341');
 like($ix, qr/\(p-sub-defined "main" "foo"\)/, 'defined &sub → (p-sub-defined pkg name)');
-like($ix, qr/\(p-defined-fh 'FILE\)/,         'defined BAREWORD → (p-defined-fh name)');
+like($ix, qr/\(p-defined \(p-scalar-ctx \(p-bareword-value "FILE"\)\)\)/,
+     'defined BAREWORD → the definedness of the word: its text, or a sub the image holds (perl has no handle test here, #398)');
 
 # --- converted: gen_funcall_form lvalue family (E2.1) ------------------------
 # undef / chop / chomp — args generated under lvalue context (element args get

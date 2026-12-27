@@ -572,7 +572,7 @@ test_cl('the image keeps calls, contexts, labels and handles',
 # the image, every other value position -- a list element, a hash / anon
 # constructor value, a call argument, `return`'s list, a binary operand --
 # emitted the STRING (`has x => (isa => Bool)` under a `use Moo` gave Moo
-# "Bool").  ONE place: _mark_unplaceable_bareword, which both value sites of
+# "Bool").  ONE place: PExpr::_uncalled_word_token, which both value sites of
 # handle_subcalls pass.  Probed 5.40.3; INVERSE: on 928daf3d row 65 prints the
 # names ("isa Bool Str ...", "a Pair").  Row 66 holds what it could break: a word
 # no sub names stays its text (`Nosuch`, `-Nosuch2`, `lc_word`), the left of

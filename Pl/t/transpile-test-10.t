@@ -982,11 +982,9 @@ print "still:@d | ", join(",", map { defined $_ ? $_ : "u" } @b), "\n";
 # :pcl symbols while generated code in a user package passes that package's
 # own same-named symbol, the exact `eq` miss p-get-stream's by-name fallback
 # exists for.  `defined STDIN` therefore read FALSE (found s414 probing the
-# &-mention family, #387).  NB perl's own rule for a bareword is looser still
+# &-mention family, #387).  Since s556s1 it asks no handle at all, as perl
 # (task #398): without strict, `defined NOPE` is `defined "NOPE"` = true, and
-# under strict any such bareword is a compile error — PCL answers "is this
-# handle open", which agrees with perl for an OPEN handle and not for a
-# closed or never-opened one.  This row pins the agreement.
+# under strict any such bareword is a compile error.
 test_transpile('defined FILEHANDLE reaches the standard handles (STDIN/STDOUT/STDERR), an open user handle and a dirhandle', '
 print "std:", (defined STDIN ? 1 : 0), (defined STDOUT ? 1 : 0), (defined STDERR ? 1 : 0), "\n";
 open(FH, "<", "/etc/hostname") or die "open: $!";
@@ -1075,7 +1073,7 @@ my $o = O->new;                         print "g=", $o->w / $o->h, "\n";
 # operator), so `/x/` is a match; PPI calls STDOUT a user's word and lexes
 # division, and the repair declined it because _word_is_term's ALL-CAPS guess
 # read STDOUT as a constant -- the statement was DROPPED.  The repair now asks
-# the lowering's handle question (Pl::Environment::print_slot_handle).
+# the lowering's handle question (Pl::Bareword's slot `print').
 # INVERSE GUARDS: a DECLARED constant in the slot still divides, and so does a
 # number after the handle.
 test_transpile('#5231: /re/ after print STDOUT / printf STDOUT / an opened handle is a MATCH', '

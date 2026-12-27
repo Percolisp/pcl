@@ -910,7 +910,7 @@ diag "-------- Package-QUALIFIED prototype declarations (task #413):";
 # `sub main::end(&)` declared from inside another package installs `end` in
 # MAIN, and perl's call sites there see its (&) prototype — so `end { … }`
 # takes the block form (probed: die_unwind.t's own shape runs in perl).  The
-# registry is keyed by BARE name (the convention _bareword_callable_here
+# registry is keyed by BARE name (the convention Pl::Bareword
 # relies on), so the qualifier is stripped at the seam; before that the whole
 # statement was DROPPED (6 census rows across die_unwind.t + die_except.t).
 {
