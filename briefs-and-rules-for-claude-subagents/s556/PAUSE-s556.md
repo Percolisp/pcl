@@ -1283,3 +1283,21 @@ v2-24600.
   it as `ns-utime-own-undef` -- accepted as rare.  NEXT: -202 = s556o.
 - CLOCK: the times I wrote in the two sections before this one were about fifteen minutes ahead (written from
   memory); this section's are read from `date` and the logs.
+
+## 12:14 -- s556o MERGED = MAIN-READY-202 `85d8e83c2` (v2-26000): `utime` answers the files it changed (#5760 closed)
+
+- MERGE GATE (leg `fable-gate202`, 11:50 .. 12:13, rc=0): **387 files / 13,844 rows `Result: PASS`**; ROSETTA 630 of
+  650; EVERYDAY 116 of 122 twice.  Probe and the two accepted rare regressions: the section before this one.
+- The batch's sweep (18,863, GATE clean) ran on a tip that holds s556l, BEFORE s556h: main's 18,863 is still not
+  measured on one tree with all three.
+- `p-utime` is a MACRO now: which undef is perl's own is read from the operand's FORM (`%p-utime-time-form`, after
+  `%p-open-name-form`'s precedent for `open`); `\&CORE::utime` goes through `%p-utime-call`.  New entry
+  `ns-utime-own-undef` (seven spellings of "perl's own undef" that arrive as a value: epoch where perl says now).
+- OWED TO THE ROWS LEG (next session; from s556o's `builtins` run): FIXED #5814 2 -> 1, #5400 2 -> 1; from my
+  whole run: `places` #7095 11 -> 7.
+- A SLIP OF MINE at the launch of this gate: the command line held `heavy.sh LABEL leg <the gate script> 202` once
+  before the right one -- the SCRIPT in the log's position.  It was still waiting for a slot when I saw it; stopped
+  (TaskStop), the script intact (2,894 bytes, a copy kept as `merge-gate.sh.keep`).  `heavy.sh` would have opened
+  the script for writing.  Worth one line in #8900: `heavy.sh` refuses a LOG that exists and is executable.
+- TRIAGE: 13 ORDINARY silent wrongs open (17 before -201 and -202; CLAUDE.md said 11, of the session's start).
+- IN FLIGHT (six): s556g j k t2 z n.  NEXT MERGE = -203.  The push of -202 waits for CI of -201.

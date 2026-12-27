@@ -9,7 +9,7 @@
    "id" : "5760",
    "mechanism" : "builtin-answers",
    "mechanism_reason" : "utime's count",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: utime answers the number of NAMES, not the number of files it changed -- `utime undef, undef, \"/missing\"` is 1 (perl 0), so `utime(...) or die` never dies",
    "triage" : "in",
    "triage_reason" : "utime is IN (file I/O)"
