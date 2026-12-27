@@ -3622,6 +3622,28 @@ Example: ``open my $f, '>', 'ut1'; rename 'ut1', 'ut2'; print utime(1000, 1000, 
 
 ---
 
+<a id="ns-utime-own-undef"></a>
+## `utime` with perl's own undef handed over by a rare form sets the epoch
+
+**Perl behaviour:** `utime` sets the present time when both times are perl's OWN
+undef (the one shared value), however it got there; any other undefined time is 0.
+
+**PCL behaviour (task #5760, s556o):** the operand's FORM decides (ir-spec, "What
+`utime` answers").  Not seen, so the file gets the time 0 (1970) where perl sets
+the present time: a SLICE of missing keys (`utime(@o{qw(a m)}, $f)`) or of `@_`,
+the holes of an array (`$#t = 1; utime(@t, $f)`), `do { undef }`,
+`scalar(undef)`, `(undef) x 2`, and an `@_` handed through TWO subs
+(`sub a { b(@_) } sub b { utime(@_) }`).  The other way round, a sub's returned
+undef that arrives in a wrapper's `@_` reads as a literal one.  The warnings
+("Use of uninitialized value in utime") are ns-warnings.
+
+**Rationale:** as ns-open-own-undef: seeing them needs a mark on every undefined
+value.
+
+Example: ``open my $o, '>', 'uo1'; close $o; my %h; utime(@h{'a', 'm'}, 'uo1'); print +(stat 'uo1')[9] > 1000 ? "now\n" : "epoch\n"; unlink 'uo1';`` -- first differing line: perl `now`, PCL `epoch`.
+
+---
+
 <a id="ns-open-own-undef"></a>
 ## `open FH, MODE, undef`: four rare ways perl's own undef reaches `open` unseen
 

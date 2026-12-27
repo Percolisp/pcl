@@ -27789,7 +27789,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
 ;;; read that finds no element (`$opt{file}', `$ARGV[0]'), a `shift' / `pop' of
 ;;; an empty array, and an operator that hands one of those on.
 (sb-ext:defglobal +p-open-anon-name+ '%p-open-anon-name
-  "The file-name operand of p-open that is perl's own undef.")
+  "An operand that is perl's own undef: p-open's file name, p-utime's times.")
 
 (defun %p-open-elem-name (value exists-p container key)
   "The file name an element read of CONTAINER at KEY gave: VALUE, or the anonymous
@@ -32357,49 +32357,90 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
               (error () (%pcl-save-errno) nil))))
     count))
 
-(declaim (inline %p-utime-spread-p))
-(defun %p-utime-spread-p (x)
-  "Is X an aggregate spread into utime's argument list (an array, a hash, a
-   list) -- one that FLATTENS, as no scalar argument does (#4321)?"
-  (or (and (vectorp x) (not (stringp x))) (hash-table-p x) (consp x)))
+(defun %p-arg-own-undef (value)
+  "VALUE, an element of @_ or of a literal list: perl's own undef when it is a
+   RAW undef.  A sub's arguments are the caller's cells, so a variable or an
+   element arrives as its box; what lies there bare is the literal `undef' of the
+   call (`utime(undef, undef, $f)' through autodie's or Time::HiRes's wrapper)."
+  (if (or (null value) (eq value *p-undef*)) +p-open-anon-name+ value))
 
-(defun p-utime (&optional atime mtime &rest files)
-  "Perl utime ATIME, MTIME, LIST — set access/modification times. Returns count.
-   Times are Unix-epoch seconds (same convention as sb-posix:utime).  undef
-   ATIME/MTIME means 'now', which sb-posix:utime uses when the times are omitted.
-   Both times are optional: `utime 'x'` (op/lex_assign.t) is a plain
-   short list — 0 files touched, returns 0.  Only a LITERAL undef means
-   'now': an undef VARIABLE is time 0, as in perl (probed 5.40.3).  The LIST
-   is flattened like p-kill's and a failure sets $! (#2923: `utime $a, $m,
-   @files` touched nothing and answered 0).  The TIMES may come from an
-   array too -- `utime @t, $f' with `@t = (stat $f)[8,9]', Template
-   Toolkit's compile2.t (#4321): utime's argument is ONE list, so a spread
-   in either time slot re-splits the whole flattened list, and its elements
-   are values, never the literal undef (perl tests &PL_sv_undef)."
-  (when (or (%p-utime-spread-p atime) (%p-utime-spread-p mtime))
-    (let ((flat (coerce (p-flatten-args (list* atime mtime files)) 'list)))
-      (return-from p-utime
-        (apply #'p-utime
-               (to-number (if flat (pop flat) 0))
-               (to-number (if flat (pop flat) 0))
-               flat))))
-  (let ((a (unless (or (null atime) (eq atime *p-undef*))
-             (%pcl-to-integer (to-number atime))))
-        (m (unless (or (null mtime) (eq mtime *p-undef*))
-             (%pcl-to-integer (to-number mtime))))
-        (count 0))
-    (loop for f across (p-flatten-args files) do
-          (handler-case
-              (let ((path (%p-utime-target f)))
-                (when path
-                  (if (and a m)
-                      (sb-posix:utime path a m)
-                      (sb-posix:utime path))
-                  (incf count)))
-            (sb-posix:syscall-error (e)
-              (setf *p-stored-errno* (sb-posix:syscall-errno e)))
-            (error () (%pcl-save-errno))))
-    count))
+(defun %p-args-elem-own-undef (args idx)
+  "`$_[IDX]' as an operand: perl's own undef when the call passed a literal undef
+   there or nothing at all.  The SLOT is asked, for p-aref reads a cell through."
+  (let ((i (%p-array-index args idx)))
+    (if (and (< -1 i (length args))
+             (not (eq (%p-arg-own-undef (aref args i)) +p-open-anon-name+)))
+        (p-aref args idx)
+        +p-open-anon-name+)))
+
+(defun %p-args-own-undefs (args)
+  "A copy of the argument list ARGS with each literal undef marked
+   (%p-arg-own-undef).  Read BEFORE the flattening, which boxes a raw slot."
+  (map 'vector #'%p-arg-own-undef args))
+
+(defun %p-utime-time-form (form)
+  "FORM, a TIME operand of p-utime, rewritten to answer +p-open-anon-name+ where
+   perl hands utime its own undef: open's rule (%p-open-name-form), and in @_ or
+   a literal list the argument's (%p-arg-own-undef)."
+  (let ((head (and (consp form) (car form))))
+    (cond ((or (eq form '@_) (eq head 'p-flatten-args))
+           `(%p-args-own-undefs ,form))
+          ((and (member head '(p-shift p-pop)) (eq (second form) '@_))
+           `(%p-arg-own-undef ,form))
+          ((and (eq head 'p-aref) (eq (second form) '@_) (null (cdddr form)))
+           `(%p-args-elem-own-undef @_ ,(third form)))
+          (t (%p-open-name-form form)))))
+
+(defmacro p-utime (&rest operands)
+  "Perl utime ATIME, MTIME, LIST -- set access / modification times; the count of
+   files CHANGED.  Only perl's OWN undef in BOTH times means `now' (#5760), and
+   the operand's FORM says which undef that is (%p-utime-time-form)."
+  `(%p-utime-list ,@(mapcar #'%p-utime-time-form (subseq operands 0 (min 2 (length operands))))
+                  ,@(nthcdr 2 operands)))
+
+(defun %p-utime-call (&rest args)
+  "`\\&CORE::utime' called: its arguments are a sub's (%p-arg-own-undef)."
+  (%p-utime-list (%p-args-own-undefs args)))
+
+(p-def-amp-twin p-utime %p-utime-call)
+
+(defun %p-utime-list (&rest operands)
+  "utime(2) over OPERANDS, ONE flat list (#2923 #4321: `utime @t, @files'): two
+   times in Unix-epoch seconds, then the files.  Both times perl's own undef =
+   now; any other undef is 0.  Fewer than three elements touch nothing.  The
+   answer is the number of files CHANGED; `$!' is the last failure's."
+  (let* ((list (p-flatten-args operands))
+         (n (length list)))
+    (if (< n 3)
+        0
+        (labels ((own (x)               ; bare, or in the cell the flattening made
+                   (eq (if (p-box-p x) (p-box-value x) x) +p-open-anon-name+))
+                 (secs (x)
+                   (if (own x) 0 (%pcl-to-integer (to-number x)))))
+          (let* ((at (aref list 0))
+                 (mt (aref list 1))
+                 (now (and (own at) (own mt)))
+                 (a (if now nil (secs at)))
+                 (m (if now nil (secs mt))))
+            (loop for i from 2 below n
+                  for f = (aref list i)
+                  count (%p-utime-one (if (own f) *p-undef* f) a m)))))))
+
+(defun %p-utime-one (f a m)
+  "Set the times of the file F names to A and M, or to now when A is NIL: true
+   when they were set, else NIL with `$!' set.  sb-posix:utime WITHOUT times
+   answers -1 for a failure and signals nothing (#5760); with times it signals."
+  (handler-case
+      (let ((path (%p-utime-target f)))
+        (cond ((null path) nil)
+              ((eql -1 (if a (sb-posix:utime path a m) (sb-posix:utime path)))
+               (%pcl-save-errno)
+               nil)
+              (t t)))
+    (sb-posix:syscall-error (e)
+      (setf *p-stored-errno* (sb-posix:syscall-errno e))
+      nil)
+    (error () (%pcl-save-errno) nil)))
 
 (defun %p-utime-target (f)
   "The PATH utime's list element F names, or NIL with `$!' set when F is a
@@ -34383,7 +34424,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-25750"
+(defparameter *pcl-cache-generation* "v2-26000"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")

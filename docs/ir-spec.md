@@ -7339,6 +7339,23 @@ before anything is closed; a closed handle of the other kind, sysopen, pipe
 and socket do not ask.  A filehandle in `utime`'s LIST is its descriptor's
 file (perl's futimes; PCL sets it through the path it was opened on while
 that path is the same file -- `docs/not-supported.md` ns-utime-handle-path).
+
+**What `utime` answers, and which undefined time is "now" (normative, s556o,
+#5760).**  `utime`, `chmod`, `chown`, `unlink` and `kill` answer the number of
+targets the system call SUCCEEDED for, and `$!` is the last failure's.  `utime`
+sets the present time only when BOTH times are perl's OWN undef (doio.c apply:
+`accessed == &PL_sv_undef && modified == &PL_sv_undef`); every other undefined
+time -- a variable, an element holding undef, a sub's value, one literal beside
+a number -- is 0, the epoch.  The operand's FORM says which it is, by `open`'s
+rule (`%p-open-name-form`, "WHICH undefined file name"); and in a sub, where the
+operand is `@_` or an element of it, a literal `undef` of the CALL is still
+perl's own (`%p-arg-own-undef`: a variable arrives as its cell, a literal bare),
+which is how the wrappers of `autodie` and `Time::HiRes` hand it on.  `p-utime`
+is a macro for this; its function twin (`p-def-amp-twin`) is `\&CORE::utime`.
+
+```perl
+my $t; utime($t, $t, $f); utime(undef, undef, $f);   # 1970, then now
+```
 Example: `my $o = \my $x; print $o "hi"` dies `Not a GLOB reference`.
 
 **`close` does NOT empty the scalar.**  perl closes the handle; the glob stays.

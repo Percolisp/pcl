@@ -28,7 +28,6 @@ DECIDED:ref-address	name=^tied$;shape=^(s06b|s08a)$	NOTFINDING	2
 #5706	name=^sort$;shape=^s03s$	CONTEXT	1
 #5759	name=^fileno$;shape=^s	RUNTIME	18
 #2802	name=^(getpwnam|getpwuid)$;shape=^s	RUNTIME	21
-#5760	name=^utime$;shape=^s	RUNTIME	6
 #2463	name=^tie$;shape=^(s06a|s06b)$	RUNTIME	2
 # --- s555e (2026-12-25): the two columns of builtins-returns.tsv.  Shapes f1..f3 fail, u1..u3 get nothing, a1..a3 get
 # an array; views v (value) l (list) e (errno, $?, $@) n (does the value carry a number).  Read on v2-22900; keyed BY

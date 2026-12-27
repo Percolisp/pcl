@@ -373,9 +373,8 @@ sub chown (@) {
 }
 
 sub utime (@) {
-    my ($at, $mt, @files) = @_;
-    my $n = CORE::utime($at, $mt, @files);
-    return $n if $n == @files;
+    my $n = CORE::utime(@_);     # @_ itself: a literal undef there is "now", a copy is 0
+    return $n if $n == @_ - 2;
     _general('utime', [@_], $n);
 }
 

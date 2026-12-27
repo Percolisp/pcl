@@ -66,7 +66,7 @@ sub test_io {
     is($cl_out, $perl_out, $name) or diag("Perl: $perl_out\nCL:   $cl_out");
 }
 
-plan tests => 56;
+plan tests => 59;
 
 # --- Test 1: Bareword write + read (baseline) ---
 {
@@ -992,6 +992,42 @@ print "04 mixed ", utime(90, 100, $fh, "$d/b", "$d/none"), " ", (stat "$d/a")[9]
 close $fh; $! = 0; print "05 closed ", utime(1, 2, $fh), " err=", ($!+0), "\n";
 open my $w, '>', "$d/f" or die; print $w "data\n"; utime(7, 8, $w); close $w; print "06 moved=", ((stat "$d/f")[9] > 100 ? 1 : 0), "\n";
 close FH; unlink glob("$d/*"); rmdir $d;
+PERL
+
+# #5760 (s556o): utime answers the number of files it CHANGED and sets $! for the
+# others; without times it counted every name, so `utime(...) or die' never died
+# and the touch idiom never made its file.  Expected = perl at test time.
+test_io('#5760: utime counts the files it changed; `or die` runs; touch makes the file', <<'PERL');
+my $d = "/tmp/pcl_utime_count_$$"; mkdir $d; chdir $d or die; for (qw(f g)) { open my $o, '>', $_ or die }
+sub row { print "$_[0] r=$_[1] e=", $! + 0, "\n"; $! = 0 } $! = 0;
+row('missing', utime(undef, undef, 'no')); row('one of two', utime(undef, undef, 'f', 'no')); row('missing first', utime(undef, undef, 'no', 'f', 'g'));
+row('times', utime(5, 6, 'no', 'f')); row('notdir', utime(undef, undef, 'f/x')); row('empty name', utime(undef, undef, '')); row('no files', utime(undef, undef));
+symlink 'nowhere', 'dang'; $! = 0; row('dangling', utime(undef, undef, 'dang')); row('ref', (\&CORE::utime)->(undef, undef, 'no', 'f'));
+print eval { utime(undef, undef, 'no') or die "died\n"; 1 } ? "lived\n" : $@;
+for my $f ('new') { utime(undef, undef, $f) or do { open my $o, '>>', $f or die } } print -e 'new' ? "made\n" : "not made\n";
+chdir '/'; unlink glob("$d/*"); rmdir $d;
+PERL
+
+# #5760: only perl's OWN undef in BOTH times is "now"; any other undef is 0.
+test_io('#5760: which undefined times of utime are "now" and which are 0', <<'PERL');
+my $f = "/tmp/pcl_utime_undef_$$"; open my $o, '>', $f or die; close $o;
+sub row { my ($n, $r) = @_; print "$n r=$r ", join('/', map { $_ > 1e9 ? 'now' : $_ } (stat $f)[8, 9]), "\n"; utime(77, 88, $f) } utime(77, 88, $f);
+my ($x, $y, %o, @a); my %u = (a => undef); my @u = (undef, undef); sub u { return undef }
+row('literal', utime(undef, undef, $f)); row('undef 9', utime(undef, 9, $f)); row('9 undef', utime(9, undef, $f)); row('variables', utime($x, $y, $f)); row('one variable', utime($x, undef, $f));
+row('missing keys', utime($o{a}, $o{m}, $f)); row('missing elements', utime($a[0], $a[1], $f)); row('undef values', utime($u{a}, $u[0], $f)); row('array', utime(@u, $f)); row('sub', utime(u(), u(), $f));
+sub opt { my ($n, $t) = @_; utime($t, $t, $n) } row('parameter', opt($f)); sub raw { my $t; utime($t, $t, $f) } row('lexical', raw());
+sub all { utime(@_) } sub sh { utime(shift, shift, @_) } sub el { utime($_[0], $_[1], $_[2]) }
+for my $s (\&all, \&sh, \&el, \&CORE::utime) { row('wrapped literal', $s->(undef, undef, $f)); row('wrapped variables', $s->($x, $y, $f)) }
+row('?:', utime(@a ? 1 : undef, @a ? 1 : undef, $f)); row('list', utime((undef, undef), $f)); unlink $f;
+PERL
+
+# #5760: the wrappers hand their arguments on, so a literal undef is still "now".
+test_io('#5760: autodie and Time::HiRes: utime(undef, undef, FILE) is now', <<'PERL');
+use Time::HiRes (); my $f = "/tmp/pcl_utime_wrap_$$"; { open my $o, '>', $f or die } my ($x, $y);
+sub row { my ($n, $r) = @_; print "$n r=$r ", join('/', map { $_ > 1e9 ? 'now' : $_ } (stat $f)[8, 9]), "\n"; CORE::utime(77, 88, $f) }
+row('hires', Time::HiRes::utime(undef, undef, $f)); row('hires vars', Time::HiRes::utime($x, $y, $f)); row('hires missing', Time::HiRes::utime(undef, undef, "$f.no"));
+{ use autodie qw(utime); no warnings; main::row('autodie', utime(undef, undef, $f)); print eval { utime(undef, undef, "$f.no"); 1 } ? "lived\n" : "died\n"; }
+unlink $f;
 PERL
 
 # #7900 (s555b): the MODE left out is 0777, and the umask applies to it.

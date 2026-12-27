@@ -2,6 +2,11 @@
 
 Append new entries at the top. One section per session.
 
+## Session s556o (Opus 5.6 agent, 2026-12-27) -- `utime` counts the files it changed (#5760)
+
+`utime(undef, undef, $f)` counted every name: sb-posix:utime without times answers -1 for a failure and signals nothing.  So `utime(...) or die` never died and the touch idiom never made its file.
+The second half: "now" was given to every undefined time the compiler kept raw.  Perl gives it only for its own undef in both slots; `p-utime` became a macro that reads the operand's form through `open`'s `%p-open-name-form` (#8587).  Unlike `open`, `utime` is wrapped (autodie, Time::HiRes), so a literal undef in `@_` counts too; on main both wrappers set the epoch for `utime(undef, undef, $f)`.
+Tables `t1.pl`, `t2.pl` (127 lines); the siblings `chmod`, `chown`, `unlink`, `kill` were right.
 ## Session s556m (Opus 5.6 agent, 2026-12-27) -- the operator matrix, whole (#8539)
 
 Every operator of perl's table that the other tables leave open, x 30 values x 7 contexts: 99,563 cells, 86.5 % identical, 92.5 % identical or ruled, no differing
