@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556t2 (2026-12-27, Opus 5.6 agent) by the closed-set table import-facts (rows over-*, column global.top.lib: 4 cells; causes-import-facts.tsv).  Probed perl 5.40.3 vs PCL (the code of MAIN-READY-199, generation v2-25650).  LABEL: silent wrong (ordinary)\n\nREPRODUCER (one file, writes its module):\n    BEGIN { open my $f, \">\", \"Mt.pm\"; print $f 'package Mt; our $now = 7; sub time () { $now } BEGIN { *CORE::GLOBAL::time = \\&time } 1;'; close $f }\n    use lib \".\"; use Mt; print time, \"\\n\";            # perl: 7      PCL: the clock\n    hex (default list `f<10,5>'), open, die: the same three cells, the builtin runs.  A string eval below the `use' has the builtin too.\nA copy of HTTP-CookieJar's t/lib/MockTime.pm: `MockTime->offset(-86400); print time - CORE::time()' is -86400 in perl, 0 in PCL.\n\nRIGHT ALREADY: the same package and BEGIN block written in the MAIN file (the detector then announces the prototype, the value is right).\nNEIGHBOURS: #3820 is the other direction (the main program's override, a call inside a module used later); #2053 an override that a BEGIN block's `M->import' installs; #2054 require / do / readline.\nNothing is announced on stderr.\n",
+   "found_by" : "s556t2 (table import-facts)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "HTTP-CookieJar-0.014 t/lib/MockTime.pm is this shape (its `time' never moves under PCL); the same assignment stands in modules of Alien-Build (t/lib/MyTest/System.pm), IO-Socket-Timeout, Hook-LexWrap, Shell-Command, Fry-Shell; the CPAN test helpers Test::MockTime and Time::Fake are built on it",
+   "id" : "8830",
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "the override registry is filled from the unit's own BEGIN blocks and from an import LIST; the walk of a used module does not hand over its CORE::GLOBAL assignments",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: a builtin that a USED MODULE replaces for the whole program (`*CORE::GLOBAL::time = \\&time` in its BEGIN block: the mock-clock idiom) is still the builtin in the file that uses the module -- `use MockTime; time` gives the real clock",
+   "triage" : "in",
+   "triage_reason" : "valid perl; perl compiles the call below the `use' line as the replacement"
+}

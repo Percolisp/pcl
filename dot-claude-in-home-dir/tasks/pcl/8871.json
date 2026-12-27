@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FOUND s556n (2026-12-27) beside #8690.  LABEL: silent, ordinary.\n\n    sub add { my ($l, $x) = @_; push @$l, $x; return $l }\n    my $l = add(undef, 1); print defined $l ? \"@$l\" : \"undef\", \"\\n\";      # perl: 1      PCL: undef\n\nThe parameter stays RAW and `(p-push (p-cast-@ $l) ...)` pushes onto a throwaway vector.  The same: `unshift @{$o}, 1, 2`; `for (@$o[0,1]) { $_ = 3 }`; under strict `exists $o->{k}` / `delete $o->{k}` leave $o undef (perl: {}).  RIGHT: a boxed $o; `push @{$o->{k}}, 1` (#8690).\n\nTHE FIX, HALF MEASURED: p-cast-@ / p-cast-% with no marker or :strict-lv behind %p-define-rewritten-call with %p-viv-slot-call, as #8690 did for the six element accessors: `push @$o, 1` was right with it (tried in s556n for :strict-lv only, taken out).  WHY NOT TAKEN: the marker comes first.  `push @x, @$o` and `local $_ = @$o` carry the VIVIFYING mark (ExprToCL _deref_is_rvalue) where perl reads: with a boxed $o PCL vivifies there (perl: undef; under strict perl DIES), and a raw $o would join it.  68 positions, two strictness modes: scratch/s556n/table3.pl of the batch, kept as ~/pcl-agent-scratch/s556/probes-8871-casts.pl; those two are the only differing ones of a boxed $o.\nBAR: the table equal to perl with a raw and with a boxed $o.\n",
+   "found_by" : "s556n (neighbour probe)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "an optional or not yet made list pushed onto through its parameter; perlref teaches the vivifying push; no module of the board was looked up",
+   "id" : "8871",
+   "mechanism" : "raw-slot-verdict",
+   "mechanism_reason" : "the scalar stays raw and the cast of it has no box to store the new container in",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (ordinary): `sub f { my ($l) = @_; push @$l, 1; return $l }` called with undef loses the push -- a cast of a raw undef slot has no place to vivify into (the cast sibling of #8690)",
+   "triage" : "in",
+   "triage_reason" : "valid perl, data is lost in silence"
+}
