@@ -17,6 +17,7 @@ not-supported.md → only then probe.*
 - **The stash element of a SUB is its typeglob** (#8628; `values %Pkg::`, `*{$stash->{f}}{CODE}`, core NEXT), except main's own plain sub, a CODE reference in perl too; `delete` takes the whole glob, sub and variables; `Foo->$glob`, `prototype($glob)` read its sub -> not-supported ns-live-stash-hashes, ir-spec "The stash as a hash".
 - **`%{Foo::}` / `${Foo::}{k}` / `@{Foo::}{...}` are the stash `%Foo::`** (#2634: `_block_sole_bareword` takes the trailing `::`); `undef %Foo::` takes every name out.
 - **`local $h{$x, $y}` localizes ONE key, joined with $;** (#7821; NEXT.pm's second call on one object): `Parser2::_local_key_forms`, all four `local` element plans.
+- **An @ISA with no C3 order never dies in `p-defclass`** (#8630): the host class's edges are read by nothing -> ir-spec 7.
 
 ## s556g (2026-12-27, Opus agent) -- what is true while a file loads (#8621 #8654 #8659 #8629 #3201); generation v2-25700
 
@@ -1954,7 +1955,6 @@ not-supported.md → only then probe.*
 - a pipe open whose program cannot be exec'd answers the child pid (perl: undef, ENOENT through my_popen's errno pipe); the child `_exit`s, so the #4502 belt holds -> #4306.
 - a pipe `close` interrupted by a signal whose handler RETURNS does not reap its child in PCL (perl restarts the waitpid on EINTR); io/pipe.t row 25 now fails honestly under it -- its old pass came from #4502's runaway child copy -> #4307, `baselines/perl-suite-fails.tsv` EDITED (s532c).
 - TT unicode.t 1-20 = #1389 (real perl with Encode::is_utf8 forced to 1 answers the same 20 values); TT parser.t 35 = #4302 (PPI rewrites CR LF in the source); TT zz-error-exception-gh-373.t 4 = NS:ns-b (B::Deparse inside a `""` overload) -> `baselines/cpan-board14-fails.tsv` EDITED (s532c).
-
 
 ## s534a (2026-11-08, Opus) -- method lookup EVALUATED (the USER's ask); recommendation awaiting the USER
 

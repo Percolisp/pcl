@@ -10,6 +10,8 @@ Append new entries at the top. One section per session.
 
 **#8628**, the stash element of a sub: 141 lines in four programs; the element's value joins the typeglob the other symbols had.  The readers that took a code reference and now meet a glob: a method called by it, `prototype`; `delete` now takes sub and variables together.  Core NEXT then failed on its second call per object: **#7821**, `local $h{$x, $y}` localized two keys (42 lines).  **#2634**, the braced stash: one regex, plus `undef %Pkg::` (35 lines).
 
+**#8630**, no C3 order: dispatch was right, the CLOS proxy class died when the module loaded.  Nothing reads its parent edges, so a refused list leaves it without parents (16 lines).
+
 ## Session s556g (Opus 5.6 agent, 2026-12-27) -- module loading: `%INC` during the load, the package of a package-less file, `use` inside `use`, `use lib` paths at transpile time
 
 The table is 106 small programs, each run on a cold and on a warm module cache (`scratch/s556g`, perl / base / tree); it was written before the fixes and the batch was resumed after the kill of 07:31.

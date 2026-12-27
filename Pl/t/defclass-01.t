@@ -48,7 +48,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 
 plan skip_all => "pl2cl not found" if ! -x $pl2cl;
 plan skip_all => "sbcl not found"  if ! `which sbcl 2>/dev/null`;
-plan tests => 19;
+plan tests => 20;
 
 # -- A. the macro and its readiness test, in raw CL (one SBCL spawn) --------
 my $LISP = <<'LISP';
@@ -271,3 +271,23 @@ EOF2
     is(run_pl($src), "rx 1 undef\n",
        '#1570: a multi-segment parent dispatches; a never-defined parent answers can() quietly');
 }
+
+# #8630 (s556k): an @ISA the HOST's class order refuses -- a parent named before a
+# class that has it as a LATER parent -- is legal under perl's depth-first
+# order; only `use mro "c3"' dies, with perl's text.  A parent list rewritten
+# later (K0) keeps its children.  Expected text: live perl 5.40.3.  INVERSE: the
+# base dies at load with SBCL's "class precedence list" text.
+is(run_pl(<<'PL'), <<'OUT', '#8630: a hierarchy with no C3 order loads and dispatches depth-first');
+package X1; sub new { bless {}, shift } sub who {'X1'} package X2; sub who {'X2'}
+package Y1; BEGIN { our @ISA = ('X1','X2') } package Q2; BEGIN { our @ISA = ('X2', 'Y1') } sub q {1} package Q3; BEGIN { our @ISA = ('Q2') } sub r {2} package Q4; use parent -norequire, 'X2', 'Q2'; sub s {3}
+package L1; BEGIN { our @ISA = ('L2') } package L3; sub ok {1} package P0; sub pz {'pz'} package K0; BEGIN { our @ISA = ('P0', 'X2') } package K1; BEGIN { our @ISA = ('X2','K0') } sub k {'k'} package K0; BEGIN { @K0::ISA = ('X2', 'P0') }
+package main; print "1: ", Q2->q, Q2->who, "\n"; print "2: ", Q3->r, Q3->q, Q3->who, ref(Q3->new), "\n"; print "3: ", Q4->s, Q4->q, Q4->who, (Q4->isa('X1') ? 1 : 0), "\n"; print "4: ", K1->k, K1->pz, "\n";
+print "6: ", eval 'package E1; our @ISA = ("X2","Y1"); sub e {"e"} package main; E1->e . E1->who' // $@, "\n"; print "5: ", eval 'package E2; use mro "c3"; BEGIN { our @ISA = ("X2","Y1") } sub e {"e"} package main; E2->e' // (split /\n/, $@)[0], "\n";
+PL
+1: 1X2
+2: 21X2Q3
+3: 31X21
+4: kpz
+6: eX2
+5: Inconsistent hierarchy during C3 merge of class 'E2':
+OUT

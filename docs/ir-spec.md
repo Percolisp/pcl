@@ -6680,6 +6680,15 @@ var ⇒ plain lexical binding, no localization at all).
   ```perl
   BEGIN { package P; print P->can("orig") ? "can" : "cannot"; sub orig {1} }   # can
   ```
+- **A parent list the HOST cannot order (normative, s556k, #8630).**  The proxy
+  class's edges are read by nothing: method lookup walks `@ISA` itself, depth
+  first (C3 only under `use mro 'c3'`).  So a list with no C3 order, or a cycle,
+  leaves the class with NO parents and never dies in `p-defclass`; what perl
+  says of it is said by the lookup.
+
+  ```perl
+  package Q1; use parent -norequire, 'A', 'B'; package Q2; use parent -norequire, 'B', 'Q1';   # loads
+  ```
 - **A parent named in `@ISA` before it has a class gets one (normative, s519b,
   task #3373).**  `p-defclass` first gives every parent with no class (or a
   host-side forward reference only) a class with no parents of its own, so a

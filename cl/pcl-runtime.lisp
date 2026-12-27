@@ -1111,10 +1111,15 @@
 
 (defun %p-defclass-1 (name supers)
   "p-defclass's body: define class NAME with direct superclasses SUPERS unless
-   it already has exactly those (the readiness test above)."
+   it already has exactly those (the readiness test above).  Parents the HOST
+   cannot order -- an @ISA with no C3 order, which perl's depth-first lookup
+   accepts, or one that is its own ancestor -- leave the class without parents
+   (#8630): method lookup walks @ISA itself (%p-lin-new) and says there what
+   perl says; the host's own order is read by nothing."
   (unless (%p-class-ready-p name supers)
     (%p-ensure-parent-classes supers)
-    (sb-mop:ensure-class name :direct-superclasses supers)))
+    (handler-case (sb-mop:ensure-class name :direct-superclasses supers)
+      (error () (sb-mop:ensure-class name :direct-superclasses '())))))
 
 (defun %p-ensure-parent-classes (supers)
   "Give every parent in SUPERS that has no class yet one with no parents of its
