@@ -815,3 +815,68 @@ v2-24600.
   line of s555ae; the cost row.  The round's start file `s556/s556z-start.md`.
 - LAUNCHED after the push: **s556z** (the round on -197, with the parse comparer), **s556r1** (CPAN-R4),
   **s556r2** (CPAN-D3, the walk and the DESTROY count).
+
+## 03:25 .. 03:27 -- -197 pushed (`33a26b53f`); THE ROUND and DRAW ROUND 1 launched
+
+- **s556z** the round on -197 (`a8a6b89ef99b398f2`, ids 8690-8739, `~/pcl-agent-scratch/s556/round11/`); owed by
+  name in its launch: `uni/stash.t` row 37 (then #7671 closes).  **s556r1** CPAN-R4 (`a75fdb558d485923d`, ids
+  8620-8649).  **s556r2** CPAN-D3 with the walk and the DESTROY count (`affccd92cbef89419`, ids 8650-8689).
+- s556s1 told: -197 has landed (its final base), triage values are lowercase, the rule for a rare neighbour.
+- s555ae's worktree archived and removed.  -197's CI run is read before the next merge push.
+- IN FLIGHT (six): s556m (matrix, on its full run), s556s1 (bareword), s556z (round), s556r1, s556r2, s555ad m3
+  (waits for the quiet window).  NEXT FREE id (mine): 8740.
+
+## 03:52 -- the matrix found ONE new ordinary silent wrong (#8587): the count is 1 again after 30 minutes at 0; s556f launched
+
+- CI of the -197 push: green (52037750750).  The round's exclusive window opened 03:44 (`s556z-comp-quick`).
+- s556m (interim, its last leg -- the 55 file and handle operators on the rebased tree -- waits behind the
+  window): #8587 filed, `open(my $fh, '<', $file)` with an UNDEFINED $file opens perl's anonymous temporary
+  file; perl fails with ENOENT (the temporary is for the IMMORTAL undef only: the literal, an element that does
+  not exist).  MY PROBE (`scratchpad/p8587/a.pl`): perl fails on `<` and `>`, main opens both.  Ordinary: the
+  error path of everyday code; its `or die` is skipped.
+- **s556f** launched for it (`af9de2c8dc3dd7512`, brief `s556/s556f-prompt.md`, ids 8740-8749, v2-25600): the
+  compiler marks the literal-undef operand, the runtime opens the temporary only on the mark; the rest of the
+  immortal set is rare and becomes rows.  NEXT FREE id (mine): 8750.
+- WHAT THIS SAYS ABOUT THE PLAN: the first finder to report after "0" was GENERATION (the matrix), on an error
+  path no program sample had reached -- the plan's 1c split (draws find ordinary bugs in what programs do,
+  generation finishes a closed set) held on its first night.
+
+## 05:36 -- s556f TRAIN-READY `77a341c03` (v2-25600): #8587 fixed; my probe; gate 198 running
+
+- The round's exclusive window: OPEN 03:44:42, comp-quick ended 04:07, comp-full 04:36, the two exclusive PWC
+  runs 04:44, CLOSED 04:44:05 -- one hour, six batches' legs waited behind it and all started within seconds.
+- s556f (Opus 5.6; 215,134 tokens, 40 calls, 6,228 s): ONE commit on main's tip.  IT DID NOT TAKE THE BRIEF'S
+  SHAPE, WITH A MEASURED REASON: perl's immortal set is NOT rare -- an element that does not exist (`$opt{file}`,
+  `$ARGV[0]`, `$_[0]`) and `shift` / `pop` of an empty array also open the temporary, and the samples' sources
+  hold 102 `$_[N]`, 22 `$ARGV[N]`, 26 other-element and 4 `shift` sites as an open's name; marking only the
+  literal would have broken cases main had right.  So: no undef bit in the value model, nothing under `Pl/`; the
+  macro `p-open` reads the operand's FORM (`%p-open-name-form`, through `?:` `||` `//`), an undefined element
+  name gets one existence check; the six file modes moved out of `%p-open-impl` into `%p-open-named-file`.
+  Its table: 136 lines, 57 differed on the base, 10 on the tree, none a silent success (six fail where perl opens:
+  `scalar(undef)`, `do { undef }`, `$_[0]` / `shift` in a sub passed a literal undef, a slice of a missing key,
+  `<:nosuch` with the literal; three dup modes EBADF where perl dies; one text) -- nine listed as
+  `ns-open-own-undef`.  Bars: gate 385 / 13,742 PASS; sweep TOTAL 18,859, 0 new, GATE clean; corpus-diff
+  identical (111); emission-ab 72 same; ir-conform 337 / 0 / 0; host leak 31; everyday 116 -> 116; five `io/`
+  companion files 0 / 0 / 0.  NOT done: the matrix's `open.undef` cells (re-read after s556m merges); the
+  `uninitialized` warning; a timing.
+- MY PROBE (`scratchpad/p198/a.pl`, 21 lines: the variable in four modes, element missing / element undef for
+  hash and array, `$ARGV[0]`, `$_[0]` with and without an argument, `$o{path}` and `shift` in a sub, the
+  ternary with the literal and with a variable, `||`, the literal's round trip, `+>>` append, a real file,
+  nothing left behind): MAIN differs from perl on 10 lines (every held-undef case opens), THE TREE EQUALS PERL
+  on all 21.
+- Fast-forwarded; gate 198 queued (`fable-gate198`, id `bdug1sygb`).  s556s1 told: main goes to v2-25600, it
+  takes **v2-25650** on its final rebase, and its everyday 116 -> 115 (`Math-BigInt-BigFloat` at the 60 s limit)
+  is decided by cold compile time base against tree under the same load.
+
+## 05:56 -- MAIN-READY-198 = s556f, `77a341c03` (v2-25600): gate 385 / 13,742 PASS, Rosetta 627, everyday 116 twice; 0 ordinary silent wrongs open again
+
+- Gate 198 END rc=0 05:56:05 (`review/merge-gate-198.log`; 811 s wall beside five other batches' legs): every
+  bucket 0.  #8587 closed.  TRIAGE: 0 ordinary + 209 rare.  No cost flag (one existence check on an undefined
+  element name; not timed).  The cost row.
+- s556s1 (interim, before its rebase): its table `barewords` 3,038 of 3,241 equal to perl (base 2,656), no cell
+  from equal to differing; `Pl/t` 386 files / 13,776 rows PASS; e1 bars clean (gate-set scan 638 files no
+  difference, drops 78 = 78, ir-conform 337 / 0 / 0).  OWED before its merge: cold compile base against tree
+  (the everyday 116 -> 115 at the 60 s limit), the rebase on -198 with v2-25650, the sweep on that tip.
+- s556z (interim): companion quick + full done inside the window; board chunk f clean; attribution c3 running.
+- s556r1 / s556r2: the one recorded run each in progress (r1 since 05:22; its Rosetta proof 625 as printed, two
+  timeouts under load, 627 alone).

@@ -406,8 +406,8 @@ from the review rounds".
 
 ## Test Status -- CURRENT NUMBERS
 
-**s556, 2026-12-26: main = MAIN-READY-197 `4364edb96` (generation v2-25400; s543 .. s556 merged -99 .. -197; -197 = s555ae).**  Gate
-**385 files / 13,740 rows `Result: PASS`**; full
+**s556, 2026-12-26: main = MAIN-READY-198 `77a341c03` (generation v2-25600; s543 .. s556 merged -99 .. -198; -198 = s556f).**  Gate
+**385 files / 13,742 rows `Result: PASS`**; full
 sweep **TOTAL passing 18,859**, GATE clean; corpus-diff population 111
 files; ir-conform 337 / 0; ir-host-leak 31; **EVERYDAY 116 of 122
 (95.1 %)**; **ROSETTA 627 of 650 (96.5 %; held out)**; **PWC-A 458 of 472 (97.0 %)** (`docs/rosetta-plan.md` 7); **PWC-A2 120 of 124 (96.8 %)** (its FRESH DRAW; 7j); **PWC-IN 237 of 242 (97.9 %)** (KIND 2; 8); **PWC-FED 290 of 298 (97.3 %)** (its FRESH DRAW; 8j); **CPAN-R 109 of 135 distributions (80.7 %; files 367 of 426)** (KIND 3; 9); **CPAN-R2 95 of 127 (74.8 %)** and **CPAN-R3 98 of 128 (76.6 %)** (its FRESH DRAWS; 9l, 9m); **CPAN-D 60 of 94 distributions (63.8 %; files 266 of 372)** (KIND 4; 10); **CPAN-D2 63 of 93 (67.7 %)** (its FRESH DRAW; 10h); **CPAN-X 74 of 100 (38 of the 59 whose tests load their own code)** (KIND 5; 11); **CPAN-X2 73 of 100 (39 of 59; 81 with its files that time out only under load)** (its FRESH DRAW; 11g); **0 live IN silent wrongs of ORDINARY code** (`tools/task-triage.pl`; the rare ones are a LIST: details-plan 1c); **SOAK: criterion 3 MET (s551c)**;

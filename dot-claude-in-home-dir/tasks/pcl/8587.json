@@ -10,7 +10,7 @@
    "id" : 8587,
    "mechanism" : "builtin-answers",
    "mechanism_reason" : "a builtin's answer for an undefined operand",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: `open(my $fh, '<', $file)` with an UNDEFINED $file succeeds -- PCL opens perl's anonymous temporary file, perl looks for the file \"\" and fails, so `or die` never fires",
    "triage" : "in",
    "triage_reason" : "open is IN; silent"
