@@ -35,7 +35,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" if !-x $pl2cl;
 plan skip_all => "sbcl not found"  if !`which sbcl 2>/dev/null`;
 
-plan tests => 7;
+plan tests => 8;
 
 sub run_cl {
     my ($code) = @_;
@@ -120,3 +120,12 @@ test_cl('JSON::PP: decode/encode round trip keeps a float a number',
      my $d = $j->decode(q({"a":2.5,"b":"s","c":null}));
      print $j->encode($d), "\n";',
     "{\"a\":2.5,\"b\":\"s\",\"c\":null}\n");
+
+# s556l: utf8::encode answers nothing (perl's XS returns no value): the empty
+# list in a list, undef as a scalar.  `(utf8::encode($c), split //, $c)`, the
+# octets of $c, had a 1 in front (Rosetta 0193-Character-codes).
+test_cl('utf8::encode returns the empty list / undef',
+    'my $c = "\x{e9}"; my @l = map { sprintf "%x", ord } (utf8::encode($c), split //, $c);
+     my $s = utf8::encode(my $t = "ab"); my $n = () = utf8::encode($t);
+     print "@l ", defined $s ? "def" : "undef", " $n\n";',
+    "c3 a9 undef 0\n");

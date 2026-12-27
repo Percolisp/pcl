@@ -52850,11 +52850,12 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 
 (defun pl-encode (&optional str)
   "perl's utf8::encode: replace the string with its UTF-8 OCTETS in place.
-   Returns 1 (perl returns true).  Probed 5.40.3: `$s = \"\\x{2080}x\";
+   Answers NOTHING, as perl's XS_utf8_encode: the empty list, undef as a scalar
+   (s556l: it answered 1).  Probed 5.40.3: `$s = \"\\x{2080}x\";
    utf8::encode($s); length($s)` is 4."
   (when (pcl::p-box-p str)
     (pcl::box-set str (pcl::%p-utf8-octets (pcl::to-string (pcl::unbox str)))))
-  1)
+  (pcl::p-return-empty))
 
 (defun pl-decode (&optional str)
   "perl's utf8::decode: read the string's octets as UTF-8 and replace it with
