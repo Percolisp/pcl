@@ -9,7 +9,7 @@
 #
 #   tools/closed-set/run-all [--jobs N] [--quick] [--record] [--outdir DIR] [TABLE ...]
 #
-# Every table (a *.pl beside this file) crosses a closed set of perl with the
+# Every table (a *.pl beside this file that has a causes-<table>.tsv) crosses a closed set of perl with the
 # shapes that decide its behaviour; a cell is one small program, run under
 # perl and under PCL (ClosedSet.pm: in batches, a cell a batch cannot answer
 # for is run alone).  The differing cells are held against the table's
@@ -58,7 +58,8 @@ my $TABLES  = $opt{tables}  // $FindBin::Bin;
 my $HISTORY = $opt{history} // "$ROOT/baselines/closed-sets-history.tsv";
 my $OUT     = $opt{outdir}  // "$ROOT/.closed-sets";
 
-my @all  = sort map { basename($_, '.pl') } glob("$TABLES/*.pl");
+# A table joins with its causes file: place-cross.pl, a study's cross product, has none.
+my @all  = grep { -f "$TABLES/causes-$_.tsv" } sort map { basename($_, '.pl') } glob("$TABLES/*.pl");
 my %have = map { $_ => 1 } @all;
 my @run  = @ARGV ? @ARGV : @all;
 for my $t (@run) { if (!$have{$t}) { print STDERR "run-all: no table `$t' (@all)\n"; exit 2 } }

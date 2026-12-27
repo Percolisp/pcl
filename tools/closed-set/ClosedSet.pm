@@ -524,7 +524,7 @@ sub run_batched {
 # for (s553t): run-all reports a line that takes MORE as NEW and one that
 # takes FEWER as FIXED, so a wide pattern cannot hide a new wrong cell.
 sub read_causes {
-  my ($causes) = @_;
+  my ($causes, @more) = @_;    # MORE: further field names a table can match on
   return [] if !defined $causes || !-f $causes;
   my @rules;
   open my $cf, '<', $causes or die "$causes: $!";
@@ -535,7 +535,7 @@ sub read_causes {
     my %m;
     for my $p (split /;/, $pat // '') {
       my ($f, $r) = split /=/, $p, 2;
-      die "$causes line $.: `$f' is not one of name shape pclclass id\n" if $f !~ /^(?:name|shape|pclclass|id)\z/;
+      die "$causes line $.: `$f' is not one of name shape pclclass id\n" if !grep { $f eq $_ } qw(name shape pclclass id), @more;
       $m{$f} = qr/$r/;
     }
     die "$causes line $.: a key and a pattern are needed\n" if !length($key // '') || !%m;
@@ -556,7 +556,10 @@ sub cause_of {
 # The KEYS of the causes files, checked as Pl/t/verdict-register-01.t checks
 # the board's: a task is OPEN in the store, an `NS:' id is live in
 # docs/not-supported.md (or named in docs/local-known-differences.md), a
-# `DECIDED:' topic is the only other key.  Returns the problems.
+# `DECIDED:' topic and a `ROW:' are the only other keys.  A ROW is a RARE cause
+# that is listed and not filed (docs/details-plan-s556.md 1c (3)): it is live
+# while a line `# ROW:slug<TAB>...' in a *.tsv beside this file describes it.
+# Returns the problems.
 sub key_problems {
   my ($rules, $root) = @_;
   require PCLCauses;
@@ -564,6 +567,7 @@ sub key_problems {
   my $store = $ENV{PCL_TASK_STORE} // "$root/dot-claude-in-home-dir/tasks/pcl";
   my $ns    = PCLNsIds::read_ids("$root/docs/not-supported.md")->{ids};
   my $known = _slurp("$root/docs/local-known-differences.md");
+  my %row   = map { $_ => 1 } map { _slurp($_) =~ /^# (ROW:[a-z][\w-]*)\t/mg } glob("$HERE/*.tsv");
   my @p;
   for my $r (@$rules) {
     my $k = $r->{key};
@@ -576,7 +580,8 @@ sub key_problems {
       my $live = $ns->{$id} && !$ns->{$id}{retired} || $known =~ /(?<![\w-])\Q$id\E(?![\w-])/;
       push @p, "$k (line $r->{line}): no such live id" if !$live;
     }
-    elsif ($k !~ /^DECIDED:[a-z][\w-]*\z/) { push @p, "$k (line $r->{line}): not a key (#N, NS:id, DECIDED:topic)" }
+    elsif ($k =~ /^ROW:/) { push @p, "$k (line $r->{line}): no `# ROW:' line describes it" if !$row{$k} }
+    elsif ($k !~ /^DECIDED:[a-z][\w-]*\z/) { push @p, "$k (line $r->{line}): not a key (#N, NS:id, DECIDED:topic, ROW:slug)" }
   }
   return @p;
 }
