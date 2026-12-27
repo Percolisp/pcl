@@ -93,6 +93,9 @@
 #        THE SECOND FRESH DRAW (s555c, `--corpus cpanrc`, label CPAN-R3): the same
 #        on the keys c-d (e-f stays reserved), the CPAN-X manifest's
 #        dependencies refused as well.
+#        DRAW ROUND 1 OF THE BUDGET (s556r1, `--corpus cpanrd`, label CPAN-R4): the
+#        same on the keys e (f stays reserved), the dependencies of the CPAN-D2 and
+#        CPAN-X2 manifests refused as well.
 #
 #   tools/rosetta-corpus --corpus cpand  build    [--dir DIR] [--mirror URL] [--slice SECONDS]
 #                                                 [--walk-max N] [--file-cap N] [--admit-timeout S] [--stratum-size N]
@@ -205,7 +208,7 @@
 #        for cpanr $PCL_CPANR_DIR, else <cache root>/cpanr; for cpand
 #        $PCL_CPAND_DIR, else <cache root>/cpand; for cpanrb $PCL_CPANRB_DIR,
 #        else <cache root>/cpanrb; for cpanrc $PCL_CPANRC_DIR, else <cache
-#        root>/cpanrc; for cpandb $PCL_CPANDB_DIR, else <cache root>/cpandb.
+#        root>/cpanrc; for cpanrd $PCL_CPANRD_DIR, else <cache root>/cpanrd; for cpandb $PCL_CPANDB_DIR, else <cache root>/cpandb.
 #        It holds corpus/<area>/ (the programs), refused/ (what the admission
 #        refused, with REASONS.tsv), work/<clone> (the clone), BUILD-INFO,
 #        build.log; a walked corpus also WALK.tsv.  pwcin keeps no clone of its
