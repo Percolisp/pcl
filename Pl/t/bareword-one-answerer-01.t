@@ -5,7 +5,8 @@
 # SPDX-License-Identifier: Artistic-1.0-Perl OR GPL-1.0-or-later
 
 # WHAT IS THIS WORD? has ONE answerer, Pl::Bareword::kind (#7073, s556s1).
-# Part 1: its answers, slot by slot.
+# Part 1: its answers, slot by slot.  Part 2: nobody else reads the knowledge it
+# answers from, or guesses from a name's capitals.
 use v5.20;
 use strict;
 use warnings;
@@ -65,5 +66,51 @@ is(Pl::Bareword::kind('NOPE', 'file', { %$site, in_eval => 1 }), 'not-known', '.
 is(Pl::Bareword::kind('NOPE', 'print', {}), 'handle', 'bare tokens, no environment: the guess alone');
 ok(!eval { Pl::Bareword::kind('x', 'nosuch', $site); 1 }, 'a slot the table does not hold dies');
 like($@, qr/no slot 'nosuch'/, '... and names it');
+
+# PART 2, THE GUARD.  A second answerer needs what the first one knows: is there
+# a sub, a handle, a package of this name, is the name in capitals.  So no line
+# of Pl/ outside Pl::Bareword asks it.  (`get_prototype' is not on the list: it
+# says how a CALL reads its operands, a question behind this one.)  A place that
+# needs to know what a word is asks Pl::Bareword::kind, with a slot of its own
+# in the table if no slot fits; it does not get a line in %ALLOWED.
+my $KNOWLEDGE = qr{
+    (?:->|\b)(?: is_filehandle | is_package | has_prototype | declared_sub_at_site ) \s* \(
+  | \b(?: get_declared_subs | declared_subs ) \b
+  | \\p\{Lu\} | \[A-Z\]\[A-Z
+}x;
+my %ALLOWED = (
+  # the detector's table of the subs a unit declares: it lists, it asks no word
+  'Pl/Parser2.pm' => 2,
+);
+sub deciders {
+  my ($text) = @_;
+  $text =~ s{^=\w.*?(?:^=cut\b|\z)}{ $& =~ tr!\n!!cdr }gemsx;      # POD
+  my $n = 0;
+  return grep { $_->[1] !~ m{^\s*\#} && $_->[1] =~ $KNOWLEDGE }
+         map  { [ ++$n, $_ ] } split m{\n}, $text;
+}
+sub slurp { open my $fh, '<', $_[0] or die "$_[0]: $!"; local $/; return <$fh> }
+
+my $root = "$FindBin::Bin/../..";
+my (@files, %hits);
+require File::Find;
+File::Find::find({ no_chdir => 1, wanted => sub { push @files, $_ if m{\.pm\z} } }, "$root/Pl");
+for my $file (sort @files) {
+  (my $rel = $file) =~ s{\A\Q$root\E/}{};
+  next if $rel =~ m{\APl/(?:Bareword|Environment)\.pm\z};     # the answerer, the store
+  my @d = deciders(slurp($file));
+  next if @d == ($ALLOWED{$rel} // 0);
+  $hits{$rel} = [ map { "$rel:$_->[0]: $_->[1]" } @d ];
+}
+is(join("\n", map { @{ $hits{$_} } } sort keys %hits), '',
+   'what a word is, is decided in Pl::Bareword only (#7073)');
+cmp_ok(scalar @files, '>', 20, '... over the whole of Pl/');
+# The guard sees an asker that comes back: the lines are the base's own.
+is(scalar(deciders($_)), 1, "an asker restored is found: $_")
+  for '  return 1 if !$same_pkg_only && $env->has_prototype($name);',
+      '  next if $self->environment->is_filehandle($sub_name);',
+      '  for my $s (@{ $env->get_declared_subs || [] }) {',
+      '    && $c =~ /^[A-Z][A-Z0-9_]*\z/;';
+is(scalar(deciders("# is_filehandle(\$x)\n\n=head2 is_package(\$n)\n\n=cut\n")), 0, 'a comment or POD is no asker');
 
 done_testing;
