@@ -23,16 +23,24 @@ by memory.  This file is the short form and is NEWER than every section of both.
 - 2026-12-27 about 09:50: **no more subtasks are started in this session**.  That ended with the session; s557 asks
   before launching anything that is not a RESUME of the four batches below, as s556 did at its start.
 - About 13:20: end the session.
-- UNANSWERED, each asked once: (1) a PERMANENT limit for GNOME's file indexer (below); (2) a frame for every anonymous
-  sub (#233); (3) the heap cap, 16 or 8 GB.
+- About 13:45, after the summary: EXCLUDE the scratch directory from the file indexer (done, below), and **TELL THE
+  OWNER ABOUT THE SUB FRAMES (#233) AT THE START OF s557** -- a duty of the first message: what a frame for every
+  anonymous sub is, what it fixes (`caller`, `croak` and a die inside an anonymous sub name the right sub and place),
+  what it costs (the table in `docs/caller-implementation.md` and `docs/point4-decisions-s539.md`), and the
+  recommendation; then the decision is theirs.
+- UNANSWERED: the heap cap, 16 or 8 GB.
 
 ## THE MACHINE: read before the first leg
 
 - The session was KILLED at 07:31 (systemd-oomd took GNOME Shell: logout, nine agents lost).  MEASURED holders: GNOME's
   file indexer `localsearch-3` (11.7 GB thirteen minutes after the new login; it indexes `~/pcl-agent-scratch`) and
   our own leak of one `pl2cl --xserver` per cell in the closed-set tools (fixed: s556m / s556t2's `ClosedSet.pm`).
-- AT SESSION START: `systemctl --user status localsearch-3.service` (stop it if it grows: it came back four times
-  on 12-27 and the watchdog stopped it at 3 GB each time), then START the watchdog
+- FIXED AT THE SOURCE at 14:00 on the owner`s word: the NAME `pcl-agent-scratch` is in the indexer`s
+  `ignored-directories` (gsettings, `org.freedesktop.Tracker3.Miner.Files`; an absolute path is refused), and its 12 GB
+  database of 3.1 million stale entries was erased (`localsearch reset -s`): 305 MB and 42,586 files three minutes
+  into the fresh crawl.
+- AT SESSION START: read `systemctl --user status localsearch-3.service` once (its `Memory:` line; before the fix it
+  came back six times on 12-27 and the watchdog stopped it at 3 GB each time), then START the watchdog
   `perl ~/pcl-agent-scratch/s513/memwatch.pl` as a background task (log `s513/MEMWATCH.log`).  It dies with the
   session.  Memory note: `project_heavy_slots_memory_pressure`.
 - A probe piped into `tail` can hang its agent for hours (three times in two sessions): #8900.  At every notice, check

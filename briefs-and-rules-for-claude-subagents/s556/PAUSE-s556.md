@@ -1346,3 +1346,14 @@ v2-24600.
   own, never the live checkouts: the lesson.
 - CI of -203: GREEN (read 13:30, at the push of -204).  The CI run of the -204 push is the next session`s to read.
 - TRIAGE at the end: 6 ORDINARY silent wrongs open.  Hand-over: `resume-after-stop.md` (this directory).
+
+## 14:00 -- AFTER THE END, on the owner's word: the scratch directory is excluded from the file indexer; #233 is owed in s557's first message
+
+- The owner (about 13:45): exclude the directory; tell them about the sub frames next session.
+- `gsettings` key `org.freedesktop.Tracker3.Miner.Files ignored-directories` now ends in `'pcl-agent-scratch'`.  An
+  ABSOLUTE path there is refused by this version (the journal says so): removed again.
+- The exclusion ALONE did not hold: started twice with it, the indexer passed 3 GB in 37 s and in 90 s (the watchdog
+  stopped it both times) -- its database was 12 GB, 3,116,176 files, nearly all ours.  `localsearch reset -s` erased
+  the database (a cache: it rebuilds).  Fresh crawl: 155 -> 342 MB in the first two and a half minutes, 305 MB and
+  42,586 files at three and a half, database 89 MB.
+- The empty `~/pcl-agent-scratch/.trackerignore` of the morning stays (harmless; it was not sufficient either).
