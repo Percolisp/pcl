@@ -44,7 +44,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 24;
+plan tests => 26;
 
 sub run_cl {
     my ($code) = @_;
@@ -633,3 +633,40 @@ my %z = (q => 0); my $v = $z{q} &&= 5; print " $v [$z{q}]";
 package T; sub TIEHASH { bless {} } sub FETCH { $main::F++; $_[0]{$_[1]} } sub STORE { $main::S++ }
 package main; our ($F, $S) = (0, 0); tie my %t, 'T'; $t{a} &&= 1; print " $F $S\n";
 PL
+
+# ── 17. #8690: ONE level vivifies its root through a raw slot too: an undef
+# parameter whose element is an alias item, is pushed onto, asked for or deleted.
+# Every answer is a VALUE the parameter holds afterwards (perl 5.40.3).
+is(run_cl(<<'PL'), <<'OUT', '#8690 an undefined parameter vivifies under an aliased element (foreach, map, grep)');
+sub sh { my ($v) = @_; my $r = ref $v; !defined $v ? "u" : $r eq "HASH" ? "{" . join(",", map { "$_=" . sh($v->{$_}) } sort keys %$v) . "}"
+  : $r eq "ARRAY" ? "[" . join(",", map { sh($_) } @$v) . "]" : $v }
+sub a1 { my ($o) = @_; my $n = 0; for ($o->{k}) { $n++ if $_ } $n . sh($o) }
+sub a2 { my ($o) = @_; $_++ for $o->{n}; sh($o) }
+sub a3 { my ($o) = @_; for my $x ($o->{a}, $o->{b}) { $x = 7 } sh($o) }
+sub a4 { my ($o) = @_; for ($o->[1]) { $_ = 3 } sh($o) }
+sub a5 { my $o = shift; for ($$o{k}) { $_ = 2 } sh($o) }
+sub a6 { my ($o) = @_; my @r = map { $_ = 5 } $o->{k}; "@r" . sh($o) }
+sub a7 { my ($o) = @_; my @r = map(defined() ? 1 : 0, $o->{k}); "@r" . sh($o) }
+sub a8 { my ($o) = @_; my @r = grep { 1 } $o->[0]; @r . sh($o) }
+sub a9 { my ($o) = @_; my @l = (1); for (@l, $o->{k}) { $_ = 8 } "@l" . sh($o) }
+sub b1 { my ($o) = @_; my $f = sub { for ($o->{k}) { $_ = 1 } }; $f->(); sh($o) }
+print join(" ", a1(), a2(), a3(), a4(), a5(), a6(), a7(), a8(), a9(), b1()), "\n";
+my $h = { n => 1 }; a2($h); print sh($h), "\n";
+PL
+0{k=u} {n=1} {a=7,b=7} [u,3] {k=2} 5{k=5} 0{k=u} 1[u] 8{k=8} {k=1}
+{n=2}
+OUT
+is(run_cl(<<'PL'), <<'OUT', '#8690 ... and under push / foreach over its element, exists, delete; a string under strict dies');
+sub sh { my ($v) = @_; my $r = ref $v; !defined $v ? "u" : $r eq "HASH" ? "{" . join(",", map { "$_=" . sh($v->{$_}) } sort keys %$v) . "}"
+  : $r eq "ARRAY" ? "[" . join(",", map { sh($_) } @$v) . "]" : $v }
+sub a1 { my ($o) = @_; push @{$o->{k}}, 1; sh($o) }
+sub a2 { my ($o) = @_; my $n = 0; for (@{$o->{k}}) { $n++ } $n . sh($o) }
+sub a3 { my ($o) = @_; my $e = exists $o->{k} ? 1 : 0; $e . sh($o) }
+sub a4 { my ($o) = @_; delete $o->{k}; sh($o) }
+sub a5 { use strict; my ($o) = @_; for ($o->{k}) { $_ = 1 } sh($o) }
+print join(" ", a1(), a2(), a3(), a4(), a5()), "\n";
+print eval { a5("str"); 1 } ? "lived" : $@ =~ /^Can't use string \("str"\) as a HASH ref/ ? "strict" : $@, "\n";
+PL
+{k=[1]} 0{k=[]} 0{} {} {k=1}
+strict
+OUT

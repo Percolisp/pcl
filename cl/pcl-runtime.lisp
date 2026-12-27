@@ -7970,6 +7970,90 @@
   "Perl undef: the undef value, or VAL undefined; a slice VAL is its last
    element (%p-undef-value; the rewrite is p-undef's compiler macro).")
 
+;;; ── A SINGLE LEVEL VIVIFIES ITS ROOT THROUGH THE PLACE TOO (task #8690) ─────
+;;; %P-VIV-ROOT serves the root of a CHAIN (`$r->{a}{b}').  The accessors that
+;;; vivify the root of ONE level -- an element's box (`for ($o->{k})',
+;;; `map {...} $o->{k}', `push @{$o->{k}}'), its cell (`f($o->{k})') and the
+;;; container of `exists' / `delete' without `use strict' (under strict it is a
+;;; cast: #8871) -- are functions: handed a raw slot that holds undef they have
+;;; nowhere to store the new container.  So a `$'
+;;; variable in their container slot is vivified through its place first; a
+;;; box, and any other form, goes on to the function.  docs/ir-spec.md §3.2c.
+(defmacro %p-viv-slot (place kind)
+  "The value of the `$' variable PLACE; a raw slot holding undef is given a new
+   container of KIND first.  A box is never undef, so the one test decides: no
+   call and no store unless the slot really holds undef.  PLACE is a variable,
+   so it is read twice, not bound: a sub with 320 such accesses compiles in 27 s
+   this way and in 42 s with a binding (14 s without the test; s556n)."
+  `(progn
+     (when (or (null ,place) (eq ,place *p-undef*))
+       (setf ,place (nth-value 1 (%p-viv-root-slow ,place ,kind))))
+     ,place))
+
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (defun %p-viv-slot-form (c kind)
+    "C, a container form, read through %P-VIV-SLOT when it is a `$' variable."
+    (if (and c (symbolp c) (plusp (length (symbol-name c)))
+             (char= (char (symbol-name c) 0) #\$))
+        (list '%p-viv-slot c kind)
+        c))
+
+  (defun %p-viv-slot-call (form kind)
+    "FORM, a call of a vivifying accessor, with its container slot read through
+     %P-VIV-SLOT-FORM; FORM itself (EQ) when that changes nothing."
+    (let ((c (%p-viv-slot-form (second form) kind)))
+      (if (eq c (second form))
+          form
+          (list* (first form) c (cddr form))))))
+
+(define-compiler-macro p-gethash-deref-box (&whole form ref key &optional site)
+  (declare (ignore ref key site))
+  (%p-viv-slot-call form :hash))
+
+(%p-define-rewritten-call p-gethash-deref-box (ref key &optional site) %p-gethash-deref-box
+  "The live box of $ref->{KEY}, created (%p-gethash-deref-box; a `$' variable as
+   REF is vivified through its place, p-gethash-deref-box's compiler macro).")
+
+(define-compiler-macro p-gethash-deref-argbox (&whole form ref key &optional site)
+  (declare (ignore ref key site))
+  (%p-viv-slot-call form :hash))
+
+(%p-define-rewritten-call p-gethash-deref-argbox (ref key &optional site) %p-gethash-deref-argbox
+  "The cell of $ref->{KEY}, lazy (%p-gethash-deref-argbox; a `$' variable as
+   REF is vivified through its place, p-gethash-deref-argbox's compiler macro).")
+
+(define-compiler-macro p-ensure-hashref (&whole form ref)
+  (declare (ignore ref))
+  (%p-viv-slot-call form :hash))
+
+(%p-define-rewritten-call p-ensure-hashref (ref) %p-ensure-hashref
+  "The hash REF references, vivified (%p-ensure-hashref; a `$' variable as
+   REF is vivified through its place, p-ensure-hashref's compiler macro).")
+
+(define-compiler-macro p-aref-deref-box (&whole form ref idx &optional site)
+  (declare (ignore ref idx site))
+  (%p-viv-slot-call form :array))
+
+(%p-define-rewritten-call p-aref-deref-box (ref idx &optional site) %p-aref-deref-box
+  "The live box of $ref->[IDX], created (%p-aref-deref-box; a `$' variable as
+   REF is vivified through its place, p-aref-deref-box's compiler macro).")
+
+(define-compiler-macro p-aref-deref-argbox (&whole form ref idx &optional site)
+  (declare (ignore ref idx site))
+  (%p-viv-slot-call form :array))
+
+(%p-define-rewritten-call p-aref-deref-argbox (ref idx &optional site) %p-aref-deref-argbox
+  "The cell of $ref->[IDX], lazy (%p-aref-deref-argbox; a `$' variable as
+   REF is vivified through its place, p-aref-deref-argbox's compiler macro).")
+
+(define-compiler-macro p-ensure-arrayref (&whole form ref)
+  (declare (ignore ref))
+  (%p-viv-slot-call form :array))
+
+(%p-define-rewritten-call p-ensure-arrayref (ref) %p-ensure-arrayref
+  "The array REF references, vivified (%p-ensure-arrayref; a `$' variable as
+   REF is vivified through its place, p-ensure-arrayref's compiler macro).")
+
 (declaim (ftype function %p-stash-undef))
 (defun %p-undef-value (&optional val)
   "Return Perl's undef value, or undefine a variable.
@@ -18353,7 +18437,7 @@ create the key on a read-only call, which perl does not.
          (%p-deref-strict-string kind v site)
          (not (or (find #\Nul (%p-symref-name v)) (%p-stash-ref-name v))))))
 
-(defun p-gethash-deref-argbox (ref key &optional site)
+(defun %p-gethash-deref-argbox (ref key &optional site)
   "$ref->{KEY} as an argument of a user sub (#860) and as the TARGET of a //g
    match (task #3063: pos() lands on the element as perl keeps it on the
    element's SV): the element's CELL -- the live slot box when the key exists, a
@@ -18369,7 +18453,7 @@ create the key on a read-only call, which perl does not.
            (p-gethash-argbox (p-ensure-hashref ref) key))
           (t (%p-detached-cell (p-gethash-deref ref key site))))))
 
-(defun p-aref-deref-argbox (ref idx &optional site)
+(defun %p-aref-deref-argbox (ref idx &optional site)
   "$ref->[IDX] as a user sub's argument and as the TARGET of a //g match: see
    p-gethash-deref-argbox."
   (let* ((ref (%p-deref-overload ref "@{}"))           ; #4305
@@ -19585,7 +19669,7 @@ which is one of #1140's escape spellings (probed)."
         ((numberp v) (to-string v))
         (t nil)))
 
-(defun p-ensure-hashref (ref)
+(defun %p-ensure-hashref (ref)
   "Ensure ref (a p-box) contains a hash table.
    If ref contains nil or undef, autovivify: create a hash table and store it in the box.
    Returns the raw hash table (not boxed). Used by autovivification macros."
@@ -19635,7 +19719,7 @@ which is one of #1140's escape spellings (probed)."
       ;; caller to unbox, exactly as before.
       (t h))))
 
-(defun p-ensure-arrayref (ref)
+(defun %p-ensure-arrayref (ref)
   "Ensure ref (a p-box) contains an adjustable vector.
    If ref contains nil or undef, autovivify: create a vector and store it in the box.
    Returns the raw vector (not boxed). Used by autovivification macros."
@@ -19933,7 +20017,7 @@ which is one of #1140's escape spellings (probed)."
           ((and (member site '(:strict :strict-lv)) (%p-symref-name v))
            (%p-deref-strict-string kind v site)))))
 
-(defun p-gethash-deref-box (ref key &optional site)
+(defun %p-gethash-deref-box (ref key &optional site)
   "Live BOX at $ref->{key} — for \\$ref->{k} refgen and l-value ops, so a
    reference to a hashref element tracks later writes to that slot (unlike
    p-gethash-deref, which returns a snapshot value).  Autovivifies the ref to a
@@ -19944,7 +20028,7 @@ which is one of #1140's escape spellings (probed)."
   (%p-box-deref-guard "HASH" ref site)
   (p-gethash-box (p-ensure-hashref ref) key))
 
-(defun p-aref-deref-box (ref idx &optional site)
+(defun %p-aref-deref-box (ref idx &optional site)
   "Live BOX at $ref->[idx] — the array-ref analogue of p-gethash-deref-box
    (SITE likewise checked).  A VECTOR idx is a LIST SLICE in an lvalue slot
    (`[ (1,2,3)[0,1] ]'): it reads as p-aref-deref's slice, whose elements are
@@ -21164,7 +21248,7 @@ which is one of #1140's escape spellings (probed)."
    stash name asks STASH-FN for the one key, anything else takes OP's own
    path (NOTINLINE: OP's compiler macro must not expand it again)."
   (let ((r (gensym "REF")) (p (gensym "STASH")))
-    `(let* ((,r ,(second hash))
+    `(let* ((,r ,(%p-viv-slot-form (second hash) :hash))
             (,p (%p-stash-ref-name ,r)))
        (if ,p
            (,stash-fn ,p ,key)
@@ -34488,7 +34572,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-25850"
+(defparameter *pcl-cache-generation* "v2-25950"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")

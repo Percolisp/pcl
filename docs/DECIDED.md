@@ -39,6 +39,10 @@ not-supported.md → only then probe.*
 - **While an s/// replacement runs, `pos()` of the target is the START of the match; the final write resets it, /r does not touch it** (#1457) -> ir-spec 10-subst-pos.  `pos *glob` is #8850 (rare).
 - **`charnames::viacode` / `vianame` / `string_vianame` read perl's own `unicore/Name.pl` as TEXT at the first look-up** (#5643): no table of ours, no Unicode version of ours; the `use charnames` options are per calling FILE -> `lib/charnames.pm`, `docs/not-supported.md` ns-charnames-runtime.
 
+## s556n (2026-12-27, Opus agent) -- one level vivifies its raw root through the place (#8690); generation v2-25950
+
+- **An element of an undefined parameter as an alias item, or under `push @{$o->{k}}` VIVIFIES the parameter, which stays raw** (`for ($o->{k})`, `map {...} $o->{k}`; `exists` / `delete` only WITHOUT `use strict`: #8871): the vivifying accessors store through the PLACE of a `$` variable, #1241's rule for a chain root; NO VarAnnotator veto (it would not reach push, and boxing an accessor's parameter cost +97 % in #1241) -> ir-spec 3.2c.  A plain READ through it leaves it undef: #8872 (rare).
+
 ## s556h (2026-12-27, Opus 5.6 agent) -- which variable a `my` is: #8651 #8655 #8622 #8660 fixed; generation v2-25750
 
 - a `my` in a compound statement's HEAD is not visible in its own expression nor in an earlier clause (#8651) -> the re-read rename #4642 is asked of the heads too (`_head_decl_candidates`, `Binder::reads_outside`); ir-spec "A head's `my` is not visible in its own expression".

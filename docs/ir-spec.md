@@ -2563,10 +2563,26 @@ writes.
 
 The ROOT of a chain rooted in a scalar (`$r->{p}{q}`) vivifies through its
 PLACE, so a backend that unboxes read-only locals must still be able to
-assign to one.  A SINGLE-level read (`$r->{b}`, `$$r[0]`, `$#$r`, `exists
-$r->{k}`, `delete $r->{k}`) vivifies `$r` when `$r` is a BOX (s497b, #2341;
+assign to one.  A SINGLE-level read (`$r->{b}`, `$$r[0]`, `$#$r`)
+vivifies `$r` when `$r` is a BOX (s497b, #2341;
 §2.2's rule makes every never-written dereferenced `my $r` one); a raw slot
-that was written undef is the residue of task #1350.
+that was written undef stays undef (task #8872).
+
+**A single-level access that WRITES or ALIASES vivifies a raw slot too
+(normative, s556n, task #8690)**: an element taken as an alias item of
+`foreach` / `map` / `grep`, `push @{$r->{k}}` and every other modifying or
+iterating deref of an element; without `use strict` also the container of
+`exists` / `delete`.  After
+`sub f { my ($o) = @_; for ($o->{k}) { $_ = 1 } … }`
+called without an argument, `$o` holds `{k => 1}`.  This is no reason to box
+`$r`: `p-gethash-deref-box`, `p-aref-deref-box`, their `-argbox` twins,
+`p-ensure-hashref` and `p-ensure-arrayref` are macros that store the new
+reference through the PLACE when their container operand is a `$` variable --
+the chain root's rule (`%p-viv-root`), one level up: one inline undef test, and
+a store only when the slot holds undef.  A CAST of the raw slot itself does not
+vivify yet (`push @$r, 1`; `exists` / `delete` under `use strict`, whose
+container is the cast `(p-cast-% $r :strict-lv)`): task #8871.
+A translator to a language where the operand is passed by value must do the same at the call.
 
 ### 3.2d A SLICE vivifies when its consumer ALIASES its elements (normative, s473b)
 
