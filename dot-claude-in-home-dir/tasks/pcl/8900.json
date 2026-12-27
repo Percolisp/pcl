@@ -1,0 +1,15 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "description" : "FILED s556 (2026-12-27, the reviewing session).  An agent runs `~/pcl-agent-scratch/s513/probe.sh CMD ... 2>&1 | tail -20`.  probe.sh is `systemd-run --scope ... timeout -k 5 120 CMD`: the timeout kills CMD, but a grandchild that CMD started (a shell child of IPC::Run3, a daemonised test helper) keeps the write end of the pipe; `tail` never sees EOF, the Bash tool call never returns, and the agent is silent until somebody looks (s556g 2026-12-27 08:59:40 .. 09:21: IPC-Run3-Shell t/00_smoke.t; no process of the call was alive at 09:20 and the harness still had no result -- so a second cause may sit in the harness: not shown).\n\nTHE FIX (designed, not made): probe.sh writes CMD`s stdout + stderr to a file of its own under the scratchpad (`--out FILE` or a default it prints), waits for the SCOPE to end (the scope is the unit: `systemd-run --scope` returns when the main process ends; add `-p KillMode=control-group` semantics by stopping the scope after the timeout so that no grandchild survives), then prints the last N lines itself.  Nothing of the caller`s pipe is ever inherited by the probe`s children.  A row in tools/t for it: a command that forks a child which sleeps 300 s with stdout open returns within the timeout + 10 s.  And the rulebook line (COMMON.md): never pipe a probe.\n\nALSO: the reviewing session`s liveness check (transcript age per agent against its leg state) was done by hand at each notice; `tools/` could carry it as one command.",
+   "found_by" : "the reviewing session (liveness check)",
+   "frequency" : "rare",
+   "frequency_reason" : "three times in about sixty batches",
+   "id" : "8900",
+   "mechanism" : "tooling",
+   "mechanism_reason" : "the probe wrapper and the agent pipe",
+   "status" : "pending",
+   "subject" : "TOOLING: a probe whose child outlives the pipe hangs the agent that ran it (three times in two sessions: s555 four hours, s556m two hours, s556g 21 minutes) -- probe.sh should own the output file and print its tail itself",
+   "triage" : "tooling",
+   "triage_reason" : "an agent that hangs costs hours of a batch and is seen only by a manual check"
+}

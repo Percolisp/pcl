@@ -1175,3 +1175,17 @@ v2-24600.
 - OWED: the steering total of TWELVE tables (the agent's sum is 23,349; the whole run on merged main is leg
   `fable-closed-m`), then CLAUDE.md / REFERENCE; s556t2 rebases its `ClosedSet.pm` hunk over this merge.
 - NEXT FREE id (mine): 8900.  IN FLIGHT (nine): s556g h j k l t2 z n o.
+
+## 09:18 .. 09:22 -- the liveness check caught s556g HUNG (a Bash call that never came back, 21 minutes); stopped and resumed
+
+- The check (transcript age per agent, at every notice since the kill): s556g 1,115 s with NO leg running or queued
+  -- its `s556g-rows` had ended rc=0 at 09:00:08.  Its last step, 08:59:40: a probe of IPC-Run3-Shell's
+  `t/00_smoke.t` through `probe.sh ... | tail -20`; at 09:20 no process of it lived and no result had reached the
+  agent.  The same shape as s555's four lost hours and s556m's two of this morning.  A message alone waits for "its
+  next tool round", which never comes: `TaskStop`, then the message (it resumed at once).  Told: the call is NOT RUN,
+  a test that starts a shell child writes to files and not into a pipe, rebase before the final bars.
+- THREE hung calls in two sessions, each a probe whose child outlives the pipe or the timeout.  Owed (a task, mine):
+  `probe.sh` gives the command its own stdout / stderr FILE and prints its tail itself, so that no agent pipe hangs
+  on an orphan -- filed as #8900.
+- The others at 09:18: s556z waits on `cpand` (since 08:55), s556o / s556l / s556k each wait for a slot, the rest
+  moved within a minute.  CI of the s556m push: in progress.
