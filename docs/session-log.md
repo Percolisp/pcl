@@ -18,6 +18,16 @@ Three open tasks draw round 1 of kind 4 met; no emission change, so no generatio
 Found on the way and fixed: `utf8::encode` answered 1 where perl answers nothing.
 Rows out by edit: cpandc 9, cpanrd 4, pwc 1, rosetta 3, pos.t 2, re/subst.t and re/subst_wamp.t 4 each; uni/fold.t runs to its end, 928 -> 15,198 passing rows (3 minutes: registered).
 
+## Session s556h (Opus 5.6 agents, 2026-12-27) -- which variable a `my` is: #8651 #8655 #8622 #8660, four ordinary causes of draw round 1
+
+One batch over two agents (the first was killed with the session at 07:31; its uncommitted draft was read against the tables and kept).  Generation v2-25750.
+Tables: 206 small programs, perl / base / tree; 120 differ on the base, 6 on the tree, five of them the base's own difference.
+#8651: a `my` in a compound statement's head is not visible in its own expression; the re-read rename of #4642 is asked of heads.
+#8655: a `my` in a `local` statement, an `our` initializer or a foreach list is fresh per execution (#3431's let, one helper).
+#8622: a `use` / `no` line is a BEGIN block to the capture question.  #8660: a file container declared again elsewhere is promoted under a string eval, its cell published per eval word.
+Rows: Path-Class-Each, Module-Install-1.20-withdate and Test-More-Strict equal perl and left; CGI-Builder keeps #8656.
+No new scope walk, suffix family or repair pass.
+
 ## Session s556r2 (Opus 5.6 agent, 2026-12-27) -- CPAN-D3, draw round 1 of kind 4: a build, one run, a census, a walk with stand-ins, the DESTROY count; no fix
 
 `tools/rosetta-corpus --corpus cpandc`: 4,000 positions of digits c-d, 91 distributions (M 31, short of 60; O 60), 280 files.  THE ONE RUN: 63 of 90 (70.0 %), files 212 of 276.

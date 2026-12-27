@@ -4093,6 +4093,17 @@ sub _check_sub_captures {
       }
       next;
     }
+    # ... and a `use` / `no` line is a BEGIN block (#8622).
+    if ($child->isa('PPI::Statement::Include')) {
+      for my $use (_use_lines($child)) {
+        for my $bare (sort keys %lex) {
+          my $open = $self->_unpromoted_canons($canons{$bare}) or next;
+          die "Parser2 TODO: file lexical '$bare' referenced in a `" . $use->type . "` line\n"
+            if $self->_sub_captures_name($use, $bare, $open);
+        }
+      }
+      next;
+    }
     next unless $child->isa('PPI::Statement::Sub') && $child->name && $child->block
       && !$child->isa('PPI::Statement::Scheduled');
     for my $bare (sort keys %lex) {
@@ -5358,6 +5369,9 @@ sub _rename_captured_file_lexicals {
   }
   @subs = grep { $_->block
                  && ($_->isa('PPI::Statement::Scheduled') || $_->name) } @subs;
+  # A `use` / `no` line IS a BEGIN block: its arguments run in the compile
+  # phase and capture as that block's body does (#8622).
+  push @subs, map { _use_lines($_) } @$stmts;
 
   # Oversized-extent flattening (v1's defvar model, size-triggered): a
   # segment-top-level `my` nests the WHOLE segment remainder in one `let`,
@@ -5478,6 +5492,15 @@ sub _rename_captured_file_lexicals {
   }
 }
 
+# The `use` / `no` statements at or under NODE (a `require` runs at run time).
+sub _use_lines {
+  my ($node) = @_;
+  return () unless ref $node && $node->isa('PPI::Node');
+  return grep { ($_->type // '') =~ /^(?:use|no)$/ }
+         ($node->isa('PPI::Statement::Include') ? ($node) : ()),
+         @{ $node->find('PPI::Statement::Include') || [] };
+}
+
 # #2630 (s543h): publish a segment-extent PROMOTED file cell to exactly the
 # string-eval words whose pad SEES its declaration -- the binder's answer for
 # the canon at the word (perl's pad_findlex at the eval site: not before the
@@ -5575,9 +5598,14 @@ sub _embedded_decl_candidates {
   }
   my @out;
   for my $top (@tops) {
+    # a `local` statement's operand and initializer (#8655)
+    if (Pl::Stmt::is_local_stmt($top)) {
+      push @out, map { [$top, $_] } $self->_local_embedded_my_syms($top);
+      next;
+    }
     # A DECLARATION's initializer carries them too (#3431; a scalar chain
     # `my $S = my $F = 0`, #4544): the declarators its lowering let-binds.
-    if ($top->isa('PPI::Statement::Variable') && !Pl::Stmt::is_local_stmt($top)) {
+    if ($top->isa('PPI::Statement::Variable')) {
       push @out, map { [$top, $_] } $self->_decl_init_embedded_my_syms($top, $all);
       next;
     }
@@ -6132,6 +6160,11 @@ sub _promote_captured {
     # the alist carries scalar cells only.
     if ($sig eq '$') { $site_pair = 1; next }
     my $why = _eval_operand_may_name($nx, $bare) or next;
+    # A SEGMENT-extent container whose name is declared twice (#8660: `my
+    # %seen` at file level and in another sub) has no identity cell to fall
+    # back on; the mangled cell reaches the eval words that SEE it by the
+    # binder's per-word pair, as a segment scalar's does (#2630).
+    next if !$extent && !$id_ok && !$emb_sym;
     return $refuse->($why);
   }
   # The eval waivers above rest on the decl LOWERING to its defvar (M-F), and
@@ -6169,12 +6202,11 @@ sub _promote_captured {
   # top-level file lexical) is still a LEXICAL to the segment's string evals —
   # published through the SAME #2285 pair, now naming the mangled cell.
   $self->_filecell_note('cap', $canon, 'mangle') if $id_ok;
-  # #2630: every segment-extent SCALAR cell (and the would-be identity cell of
-  # any sigil, as before) is published to the eval words that see it -- the
-  # #470 mangle of a name the file also spells qualified included.  A block
-  # cell takes the M5 site pair instead (_eval_reach_promoted).
-  $self->_publish_eval_cell($canon, $sig . $newbare, $dsym)
-    if !$extent && ($sig eq '$' || $id_ok);
+  # #2630: every segment-extent cell, of any sigil (#8660), is published to the
+  # eval words that see it -- the #470 mangle of a name the file also spells
+  # qualified included.  A block cell takes the M5 site pair instead
+  # (_eval_reach_promoted).
+  $self->_publish_eval_cell($canon, $sig . $newbare, $dsym) if !$extent;
   $self->{_emb_promoted}{ $sig . $newbare } = 1 if $emb_sym;     # its cell: _lower_block's embedded arm
   # M-F backstop: the eval refusals above were waived on the promise that
   # _reg_eval_capture runs when this decl lowers to its defvar.  If the decl
@@ -12343,7 +12375,9 @@ sub _blk_refused {
 sub _blk_local {
   no warnings q{recursion};   # an arm of _lower_block_1: it recurses through _lower_block
   my ($self, $rec, $first, $rest, $vi, $tail_ctx, $first_tail) = @_;
-  return $self->_lower_local($first, _rest_list($rest), $vi, $tail_ctx, $rec);
+  my $lower = sub { $self->_lower_local($first, _rest_list($rest), $vi, $tail_ctx, $rec) };
+  return $self->_with_embedded_mys($first, $vi,
+    [map { $_->content } $self->_local_embedded_my_syms($first)], $lower, $lower);
 }
 
 # BEGIN / END / … (kind scheduled) and use / no / require (kind use).
@@ -13307,21 +13341,30 @@ sub _blk_expr {
     # embedded `my` SHADOWS it (#4625: `{ open my $fh, … }` inside a scope
     # holding a `$fh` re-opened the outer handle).  A statement that also
     # reads the outer variable (`chomp(my @env = grep {…} @env)`) had its
-    # declarator renamed before lowering (#4642, _rename_rereading_embedded_mys);
-    # one it could not rename (a `${x}` brace) keeps the outer one, as before.
-    my @pre = $self->_emb_promoted_cells($first);
-    my @emb = grep { !$self->{_file_lex_renamed}{$_}
-                  && !$self->_stmt_mentions_again($first, $_) }
-              $self->_embedded_my_names($first);
-    if (@emb) {
-      my @f = $self->_embedded_my_let($first, $vi, \@emb, sub {
-                ($self->_lower_stmt($first, $vi, $first_tail),
-                 $self->_lower_block(_rest_list($rest), $vi, $tail_ctx)) });
-      return (@pre, @f) if @f;
-    }
-    return (@pre, $self->_blk_tail($rec, $first, $rest, $vi, $tail_ctx, $first_tail));
+    # declarator renamed before lowering (#4642, _rename_rereading_embedded_mys).
+    return $self->_with_embedded_mys($first, $vi, [$self->_embedded_my_names($first)],
+      sub { ($self->_lower_stmt($first, $vi, $first_tail),
+             $self->_lower_block(_rest_list($rest), $vi, $tail_ctx)) },
+      sub { $self->_blk_tail($rec, $first, $rest, $vi, $tail_ctx, $first_tail) });
   }
   return $self->_blk_tail($rec, $first, $rest, $vi, $tail_ctx, $first_tail);
+}
+
+# The embedded `my`s NAMES of statement FIRST: the promoted ones publish their
+# cells, the others are let-bound around IN->() -- the statement and the block
+# remainder; with nothing to bind (or under the veto) PLAIN->().  The one
+# scoping step of a plain statement and of a `local` (#8655).
+sub _with_embedded_mys {
+  no warnings q{recursion};   # an arm of _lower_block_1: it recurses through _lower_block
+  my ($self, $first, $vi, $names, $in, $plain) = @_;
+  my @pre = $self->_emb_promoted_cells($first);
+  my @emb = grep { !$self->{_file_lex_renamed}{$_}
+                && !$self->_stmt_mentions_again($first, $_) } @$names;
+  if (@emb) {
+    my @f = $self->_embedded_my_let($first, $vi, \@emb, $in);
+    return (@pre, @f) if @f;
+  }
+  return (@pre, $plain->());
 }
 
 # The package cells of a statement's PROMOTED embedded / chained declarators
@@ -13393,6 +13436,16 @@ sub _embedded_my_syms {
   return map { $_->[1] } _decl_syms_under($stmt, words => 'my', plain => 1);
 }
 
+# The same symbols of a `local` STATEMENT (#8655: `local $H::r = \ my $s`).
+# None for the one statement of that kind a `my` leads (`my (...) = delete
+# local ...`): its names are the declaration's own.
+sub _local_embedded_my_syms {
+  my ($self, $stmt) = @_;
+  my $lead = $stmt->schild(0);
+  return () if $lead && $lead->content =~ /^(?:my|our|state)$/;
+  return $self->_embedded_my_syms($stmt);
+}
+
 # THE lowering of an expression-embedded `my` (M2; #3431 routes declarations
 # here too): fresh containers let-bound around BODY->() — the statement AND
 # the block remainder — registered via _reg_lex so both the native and seam
@@ -13439,7 +13492,7 @@ sub _decl_init_embedded_my_names {
 sub _decl_init_embedded_my_syms {
   my ($self, $stmt, $all) = @_;
   my @own = $stmt->schildren;
-  @own = ($own[0]) if Pl::Stmt::single_scalar_decl($stmt);
+  @own = ($own[0]) if @own && (Pl::Stmt::single_scalar_decl($stmt) || $own[0]->content eq 'our');
   my %own = map { refaddr($_) => 1 } @own;
   my %seen;
   return grep {
@@ -13478,24 +13531,59 @@ sub _stmt_mentions_again {
 # eval capture alist strips back to NAME: the let binds the fresh name and the
 # statement's other mentions keep reading the outer one.  Runs after the
 # exception rename (its `__excl__` names are fresh already) and before the
-# capture promotion and the lowering, so all of them see one spelling.  A
-# `${x}` code brace in the scope (no token the rewrite reaches) keeps the old
-# path.
+# capture promotion and the lowering, so all of them see one spelling.  Since
+# s556h (#8651) the `my`s of a compound statement's head take the same rename
+# (_head_decl_candidates), and a `${x}` code brace in the scope no longer
+# keeps the old path: _rename_binding_use rewrites it.
 sub _rename_rereading_embedded_mys {
   my ($self, $seg) = @_;
-  for my $cand ($self->_embedded_decl_candidates($seg->{stmts}, 1)) {
-    my ($top, $sym) = @$cand;
+  for my $cand ($self->_embedded_decl_candidates($seg->{stmts}, 1),
+                 $self->_head_decl_candidates($seg->{stmts})) {
+    my ($top, $sym, $whole) = @$cand;
     my $name = $sym->content;
     next if $name =~ /__(?:file|state|shadow|excl|lex|evalcap|lexsub)__\w*\z/;
-    next unless $self->_stmt_mentions_again($top, $name);
-    my $root = $self->_decl_scope($sym) or next;
-    (my $bare = $name) =~ s/^[\$\@\%]//;
-    next if _has_code_brace_deref($root, $bare);
+    next unless $self->_stmt_mentions_again($top, $name)
+             || ($whole && $self->_stmt_reads_outer($whole, $name));
     $self->_rename_binding($sym,
       _reg_rename($name, $name . q(__shadow__) . $self->{_shadow_rename_counter}++,
                   q(:reread-shadow)));
   }
   return;
+}
+
+# The `my`s of a compound statement's HEAD (#8651), as [HEAD PART, SYMBOL,
+# COMPOUND]: an if / elsif / unless / while / until condition, one section of a
+# C-style `for`, a foreach list.  The construct's let (_wrap_cond_mys, the
+# C-style for's own) opens around ALL of it, so it would shadow two kinds of
+# mention that read the OUTER variable: the head part's own (`while (my $n =
+# $n->{next})`: a `my` is visible from the end of its head expression) and an
+# earlier clause's (`if ($x > 9) { $x } elsif (my $x = 1) { }`).
+sub _head_decl_candidates {
+  my ($self, $stmts) = @_;
+  my @out;
+  for my $st (@$stmts) {
+    next unless ref $st && $st->isa('PPI::Node');
+    for my $c (($st->isa('PPI::Statement::Compound') ? ($st) : ()),
+               @{ $st->find('PPI::Statement::Compound') || [] }) {
+      for my $part (map { $_->isa('PPI::Structure::For') ? $_->schildren : $_ }
+                    grep { $_->isa('PPI::Structure') && !$_->isa('PPI::Structure::Block') }
+                    $c->schildren) {
+        push @out, map { [$part, $_->[1], $c] } _decl_syms_under($part, words => 'my', plain => 1);
+      }
+    }
+  }
+  return @out;
+}
+
+# Does STMT read, as spelled now, a variable NAME declared OUTSIDE it (the
+# binder's answer: Binder::reads_outside)?
+sub _stmt_reads_outer {
+  my ($self, $stmt, $name) = @_;
+  my $bd = Pl::Binder::for_captures($self, $stmt);
+  my $rg = $bd ? $bd->ord_range($stmt, $stmt) : undef;
+  die sprintf("PCL internal: the binder holds no record of the statement at line %s (asked about %s)\n",
+    $stmt->line_number // '?', $name) unless $rg;
+  return $bd->reads_outside(@$rg, $name, $stmt) ? 1 : 0;
 }
 
 # The same declarations, as a de-duplicated list of NAMES.
@@ -14193,8 +14281,15 @@ sub _lower_compound {
   }
 
   if ($c->{ckind} eq 'foreach') {
+    # A `my` in the LIST scopes to the loop, as any head's does (#8655: `for my
+    # $r (\ my $s)` handed out one cell for every execution).
+    my @list_mys = $self->_cond_my_names($c->{list});
+    local $self->{_live_lex}       = { %{ $self->{_live_lex} // {} } };
+    local $self->{_let_bound_vars} = { %{ $self->{_let_bound_vars} // {} } };
+    $self->_reg_lex(@list_mys) if @list_mys;
     my $loop = $self->_lower_foreach_stmt($c, $stmt, $vi, $tail_ctx, \@dyn);
-    return _loop_head_writes($loop) ? $loop : ($self->_match_scoped($loop))[0];
+    ($loop) = $self->_match_scoped($loop) if !_loop_head_writes($loop);
+    return $self->_wrap_cond_mys($loop, @list_mys);
   }
 
   # `try BLOCK catch (VAR) BLOCK [finally BLOCK]` — perl 5.34's feature 'try'.

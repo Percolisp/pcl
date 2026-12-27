@@ -36,7 +36,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
-plan tests => 22;
+plan tests => 27;
 
 sub write_pl {
     my ($code) = @_;
@@ -259,6 +259,40 @@ my %h = (a => 1); my $c = sub { my %h = (b => 2, c => 3); my @k = sort keys %h; 
 my @a = (1, 2, 3); my @r = map { my @a = ($_) x $_; "$a[0]$#a@a[0,-1]" . scalar(@a) } 1 .. 2; print "@r | @a\n";
 $c = sub { my @a = (4, 5); my $n; { my @a = (6); $n = scalar @a } return eval(q{scalar(@a) . " $a[1]"}) . " $n" }; print $c->(), " | @a\n";
 my @subs = map { my @a = ($_); sub { push @a, 0; "@a" } } 1 .. 2; print join(" ", map { $_->(), $_->() } @subs), " | @a\n";
+PL
+
+# ── s556h, #8651: a `my` is not visible in its own head expression, nor in an
+#    earlier clause of the construct.  BASE-FAIL, all three.
+is(run_cl(<<'PL'), "2 2 o1\nsecond 7 5\na95 3\ni4 i5 3\n", '#8651: a head `my` reads the OUTER variable of its name: while, if, elsif, C-for init');
+my $n = { v => 1, next => { v => 2, next => { v => 3 } } }; my $c = 0;
+while (my $n = $n->{next}) { print "$n->{v} "; last if ++$c > 1 } print "o$n->{v}\n";
+my $x = 5; if ((my $x = $x + 1) > 100) { print "no" } elsif ((my $x = $x + 1) == 7) { print "second $x " } print "$x\n";
+$x = 95; if ($x > 90) { print "a$x "; $x = 3 } elsif (my $x = 1) { print "b$x " } print "$x\n";
+for (my $x = $x + 1; $x < 6; $x++) { print "i$x " } print "$x\n";
+PL
+is(run_cl(<<'PL'), "2 3 9 2|1 2 3\nk v|k=v\nab ab ab ab|a\n", '#8651: ... an array, a list, an interpolation, a `${x}` brace, a string eval in the body');
+my @a = (1, 2, 3); if (my @a = grep { $_ > 1 } @a) { push @a, 9; print "@a $#a|" } print "@a\n";
+my $s = "k=v"; if (my ($k, $s) = $s =~ /(.)=(.)/) { print "$k $s|" } print "$s\n";
+my $t = "a"; if (my $t = "${t}b") { print "$t ${t} ", ${t}, " ", eval('$t'), "|" } print ${t}, "\n";
+PL
+is(run_cl(<<'PL'), "[2]1[4]20\n11,12,13,12,13,14 10\n", '#8651: ... in a sub called twice, and captured by a closure of the body');
+sub f { my $n = shift; my $o = ''; if (my $n = $n * 2) { $o .= "[$n]" } $o . $n } print f(1), f(2), f(0), "\n";
+my $x = 10; my @s; for my $i (1 .. 3) { if (my $x = $x + $i) { push @s, sub { $x++ } } }
+print join(",", map { $_->() } @s, @s), " $x\n";
+PL
+# ── s556h, #8655: a `my` embedded in a `local` statement, an `our`
+#    initializer or a foreach list was one cell for every execution.
+#    BASE-FAIL, both.
+is(run_cl(<<'PL'), "in in\n11\nxyxy\nx x\n", '#8655: a `my` in a `local` statement is fresh per call: scalar, array, list, hash value');
+sub g { local $H::r = $_[0] || \ my $s; $$H::r .= "in"; $H::r } my ($p, $q) = (g(), g()); print "$$p $$q\n";
+sub a1 { local $H::r = \ my @s; push @$H::r, 1; $H::r } ($p, $q) = (a1(), a1()); print scalar(@$p), scalar(@$q), "\n";
+sub l { local ($H::a, $H::b) = (\ my $s, \ my $t); $s .= "x"; $t .= "y"; ($H::a, $H::b) } my @p = (l(), l()); print map({ $$_ } @p), "\n";
+sub h { local %H::h = (o => \ my $s); $s .= "x"; $H::h{o} } ($p, $q) = (h(), h()); print "$$p $$q\n";
+PL
+is(run_cl(<<'PL'), "x x\n1,2\n5 8 5\n", '#8655: ... in an `our` initializer and in a foreach list; a `local` that also reads the outer name');
+sub g { our $r = \ my $s; $s .= "x"; $r } my ($p, $q) = (g(), g()); print "$$p $$q\n";
+my @r; for my $i (1, 2) { for my $r (\ my $s) { $$r .= $i; push @r, $r } } print join(",", map { $$_ } @r), "\n";
+my $s = 5; { local $H::r = [$s, \ my $s]; ${ $H::r->[1] } = 8; print "$H::r->[0] $s "; } print "$s\n";
 PL
 
 # ── RULE 12 (in-process, a real binder): a use the rewrite cannot reach, a

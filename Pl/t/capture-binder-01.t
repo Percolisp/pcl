@@ -44,7 +44,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
-plan tests => 17;
+plan tests => 20;
 
 sub write_pl {
     my ($code) = @_;
@@ -271,4 +271,28 @@ our ($a1, $c) = ("pa", "pc");
     print "wrote=", both(), "\n";
 }
 print "after=$a1/$c ", (defined $k ? "def" : "u"), "\n";
+PL
+
+# ── s556h, #8622: a `use` / `no` line is a BEGIN block, so its arguments
+#    capture as that block's body does.  BASE-FAIL.
+is(run_cl(<<'PL'), "12 12\na,1\n4\n", '#8622: a file `my` captured in a `use` line\'s arguments is the file\'s variable');
+BEGIN { package CapM; $INC{'CapM.pm'} = 1; our %c; sub import { $c{$_[1]} = $_[2] } sub go { $c{$_[0]}->() } }
+my $d = 10; use CapM x => sub { $d++ }; CapM::go("x"); CapM::go("x"); print "$d ", eval('$d'), "\n";
+my %h; use constant H => \%h; $h{a} = 1; print join(",", %{ +H }), "\n";
+sub f { my $d = 3; use CapM y => sub { $d++ }; CapM::go("y"); print "$d\n" } f();
+PL
+
+# ── s556h, #8660: the same file refused whole ("file lexical 'seen' captured
+#    by sub p"): the container is promoted and each string eval reads the one
+#    its pad sees.  BASE-FAIL, both.
+is(run_cl(<<'PL'), "12\n1\n1\n", '#8660: a file container declared again in another sub, with an `eval EXPR` in the file');
+package Mf;
+my %seen = (); sub p { ++$seen{$_[0]} } my $m = eval $Mf::V; sub w { my %seen; print ++$seen{a}, "\n" }
+package main; print Mf::p("a"), Mf::p("a"), "\n"; Mf::w(); Mf::w();
+PL
+is(run_cl(<<'PL'), "a,7 8\nz,1\n1 2 3 4 3 1|1 2 3 4\n9\n", '#8660: ... the eval reads and writes the variable it sees, a hash and an array');
+my %seen = (a => 5); sub p { ++$seen{$_[0]} } my $c = '$seen{a}++; join ",", %seen'; p("a"); print eval($c), " ", p("a"), "\n";
+sub w { my %seen = (z => 1); my $c = 'join ",", %seen'; print eval($c), "\n" } w();
+my @l = (1, 2); sub q1 { push @l, 3 } $c = 'push @l, 4; "@l $#l $l[0]"'; q1(); print eval($c), "|@l\n";
+sub v { my @l = (9); my $c = '"@l"'; print eval($c), "\n" } v();
 PL

@@ -5575,6 +5575,10 @@ print outer(3), " ", outer(4);
 #   perl: 6 6       PCL: 6 8
 ```
 
+A closure in the arguments of a `use` line is the same case (a `use` line is a
+BEGIN block, s556h, #8622): `for my $i (1, 2) { my $d = $i; use M x => sub {
+$d++ }; ... }` shares every iteration's `$d` in PCL, the first one's in perl.
+
 The fourth is the per-CALL member of the family — an enclosing sub's
 PARAMETER, which is re-created on every call, captured by a nested PLAIN
 `sub`.  Before task #377 it was a CRASH (an unbound promoted name), so the

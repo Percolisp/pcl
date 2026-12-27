@@ -19,6 +19,14 @@ not-supported.md → only then probe.*
 - **While an s/// replacement runs, `pos()` of the target is the START of the match; the final write resets it, /r does not touch it** (#1457) -> ir-spec 10-subst-pos.  `pos *glob` is #8850 (rare).
 - **`charnames::viacode` / `vianame` / `string_vianame` read perl's own `unicore/Name.pl` as TEXT at the first look-up** (#5643): no table of ours, no Unicode version of ours; the `use charnames` options are per calling FILE -> `lib/charnames.pm`, `docs/not-supported.md` ns-charnames-runtime.
 
+## s556h (2026-12-27, Opus 5.6 agent) -- which variable a `my` is: #8651 #8655 #8622 #8660 fixed; generation v2-25750
+
+- a `my` in a compound statement's HEAD is not visible in its own expression nor in an earlier clause (#8651) -> the re-read rename #4642 is asked of the heads too (`_head_decl_candidates`, `Binder::reads_outside`); ir-spec "A head's `my` is not visible in its own expression".
+- a `my` embedded in a `local` statement, an `our` initializer or a foreach list is fresh per execution (#8655) -> #3431's let, ONE helper `_with_embedded_mys`; ir-spec §2b.2.
+- a `use` / `no` line is a BEGIN block for the capture question (#8622) -> `_use_lines` joins the capturers in `_rename_captured_file_lexicals` and `_check_sub_captures`; ir-spec §2b.3 `$x__file__N`.
+- a file-level `@x` / `%x` declared again elsewhere, captured by a sub, with a string eval in the file: promoted, its cell published per eval word like a scalar's (#8660) -> `_promote_captured`; ir-spec "which rename may pass `eval_ok`".
+- still refused, loudly: the same name declared twice at file level, both captured, with an eval; a named sub inside an `if` body that reads the head's `my`.
+
 ## s556r2 (2026-12-27, Opus 5.6 agent) -- CPAN-D3, draw round 1 of kind 4: 63 of 90 distributions (70.0 %), files 212 of 276, on the code of MAIN-READY-197
 
 - **The level of an unread distribution of kind 4 is about two in three, twice measured** (70.0 %, M 26 of 31, O 37 of 59; CPAN-D2 stands at 67.7 %) -> `docs/rosetta-plan.md` 10i; `baselines/cpandc-causes.tsv`.

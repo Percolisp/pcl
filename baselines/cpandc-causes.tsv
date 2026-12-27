@@ -8,6 +8,7 @@
 # No text of a distribution enters this file: names, verdicts, line numbers and causes in our own words.
 # Taken from THE ONE RUN (s556r2, 2026-12-27, db3a4ad57 = the code of MAIN-READY-197, v2-25400): 64 files of 27 distributions differ, 64 rows; the 4 TIMEOUT rows are TIMEOUT alone too.
 # The tag [origin; class] opens each note: open-key / fixed-key / listed / new / harness.
+# s556h (2026-12-27; one-file, confined, v2-25750): 2 rows LEFT by edit -- Path-Class-Each each.t (#8651), Module-Install-1.20-withdate 01_compile.t (#8660).
 # area/Name/t/file	verdict	first-diff-line	class	cause (docs/failure-cause-classes.md "The grammar")
 # s556l (2026-12-27, Opus 5.6, EDITED BY HAND -- 9 rows LEAVE, equal to perl in a confined run of these files): #490 #1457 #5643: cpandc/FreeDesktop-Icons/t/FreeDesktop-Icons-1.t cpandc/FreeDesktop-Icons/t/FreeDesktop-Icons-2.t cpandc/Regexp-Common-microsyntax/t/00-load.t cpandc/Regexp-Common-microsyntax/t/01_user.t cpandc/Regexp-Common-microsyntax/t/02_hashtag.t cpandc/Regexp-Common-microsyntax/t/03_grouptag.t cpandc/Regexp-Common-microsyntax/t/04_slashtag.t cpandc/Regexp-Common-microsyntax/t/10_sub.t cpandc/Throwable-SugarFactory/t/05_moox_sugarfactory.t
 cpandc/Acme-Syntax-Python/t/01-function.t	DIFF	1	DROPPED	NS:ns-source-filters -- [listed; loud] the module is a source filter
@@ -20,7 +21,7 @@ cpandc/App-HL7-Compare/t/02-parse.t	DIFF	1	LOUD	#8658 -- [fixed-key; loud] `Type
 cpandc/App-HL7-Compare/t/03-compare.t	DIFF	1	LOUD	#8658 -- [fixed-key; loud] `Types::Standard::ArrayRef->of` is taken as a class (the symptom of #3397 and #3393 by a path neither reached), so Types::Common::String does not load
 cpandc/App-HL7-Compare/t/04-edge.t	DIFF	1	LOUD	#8658 -- [fixed-key; loud] `Types::Standard::ArrayRef->of` is taken as a class (the symptom of #3397 and #3393 by a path neither reached), so Types::Common::String does not load
 cpandc/CAD-Mesh3D/t/10-initialize.t	DIFF	9	LOUD	#2634 -- [open-key; loud] Math::Vector::Real builds its overload table from `${Math::Vector::Real::}{NAME}`, the braced stash spelling
-cpandc/CGI-Builder/t/01_class.t	DIFF	8	LOUD	#8656 -- [new; loud] the block prototype of a module named IO::... is never read, so `capture{ ... }` passes a hash; #8655 stands behind
+cpandc/CGI-Builder/t/01_class.t	DIFF	8	LOUD	#8656 -- [new; loud] the block prototype of a module named IO::... is never read, so `capture{ ... }` passes a hash (#8655, which stood behind, is fixed: s556h)
 cpandc/CXC-Types-Astro-Coords/t/Coords.t	DIFF	1	LOUD	#8666 -- [new; loud] `use M -all` calls a sub `all`, because List::Util, loaded elsewhere, could export one; #5643 (Regexp::Common::delimited) stands behind
 cpandc/Class-Autouse/t/08_dynamic.t	TIMEOUT	-	TIMEOUT	UNREDUCED #8665 -- [new; loud] 1,000 classes generated and compiled at run time pass the 60 s limit, alone too (45 of 768 rows)
 cpandc/Class-Autouse/t/14_sugar.t	DIFF	2	LOUD	#8665 -- [new; loud] a chain of indirect objects of unknown words
@@ -44,10 +45,8 @@ cpandc/Lingua-AIN-Romanize/t/01_roman2kana.t	DIFF	1	MODULE-MISSING	NS:ns-source-
 cpandc/Lingua-AIN-Romanize/t/02_kana2roman.t	DIFF	1	MODULE-MISSING	NS:ns-source-filters -- [listed; loud] Test::Base uses Filter::Util::Call
 cpandc/Lingua-AIN-Romanize/t/03_setregex.t	DIFF	1	MODULE-MISSING	NS:ns-source-filters -- [listed; loud] Test::Base uses Filter::Util::Call
 cpandc/Microarray-ExprSet/t/basic.t	DIFF	2	LOUD	#8654 -- [new; loud] List::Vectorize requires six files without a package line; their subs land in main (perl's own output moved in one of three re-runs: random numbers)
-cpandc/Module-Install-1.20-withdate/t/01_compile.t	DIFF	26	LOUD	#8660 -- [new; loud] Module::Install::Makefile is refused: a file lexical and a second one of the name in another sub, with a string eval
 cpandc/Music-MelodicDevice-Ornamentation/t/01-methods.t	DIFF	4	NOT-SUPPORTED	NS:ns-begin-installed-parse -- [listed; loud] List::SomeUtils installs `first_index`, an alias, in a loop, so its block prototype is not known
 cpandc/Oktest/t/util.t	DIFF	9	LOUD	NS:ns-number-flag -- [listed; silent] `($x ^ $x) eq "0"` asks whether a value is a number; '123' is one here
-cpandc/Path-Class-Each/t/each.t	DIFF	11	LOUD	#8651 -- [new; loud] `while (defined(my $dir = $dir->next_dir))` reads the new variable in its own initialiser
 cpandc/RxPerl-Mojo/t/timers.t	DIFF	2	LOUD	#8653 -- [new; loud] caller names a sub renamed by set_subname by its old name, so the back end's timer is not found
 cpandc/Scalar-Classify/t/01-Scalar-Classify-classify.t	DIFF	13	LOUD	#8663 -- [new; silent] reftype of a blessed substr reference; #3674 (the class of *STDIN{IO}) is behind
 cpandc/String-Koremutake/t/simple.t	DIFF	4	LOUD	#8657 -- [new; loud] `throw Error::Simple("...")` calls the class as a sub
