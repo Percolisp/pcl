@@ -1,3 +1,4 @@
+# s556z (2026-12-27, Opus 5.6, THE ROUND on 33a26b53f = MAIN-READY-197 (code 4364edb96, v2-25400); EDITED BY HAND -- ~/pcl-agent-scratch/s556/round11/: comp-quick*, comp-full* (parallel = serial for every file below), one-file runs on merge states -175 .. -196 (onefile/c1.log .. c4.log)): comp/hints.t 3 rows OUT, 2 IN (s555w (-178)); mro/method_caching.t 1 OUT, mro/isa_aliases*.t 5 OUT (s555ac (-189)).
 # s555w (2026-12-25, Opus 5.6, EDITED BY HAND -- one-file runs --jobs 1, base = the ee02e626f extraction vs the s555w tree 209fb5901, scratch/s555w/comp0.log / comp3.log): 51 rows OUT with the files that equal perl, 26 rows OUT of mro/basic.t + basic_utf8.t (they pass).
 # s553r (2026-12-24, Opus 5.6, THE ROUND s553r on a73a4de95 = MAIN-READY-162 (code 8499c9ba1, v2-21550); EDITED BY HAND -- ~/pcl-agent-scratch/s553/round9/: the companion --all --quick and the full run (comp-quick*.log, comp-full*.log; the runner's serial re-run = parallel for every file below) and one-file runs on MR-148 -152 -155 -159 -161 (onefile/c1.log); 'merge not isolated' = between the two merges named, or -145..-162 when none is): comp/hints.t "tied hint hash is copied to inner scope" OUT (it passes); op/current_sub.t "__SUB__ is a bareword outside of use feature" IN (ns-current-sub: the refusal; s552c member 6, -152).  Not a --bless-rows.
 # s553e (2026-12-23, Opus 5.6, EDITED BY HAND -- one-file runs --jobs 1, base = the d2cdea92 extraction vs the s553e tree cb66523d, scratch/s553e/movers.log) -- ONE row OUT (not a --bless-rows): run/fresh_perl.t "package FOO;sub new {bless {FOO => BAR}};" = #6621 (a bareword before the file's `use strict` is its text).
@@ -103,9 +104,8 @@ cmd/for.t	freed value in iteration
 comp/hints.t	#15
 comp/hints.t	#16
 comp/hints.t	$^H contains HINT_LOCALIZE_HH at eval""-time
-comp/hints.t	$^H contains HINT_LOCALIZE_HH while compiling
-comp/hints.t	$^H correct after require
-comp/hints.t	$^H correct before require
+comp/hints.t	$^H cleared for require
+comp/hints.t	$^H doesn't contain HINT_LOCALIZE_HH while finishing compilation
 comp/hints.t	$^H{foo} cleared for require
 comp/hints.t	$^H{foo} doesn't exist while finishing compilation
 comp/hints.t	$^H{foo} is 'a' at eval-"" time
@@ -171,11 +171,6 @@ mro/basic_utf8.t	[at t/mro/basic_utf8.t line 53]
 mro/basic_utf8.t	[at t/mro/basic_utf8.t line 99]
 mro/basic_utf8.t	undef %package:: updates subclasses
 mro/inconsistent_c3_utf8.t	*summary*
-mro/isa_aliases.t	!isa after glob-to-ref assignment on another stash when *ISA is shared
-mro/isa_aliases.t	isa after glob-to-ref assignment on another stash when *ISA is shared
-mro/isa_aliases.t	localised *ISA=$ref assignment
-mro/isa_aliases_utf8.t	!isa after glob-to-ref assignment on another stash when *ISA is shared
-mro/isa_aliases_utf8.t	isa after glob-to-ref assignment on another stash when *ISA is shared
 mro/isa_c3.t	kapow isa UNIVERSAL
 mro/isa_c3.t	kayo isa UNIVERSAL
 mro/isa_c3.t	klonk isa UNIVERSAL

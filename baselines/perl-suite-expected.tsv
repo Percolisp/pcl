@@ -1,3 +1,4 @@
+# s556z (2026-12-27, Opus 5.6, THE ROUND on 33a26b53f = MAIN-READY-197 (code 4364edb96, v2-25400); EDITED BY HAND -- ~/pcl-agent-scratch/s556/round11/: comp-quick*, comp-full* (parallel = serial for every file below), one-file runs on merge states -175 .. -196 (onefile/c1.log .. c4.log)): mro/isa_aliases.t mro/isa_aliases_utf8.t LEFT, they pass (s555ac (-189)).
 # perl-suite-expected.tsv — expected divergences for tools/run-perl-suite.pl
 # One row per file: <rel-path><TAB><reason>.  The reason MUST cite the
 # docs/not-supported.md section (and the plan doc when one exists) that
@@ -81,8 +82,6 @@ class/method.t	not-supported.md §Perl 5.38 class/field/method — deferred to a
 class/phasers.t	not-supported.md §Perl 5.38 class/field/method — deferred to a future version (surface syntax; desugars onto existing package/CLOS/p-sub machinery)
 class/utf8.t	not-supported.md §Perl 5.38 class/field/method — deferred to a future version (surface syntax; desugars onto existing package/CLOS/p-sub machinery)
 mro/basic.t	not-supported.md §mro (get_isarev) + §symbol-table hashes — ISA glob / stash surgery (the depth-first and get_mro rows pass since s555w)
-mro/isa_aliases.t	not-supported.md §symbol-table hashes — *Foo:: = *Bar:: package aliasing (stash writes)
-mro/isa_aliases_utf8.t	not-supported.md §symbol-table hashes — *Foo:: = *Bar:: package aliasing (stash writes, utf8)
 mro/isa_c3.t	not-supported.md §symbol-table hashes + §mro — *ISA glob manipulation / ISA magic internals
 mro/isa_c3_utf8.t	not-supported.md §symbol-table hashes + §mro — *ISA glob manipulation / ISA magic internals (utf8)
 mro/isa_dfs.t	not-supported.md §mro — DFS ordering spec tests (C3-only by design)
