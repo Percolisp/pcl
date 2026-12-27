@@ -9,6 +9,14 @@ cell without a cause; 138 of 238 operators have nothing left.  77 causes, 45 of 
 succeeded; fixed by s556f), the others rare and listed as rows with a reproducer.  The study's forecast held for all causes (50, forecast 60, 19 to 140); of ordinary ones there are 2 (forecast 12, 0 to 67).
 Two standing tables join `tools/closed-set/run-all`: `op-matrix` (6,952 cells) and `op-alias` (1,640).  Nothing of PCL changed.
 `docs/closed-set-reads-s543.md` "s556m", `docs/details-plan-s556.md` 5 "The whole table", `baselines/op-matrix.tsv`.
+## Session s556l (Opus 5.6 agent, 2026-12-27) -- `glob`'s quotes (#490), `pos()` inside s/// (#1457), the run-time charnames functions (#5643)
+
+Three open tasks draw round 1 of kind 4 met; no emission change, so no generation bump.
+**#490:** the one splitter `%p-glob--split-words` follows perl's csh_glob (Glob.xs): 103 table lines, 58 wrong on the base, one left (two call sites share an iterator, #489, accepted).
+**#1457:** `%p-subst-apply` sets the target's `pos()` to the match's start before each run of the replacement: 48 lines, 34 wrong on the base, one left (`pos *glob`, now #8850).  Cost in one noisy measurement: s///ge and an interpolated s///g unchanged, a single s/x/$y/ about 0.1 us (0 - 20 %).
+**#5643:** `lib/charnames.pm` reads the installed perl's `unicore/Name.pl` as text at the first look-up (about 25 ms), and perl's `unicore/Name.pm` for the algorithmic names, so nothing differs by Unicode version; about 300 table lines equal except U+110000 and one warning's text.  The options are per calling file (ns-charnames-runtime).
+Found on the way and fixed: `utf8::encode` answered 1 where perl answers nothing.
+Rows out by edit: cpandc 9, cpanrd 3, pwc 1, rosetta 2, pos.t 2, re/subst.t and re/subst_wamp.t 4 each.
 
 ## Session s556r2 (Opus 5.6 agent, 2026-12-27) -- CPAN-D3, draw round 1 of kind 4: a build, one run, a census, a walk with stand-ins, the DESTROY count; no fix
 
