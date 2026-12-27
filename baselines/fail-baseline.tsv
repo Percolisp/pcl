@@ -1,3 +1,4 @@
+# s556l (2026-12-27, Opus 5.6, EDITED BY HAND -- two rows LEAVE, one is RE-KEYED): pos.t 4 "pos() set inside //g" and 20 "s///g setting pos through a defelem" pass (#1457: pos() is the start of the match while an s/// replacement runs); pos.t 12 "pos *glob works" #1457 (b) -> #8850.  One-file sweep scratch/s556l/leg1.log.
 # s556s1 (2026-12-27, Opus 5.6, EDITED BY HAND -- two rows LEAVE; the sweep in scratch/s556s1/legs/e4.log): local.t 306 "[perl #52740]" (a stash element named by a constant) and yadayada.t 33 (`print D ... A;` is a range: the word before an operator is no handle) pass (#7073).
 # s556e follow-up (2026-12-27, Opus 5.6, EDITED BY HAND -- two rows LEAVE): magic.t 188 "ENV store downgrades utf8 in setenv" and 189 "... key in setenv" pass (#1458 a, by #8569).
 # s556e (2026-12-27, Opus 5.6, EDITED BY HAND -- one row LEAVES): magic.t 192 "ENV store takes utf8-encoded key in setenv" passes (#1458 a, by #8540: a wide key goes out as its UTF-8 octets).
@@ -358,12 +359,10 @@ parent.t	8	  still failing on 2nd load	''	/^Can't locate reallyReAlLyNotexists.p
 parent.t	7	baseclass that does not exist	''	/^Can't locate reallyReAlLyNotexists.pm in \@INC \(you may need to install the reallyReAlLyNotexists module\) \(\@INC[\w ]+:/	NS:Error message text and format
 pos.t	30	Got expected pos in bytes	'2'	'5'	NS:`use bytes` - byte view of upgraded strings
 pos.t	9	Timely scalar destruction with lvalue pos	'0'	'1'	NS:`DESTROY` called by garbage collector
-pos.t	12	pos *glob works	undef	'1'	#1457 (b) (pos on a glob is undef)
+pos.t	12	pos *glob works	undef	'1'	#8850 (pos on a glob is undef; was #1457 b)
 pos.t	13	pos is not confused about changing UTF8-ness	undef	'2'	NS:`use bytes` - byte view of upgraded strings
 pos.t	11	pos refuses %hashes	''	^Can't modify hash dereference in match position at 	NS:Error compatibility for invalid Perl input (principle 9)
 pos.t	10	pos refuses @arrays	''	^Can't modify array dereference in match position at 	NS:Error compatibility for invalid Perl input (principle 9)
-pos.t	4	pos() set inside //g	' ?'	'0123 5678910?'	#1457 (a) (pos() is not set during an s///eg replacement)
-pos.t	20	s///g setting pos through a defelem	undef	'1'	#1457 pos() during an s///e replacement is undef (a plain scalar too; measured s543c on 7ea827a6) -- the defelem half is #396 / #966 / #261
 pos.t	21	\G works with defelem scalars			#396 / #966 / #261 (pos on an aggregate element)
 qr.t	23				#1487 CATALOG qr.t "PVLV deref / stringification of blessed qr//" (the collapsed unnamed key: rows 11/12/14/16/18)
 qr.t	29	PVLVs	'SCALAR'	'REGEXP'	#1488 CATALOG qr.t "PVLV deref / stringification of blessed qr//"
