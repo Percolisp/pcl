@@ -1,3 +1,4 @@
+# s556s1 (2026-12-27, Opus 5.6, EDITED BY HAND -- two rows LEAVE; the sweep in scratch/s556s1/legs/e4.log): local.t 306 "[perl #52740]" (a stash element named by a constant) and yadayada.t 33 (`print D ... A;` is a range: the word before an operator is no handle) pass (#7073).
 # s556e follow-up (2026-12-27, Opus 5.6, EDITED BY HAND -- two rows LEAVE): magic.t 188 "ENV store downgrades utf8 in setenv" and 189 "... key in setenv" pass (#1458 a, by #8569).
 # s556e (2026-12-27, Opus 5.6, EDITED BY HAND -- one row LEAVES): magic.t 192 "ENV store takes utf8-encoded key in setenv" passes (#1458 a, by #8540: a wide key goes out as its UTF-8 octets).
 # s555w (2026-12-25, EDITED BY HAND; the sweep in scratch/s555w/legs/final.log): OUT split.t 149 150 151 = #7070 (a list assignment as the target of another writes its scalars and arrays).
@@ -249,7 +250,6 @@ hashassign.t	222		undef	^Reference found where even-sized list expected	#221 (NS
 hexfp.t	104		undef	^Hexadecimal float: mantissa overflow	NS:Hex floating-point literals (`0x1.8p+1`)
 length.t	42	uninit warning for stringifying as undef	''	uninitialized	#221 (NS:Warnings-gated diagnostics are absent)
 local.t	264		''	Modification of a read-only value attempted	NS:A LITERAL in a foreach list is writable, not read-only (no read-only scalars in the box model)
-local.t	306	[perl #52740]	' The function main::|pl-main::| is undefined.'	^ok$	#1459 item 1 (${::}{NAME}, the main-stash shorthand, is emitted as a CALL)
 local.t	275	localised sub via stash			#1484 CATALOG local.t "local *{$pkg}{method} not supported"
 local.t	278	localised sub via stash slice			#1484 CATALOG local.t "local *{$pkg}{method} not supported"
 magic.t	201		''	'foo'	#1458 (b) (local $ENV{K} with no value deletes the key; order-dependent, passes isolated)
@@ -480,7 +480,6 @@ sub.t	13	no double free redefining anon stub	'ok'	'main::foo ok'	NS:caller() fid
 sub.t	12	sub redefinition sets CvGV	'main::bar'	'main::foo'	NS:caller() fidelity [DEFERRED, USER s488] + #233 (caller() fidelity family: (caller 0)[3] reports the CALLED glob, not the sub's CvGV name)
 substr.t	372		''	undef	s473t1 shortfall: substr.t stops at row 351 of 397, so row 372 is never produced (see baselines/row-shortfall.tsv)
 yadayada.t	30		''	\Asyntax error 	NS:Error compatibility for invalid Perl input (principle 9) + the #138 drop family (the drop announcement is what $@ holds)
-yadayada.t	33	Parsing '...' in "print  D  ...  A ;" as a range operator (PCL: statement dropped at (eval) line 2: print D ... A ; -- Bug. Fell through. Missing case: [] at (eval 14) line 1.)			NS:Error compatibility for invalid Perl input (principle 9) + the #138 drop family (the drop announcement is what $@ holds)
 quotemeta.t	30	quotemeta Latin1 no unicode_strings quoted	'ß'	'\ß'	#146
 quotemeta.t	31	quotemeta Latin1 no unicode_strings quoted length	'1'	'2'	#146
 bop.t	509	[perl #17844] access beyond end of block	'PCL: statement not supported at - line 1: formline X000n^\\0,\\0^\\0for\0,0..10 -- Bug. Fell through. Missing case: []'	''	NS:`format` / `write` report formatting + #138 drop family
