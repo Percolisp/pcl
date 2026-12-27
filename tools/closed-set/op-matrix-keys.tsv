@@ -26,7 +26,6 @@
 # ROW:unpack-of-a-wide-string	rare	print unpack("N", "\x{263a}bcdef"), "\n"	979526500	164188283748	the characters are taken for bytes in another way
 # ROW:split-by-a-value-that-is-empty-and-a-limit	rare	my $e = ""; print scalar(my @a = split $e, "abc", -1), "\n"	4	3	the trailing empty field is lost when the pattern is a VALUE (`split //` is right)
 # ROW:split-by-a-tied-or-overloaded-value	rare	package O; use overload q("") => sub { "b" }; package main; my $o = bless []; bless $o, "O"; print join("|", split $o, "abc"), "\n"	a|c	abc	the pattern's value is not asked for
-# ROW:sort-of-a-bareword-and-a-comma	rare	use constant KON => "KON"; print join(",", sort KON, "x"), "\n"	KON,x	x	the first item is dropped
 # ROW:range-end-beyond-64-bits	rare	my @r = eval { my $u = 18446744073709551615; $u .. 1 }; print @r ? "@r" : "dies", "\n"	-1 0 1	dies	an end out of the range of an integer dies
 # ROW:string-range-length-in-bytes	rare	my @r = ("0" .. "\x{263a}b"); print scalar(@r), "\n"	10000	100	perl ends at the LENGTH IN BYTES of the end's internal form
 # ROW:die-with-a-regexp-or-a-handle	rare	eval { die qr/a/ }; print ref($@) || "a string", "\n"	Regexp	a string	the reference in $@ becomes a string with "at FILE line N"
@@ -69,7 +68,6 @@ ROW:code-ref-of-a-glob	name=^rv2cv$;shape=^(?:fh|dh)	DEREF	10
 ROW:prototype-of-a-reference	name=^prototype$;perl=DIES	REFUSAL	30
 #1683	name=^refgen$;shape=scalar$	CONTEXT	180
 # --- strings and patterns
-#2015	name=^bless$;shape=^\w+\.const	OPERAND	9
 DECIDED:ref-address	name=^(?:match|subst)$;shape=^(?:aref|href|cref|sref|fh|dh|object)\.	NOTFINDING	35
 #7098	name=^(?:trans|chop)$;shape=(?:^|\.)undef\.	VALUE	62
 #8538	name=^(?:sassign|aassign)$;shape=local$	LOCAL	240
@@ -123,16 +121,14 @@ ROW:split-by-a-tied-or-overloaded-value	name=^split$;shape=^(?:overl|tied)\.	VAL
 #8538	name=^splice$;shape=(?:^|\.)(?:nan|inf)\.;perl=ok;pcl=DIES	NUMBER	177
 NS:ns-integers-unbounded	name=^splice$;shape=(?:^|\.)(?:big|uvmax|e21)\.;pcl=ok	NUMBER	184
 #5620	name=^sort$;shape=^cref	VALUE	11
-ROW:sort-of-a-bareword-and-a-comma	name=^sort$;shape=^const	VALUE	12
 #8538	name=^flop$;shape=(?:^|\.)(?:nan|inf)\.;pcl=DIES	NUMBER	22
 ROW:range-end-beyond-64-bits	name=^flop$;shape=(?:^|\.)(?:big|uvmax|e21)\.;pcl=DIES	NUMBER	15
 ROW:string-range-length-in-bytes	name=^flop$;shape=wide\.	BYTES	4
 #8538	name=^(?:andassign|orassign|dorassign)$;shape=local$	LOCAL	360
 NS:ns-caller-fidelity	name=^caller$	CONTEXT	48
-NS:ns-reset	name=^reset$	REFUSAL	42
+NS:ns-reset	name=^reset$	REFUSAL	30
 ROW:die-with-a-regexp-or-a-handle	name=^die$;shape=^(?:regex|fh|dh)\.	VALUE	15
 # --- handles
-#8587	name=^open$;shape=\.word\.undef;perl=ok	VALUE	1
 ROW:open-with-a-mode-perl-does-not-know	name=^open$;perl=DIES;pcl=ok;err=in-memory open mode|Unknown open mode	REFUSAL	666
 ROW:open-with-a-mode-perl-does-not-know	name=^open$;shape=\.negf\.;perl=DIES;pcl=ok	REFUSAL	24
 #661	name=^(?:close|fileno|binmode|eof|tell|getc|seek|read|sysread|sysseek|syswrite|sysopen|truncate|stat|lstat|closedir|readdir|rewinddir|telldir|seekdir)$;shape=^undef;perl=DIES;pcl=ok	REFUSAL	359

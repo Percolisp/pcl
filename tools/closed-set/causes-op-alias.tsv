@@ -44,6 +44,7 @@ ROW:substr-target-written-before-the-die	name=^substr$;id=^[^.]+\.(?:int3.int3.i
 ROW:substr-with-a-replacement-as-a-foreach-item	name=^substr$;id=^[^.]+\.(?:undef.undef.undef.undef.alias|empty.empty.empty.empty.alias|fname.fname.fname.fname.alias)$	VALUE	3
 #5161	name=^rv2av$;id=^[^.]+\.(?:fh.alias)$	DEREF	1
 NS:ns-strict-refs	name=^aslice$;id=^[^.]+\.(?:int3.int3.alias|empty.empty.alias|fname.fname.alias)$	DEREF	3
+ROW:deref-as-a-place-vivifies	name=^aslice$;id=^[^.]+\.(?:undef.undef.alias)$	DEREF	1
 #1011	name=^kvaslice$;id=^[^.]+\.(?:undef.undef.alias)$	VALUE	1
 NS:ns-strict-refs	name=^kvaslice$;id=^[^.]+\.(?:int3.int3.alias|empty.empty.alias|fname.fname.alias)$	DEREF	3
 #5161	name=^aeach$;id=^[^.]+\.(?:fh.alias)$	DEREF	1
@@ -68,7 +69,6 @@ NS:ns-caller-fidelity	name=^caller$;id=^[^.]+\.(?:undef.alias|empty.alias|fname.
 #1391	name=^warn$;id=^[^.]+\.(?:int3.alias|undef.alias|empty.alias|fname.alias|aref.alias|href.alias|fh.alias|object.alias)$	READONLY	8
 ROW:die-with-a-regexp-or-a-handle	name=^die$;id=^[^.]+\.(?:fh.alias)$	VALUE	1
 #1391	name=^reset$;id=^[^.]+\.(?:int3.alias|undef.alias|empty.alias|fname.alias)$	READONLY	4
-NS:ns-reset	name=^reset$;id=^[^.]+\.(?:aref.alias|href.alias|fh.alias|object.alias)$	REFUSAL	4
 #1391	name=^open$;id=^[^.]+\.(?:undef.word.undef.alias|fh.word.fh.alias)$	READONLY	2
 NS:ns-strict-refs	name=^open$;id=^[^.]+\.(?:int3.word.int3.alias|empty.word.empty.alias|fname.word.fname.alias)$	DEREF	3
 ROW:open-with-a-mode-perl-does-not-know	name=^open$;id=^[^.]+\.(?:int3.int3.int3.alias|undef.undef.undef.alias|empty.empty.empty.alias|fname.fname.fname.alias|fh.fh.fh.alias)$	REFUSAL	5
@@ -133,6 +133,7 @@ NS:ns-strict-refs	name=^syswrite$;id=^[^.]+\.(?:int3.int3.int3.int3.alias)$	REFU
 #1391	name=^fttext$;id=^[^.]+\.(?:int3.alias|undef.alias|empty.alias|fname.alias|aref.alias|href.alias|fh.alias|object.alias)$	READONLY	8
 #1391	name=^ftbinary$;id=^[^.]+\.(?:int3.alias|undef.alias|empty.alias|fname.alias|aref.alias|href.alias|fh.alias|object.alias)$	READONLY	8
 ROW:chdir-to-a-handle	name=^chdir$;id=^[^.]+\.(?:fh.alias)$	REFUSAL	1
+#5760	name=^utime$;id=^[^.]+\.(?:undef.undef.undef.alias)$	VALUE	1
 #1391	name=^readlink$;id=^[^.]+\.(?:int3.alias|undef.alias|empty.alias|fname.alias|aref.alias|href.alias|fh.alias|object.alias)$	READONLY	8
 #1391	name=^open_dir$;id=^[^.]+\.(?:undef.undef.alias|undef.word.alias)$	READONLY	2
 NS:ns-strict-refs	name=^open_dir$;id=^[^.]+\.(?:int3.int3.alias|int3.word.alias|empty.empty.alias|empty.word.alias|fname.fname.alias|fname.word.alias)$	DEREF	6

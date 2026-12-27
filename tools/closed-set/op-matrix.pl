@@ -8,11 +8,14 @@
 # PCL (batch s556m, task #8539; docs/closed-set-reads-s543.md "The operator
 # matrix").  The lists are in OpMatrix.pm.
 #
-#   op-matrix.pl leg STATE [--minutes N] [--jobs N] [--ops A,B]
+#   op-matrix.pl leg STATE [--minutes N] [--jobs N] [--ops A,B] [--group N]
 #       run operators that STATE does not hold yet, for at most N minutes
 #       (default 28), then stop: queue the same command again until it prints
 #       `ALL DONE'.  An operator is written when its last cell is in; a leg
 #       that dies loses only the operators it was running.
+#       Small operators run together, up to N cells (default 1500).  A group is a
+#       process of its own: a transpile server (ClosedSet.pm, one a worker, 50 MB)
+#       ends with the process that asked for it, so a leg keeps those of one group.
 #   op-matrix.pl keys STATE [--bless FILE]
 #       key every differing cell by op-matrix-keys.tsv; the number per
 #       operator and the causes in the order of the cells they close.  Exits 1
@@ -29,8 +32,6 @@ use File::Path qw(make_path);
 use Getopt::Long qw(GetOptionsFromArray);
 use ClosedSet;
 use OpMatrix;
-
-my $GROUP = 1500;      # cells of small operators that are run together
 
 # One differing cell's two answers, out of a finished run directory.
 sub answers {
@@ -53,9 +54,9 @@ sub one_line {
 
 sub leg {
   my ($state, @rest) = @_;
-  die "usage: op-matrix.pl leg STATE [--minutes N] [--jobs N] [--ops A,B]\n" if !defined $state;
-  my %o = (minutes => 28, jobs => 4);
-  GetOptionsFromArray(\@rest, \%o, qw(minutes=f jobs=i ops=s)) or exit 2;
+  die "usage: op-matrix.pl leg STATE [--minutes N] [--jobs N] [--ops A,B] [--group N]\n" if !defined $state;
+  my %o = (minutes => 28, jobs => 4, group => 1500);
+  GetOptionsFromArray(\@rest, \%o, qw(minutes=f jobs=i ops=s group=i)) or exit 2;
   my %want = map { $_ => 1 } split /,/, $o{ops} // '';
   make_path("$state/ops");
   my $t0 = time;
@@ -63,35 +64,43 @@ sub leg {
   my $cell_s = 0.06;                                 # seconds a cell at four jobs (a group with cells that hang takes longer)
   while (@todo) {
     my (@names, @cells);
-    while (@todo && (!@cells || @cells < $GROUP / 2)) { my $op = shift @todo; push @names, $op; push @cells, @{ OpMatrix::matrix_cells($op) } }
+    while (@todo && (!@cells || @cells < $o{group} / 2)) { my $op = shift @todo; push @names, $op; push @cells, @{ OpMatrix::matrix_cells($op) } }
     if (time - $t0 + 1.3 * $cell_s * @cells > 60 * $o{minutes}) { print "STOPPED at the time limit: ", @names + @todo, " operators to go\n"; return }
-    my $t1  = time;
-    my $dir = "$state/work";
-    ClosedSet::rm_tree($dir);
-    ClosedSet::write_cells($dir, \@cells);
-    my ($rows, $st) = ClosedSet::run_batched(tables => [ { dir => $dir } ], jobs => $o{jobs});
-    my $ans = answers($dir);
-    my %text;
-    for my $row (@{ $rows->{$dir} }) {
-      chomp $row;
-      my @f = split /\t/, $row;
-      my @a = ('') x 3;
-      if ($f[4] !~ /^(?:SAME|STDERR-ONLY|PERL-REFUSES)\z/) {
-        my $r = "$dir/run/$f[5]";
-        my $x = -d $r ? [ map { ClosedSet::_slurp("$r/$_") } 'perl/p.out', 'pcl/q.out', 'pcl/q.err' ] : $ans->{ $f[5] };
-        @a = (one_line($x->[0], 300), one_line($x->[1], 300), one_line($x->[2], 300));
-      }
-      $text{ $f[1] } .= join("\t", @f[1 .. 5], @a) . "\n";
-    }
-    my ($head, $code, $gen) = ClosedSet::tree_ids();
-    for my $op (@names) {
-      ClosedSet::_spew("$state/ops/$op.new", "# tree $head, code $code, generation $gen, perl $^V, " . scalar(localtime) . "\n" . ($text{$op} // ''));
-      rename "$state/ops/$op.new", "$state/ops/$op.tsv" or die "$op.tsv: $!";
-    }
-    printf "%s: %d cells, %d batches, %d fallback, %d s\n", join(',', @names), scalar(@cells), $st->{batches}, scalar(@{ $st->{fallback} }), time - $t1;
-    ClosedSet::rm_tree($dir);
+    system($^X, "$FindBin::Bin/op-matrix.pl", 'group', $state, $o{jobs}, @names) == 0 or die "op-matrix: the group @names ended with status $?\n";
   }
   print "ALL DONE\n";
+  return;
+}
+
+# The operators NAMES, run and written: `leg' starts this as a process of its own.
+sub group {
+  my ($state, $jobs, @names) = @_;
+  my $t1    = time;
+  my @cells = @{ OpMatrix::matrix_cells(@names) };
+  my $dir = "$state/work";
+  ClosedSet::rm_tree($dir);
+  ClosedSet::write_cells($dir, \@cells);
+  my ($rows, $st) = ClosedSet::run_batched(tables => [ { dir => $dir } ], jobs => $jobs);
+  my $ans = answers($dir);
+  my %text;
+  for my $row (@{ $rows->{$dir} }) {
+    chomp $row;
+    my @f = split /\t/, $row;
+    my @a = ('') x 3;
+    if ($f[4] !~ /^(?:SAME|STDERR-ONLY|PERL-REFUSES)\z/) {
+      my $r = "$dir/run/$f[5]";
+      my $x = -d $r ? [ map { ClosedSet::_slurp("$r/$_") } 'perl/p.out', 'pcl/q.out', 'pcl/q.err' ] : $ans->{ $f[5] };
+      @a = (one_line($x->[0], 300), one_line($x->[1], 300), one_line($x->[2], 300));
+    }
+    $text{ $f[1] } .= join("\t", @f[1 .. 5], @a) . "\n";
+  }
+  my ($head, $code, $gen) = ClosedSet::tree_ids();
+  for my $op (@names) {
+    ClosedSet::_spew("$state/ops/$op.new", "# tree $head, code $code, generation $gen, perl $^V, " . scalar(localtime) . "\n" . ($text{$op} // ''));
+    rename "$state/ops/$op.new", "$state/ops/$op.tsv" or die "$op.tsv: $!";
+  }
+  printf "%s: %d cells, %d batches, %d fallback, %d s\n", join(',', @names), scalar(@cells), $st->{batches}, scalar(@{ $st->{fallback} }), time - $t1;
+  ClosedSet::rm_tree($dir);
   return;
 }
 
@@ -168,9 +177,10 @@ sub keys_of {
   print "NO KEY\t$_->{id}\t$_->{pclclass}\n" for @none;
   for my $r (@$rules) { my $t = $taken{ $r->{line} } // 0; print "COUNT line $r->{line} $r->{key} $r->{pattern}: ", $r->{cells} // '-', " -> $t\n" if $t != ($r->{cells} // -1) }
   if ($o{bless}) {
-    my ($first) = grep { length } map { (split /\n/, ClosedSet::_slurp("$state/ops/$_.tsv"))[0] } @ops;
+    my %from;                                          # an operator run again after a merge has another tree
+    $from{$_}++ for map { ClosedSet::_slurp("$state/ops/$_.tsv") =~ m{^# tree \S+ (code \S+ generation \S+ perl [^\s,]+)} } @ops;
     ClosedSet::_spew($o{bless}, "# op-matrix.tsv -- perl's operators x operand values x contexts: the whole run, every differing cell keyed (tools/closed-set/op-matrix.pl).\n"
-      . "$first\n# OP lines: cells perl accepts, identical, ruled (NS: DECIDED:), left (a task or a ROW), without a key, refused by perl.\n"
+      . join('', map { "# $from{$_} operators run on $_\n" } sort keys %from) . "# OP lines: cells perl accepts, identical, ruled (NS: DECIDED:), left (a task or a ROW), without a key, refused by perl.\n"
       . "# CELL lines: operator, key, silent or loud, the shapes (a value an operand, then the context).  Edited row by row, or blessed again from a whole run that was read.\n"
       . join('', map { "OP\t$_\n" } grep { !/^#/ } split /\n/, $table)
       . join('', map { my $op = $_; my $h = $op{$op}{keys}; map { my $k = $_; map { "CELL\t$op\t$k\t$_\t@{ $h->{$k}{$_} }\n" } sort keys %{ $h->{$k} } } sort keys %$h } @ops));
@@ -178,6 +188,6 @@ sub keys_of {
   exit(@none ? 1 : 0);
 }
 
-my %MORE = (leg => \&leg, show => \&show, keys => \&keys_of,
+my %MORE = (leg => \&leg, group => \&group, show => \&show, keys => \&keys_of,
             ops => sub { print join("\t", $_->{op}, join('', @{ $_->{slots} }), $_->{expr}), "\n" for OpMatrix::ops(); return });
 ClosedSet::cli('op-matrix', \&OpMatrix::standing_cells, %MORE);

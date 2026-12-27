@@ -107,4 +107,28 @@ is($? >> 8, 0, 'keys: every differing cell has a key');
 my ($got) = $out =~ /^ord\t([^\n]*)/m;
 is(join("\t", (split /\t/, $got // '')[0 .. 5]), join("\t", @{ $line{ord} }), '... and the numbers are the baseline\'s');
 
+# ── the transpile servers a leg keeps ───────────────────────────────────────
+# One a worker, 50 MB each, and each lives as long as the process that asked for
+# it: a leg that ran every group itself held 88 of them (2026-12-27).
+{
+  mkdir "$tmp/t";
+  my $pid = fork() // die "fork: $!";
+  if (!$pid) {
+    $ENV{TMPDIR} = "$tmp/t";
+    open STDIN, '<', '/dev/null'; open STDOUT, '>', "$tmp/groups.out"; open STDERR, '>&', \*STDOUT;
+    exec $^X, $tool, 'leg', "$tmp/groups", '--ops', 'ceil,floor,srand,umask', '--group', 1, '--jobs', 2;
+  }
+  my ($peak, %seen) = (0);
+  while (!waitpid($pid, 1)) {           # 1 = WNOHANG
+    my %now = map { $_ => 1 } qx{ps -ww -eo args} =~ m{--xsock (\Q$tmp\E/t/\S+)}g;
+    %seen = (%seen, %now);
+    $peak = keys %now if keys %now > $peak;
+    select undef, undef, undef, 0.2;
+  }
+  my $text = ClosedSet::_slurp("$tmp/groups.out");
+  is(scalar(() = $text =~ /^\w+: \d+ cells/mg), 4, 'four groups of one operator') or diag($text);
+  cmp_ok(scalar(keys %seen), '>=', 5, '... which started transpile servers');
+  cmp_ok($peak, '<=', 4, '... of which two groups\' at most (the last one ends within a second) are alive at a time');
+}
+
 done_testing();

@@ -11,7 +11,6 @@ NS:ns-strict-refs	name=^rv2sv$;id=^[^.]+\.(?:lead.local|topic.local)$	DEREF	2
 NS:ns-strict-refs	name=^av2arylen$;id=^[^.]+\.(?:lead.lvalue|uvmax.list|wide.string|bytes.list|tied.lvalue|int3.bool)$	DEREF	6
 ROW:prototype-of-a-reference	name=^prototype$;id=^[^.]+\.(?:regex.list|overl.string)$	REFUSAL	2
 #1683	name=^refgen$;id=^[^.]+\.(?:bytes.tied.scalar|aref.negz.scalar|sref.fh.scalar|sref.magic.scalar|magic.sref.scalar|const.cref.scalar)$	CONTEXT	6
-#2015	name=^bless$;id=^[^.]+\.(?:cref.const.scalar)$	OPERAND	1
 DECIDED:ref-address	name=^subst$;id=^[^.]+\.(?:object.tied.bytes.bool)$	NOTFINDING	1
 #7098	name=^trans$;id=^[^.]+\.(?:undef.scalar)$	VALUE	1
 #8538	name=^sassign$;id=^[^.]+\.(?:zero0.sref.local|bytes.aref.local|aref.int3.local|fh.empty.local|fh.overl.local|overl.fh.local|topic.href.local|int3.negf.local)$	LOCAL	8
@@ -76,7 +75,6 @@ NS:ns-integers-unbounded	name=^lslice$;id=^[^.]+\.(?:undef.e21.e21.bool|zero0.ze
 NS:ns-integers-unbounded	name=^splice$;id=^[^.]+\.(?:zero0.uvmax.bytes.list|e21.zero.undef.scalar|uvmax.uvmax.dh.string|big.zbt.href.bool|big.overl.const.list|big.undef.zero.void|topic.e21.magic.void|fname.uvmax.undef.void|e21.overl.big.bool|e21.e21.const.string)$	NUMBER	10
 #5161	name=^shift$;id=^[^.]+\.(?:dh.string)$	DEREF	1
 #5620	name=^sort$;id=^[^.]+\.(?:cref.regex.string)$	VALUE	1
-ROW:sort-of-a-bareword-and-a-comma	name=^sort$;id=^[^.]+\.(?:const.zero.list)$	VALUE	1
 #8538	name=^flop$;id=^[^.]+\.(?:inf.nan.list|inf.tied.string)$	NUMBER	2
 ROW:range-end-beyond-64-bits	name=^flop$;id=^[^.]+\.(?:e21.fname.list|uvmax.const.list)$	NUMBER	2
 #8538	name=^andassign$;id=^[^.]+\.(?:zbt.zero.local|e21.negz.local|e21.object.local|nan.fh.local|inf.const.local|sref.magic.local|object.int3.local|overl.fh.local|negf.e21.local|negf.dh.local|negf.int3.local)$	LOCAL	11

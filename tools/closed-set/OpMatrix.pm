@@ -38,7 +38,7 @@ EOP
 # name => [ set-up, expression, what is read back afterwards, close ]; V = the
 # variable of that operand.  `ref' = a plain reference: its number and the
 # digits of its text are an address (a ruled representation), so a slot of
-# kind `n' below does not get it.
+# kind `n' below does not get it (`reset' reads the digits as names).
 my @POOL = (
   [ undef   => 'my V;',                              'V', 'V' ],
   [ empty   => q{my V = '';},                        'V', 'V' ],
@@ -234,7 +234,7 @@ dorassign   :: ss   :: (?1 //= ?2)
 caller      :: n    :: caller(?1)
 warn        :: s    :: warn(?1)
 die         :: s    :: die(?1)                          :: ::  :: er($err)
-reset       :: s    :: reset(?1)
+reset       :: n    :: reset(?1)
 method      :: ss   :: ?1->${\ ?2}()                    :: 2='hi'
 open        :: sss  :: open(?1, ?2, ?3)                 :: 2='<'
 close       :: s    :: close(?1)
@@ -495,6 +495,10 @@ sub standing_cells {
   return \@c;
 }
 
+# SOLO: two cells whose answer under PCL depends on the other cells of their
+# batch (is the undefined `my' kept raw or in a box?); each runs in a file of its own.
+my %SOLO = map { $_ => 1 } qw(utime.undef.undef.undef.alias aslice.undef.undef.alias);
+
 # op-alias.pl: the operator's result as a `foreach' item that is written.  It
 # asks one question (is the item a copy, a variable, or read-only?), so each
 # operator gets eight plain values, the same in every slot, and once more with
@@ -511,6 +515,7 @@ sub alias_cells {
       push @c, _cell('op-alias', 'word', $o, $ALIAS, map { $o->{word}[$_] // $v[$_] } 0 .. $#v);
     }
   }
+  $_->{flags} = join ',', grep { length } $_->{flags}, 'solo' for grep { $SOLO{ $_->{id} } } @c;
   my %seen;
   return [ grep { !$seen{ $_->{id} }++ } @c ];
 }
