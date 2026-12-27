@@ -133,7 +133,6 @@ NS:ns-strict-refs	name=^syswrite$;id=^[^.]+\.(?:int3.int3.int3.int3.alias)$	REFU
 #1391	name=^fttext$;id=^[^.]+\.(?:int3.alias|undef.alias|empty.alias|fname.alias|aref.alias|href.alias|fh.alias|object.alias)$	READONLY	8
 #1391	name=^ftbinary$;id=^[^.]+\.(?:int3.alias|undef.alias|empty.alias|fname.alias|aref.alias|href.alias|fh.alias|object.alias)$	READONLY	8
 ROW:chdir-to-a-handle	name=^chdir$;id=^[^.]+\.(?:fh.alias)$	REFUSAL	1
-#5760	name=^utime$;id=^[^.]+\.(?:undef.undef.undef.alias)$	VALUE	1
 #1391	name=^readlink$;id=^[^.]+\.(?:int3.alias|undef.alias|empty.alias|fname.alias|aref.alias|href.alias|fh.alias|object.alias)$	READONLY	8
 #1391	name=^open_dir$;id=^[^.]+\.(?:undef.undef.alias|undef.word.alias)$	READONLY	2
 NS:ns-strict-refs	name=^open_dir$;id=^[^.]+\.(?:int3.int3.alias|int3.word.alias|empty.empty.alias|empty.word.alias|fname.fname.alias|fname.word.alias)$	DEREF	6
