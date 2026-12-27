@@ -189,7 +189,7 @@ box-sv	function	box	(box)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UN
 ensure-boxed	function	box	(val)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		Ensure a value is boxed
 make-p-box	function	box	(value &optional class)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		Create a p-box, pre-caching if value is already typed. A non-simple string is stored as a simple snapshot (the ownership chokepoint above).
 make-p-tie-proxy	function	tie	(&key ((:tie-obj #:tie-obj) nil) ((:saved-value #:saved-value) nil) ((:untied #:untied) nil))	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
-make-p-typeglob	function	typeglob	(package name)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
+make-p-typeglob	function	typeglob	(package name &optional code)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		
 p-	macro	logical	(a b)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		Perl short-circuit OR
 p-!	function	logical	(a)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		Perl logical NOT - returns 1 or empty string like Perl, and consults the class's own `!' overload handler first.
 p-!=	function	numeric-compare	(a b)	insensitive	num	none	no	no	no	none		Perl != with numberp fast path (returns 1 / "")
@@ -665,7 +665,7 @@ p-split	function	aggregate-builtin	(pattern str &optional limit)	UNCLASSIFIED	UN
 p-sprintf	function	string	(fmt &rest args)	insensitive	str,num	none	no	no	no	none		Perl sprintf - full format string parser. Supports: %d %i %u %o %x %X %b %B %e %E %f %F %g %G %s %c %% Flags: - + 0 space # Width and precision: literal or * (f
 p-sqrt	function	math	(val)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		Perl sqrt - square root
 p-srand	function	math	(&optional seed)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		Perl srand - seed the RNG, returning the seed. Previously a no-op that DISCARDED the seed, so `srand($n); rand` was not reproducible at all (op/rand.t t262/t263
-p-stash	function	introspection	(pkg-name)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		Return the package stash as a hash mapping Perl symbol names to code-ref boxes. Keys are lowercase Perl sub names; values are (make-p-box function). Child names
+p-stash	function	introspection	(pkg-name)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		Return the package stash as a hash mapping perl symbol names to their globs (a sub's: %p-stash-sub-value; the rest: %p-stash-variable-value). Child namespaces a
 p-stat	macro	file-ops	(arg)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		Perl p-stat — a bareword filehandle in the operand slot is a NAME, not a variable (#1032). Body: %p-stat-impl.
 p-str-bit-and	function	bitwise	(a b)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		Perl string bitwise AND (&.) — always string, byte-by-byte, truncates to shorter
 p-str-bit-and=	macro	compound-assignment	(place value)	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED	UNCLASSIFIED		

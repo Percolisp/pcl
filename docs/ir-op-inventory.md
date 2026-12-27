@@ -1162,7 +1162,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 
 | name | kind | lambda list | ctx | coerce | magic | dies | dynamic | phase | host |
 |---|---|---|---|---|---|---|---|---|---|
-| `make-p-typeglob` | function | `(package name)` | — | — | — | — | — | — | — |
+| `make-p-typeglob` | function | `(package name &optional code)` | — | — | — | — | — | — | — |
 | `p-dynamic-typeglob` | function | `(name-box)` | — | — | — | — | — | — | — |
 | `p-glob-assign` | function | `(pkg-str name-str rhs)` | — | — | — | — | — | — | — |
 | `p-glob-assign-dynamic` | function | `(name-box rhs)` | — | — | — | — | — | — | — |
