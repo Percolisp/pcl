@@ -1084,3 +1084,13 @@ v2-24600.
 - `memwatch.pl` (restarted, id `b8rujog3l`): under pressure it now FIRST sends TERM to the `pl2cl --xserver`
   processes when there are 30 or more, and writes that the table runs of that minute are void.
 - WHAT THE WATCHDOG'S LINE MISSED: many small processes.  Owed (small, mine): a line with the SUM by command.
+
+## 08:12 -- s556c2 MERGED (`ff2815ada`, test + DECIDED only; no gate of mine: the file itself 32 rows PASS on main): the #7993 scaling row is N against 8N, bound 24
+
+- s556c2 (Opus 5.6; 91,154 tokens, 11 calls, 314 s): N = 250 against 8N, `t(8N) <= 24 x t(N) + 0.02 s`.  Read with the
+  row's program on a loaded box: the tree, ten runs, 7.96 to 9.43; the base `d342162df^` 59.5 / 60.0 / 62.7 (it FAILS
+  the row; the values row passes there).  N = 250 because the growing body needs 42 s at 500 and 9 s at 250.  The
+  file's time unchanged (4.1 - 4.7 s -> 4.2 - 4.5 s).  NOT run on a CI machine: the push's run is the reading.
+- My read: the diff whole (comment, N, the factor, the names); `prove Pl/t/local-glob-slot-01.t
+  Pl/t/license-tag-01.t` on main through `probe.sh`: PASS.  #8870 closed.  Cherry-picked (main had one notes commit
+  more); its worktree is removed below.
