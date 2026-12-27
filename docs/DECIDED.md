@@ -11,6 +11,10 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s556f (2026-12-27, Opus agent) -- an undefined file name in `open` (#8587); generation v2-25600
+
+- **`open(my $fh, MODE, $undefined)` fails ENOENT; only perl's OWN undef is the anonymous temporary file**, and the operand's FORM decides (`%p-open-name-form` in `p-open`: literal `undef`, a missing element, `shift` of nothing), never a mark on the value -> ir-spec "WHICH undefined file name"; what the form does not see is NS:ns-open-own-undef.
+
 ## s556s1 (2026-12-27, Opus agent) -- one answerer for "what is this word" (#7073); generation v2-25650
 - **what a bare word is, is asked of `Pl::Bareword::kind(NAME, SLOT, SITE)` and of nothing else**; the slots are data; `not-known` is no evidence, the site asks the image or keeps the loud call -> `docs/ir-spec.md` "BAREWORDS", guard `Pl/t/bareword-one-answerer-01.t`.  Supersedes every older line here that names `_bareword_callable_here`, `print_slot_handle`, `fh_bareword_shape`, `all_caps_shape`, `class_bareword_shape`, `%p-expr-slot-defers-to-sub` or `p-defined-fh`.
 - **a builtin's handle slot CALLS any sub known there** (`tell F`, `close F`, `eof F`), an ordinary one too, not only a `()` one: re-probed on 5.40.3 by a sub that prints; the older ruling read a warning's text (#1291 #640).
