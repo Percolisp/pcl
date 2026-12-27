@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "Found by s556s1 (2026-12-27), not caused by it (base and tree agree).\n\nopen(\"FH\", \"<\", $0); print scalar(<FH>);   perl prints the first line, PCL nothing; open returns true, so the loss is silent. The same for the value of a call: sub S {\"H\"} open(S, ...); readline(H). With a scalar variable ($n = \"GH\"; open($n, ...); readline(GH)) it works.\n\nWHERE: p-open with a string FORM, not a box, in the :install slot (%p-fh-install-arg / %p-install-fh): the name is not registered. RARE spelling (perl 4 style).",
+   "found_by" : "s556s1 (tools/closed-set barewords)",
+   "frequency" : "rare",
+   "frequency_reason" : "rare: a handle named by a string literal is perl 4 style",
+   "id" : "8604",
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "found and classed by s556s1",
+   "status" : "pending",
+   "subject" : "open(\"FH\", ...) with the handle named by a string VALUE installs nothing: a later <FH> reads empty",
+   "triage" : "IN",
+   "triage_reason" : "core language"
+}

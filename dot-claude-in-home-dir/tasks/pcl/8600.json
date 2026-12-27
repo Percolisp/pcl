@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "Found by the barewords table (s556s1), row b_list.  perl: `reverse` with an empty list is the empty list in list context; `print reverse;` prints nothing.  PCL gives the call the default operand $_ (the arity row -2) in list context too: `my @x=(3,reverse); print scalar(@x)` prints 2, `print reverse` prints T; `reverse()` is right.  perl reads $_ only in SCALAR context (perlfunc reverse).",
+   "found_by" : "s556s1 (tools/closed-set barewords)",
+   "frequency" : "rare",
+   "frequency_reason" : "rare: reverse with no operand in list context has no use",
+   "id" : "8600",
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "found and classed by s556s1",
+   "status" : "pending",
+   "subject" : "`reverse` with no operand as a list element gives one undef: `my @x = (3, reverse)` has 2 elements (perl: 1), `print reverse` prints T",
+   "triage" : "IN",
+   "triage_reason" : "core language"
+}

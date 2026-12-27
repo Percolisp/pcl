@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "Found by the barewords table (s556s1), columns print* / strict-ftest.  perl: a word that is no known sub is the handle in print`s slot whatever its case.  PCL keeps the call for a word not in capitals and not opened in the file, because its knowledge of imports is incomplete: a handle reading would print nothing, silently, where the program calls an unseen sub.  Loud (`Undefined subroutine`), except the lone `print nnw;` / `print(nnw)`, which prints the text where perl prints $_ to the handle.",
+   "found_by" : "s556s1 (tools/closed-set barewords)",
+   "frequency" : "rare",
+   "frequency_reason" : "rare: a lower-case handle that nothing in the file opens",
+   "id" : "8602",
+   "mechanism" : "bareword-resolution",
+   "mechanism_reason" : "found and classed by s556s1",
+   "status" : "pending",
+   "subject" : "`print word LIST` / `-e word` with a lower-case or Capitalised word the compiler cannot place is a sub call (perl: a filehandle)",
+   "triage" : "IN",
+   "triage_reason" : "core language"
+}

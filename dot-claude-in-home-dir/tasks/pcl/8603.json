@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "Found by the barewords table (s556s1), rows b_none / b_unary / b_list: `goto wantarray`, `next wantarray`, `require lc`, `select(wantarray)`, `open(my $f, \">&\", reverse)`.  perl evaluates the builtin there.",
+   "found_by" : "s556s1 (tools/closed-set barewords)",
+   "frequency" : "rare",
+   "frequency_reason" : "rare: no program names a loop by a builtin",
+   "id" : "8603",
+   "mechanism" : "bareword-resolution",
+   "mechanism_reason" : "found and classed by s556s1",
+   "status" : "pending",
+   "subject" : "RARE: a builtin`s name in goto / next / last / require / open`s dup slot, or `wantarray` in bless / select / print`s block, is read as a word (perl: the builtin is called)",
+   "triage" : "IN",
+   "triage_reason" : "core language"
+}

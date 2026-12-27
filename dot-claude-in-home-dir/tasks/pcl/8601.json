@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "Found by the barewords table (s556s1), columns indir / indir_args / indir_paren / new / stmt_scalar.  perl (toke.c S_intuit_method): WORD1 WORD2 with neither a known sub is the method call WORD2->WORD1, whatever the case of WORD2; WORD $x with WORD unknown is $x->WORD.  PCL: a lower-case or ALL-CAPS WORD2 it knows nothing of keeps the call reading (an import may be unseen), and the program dies `Undefined subroutine &main::mm`.  A registered handle as WORD2 too (`new FH`).",
+   "found_by" : "s556s1 (tools/closed-set barewords)",
+   "frequency" : "rare",
+   "frequency_reason" : "rare: indirect object syntax with a lower-case class",
+   "id" : "8601",
+   "mechanism" : "bareword-resolution",
+   "mechanism_reason" : "found and classed by s556s1",
+   "status" : "pending",
+   "subject" : "LOUD: an indirect-object call with a word the compiler cannot place (`mm nnw`, `mm nnw 1`, `foo $x` with foo only below) is read as a sub call",
+   "triage" : "IN",
+   "triage_reason" : "core language"
+}
