@@ -3254,6 +3254,13 @@ sub gen_funcall_form {
   my $node_id = shift;
   my $kids    = shift;
 
+  # A sub called in a builtin's handle slot: `(pl-NAME)' alone is how a
+  # bareword handle is spelled there (%p-fh-arg), so the call is wrapped.
+  if ($node->{_slot_call}) {
+    local $node->{_slot_call};
+    return ['progn', $self->gen_funcall_form($node, $node_id, $kids)];
+  }
+
   if (@$kids >= 1) {
     my $fn = $self->expr_o->get_a_node($kids->[0]);
     # An `&NAME(...)` call is NEVER a keyword (#4202: `&unless(5)` calls the

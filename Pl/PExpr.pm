@@ -4347,34 +4347,19 @@ sub handle_subcalls {
       }
     }
 
-    # - - - Skip if this is a bareword filehandle for a function with * prototype:
-    # open FH, ...; print STDERR "hello" - FH/STDERR are filehandles, not functions
-    # Functions like open, close have * as first param prototype.
-    # print/say/printf are handled specially (no prototype) but also take filehandles.
-    # The shape is asked of the NAME, so a package-qualified spelling is a
-    # handle here too (#491): this scan runs RIGHT to LEFT, so without it
-    # `print Foo::H1 "x"` reduced `Foo::H1` to a funcall before `print` was
-    # ever looked at, and the `:fh` site downstream never saw a Word.
-    if ($i > 0 && Pl::Environment::fh_bareword_shape($sub_name)) {
-      my $prev = $e->[$i - 1];
-      if ($self->is_word($prev)) {
-        my $prev_name = $prev->content;
-        my $is_fh_func = 0;
-
-        # print/say/printf have special handling, not prototypes
-        if ($prev_name eq 'print' || $prev_name eq 'say' || $prev_name eq 'printf') {
-          $is_fh_func = 1;
-        }
-        # Check if previous function takes * (filehandle) as first param
-        elsif ($self->has_environment) {
-          my $proto = $self->environment->get_prototype($prev_name);
-          if ($proto && $proto->{is_proto} && @{$proto->{params}}) {
-            my $first_param_type = $proto->{params}[0]{proto_type} // '';
-            $is_fh_func = 1 if $first_param_type eq '*';
-          }
-        }
-
-        next if $is_fh_func;  # Skip - will be handled when processing the function
+    # - - - The handle of a print / printf / say, and of a builtin whose first
+    # operand is one: read when the function is, not here (this scan runs RIGHT
+    # to LEFT; #491 #640 #6500).
+    if ($i > 0 && $self->is_word($e->[$i - 1])) {
+      my $prev_name = $e->[$i - 1]->content;
+      if ($prev_name =~ /\A(?:print|say|printf)\z/) {
+        next if $self->_is_print_handle_word($e, $i, $#$e);
+      }
+      elsif ($self->has_environment) {
+        my $proto = $self->environment->get_prototype($prev_name);
+        next if $proto && $proto->{is_proto} && !defined $proto->{min_params}
+             && (($proto->{params}[0] // {})->{proto_type} // '') eq '*'
+             && $self->word_kind($now, 'star') eq 'handle';
       }
     }
 
@@ -4566,46 +4551,9 @@ sub handle_subcalls {
       # Track filehandle expression end position (for multi-token expressions)
       my $fh_end = $i + 1;  # Start at first token after print/say
 
-      # Check for uppercase bareword (STDERR, STDOUT, FH, etc.) or a
-      # lower/mixed-case bareword already registered as a filehandle via
-      # open(foo, ...) — Perl allows `print foo LIST` for any-case handles.
+      # A word: `print FH LIST', and `print FOO . "b"' for a constant FOO.
       if ($self->is_word($maybe_fh)) {
-        my $fh_name = $maybe_fh->content;
-        # A word this document declared as a zero-arg sub — `use constant FOO
-        # => …`, `sub FOO () {…}` — is a TERM, and perl reads it as one:
-        # `print FOO . "b"`, `print FOO - 1`, `print FOO x 3` all print the
-        # constant's value combined with the operand, while `print STDOUT -1`
-        # prints -1 to STDOUT.  The discriminator is the WORD (declared or
-        # not), not what follows it (probed s406, task #361).  PCL took every
-        # ALL-CAPS bareword as a handle, so those three statements were DROPPED
-        # whole ("Fell through. Missing case: []") — the operator had no left
-        # operand once the word was pruned as a filehandle.  A name that IS a
-        # registered filehandle stays one: `open(FOO, …)` wins over a same-named
-        # constant, because that is the only reading that can be intended.
-        # A package-QUALIFIED spelling is the same handle, so the ALL-CAPS
-        # shape is asked of the NAME, not of the qualifier (#491): perl reads
-        # `print main::STDOUT "a"` and `print Foo::H1 "x"` as handles, and
-        # PCL read them as CALLS to undefined subs.  The lower-case negative
-        # is unchanged and is perl's own: `sub main::f {…}; print main::f "a"`
-        # CALLS f (probed), because `f` fails this test either way.
-        # ONE question, Pl::Environment::print_slot_handle -- the repair of a
-        # `/` after the word (Parser2::_repair_word_match) asks it too (#5231).
-        my $slot_fh = $self->has_environment
-          ? $self->environment->print_slot_handle($fh_name, sub { $self->_word_is_term($maybe_fh) })
-          : Pl::Environment::fh_bareword_shape($fh_name);
-        if ($slot_fh) {
-          # Not a filehandle if followed by -> (class method call: Foo->bar())
-          my $after_fh = $e->[$fh_end + 1];
-          # A comma/fat-comma right after the bareword means it is a LIST
-          # element, not a filehandle: `print FOO, $x` (FOO is a constant/
-          # string).  The filehandle form has NO separator between the handle
-          # and the list (`print FH LIST`).
-          my $after_op = $after_fh ? $self->is_token_operator($after_fh) : undef;
-          my $blocks_fh = $after_fh
-              && ($self->is_arrow_op($after_fh)
-                  || (defined($after_op) && ($after_op eq ',' || $after_op eq '=>')));
-          $is_fh = 1 unless $blocks_fh;
-        }
+        $is_fh = $self->_is_print_handle_word($e, $fh_end, $end_pars);
       }
       # Check for block filehandle syntax: print {$expr} LIST
       elsif (ref($maybe_fh) eq 'PPI::Structure::Block') {
@@ -4630,11 +4578,8 @@ sub handle_subcalls {
       # name apart from its `*` (Operator + Number/Word), which the list below
       # had no case for, so the whole statement was DROPPED.  The pair becomes
       # the one glob Symbol `*NAME` (the spelling PPI gives `*FOO` with no
-      # space, which already lowers).  NOT for a word this file declares as a
-      # sub: perl CALLS it there (`sub FOO {3} print FOO *2` is FOO(*2)), and
-      # the handle reading would turn a loud drop into a silent wrong (#3182).
-      if ($is_fh && $self->is_word($maybe_fh) && $fh_end + 2 <= $end_pars
-          && $self->_bareword_callable_here($maybe_fh->content, $maybe_fh) ne 'yes') {
+      # space, which already lowers).
+      if ($is_fh && $self->is_word($maybe_fh) && $fh_end + 2 <= $end_pars) {
         my ($star, $nm) = @$e[$fh_end + 1, $fh_end + 2];
         if (ref($star) eq 'PPI::Token::Operator' && $star->content eq '*'
             && ((ref($nm) eq 'PPI::Token::Number' && $nm->content =~ /\A[0-9]+\z/)
@@ -4658,15 +4603,12 @@ sub handle_subcalls {
             @stmt_children = grep { ref($_) !~ /Whitespace/ } @stmt_children;
             @block_children = @stmt_children if @stmt_children;
           }
-          # Check if single bareword is a known filehandle
+          # A single word: a handle's name, or a call (#4261)
           if (@block_children == 1 && $self->is_word($block_children[0])) {
-            my $name = $block_children[0]->content;
-            if ($self->has_environment && $self->environment->is_filehandle($name)) {
-              # Known filehandle - treat as bareword (don't parse as funcall)
+            if ($self->word_kind($block_children[0], 'star') eq 'handle') {
               my $fh_name_id = $self->make_node($block_children[0]);
               $self->add_child_to_node($fh_id, $fh_name_id);
             } else {
-              # Not a known filehandle - parse it (might be a sub call)
               my $fh_expr_id = $self->parse(\@block_children);
               $self->add_child_to_node($fh_id, $fh_expr_id);
             }
@@ -5341,7 +5283,7 @@ sub _extract_paren_filehandle {
   my ($expr) = grep { ref($_) =~ /^PPI::Statement/ } $list->children;
   $expr ||= $list;
   my @kids = grep { ref($_) !~ /Whitespace/ } $expr->schildren;
-  return undef unless @kids >= 2;
+  return undef if !@kids;
 
   my $first  = $kids[0];
   my $second = $kids[1];
@@ -5349,8 +5291,14 @@ sub _extract_paren_filehandle {
   # The first token must look like a filehandle, and the second must start a
   # new term (no separating comma → not a normal argument list).
   my $is_fh = 0;
-  if ($self->is_word($first)
-      && Pl::Environment::fh_bareword_shape($first->content)) {
+  if (@kids == 1) {
+    # `print(FH)' prints $_ to an open handle.  A word nothing here knows keeps
+    # its value: it may be a constant the compiler did not see (#5701).
+    return undef if !$self->is_word($first) || $self->word_kind($first, 'leaf') ne 'handle'
+                 || $self->word_kind($first, 'print') ne 'handle';
+    $is_fh = 1;
+  }
+  elsif ($self->is_word($first) && $self->word_kind($first, 'print') eq 'handle') {
     $is_fh = 1;            # bareword: print(STDERR ...), print(main::STDOUT ...)
   }
   elsif ($self->_is_scalar_fh_token($first)) {
@@ -5359,7 +5307,7 @@ sub _extract_paren_filehandle {
   elsif (ref($first) eq 'PPI::Structure::Block') {
     $is_fh = 1;            # block: print({EXPR} ...)
   }
-  return undef unless $is_fh && $self->_is_print_term_start($second);
+  return undef unless $is_fh && (!$second || $self->_is_print_term_start($second));
 
   # Build the filehandle node.
   my ($fh_node, $fh_id) = $self->make_node_insert('filehandle');
@@ -6310,9 +6258,8 @@ sub _all_caps_guess_here {
 }
 
 # perl's rule for `print WORD (LIST)` (#2193): the WORD is a FILEHANDLE unless
-# a sub of that name is already known -- a registered handle, or a handle-shaped
-# bareword the #266 callable classifier does not call `yes` (`sub FOO {…}
-# print FOO ("x")` is a call; any builtin name is a call).
+# a sub of that name is known (`sub FOO {…} print FOO ("x")` is a call; any
+# builtin name is one).
 sub _print_handle_before_list {
   my ($self, $e, $i) = @_;
   return 0 unless $i > 0 && $self->is_list($e->[$i + 1]);
@@ -6324,11 +6271,21 @@ sub _print_handle_before_list {
   # `*{"main::SEEK_SET"} = sub { 7 }; print SEEK_SET(), "\n"` prints 7.
   my $gap = $e->[$i]->next_sibling;
   return 0 unless $gap && $gap->isa('PPI::Token::Whitespace');
-  my $name = $e->[$i]->content;
-  my $registered = $self->has_environment && $self->environment->is_filehandle($name);
-  return 0 unless $registered || Pl::Environment::fh_bareword_shape($name);
-  return 0 if ($self->_bareword_callable_here($name, $e->[$i]) // '') eq 'yes';
-  return 1;
+  return $self->word_kind($e->[$i], 'print') eq 'handle' ? 1 : 0;
+}
+
+# Is $e->[$k], the word after print / printf / say, its HANDLE?  Pl::Bareword
+# says what the word may be; after a handle perl expects a TERM, so an operator
+# that can only stand between two makes the word its left operand
+# (`print FOO . "b"', `print FOO, 1'), and no operand at all prints $_.
+# LAST: the last element of print's run.
+my %AFTER_A_VALUE = map { $_ => 1 }
+  qw(-> => . .. ... = == != > >= <= <=> =~ !~ | || && ^ ? : eq ne lt gt le ge cmp isa), ',';
+sub _is_print_handle_word {
+  my ($self, $e, $k, $last) = @_;
+  return 0 if $self->word_kind($e->[$k], 'print') ne 'handle';
+  my $op = $k < $last ? $self->is_token_operator($e->[$k + 1]) : undef;
+  return defined $op && $AFTER_A_VALUE{$op} ? 0 : 1;
 }
 
 sub _bareword_callable_here {
@@ -6530,7 +6487,10 @@ sub _uncalled_word_token {
   return undef if $self->_strict_subs_here($tok) && !$unary;
   return undef if $prev eq '-' && Pl::PExpr::Config::is_core_keyword($tok->content)
                && !$PPI::Singletons::OPERATOR{ $tok->content };   # `- x': no operator there
-  return _marked_word_token($tok, $kind eq 'string' ? '_bareword_string' : '_bareword_runtime');
+  # An operand perl reads as a HANDLE (`chdir FH', `truncate FH, 0') keeps the
+  # word's NAME, which the image's form holds and a string does not.
+  return _marked_word_token($tok, $kind eq 'string' && !$self->_handle_operand($e, $i)
+                                    ? '_bareword_string' : '_bareword_runtime');
 }
 
 # A fresh Word carrying MARK, standing where TOK stood.
@@ -6599,43 +6559,45 @@ sub _read_star_slot_bareword {
       = $self->_bareword_slot_word($c_ids->[0]);
   return if !defined $name_id;
 
-  my $name = $name_node->content;
-  # ALL-CAPS is asked of the NAME, not of the qualifier (#491) — the same
-  # widening the print `:fh` site takes.  Without it `opendir main::DH, …`
-  # stayed a funcall and reached the runtime as the STRING "main::DH" while
-  # `readdir(main::DH)` reached it as a SYMBOL: the dirhandle was registered
-  # under one key and read under another, so readdir silently returned nothing
-  # (probed vs perl s443f; the PARENTHESISED `opendir(…)` spelling arrives by
-  # a different route and is NOT fixed here).
-  return if !Pl::Environment::fh_bareword_shape($name);
+  my $user = defined $proto->{min_params};
+  my $slot = $user ? 'user_star' : $proto->{expr_slot} ? 'file' : 'star';
+  my $kind = $self->word_kind($name_node, $slot);
 
-  if (defined $proto->{min_params}) {
-    # perl CALLS a declared name in a USER sub's `*` slot — the builtin half
-    # below must NOT ask this (see the probe in the header).
-    return if $self->_bareword_callable_here($name, $name_node) eq 'yes';
-    my $str = PPI::Token::Quote::Single->new("'$name'");
-    $c_ids->[0] = $self->make_node($str);
-  } elsif ($from_funcall) {
-    # An EXPR slot — `stat` and `lstat`, the two members of this table whose
-    # bareword slot is an expression — CALLS a declared sub, where every other
-    # builtin here keeps the handle: `sub SPATH {"/etc/passwd"} stat SPATH` is
-    # 13 elements while `sub FILE1 () {42} tell FILE1` is -1, the unopened
-    # handle named "42" (probed 5.40.3 with the warning TEXT as the
-    # discriminator — #1044's three-rule model).  The FACT is the table's
-    # `expr_slot` flag; this consumes it generically.
-    return if $proto->{expr_slot}
-           && $self->_expr_slot_keeps_call($name, $name_node);
-    # A builtin handle slot, and the word was classified as a CALL: unwrap it
-    # to the bareword the runtime's `%p-fh-arg` quotes, and register the name.
-    # An arg that is ALREADY a Word needs neither — and must not be
-    # re-registered, because `add_filehandle` re-stamps the SCOPE LEVEL and a
-    # `{ close WRITER; }` inside a block would then take the handle out of the
-    # table when the block pops (measured: io/pipe.t's later `pipe(READER,
-    # WRITER)`).
-    $c_ids->[0] = $name_id;
-    delete $name_node->{_bareword_runtime};
-    $self->environment->add_filehandle($name);
+  if ($user) {
+    return if $kind eq 'call';
+    $c_ids->[0] = $self->make_node(
+      _marked_word_token($name_node, $kind eq 'string' ? '_bareword_string' : '_bareword_runtime'));
+    return;
   }
+  return if !$from_funcall;            # a Word already: nothing to unwrap
+  if ($kind eq 'call') {
+    # The sub's VALUE names the handle (`sub F {"STDERR"} fileno(F)', #1291
+    # #5400).  A `(pl-NAME)' in a handle macro is a bareword's spelling, so the
+    # node says that this one is a call.
+    $self->get_a_node($c_ids->[0])->{_slot_call} = 1 if $slot eq 'star';
+    return;
+  }
+  $c_ids->[0] = $self->_handle_word_id($name_id, $name_node, $kind, $c_ids->[0]);
+}
+
+# The operand id of a word in a builtin's handle slot that is not a call: the
+# bare Word the runtime's `%p-fh-arg' quotes, its name registered -- once, for
+# add_filehandle re-stamps the SCOPE LEVEL and a `{ close WRITER; }' inside a
+# block would take the handle out of the table.  What nothing decides stays as
+# the parse built it (the macro reads a call form of no sub as the handle);
+# a filetest's operand is asked of the image (`-e nope' is a handle in perl,
+# under strict too).
+sub _handle_word_id {
+  my ($self, $name_id, $name_node, $kind, $id) = @_;
+  if ($kind eq 'handle') {
+    delete $name_node->{_bareword_runtime};
+    delete $name_node->{_bareword_string};
+    my $env = $self->environment;
+    $env->add_filehandle($name_node->content)
+      if $self->word_kind($name_node, 'leaf') ne 'handle';
+    return $name_id;
+  }
+  return $id;
 }
 
 # THE two shapes a BAREWORD argument arrives in, unwrapped once: a plain Word
@@ -6686,12 +6648,11 @@ sub _bareword_slot_word {
 # every call an `eval "$op $arg"` — could never reach the runtime at all
 # (task #1231).
 #
-# The gate stays `fh_bareword_shape` (ALL-CAPS) although perl answers HANDLE
-# for a bareword of ANY case here (probed: `-e nope` is EBADF too, even under
-# `use strict`).  #266's asymmetry is the reason: PCL's compile-time name
-# knowledge is INCOMPLETE, and an absence of knowledge must keep answering
-# CALL, which fails loudly, rather than a handle name, which fails silently
-# as EBADF.  A lower-case bareword here is the accepted residue.
+# A word in no capitals that nothing here knows is asked of the IMAGE: the sub
+# when one exists as the test runs, else the handle's name.  In EVAL-STRING mode
+# the compiler decides nothing (Pl::Bareword's `unseen'): the fragment does not
+# hold the program's subs, and the call form goes to `%p-fh-arg`'s `:expr-slot`
+# arm, which expands INSIDE the eval, in the image that does.
 #
 # The value is the operand id to use — the caller's own when nothing applies.
 sub _expr_slot_bareword_operand {
@@ -6699,31 +6660,14 @@ sub _expr_slot_bareword_operand {
   my ($name_id, $name_node, $from_funcall)
       = $self->_bareword_slot_word($operand_id);
   return $operand_id if !defined $name_id || !$from_funcall;
-  my $name = $name_node->content;
-  return $operand_id if !Pl::Environment::fh_bareword_shape($name);
-  return $operand_id if $self->_expr_slot_keeps_call($name, $name_node);
-  delete $name_node->{_bareword_runtime};
-  return $name_id;
-}
-
-# THE expr-slot question, asked once by both faces of the rule (the filetest
-# operand above and `_read_star_slot_bareword`'s `stat`/`lstat` half): does a
-# bareword in one of these slots STAY a call?
-#
-# Yes when a sub of that name is callable at this point — perl's own rule.
-#
-# And yes in EVAL-STRING mode whatever the name looks like, because there the
-# compiler's answer is not authoritative: the fragment is transpiled without
-# the enclosing program's sub table, so every bareword looks unplaceable and
-# reading them all as handle names would turn `eval "-e SPATH"` — a DECLARED
-# sub — into an unopened handle.  The call form survives to `%p-fh-arg`'s
-# `:expr-slot` arm instead, which expands INSIDE the eval, in the image where
-# `pl-SPATH` either exists or does not.  ONE rule, asked at whichever moment
-# can answer it.
-sub _expr_slot_keeps_call {
-  my ($self, $name, $name_node) = @_;
-  return 1 if $self->has_parser && $self->parser->eval_mode;
-  return $self->_bareword_callable_here($name, $name_node) eq 'yes' ? 1 : 0;
+  my $kind = $self->word_kind($name_node, 'file');
+  return $operand_id if $kind eq 'call';
+  if ($kind eq 'handle') {
+    delete @$name_node{qw(_bareword_runtime _bareword_string)};
+    return $name_id;
+  }
+  return $operand_id if $self->has_parser && $self->parser->eval_mode;
+  return $self->make_node(_marked_word_token($name_node, '_bareword_runtime'));
 }
 
 # THE reading of a lone BAREWORD as an ARRAY subscript (#5463, #246).  perl

@@ -61,9 +61,9 @@ our %SLOT = (
   label     => [ [any => 'label'] ],
   # the word after print / printf / say, before a term: "If not a declared
   # subroutine, it's an indirect object" (toke.c)
-  print     => [ [builtin => 'call'], [sub => 'call'], [handle => 'handle'], [below => 'handle'], [caps => 'handle'] ],
+  print     => [ [weak_handle => 'handle'], [builtin => 'call'], [sub => 'call'], [handle => 'handle'], [below => 'handle'], [caps => 'handle'] ],
   # the handle operand of a builtin, and print's `{WORD}'
-  star      => [ [builtin => 'call'], [sub => 'call'], [handle => 'handle'], [below => 'handle'], [caps => 'handle'] ],
+  star      => [ [weak_handle => 'handle'], [builtin => 'call'], [sub => 'call'], [handle => 'handle'], [below => 'handle'], [caps => 'handle'] ],
   # the `*' slot of a user's prototype
   user_star => [ [builtin => 'call'], [sub => 'call'], [handle => 'string'], [below => 'string'], [caps => 'string'] ],
   # the operand of a filetest, stat, lstat; in an eval string the image holds
@@ -115,6 +115,8 @@ my %FACT = (
   imported => sub { (_declared(@_))[1] },
   term     => \&_term,
   handle   => sub { $_[1]{env} && $_[1]{env}->is_filehandle($_[0]) },
+  # a word only a feature makes a keyword (`try'), opened as a handle here
+  weak_handle => sub { defined Pl::PExpr::Config::keyword_feature($_[0]) && $_[1]{env} && $_[1]{env}->is_filehandle($_[0]) },
   package  => \&_package,
   run_glob => \&_run_glob,
   unseen   => sub { $_[1]{in_eval} },
@@ -271,6 +273,8 @@ sub _run_glob {
   return 0 if $name =~ /::|'/ || !$site->{tok} || !$site->{env};
   my $top = $site->{tok}->top;
   return 0 if !$top || !$top->isa('PPI::Document');
+  # an expression parsed without a program (no Pl::Parser): nothing is assigned
+  return 0 if !defined &Pl::Parser::run_time_glob_names;
   $top->{_pcl_run_time_globs} //= Pl::Parser::run_time_glob_names($top);
   return $top->{_pcl_run_time_globs}{$name} ? 1 : 0;
 }
