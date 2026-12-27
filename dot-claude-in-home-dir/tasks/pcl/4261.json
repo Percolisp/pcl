@@ -6,7 +6,7 @@
    "id" : "4261",
    "mechanism" : "bareword-resolution",
    "mechanism_reason" : "handle word in a string eval's print block",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "`print {OUT} LIST` in a string eval whose unit never names OUT as a handle calls a sub OUT (\"Undefined subroutine &Foo::OUT\") -- perl reads the bareword in the block as the handle name",
    "triage" : "in",
    "triage_reason" : "rare: `print {OUT} LIST` in a string eval"

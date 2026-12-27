@@ -6,7 +6,7 @@
    "id" : 852,
    "mechanism" : "bareword-resolution",
    "mechanism_reason" : "bareword handle recognised by capital letters",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "A bareword filehandle in a CASELESS script (`open ᕽ, '<', $f`) is still silently wrong in a non-strict file -- #820's residue",
    "triage" : "in",
    "triage_reason" : "rare: a bareword filehandle in a caseless script"

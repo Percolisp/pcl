@@ -10,7 +10,7 @@
    "id" : "8604",
    "mechanism" : "handle-layer",
    "mechanism_reason" : "found and classed by s556s1",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "open(\"FH\", ...) with the handle named by a string VALUE installs nothing: a later <FH> reads empty",
    "triage" : "in",
    "triage_reason" : "core language"

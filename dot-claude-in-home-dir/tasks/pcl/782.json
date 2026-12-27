@@ -6,7 +6,7 @@
    "id" : 782,
    "mechanism" : "bareword-resolution",
    "mechanism_reason" : "void -f STRING read as a negated call of f",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "`-f 'TEST';` as a VOID STATEMENT emits (p-- (pl-f \"TEST\")) -- a negated CALL to sub f; it is t/op/filetest.t's remaining aborted form",
    "triage" : "in",
    "triage_reason" : "rare: `-f 'TEST';` as a void statement"

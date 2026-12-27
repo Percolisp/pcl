@@ -10,7 +10,7 @@
    "id" : 8537,
    "mechanism" : "bareword-resolution",
    "mechanism_reason" : "a bareword in sort`s first slot read as a sub name where perl reads a string",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare): `sort(KON, $y)` with a constant (or any declared sub`s bareword) FIRST in the parenthesised list -- perl sorts the STRING \"KON\" beside the rest, PCL takes it for the comparator and loses it",
    "triage" : "in",
    "triage_reason" : "sort is IN; the spelling is rare"

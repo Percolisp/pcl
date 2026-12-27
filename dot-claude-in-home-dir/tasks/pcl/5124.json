@@ -7,7 +7,7 @@
    "id" : "5124",
    "mechanism" : "bareword-resolution",
    "mechanism_reason" : "bareword callable scan is package-blind",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD: a bare word naming a sub of ANOTHER package declared above is CALLED in the current package (`package Bar; sub QQ {...} package main; my $v = QQ`) -- dies \"Undefined subroutine &main::QQ\"; perl (no strict): the string \"QQ\" (#266 classifier package-blind)",
    "triage" : "in",
    "triage_reason" : "a bare word naming another package`s sub is called in the current package (LOUD)"

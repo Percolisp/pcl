@@ -11,7 +11,7 @@
    "mechanism" : "bareword-resolution",
    "mechanism_reason" : "the word is asked against the image of the BEGIN block that has already run its first store, not against its source position",
    "priority" : "low",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: inside a BEGIN block, a second `*{$M.NAME} = sub ...` reads the bareword NAME as a CALL of the sub the first one made (perl: its text)",
    "triage" : "in",
    "triage_reason" : "core language (no-strict barewords), a wrong call with no message"

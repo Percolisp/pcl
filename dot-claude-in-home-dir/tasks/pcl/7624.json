@@ -10,7 +10,7 @@
    "id" : "7624",
    "mechanism" : "bareword-resolution",
    "mechanism_reason" : "Environment::declared_sub_at_site answers 'before' for a site INSIDE the sub's own body",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD: `sub None { return A::None->instance }` in package A calls ITSELF for ever -- a sub is not known yet inside its own body, so perl reads the class A::None",
    "triage" : "in",
    "triage_reason" : "core method-call resolution; perl decides class-vs-call when it compiles the site"

@@ -10,7 +10,7 @@
    "id" : "7073",
    "mechanism" : "design",
    "mechanism_reason" : "the structural fix of bareword-resolution",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "DESIGN: `bareword-resolution` -- one function: word x slot x site: eight compile-time and two run-time answers to \"what is this word\" become one function (word, slot, site) with the slots as data",
    "triage" : "tooling",
    "triage_reason" : "a structural design: it is not itself a bug, the bugs of bareword-resolution are filed one by one"

@@ -9,7 +9,7 @@
    "id" : 2015,
    "mechanism" : "bareword-resolution",
    "mechanism_reason" : "declared sub in the class-name slot of bless/tie",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "perl CALLS a declared sub named in the CLASSNAME slot of bless/tie; PCL always answers the class-name string (pre-existing, both trees)",
    "triage" : "in",
    "triage_reason" : "rare: a declared sub in the class-name slot of bless / tie"

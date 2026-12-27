@@ -7,7 +7,7 @@
    "id" : "2782",
    "mechanism" : "bareword-resolution",
    "mechanism_reason" : "bareword arguments of a method named like a handle builtin",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "A method named like a handle builtin with two bareword args ($o->open(zz, yy)) dies 'variable zz is unbound'; require(File::Basename) with parens dies 'Undefined subroutine' -- both pre-existing, loud (kw.pl rows 15, 30)",
    "triage" : "in",
    "triage_reason" : "rare: a method named like a handle builtin with bareword arguments"

@@ -6,7 +6,7 @@
    "id" : 461,
    "mechanism" : "bareword-resolution",
    "mechanism_reason" : "non-ASCII handle word in <> and symbolic ++",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "#410 RESIDUE: 4 census drops of the non-ASCII-identifier family survive its close -- a non-ASCII bareword filehandle in `<...>` (t/uni/readline.t x2) and `++${\"\\xff::foo\"}` (t/uni/method.t x2)",
    "triage" : "in",
    "triage_reason" : "rare: non-ASCII identifier drops"

@@ -880,3 +880,58 @@ v2-24600.
 - s556z (interim): companion quick + full done inside the window; board chunk f clean; attribution c3 running.
 - s556r1 / s556r2: the one recorded run each in progress (r1 since 05:22; its Rosetta proof 625 as printed, two
   timeouts under load, 627 alone).
+
+## 06:31 -- s556s1 TRAIN-READY `552ec1913` (v2-25650, 17 commits on -198): ONE answerer for "what is this bare word"; my probe; gate 199 running
+
+- -198 pushed (`172df0ef2`); its CI run: green.  s556f's worktree archived.
+- s556s1 (Opus 5.6; 359,280 tokens, 312 calls, 15,136 s): 38 compile-time askers + 2 run-time ones -> ONE
+  (`Pl::Bareword::kind(NAME, SLOT, SITE)`, 21 slots as data) + ONE (`(p-bareword-value "NAME")`; the filetest
+  slot reads the same form; the capital-letters test is gone).  Guard `Pl/t/bareword-one-answerer-01.t` (fails
+  on the base with 22 lines).  The table `barewords`: 2,656 -> 3,038 of 3,241 equal to perl, NO cell from equal
+  to differing; 203 left (86 loud, 117 silent) keyed #6698 52, #8601 37, #8602 36, #8600 27, #1682 22, #5701 17,
+  #8603 12.  Bars on the final code: `Pl/t` 386 files / 13,778 rows PASS; sweep TOTAL **18,861**, 0 new, 2
+  fixed (`local.t` 306, `yadayada.t` 33 leave the baseline by edit), GATE clean; ir-conform 337 / 0 / 0; host
+  leak 30.  Before the rebase: gate-set scan 638 files no difference, drop census 78 = 78, everyday 116 -> 116.
+  THE EVERYDAY 115: a COLD run of `modules/Math-BigInt-BigFloat` takes 61 - 80 s on the base and 62 - 79 s on the
+  tree (four runs each, taking turns) against the 60 s limit -- the cold cache, not the change.  Compile time
+  base -> tree: `Math/BigInt/Calc.pm` 6.09 -> 5.53 s, `POSIX.pm` 4.10 -> 4.19 s (best of 7): inside the 5 % bar.
+  Emission A/B: 63 of 190 files differ, each read (right: a sub in a handle slot #1291, `defined FILE` #398,
+  `sort revers LIST` #8537, `readline(undef)`; neutral: class words through `p-class-invocant`, fewer rows in
+  the run-time detector's table).  NOT repeated after the rebase (the rebase brought only s556f's runtime change).
+- IT FLAGGED: three #5701 cells went LOUD -> SILENT (`print(W)`, W not a handle the compiler saw).
+- MY PROBE (`scratchpad/p199/`): `a.pl` 23 lines of ordinary bareword use (hash keys, constants, calls, class
+  words three ways, `sort SUBNAME`, the fat comma, handles by word / block / name, filetests on a handle,
+  `can` / `isa`, no-strict words, qualified calls, indirect object, a loop label): STDOUT equal to perl on main
+  and on the tree.  `c.pl` / `d.pl` (print with a sole bare word): **MAIN DIES WITH A LISP BACKTRACE on
+  `print(OUT)` of a handle opened three lines above ("The variable OUT is unbound")** -- the tree prints $_ to
+  it as perl does (c.pl: 37 differing lines on main, 4 on the tree: one stream-order line pair and the cell
+  below).  THE ONE LEFT: `print(NOSUCH)` / `printf(NOSUCH)` -- a word that is neither a handle nor a sub the
+  compiler saw -- prints the word's own NAME on the tree (perl: $_ to the unopened handle, i.e. nothing; main:
+  dies "Undefined subroutine").  Rare (the parenthesised sole-word print of a handle opened out of the compiler's
+  sight), keyed #5701.  RULED: merge; the cure is small and known -- in print's sole-word slot the run-time
+  answer is "a sub at run time -> its value, ELSE THE HANDLE" (never the name) -- written into #5701, to ride
+  with the next batch that touches the form.
+- Fast-forwarded (DECIDED keeps s556f's section: the diff adds 7 lines, removes none); gate 199 queued
+  (`fable-gate199`, id `brp8ia8vk`).  AT ITS MERGE: TEN closed-set tables, `N of 14789`, in CLAUDE.md.
+
+## 06:49 -- MAIN-READY-199 = s556s1, `552ec1913` (v2-25650): gate 386 / 13,778 PASS, Rosetta 627, everyday 116 twice; AND THE DRAWS HAVE FILED: 11 ordinary silent wrongs open
+
+- Gate 199 END rc=0 06:47:48 (`review/merge-gate-199.log`): 386 files / 13,778 rows PASS, every bucket 0, on
+  v2-25650.  Sweep 18,861 (the batch's, on the final code).
+- CLOSED 20: #7073 #398 #530 #640 #641 #1291 #2015 #2782 #5124 #7012 #7624 #8537 #8604 (fixed here; #7073 #398
+  #1291 with `--rows-ok`: a comment line, and two matches that are TEST NUMBERS of the companion's baseline) and
+  #461 #782 #852 #4261 #5424 (equal to perl on the base already, by its probes).  **FIXED BUT OPEN UNTIL THEIR
+  ROWS ARE READ ON A TREE >= -199** (CLOSE-WITH-ROWS; the round measures -197): #1436 (`op/postfixderef.t` rows
+  126-128 and a `cpanr` row), #5400 #5814 #495 (`causes-builtins.tsv`; #495 also `cpand`), #7264 (`cpanx`),
+  #7443 (`cpanxb`), #6628 #6629 (`cpand`).  -> ONE "rows" leg after the round: the one-file / one-distribution
+  runs, the rows leave by edit, the tasks close.
+- #5701 carries the loud -> silent cells and the cure (print's sole-word slot: a sub at run time, else the handle).
+- CLAUDE.md: TEN closed-set tables, `N of 14789`.  The cost row.
+- **THE TRIAGE COUNT READS 11 ORDINARY SILENT WRONGS** -- none a regression: DRAW ROUND 1 filed them while its
+  censuses run (the reports are not in): kind 3 #8620 (a backslashed delimiter in `q{}`), #8621 (`$INC{"M.pm"}`
+  while M loads), #8622 (a `my` captured in a `use` line's arguments), #8623 (prototypes in an eval in another
+  package); kind 4 #8650 (= #8621, found by BOTH draws), #8651 (a `my` in a condition reading the outer
+  variable of the same name), #8652 (a prototype applied across packages of one file), #8653 (`caller` after
+  set_subname), #8654 (a required file without `package`), #8655 (a `my` in a `local`'s initialiser), #8656
+  (prototypes of a user module named `IO::...`); and ordinary LOUD #8657 .. #8660.  The fix batches are cut
+  when the two censuses report.

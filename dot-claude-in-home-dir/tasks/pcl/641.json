@@ -7,7 +7,7 @@
    "id" : "641",
    "mechanism" : "bareword-resolution",
    "mechanism_reason" : "which slots are handle slots is not one table",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "#530 ATTEMPTED AND BACKED OUT (s449r): a registered bareword handle read outside a handle slot needs the \"which argument slots are HANDLE slots\" question answered ONCE -- no site can answer it from a token run",
    "triage" : "in",
    "triage_reason" : "rare: a registered bareword handle outside a handle slot"

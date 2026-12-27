@@ -8,7 +8,7 @@
    "id" : "640",
    "mechanism" : "bareword-resolution",
    "mechanism_reason" : "declared sub beats the handle word",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "A DECLARED SUB beats the HANDLE in perl's `print FH LIST` and `<FH>` slots too, not only in a user `(*)` slot: `sub G {99} open(G,\">\",â¦); print G \"x\"` prints 99 in perl and writes to the handle in PCL",
    "triage" : "in",
    "triage_reason" : "rare: a declared sub beats the handle in `print FH` (family #3182)"

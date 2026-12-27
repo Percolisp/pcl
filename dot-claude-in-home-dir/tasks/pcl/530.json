@@ -7,7 +7,7 @@
    "id" : 530,
    "mechanism" : "bareword-resolution",
    "mechanism_reason" : "registered handle word outside a handle slot",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "pcl",
    "triage" : "in",
    "triage_reason" : "rare: a registered bareword handle used as a word in an expression (crash)"

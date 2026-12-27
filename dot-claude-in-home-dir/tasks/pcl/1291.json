@@ -7,7 +7,7 @@
    "id" : 1291,
    "mechanism" : "bareword-resolution",
    "mechanism_reason" : "constant sub in a handle slot not inlined",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "A ()-prototype sub / `use constant` in a GLOB handle slot is not INLINED â `close(CPATH)` closes nothing (#1044 addendum rule (a))",
    "triage" : "in",
    "triage_reason" : "a constant in a glob handle slot (`close(CPATH)`)"

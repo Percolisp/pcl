@@ -6,7 +6,7 @@
    "id" : 398,
    "mechanism" : "bareword-resolution",
    "mechanism_reason" : "defined BAREWORD answers for the handle",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "`defined BAREWORD` answers \"is this handle open\", perl answers \"is the string defined\" â a never-opened or closed bareword reads false in PCL, true in perl (and under strict perl refuses the bareword outright)",
    "triage" : "decision",
    "triage_reason" : "`defined BAREWORD` for a name that is not callable (its own text asks for a decision)"
