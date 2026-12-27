@@ -7,8 +7,9 @@
 # op-matrix.t -- the generated operator matrix (tools/closed-set/OpMatrix.pm,
 # op-matrix.pl, op-alias.pl; batch s556m, task #8539): the lists, the cover,
 # the standing sixteenth, the keys, the blessed whole table, and one operator
-# run from end to end.  About 25 s: `leg' runs a hundred small programs, and
-# the lists ask perl which contexts an operator takes.
+# run from end to end.  About three minutes on a busy
+# box: the lists ask perl which contexts an operator takes (1,700 `perl -c`), and
+# `leg' runs five small operators.
 use strict;
 use warnings;
 use Test::More;
