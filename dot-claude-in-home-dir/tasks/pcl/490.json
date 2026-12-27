@@ -9,7 +9,7 @@
    "id" : 490,
    "mechanism" : "builtin-answers",
    "mechanism_reason" : "glob quote stripping",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "glob does not strip QUOTES the way csh_glob does: `glob(q(./\"TEST\"))` keeps the double quotes where perl returns ./TEST",
    "triage" : "in",
    "triage_reason" : "rare: glob quote stripping"

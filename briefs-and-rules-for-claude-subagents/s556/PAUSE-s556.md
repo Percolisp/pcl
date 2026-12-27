@@ -1213,3 +1213,26 @@ v2-24600.
   row of #7095), the structural batches (#7302 family 1, #7300 door 1 -- cut when the fix batches say which members
   stopped), #8900 (`probe.sh` owns its output), and the QUIET WINDOW's agents (s555ad member 3's cost table, s553q's
   soak and bench, the timing runs of s555ab and s555y).
+
+## 11:11 -- s556l MERGED = MAIN-READY-200 `798a61139` (v2-25650, no bump: nothing under `Pl/`); #490 #1457 #5643 closed
+
+- Report at 10:20 (TRAIN-READY `94651d3da`, nine commits).  MY PROBE (`scratchpad/p200/a.pl`, 19 lines: glob's
+  quotes / backslash / braces / no match, `pos()` inside a replacement and after it, the three charnames functions,
+  `utf8::encode` in list context): perl -> main differs on 2 3 4 7 11 12 and DIES at 15 (`charnames::viacode is not
+  supported`) -> the tree IDENTICAL.  Diff read: `%p-glob--split-words` is csh_glob's splitter (an unclosed quote
+  ends the splitting with the whole text, as perl's); `%p-subst-apply` takes the box whose `pos` a run replacement
+  reads (NIL for `/r`); `pl-encode` answers the empty list.
+- MERGE GATE (leg `fable-gate200`, 10:39 .. 11:08, rc=0): **387 files / 13,833 rows `Result: PASS`**; **ROSETTA 630
+  of 650** (627: the three rows s556l took out are identical); **EVERYDAY 116 of 122** twice.  The sweep is the
+  batch's own, before its rebase: TOTAL 18,863 (main 18,861 + `pos.t` 4 and 20), 0 new, drops = census.
+- `uni/fold.t` runs to its end: 928 / 232 -> 15,198 / 3,264 (registered at 400 s; shortfall 18,072 -> 770, UNREDUCED
+  #1036).  The 3,032 newly failing rows are #1036's (case folding), visible now -- "a fix that makes values real".
+  The round (s556z) was told to keep s556l's lines for these files when it rebases its -197 records.
+- Closed with `close-task.pl --rows-ok`: the tool refused because the HISTORY COMMENT lines of four baselines name
+  the ids; no data row is keyed on them (read).  One row of `cpandc` keyed #8666 still says "#5643 stands behind":
+  true no longer -- its text is corrected when CXC-Types-Astro-Coords is next run (the batch did not run it).
+- Filed by the batch: #8850 (`pos *glob`, rare).  Cost flags added to REFERENCE (one `pos` write per match of a run
+  replacement; the first charnames look-up reads `unicore/Name.pl`).
+- TRIAGE after the closes: 1,156 open, ORDINARY silent wrongs 17 (15 this morning: the fix batches filed what they
+  found; read which at the hand-over).
+- IN FLIGHT (eight): s556g h j k t2 z n o.  NEXT MERGE = -201.  Worktree of s556l archived and removed.

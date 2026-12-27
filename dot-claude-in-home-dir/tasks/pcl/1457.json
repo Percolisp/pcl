@@ -9,7 +9,7 @@
    "id" : 1457,
    "mechanism" : "match-state",
    "mechanism_reason" : "pos during s///e and on globs",
-   "status" : "open",
+   "status" : "completed",
    "subject" : "BUG (pos residue): `pos()` is not set during an `s///eg` replacement, `pos *glob` is undef, and a `foreach` alias to `pos $x` does not write through (perl-tests/pos.t 4/12/26)",
    "triage" : "in",
    "triage_reason" : "rare: pos residue"
