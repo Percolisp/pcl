@@ -52209,12 +52209,14 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 ;; INLINE (s543u review, U2): it is do-regex-subst's own body, split out for the
 ;; *p-gpos* binding; a call and two values per s/// was +6 % on `s/a/b/g`.
 (declaim (inline %p-subst-apply))
-(defun %p-subst-apply (c str raw-replacement gpos0)
+(defun %p-subst-apply (c str raw-replacement gpos0 pos-box)
   "The matching half of do-regex-subst: every replacement compiled record C
    calls for in STR, as (values RESULT COUNT) -- RESULT the new string, or
    not a string when nothing matched.  GPOS0 is the target's pos() when the
    pattern holds a \\G filter (the caller has bound *p-gpos* to it), else
-   NIL; the /g loops move it to each step's start (task #5461)."
+   NIL; the /g loops move it to each step's start (task #5461).
+   POS-BOX is the box whose pos() a RUN replacement reads as the start of the
+   current match, NIL when there is none (/r, whose pos() is on the copy)."
   (let ((replacement       (svref c 1))
         (scanner           (svref c 2))
         (eval-p            (svref c 3))
@@ -52241,6 +52243,12 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
         (let ((rep-fn (lambda (target start end match-start match-end
                                reg-starts reg-ends)
                         (declare (ignore start end))
+                        (when pos-box
+                          ;; perl's pp_substcont: pos() is where this match
+                          ;; starts (#1457); the write after the last match
+                          ;; resets it, a jump out leaves it.
+                          (when (zerop count) (%p-side-entry-due))
+                          (%p-set-match-pos pos-box match-start nil))
                         (incf count)
                         (%p-match-record target match-start match-end reg-starts reg-ends closers reg-names)
                         (to-string (funcall raw-replacement)))))
@@ -52298,7 +52306,10 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
       (%p-readonly-modification))
     (multiple-value-bind (result count)
         (%p-with-gpos (gpos0 gpos0)
-                      (%p-subst-apply c str (p-subst-op-replacement op) gpos0))
+                      (%p-subst-apply c str (p-subst-op-replacement op) gpos0
+                                      (and (not non-destructive-p)
+                                           (p-box-p string-box)
+                                           string-box)))
       ;; /r: return modified copy, leave original unchanged
       (if non-destructive-p
           (make-p-box (if (stringp result) result str))

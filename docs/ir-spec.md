@@ -9933,6 +9933,17 @@ A list-context `\G//gc` keeps `pos` at the last match's end, or where it was
 on a miss (#5462, §10-gmatch's `/c` rule).  Example: `$_ = "q00r00";
 /r(?=00)/g and print s/\G00/X/r` prints `q00rX`.
 
+### 10-subst-pos. While an s/// replacement runs, `pos()` of the target is the START of the current match (normative, s556l, task #1457)
+
+perl's pp_substcont sets it before every run of the replacement, with or
+without `/g`; the write that ends a successful s/// resets it (10-pos-elem).
+Under `/r` it is on the copy, so the original's `pos()` does not move.  A jump
+out of the replacement (`die`, `last`) leaves the target unchanged and `pos()`
+at that match.  A constant replacement runs nothing and sets nothing.
+Assigning `pos()` inside the replacement does not move the substitution.
+Example: `$x = "aXbX"; $x =~ s/X/pos($x)/ge` gives `a1b3`.
+Mechanism: `%p-subst-apply`'s POS-BOX.
+
 ### 10-side. `pos()` and an `each` iterator live as long as their scalar or container (normative, s553a, task #6786)
 
 perl keeps `pos()` ON the scalar and the iterator IN the hash or array: both

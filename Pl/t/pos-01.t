@@ -45,7 +45,7 @@ sub run_cl {
     return $out;
 }
 
-plan tests => 16;
+plan tests => 18;
 
 # Basic /g pos tracking
 is run_cl(<<'END'), "2\n", '/g match sets pos';
@@ -220,3 +220,37 @@ END
 (format t "~&cached=~A~%" (<= (hash-table-count (pcl::%p-memo-young pcl::*p-regex-op-cache*)) 4))
 LISP
      '#6791: a qr object and the last match outlive their evicted cache entries';
+
+# #1457 (s556l): while the replacement of an s/// runs, pos() of the target is
+# the START of the current match (perl's pp_substcont) -- String::CamelCase asks
+# it to know the first word.  The write after the last match resets it.
+is run_cl(<<'END'), "0123 5678910?\ncustom_cons|foo_bar|a_b\na1b3 a1b3 a1bX a<1>b<3> 01 u\n0a1b2c3 a2b4 11,33, 0:a/2:b s1s3\n", '#1457: pos() inside an s/// replacement is the start of the match';
+sub decamelize {
+    my $s = shift;
+    $s =~ s{([^a-zA-Z]?)([A-Z]*)([A-Z])([a-z]?)}{
+        my $fc = pos($s) == 0; my ($p0, $p1, $p2, $p3) = ($1, lc $2, lc $3, $4);
+        my $t = $p0 || $fc ? $p0 : '_';
+        $t .= $p3 ? $p1 ? "${p1}_$p2$p3" : "$p2$p3" : "$p1$p2"; $t }ge;
+    $s;
+}
+{ my $x = "test string?"; $x =~ s/\w/pos($x)/eg; print "$x\n"; }
+print join('|', map { decamelize($_) } qw(CustomCons fooBar aB)), "\n";
+{ local $_ = "aXbX"; s/X/pos/ge; my %h = (k => "aXbX"); $h{k} =~ s/X/pos($h{k})/ge; my $x = "aXbX"; $x =~ s/X/pos($x)/e;
+  my $y = "aXbX"; $y =~ s/X/<@{[pos($y)]}>/g; my @a = ("XX"); for my $v (@a) { $v =~ s/X/pos($v)/ge }
+  print "$_ $h{k} $x $y @a ", defined pos($y) ? 'd' : 'u', "\n"; }
+{ my $x = "abc"; $x =~ s/x*/pos($x)/ge; my ($y, $l) = ("a1b2", ''); $y =~ s/(\d)/$l .= pos($y) . length($`) . ','; $1*2/ge;
+  my $m = "a\nb"; $m =~ s/^/pos($m) . ':'/gem; $m =~ s/\n/\//; my $w = "\x{263a}X\x{263a}X"; $w =~ s/X/pos($w)/ge; $w =~ s/\x{263a}/s/g;
+  print "$x $y $l $m $w\n"; }
+END
+
+# The neighbours: /r leaves the original's pos() alone, a miss keeps it, a
+# constant replacement resets it, a die in the replacement leaves the target
+# unchanged with pos() at that match, a nested s/// and a \G keep their own.
+is run_cl(<<'END'), "a2b2 2|u 3|u|aXbXc 3|aa11b13bX a11b13|aa23|a0b0\n", '#1457: /r, a miss, a constant, a die, a nested s///, \G';
+my $r = "aXbX"; pos($r) = 2; my $q = $r =~ s/X/pos($r)/ger; print "$q ", pos($r), '|';
+my $m = "aXbX"; pos($m) = 3; $m =~ s/Q/pos($m)/ge; my $c = "aXbX"; pos($c) = 3; $c =~ s/a/z/; print defined pos($c) ? 'd' : 'u', ' ', pos($m), '|';
+print defined pos(my $n) ? 'd' : 'u', '|';
+my $d = "aXbXc"; eval { $d =~ s/X/die "out\n" if pos($d) > 2; 'y'/ge }; print "$d ", pos($d), '|';
+my $x = "aXbX"; my $s = "aXbX"; $x =~ s/X/$s =~ s{X}{pos($x) . pos($s)}ge; $s/e; print "$x $s|";
+my $g = "aaaa"; pos($g) = 2; $g =~ s/\Ga/pos($g)/ge; my $z = "aXbX"; $z =~ s/X/pos($z) = 0; pos($z)/ge; print "$g|$z\n";
+END
