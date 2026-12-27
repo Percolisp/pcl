@@ -331,6 +331,13 @@ sub decl_site {
   my $top = $elem->top      or return undef;
   my $site = { doc => Scalar::Util::refaddr($top), pos => [ $loc->[0], $loc->[1] ] };
   $site->{forward} = 1 if $elem->isa('PPI::Statement::Sub') && !$elem->block;
+  # Where a declaration's body ENDS: its name is not known inside it (#7624).
+  if ($elem->isa('PPI::Statement::Sub') && $elem->block) {
+    my $l = $elem->last_element;
+    $l = $l->finish if ref($l) && $l->isa('PPI::Structure') && $l->finish;
+    my $e = ref($l) ? $l->location : undef;
+    $site->{end} = [ $e->[0], $e->[1] ] if $e;
+  }
   return $site;
 }
 

@@ -1,0 +1,260 @@
+# Copyright (c) 2025-2026 the PCL authors
+# This is free software; you can redistribute it and/or modify it under the
+# same terms as the Perl 5 programming language system itself.
+# SPDX-License-Identifier: Artistic-1.0-Perl OR GPL-1.0-or-later
+package Pl::Bareword;
+
+# WHAT IS THIS WORD?  The compiler's ONE answerer (task #7073, s556s1;
+# docs/ir-spec.md "Barewords").
+#
+#   my $kind = Pl::Bareword::kind($name, $slot, $site);
+#
+# perl asks one question when it meets a word: what is known of this name NOW,
+# in this package -- and the SLOT it stands in says which answers are open
+# (toke.c yyl_just_a_word and S_intuit_method; op.c's `*' slots).  So the slots
+# are DATA (%SLOT below), the knowledge is one set of questions (%FACT), and
+# nothing else in Pl/ reads the tables behind them to decide a word's kind
+# (guard: Pl/t/bareword-one-answerer-01.t).
+#
+# THE ANSWERS, a closed set:
+#   call       the sub or builtin of that name is called
+#   string     the word is its own text
+#   class      it names a package
+#   handle     it names a filehandle
+#   label      it names a loop
+#   not-known  nothing the compiler can see decides.  An ABSENCE of knowledge,
+#              never evidence: an import past the export scan, a sub a glob
+#              installs, a file `require'd later.  The caller asks the IMAGE
+#              where the slot allows it (p-bareword-value, p-class-invocant,
+#              %p-fh-arg's :expr-slot arm) or keeps the call, which fails
+#              loudly -- never a silent guess.
+#
+# A SITE is a hash, every key optional:
+#   env      the Pl::Environment (absent: an analysis of bare tokens)
+#   at       where the word stands (Pl::PExpr::TokenUtils::decl_site)
+#   tok      the word's source token
+#   terms    names a whole-document token scan found to be terms (the repair
+#            passes, which run before any statement has a position)
+#   in_eval  true in a string eval's unit: the enclosing program's subs are in
+#            no table here, only in the image
+use v5.20;
+use strict;
+use warnings;
+use Pl::PExpr::Config ();
+
+our %ANSWER = map { $_ => 1 } qw(call string class handle label not-known);
+
+# THE SLOTS.  Each row is asked in order: [question, answer]; the first
+# question that says yes decides, and a slot nothing decides answers
+# `not-known'.  Capitals (`caps', `capital') are a GUESS and stand behind every
+# question about knowledge (checked at load).
+our %SLOT = (
+  # an operand, an operator's side, a list element, a whole statement
+  value     => [ [builtin => 'call'], [sub => 'call'], [below => 'string'], [run_glob => 'string'] ],
+  # left of `=>', the lone word of a hash subscript: an IDENTIFIER is quoted, a
+  # qualified name is a word like any other
+  quoted    => [ [plain => 'string'], [builtin => 'call'], [sub => 'call'], [any => 'string'] ],
+  # the lone word of an array subscript
+  subscript => [ [keyword => 'call'], [builtin => 'call'], [sub => 'call'], [below => 'string'] ],
+  # the operand of goto / last / next / redo / dump
+  label     => [ [any => 'label'] ],
+  # the word after print / printf / say, before a term: "If not a declared
+  # subroutine, it's an indirect object" (toke.c)
+  print     => [ [builtin => 'call'], [sub => 'call'], [handle => 'handle'], [below => 'handle'], [caps => 'handle'] ],
+  # the handle operand of a builtin, and print's `{WORD}'
+  star      => [ [builtin => 'call'], [sub => 'call'], [handle => 'handle'], [below => 'handle'], [caps => 'handle'] ],
+  # the `*' slot of a user's prototype
+  user_star => [ [builtin => 'call'], [sub => 'call'], [handle => 'string'], [below => 'string'], [caps => 'string'] ],
+  # the operand of a filetest, stat, lstat; in an eval string the image holds
+  # the subs the unit cannot see
+  file      => [ [builtin => 'call'], [sub => 'call'], [unseen => 'not-known'], [handle => 'handle'],
+                 [below => 'handle'], [caps => 'handle'] ],
+  # the source of a dup open
+  dup       => [ [builtin => 'call'], [sub => 'call'], [any => 'handle'] ],
+  # the class operand of bless / tie
+  class     => [ [builtin => 'call'], [sub => 'call'], [any => 'class'] ],
+  # left of `->'
+  invocant  => [ [builtin => 'call'], [sub => 'call'], [handle => 'handle'], [below => 'class'] ],
+  # the head of an argument run, where a builtin has rules of its own: is it
+  # the program's sub?  (`WORD {', `WORD $x', `WORD Class')
+  head      => [ [keyword => 'not-known'], [builtin => 'not-known'], [sub => 'call'],
+                 [handle => 'handle'], [caps => 'handle'] ],
+  # the word after such a head: does it name a class?
+  after     => [ [keyword => 'call'], [builtin => 'call'], [sub => 'call'], [package => 'class'] ],
+  # ... and with a class's capital for one the compiler never saw
+  after_new => [ [keyword => 'call'], [builtin => 'call'], [sub => 'call'], [package => 'class'],
+                 [caps => 'not-known'], [capital => 'class'] ],
+  # the word after sort: its text names the comparator
+  sort      => [ [keyword => 'call'], [builtin => 'call'], [any => 'string'] ],
+  # is the word a whole TERM, so that an operator follows it (`/ % < x *')?
+  term      => [ [term => 'call'] ],
+  term_caps => [ [term => 'call'], [caps => 'call'] ],
+  # a Word a parse left as a leaf: a handle's designator, or its text
+  leaf      => [ [handle => 'handle'], [any => 'string'] ],
+);
+
+# The slots whose question the run-time detector records (Pl::Environment
+# _detect_note): the ones where the parse goes on to build a call or a term of
+# the word.  In any other slot the prototype table is read silently.
+my %NOTED = map { $_ => 1 } qw(value term);
+
+# THE QUESTIONS.  ($name, $site) -> true / false.
+my %FACT = (
+  any      => sub { 1 },
+  plain    => sub { $_[0] !~ /::|'/ },
+  builtin  => \&_builtin,
+  keyword  => sub { Pl::PExpr::Config::is_core_keyword($_[0]) },
+  sub      => sub { _declared(@_) eq 'above' },
+  below    => sub { _declared(@_) eq 'below' },
+  term     => \&_term,
+  handle   => sub { $_[1]{env} && $_[1]{env}->is_filehandle($_[0]) },
+  package  => \&_package,
+  run_glob => \&_run_glob,
+  unseen   => sub { $_[1]{in_eval} },
+  caps     => sub { _caps($_[0]) },
+  capital  => sub { $_[0] =~ /\A(?:.*::)?[\p{Lu}\p{Lt}\p{Lo}][^:]*\z/ },
+);
+my %GUESS = map { $_ => 1 } qw(caps capital);
+
+# The tables are checked once, at load: a row naming no question or no answer,
+# or a guess asked before knowledge, is a bug of this file.
+for my $slot (sort keys %SLOT) {
+  my $guessed;
+  for my $row (@{ $SLOT{$slot} }) {
+    my ($q, $ans) = @$row;
+    die "Pl::Bareword: slot '$slot' asks an unknown question '$q'\n"  if !$FACT{$q};
+    die "Pl::Bareword: slot '$slot' gives an unknown answer '$ans'\n" if !$ANSWER{$ans};
+    die "Pl::Bareword: slot '$slot' asks '$q' behind a guess\n"       if $guessed && !$GUESS{$q};
+    $guessed ||= $GUESS{$q};
+  }
+}
+
+# The site of the token TOK in the environment ENV.  A token a parse MADE for a
+# source token carries that one as `_src': the word stands where it stood.
+sub site {
+  my ($env, $tok, %more) = @_;
+  my $src = ref($tok) ? $tok->{_src} // $tok : undef;
+  return { env => $env, tok => $src, at => Pl::PExpr::TokenUtils::decl_site($src), %more };
+}
+
+sub kind {
+  my ($name, $slot, $site) = @_;
+  my $rows = $SLOT{$slot // ''}
+    or die "PCL: Pl::Bareword: no slot '" . ($slot // 'undef') . "' for the word '$name'\n";
+  my $env = $site->{env};
+  # The detector's table is written by the asking (see %NOTED).
+  local $env->{detect_calls} = undef if $env && !$NOTED{$slot} && $env->{detect_calls};
+  for my $row (@$rows) {
+    return $row->[1] if $FACT{ $row->[0] }->($name, $site);
+  }
+  return 'not-known';
+}
+
+# A core word that is callable everywhere: the arity table's functions, the
+# control-flow words, either under an explicit CORE::.
+sub _builtin {
+  my ($name) = @_;
+  state $config = Pl::PExpr::Config->new;
+  state $arity  = $config->known_no_of_params;
+  state $flow   = $config->control_flow_ops;
+  return 1 if exists $arity->{$name} || $flow->{$name};
+  (my $core = $name) =~ s/^CORE::(?:GLOBAL::)?// or return 0;
+  return exists $arity->{$core} ? 1 : 0;
+}
+
+# The package and last part a word names from the current package: `::f' is
+# main's, `A'f' is A::f, a forced-main name is main's from everywhere.
+sub _resolve {
+  my ($name, $env) = @_;
+  (my $n = $name) =~ s/'/::/g;
+  my $cur = ($env && $env->current_package) // 'main';
+  return ($cur, $n) if $n !~ /\A(.*)::([^:]+)\z/;
+  my ($pkg, $base) = ($1, $2);
+  $pkg =~ s/\A:://;
+  return ($pkg eq '' ? 'main' : $pkg, $base);
+}
+
+# Is a sub of this name declared ABOVE the word, only BELOW it, or not at all
+# (''), in the package the word resolves in?  A declaration whose own body the
+# word stands in is not made yet (#7624), unless a forward one stands above.
+# Two documents have no order: the declaration counts as above.
+sub _declared {
+  my ($name, $site) = @_;
+  my $env = $site->{env} or return '';
+  my ($pkg, $base) = _resolve($name, $env);
+  my $below = 0;
+  for my $d (@{ $env->get_declared_subs || [] }) {
+    next if ($d->{name} // '') ne $base;
+    next if defined $d->{package} && $d->{package} ne $pkg;
+    my $before = Pl::PExpr::TokenUtils::site_precedes($d, $site->{at});
+    $below = 1, next if defined $before && !$before;
+    $below = 1, next if $before && $d->{end} && _pos_lt($site->{at}{pos}, $d->{end});
+    return 'above';
+  }
+  return 'below' if $below;
+  # No `sub' statement: an import, a constant, a glob assignment BEGIN runs.
+  my $per = $env->pkg_prototypes->{$base};
+  return '' if $per && !exists $per->{$pkg};         # another package's sub
+  my $lookup = "${pkg}::$base";
+  $lookup = $name if $name !~ /::|'/;
+  my $rec = $env->get_prototype($lookup);
+  return '' if ref($rec) eq 'HASH' && $rec->{over_import};
+  return '' if ref($rec) eq 'HASH' && $env->is_builtin_seed_record($base, $rec);
+  return 'above' if defined $rec;
+  return defined $env->raw_prototype($lookup) ? 'below' : '';
+}
+
+sub _pos_lt {
+  my ($p, $q) = @_;
+  return $p->[0] < $q->[0] || ($p->[0] == $q->[0] && ($p->[1] // 0) < ($q->[1] // 0));
+}
+
+# A word that takes no argument: a FUNC0 keyword (toke.c), a constant, a `()' sub.
+sub _term {
+  my ($name, $site) = @_;
+  return 1 if (Pl::PExpr::Config::keyword_class($name) // q()) eq "FUNC0"
+           || ($site->{terms} && $site->{terms}{$name});
+  my $env = $site->{env} or return 0;
+  my $rec = $env->get_prototype($name);
+  return defined $rec && $env->proto_is_zero_arg($rec) ? 1 : 0;
+}
+
+# A package perl knows where the word stands: a `package' statement or a loaded
+# module's, one a sub was declared in above, a `use' / `require' of the name
+# above (perl makes the stash as it READS that line, toke.c yyl_require).
+sub _package {
+  my ($name, $site) = @_;
+  my $env = $site->{env} or return 0;
+  return 1 if $env->is_package($name);
+  my $at = $site->{at};
+  return 1 if grep { ($_->{package} // '') eq $name
+                     && (Pl::PExpr::TokenUtils::site_precedes($_, $at) // 1) }
+                   @{ $env->get_declared_subs || [] };
+  my $doc = $at && $site->{tok} ? $site->{tok}->top : undef;
+  return 0 if !$doc || !$doc->isa('PPI::Document');
+  for my $inc (@{ $doc->find('PPI::Statement::Include') || [] }) {
+    next if ($inc->module // '') ne $name;
+    return Pl::PExpr::TokenUtils::site_precedes(Pl::PExpr::TokenUtils::decl_site($inc), $at) ? 1 : 0;
+  }
+  return 0;
+}
+
+# Does the unit assign the word's glob in a statement that runs at RUN time
+# (Pl::Parser::run_time_glob_names)?  The image answers when the word RUNS,
+# perl answered when it compiled it: `*rt = \&f; print rt . "!"' is "rt!".
+# The set is computed once per document and kept on it.  A qualified word is
+# asked of the image whatever the unit assigns.
+sub _run_glob {
+  my ($name, $site) = @_;
+  return 0 if $name =~ /::|'/ || !$site->{tok};
+  my $top = $site->{tok}->top;
+  return 0 if !$top || !$top->isa('PPI::Document');
+  $top->{_pcl_run_time_globs} //= Pl::Parser::run_time_glob_names($top);
+  return $top->{_pcl_run_time_globs}{$name} ? 1 : 0;
+}
+
+# The ALL-CAPS convention, asked of the NAME and never of its qualifier
+# (#491).  UNICODE: under `use utf8' `Ạ' is a capital as `A' is (#820).
+sub _caps { return $_[0] =~ /\A(?:.*::)?\p{Lu}[\p{Lu}\p{Nd}_]*\z/ ? 1 : 0 }
+
+1;

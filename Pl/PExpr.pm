@@ -59,6 +59,7 @@ sub _dd_compact {
 use Pl::OpcodeTree;
 use Pl::PExpr::Config;
 use Pl::PExpr::TokenUtils;
+use Pl::Bareword ();
 use Pl::PExpr::StringInterpolation;
 
 
