@@ -9,8 +9,8 @@ Append new entries at the top. One section per session.
 ## Session s556s1 (Opus 5.6 agent, 2026-12-27) -- one answerer for "what is this word" (#7073)
 
 38 compile-time askers and 2 at run time became `Pl::Bareword::kind(NAME, SLOT, SITE)` with the slots as data, and one run-time arm for a word it cannot place.
-New closed-set table `barewords`: 2,656 -> 3,052 of 3,241 cells, none lost; guard `Pl/t/bareword-one-answerer-01.t`.
-Fixed with it: #398 #530 #640 #641 #1291 #1436 #2015 #2782 #5124 #5400 #7012 #7264 #7624 #8537, three of the four shapes of #6500.
+New closed-set table `barewords`: 2,656 -> 3,038 of 3,241 cells, none lost; guard `Pl/t/bareword-one-answerer-01.t`.
+Fixed with it: #398 #530 #640 #641 #1291 #1436 #2015 #2782 #5124 #5400 #7012 #7264 #7443 #7624 #8537 #8604, three of the four shapes of #6500.
 Filed: #8600 .. #8604 (rare).  The run-time detector's table lost the rows it never needed: method names and handle words.
 
 ## Session s556p5 (Opus 5.6 agent, 2026-12-27) -- plan study 5 (#8509): the two fuzzers, and a cross product of place forms and place positions

@@ -3,9 +3,9 @@
 # perl's rule for every cell: toke.c yyl_just_a_word / S_intuit_method, op.c's `*' slots; the slots as data: Pl/Bareword.pm %SLOT.
 #8603	name=^b_(none|unary|list)$;shape=^(goto|last|next|require|open_dup|select|strict-close|print_block)$	WORD	12
 #8600	name=^b_list$	CONTEXT	27
-#6698	name=^import_	IMPORT	38
+#6698	name=^import_	IMPORT	52
 #8601	shape=^(strict-)?(indir|new|stmt_scalar)	METHOD	33
-#8604	name=^handle_;shape=^tie	HANDLE	4
+#8601	name=^handle_;shape=^tie	HANDLE	4
 #5701	shape=^print_p?lone$	HANDLE	17
 #8602	shape=^(strict-)?print	HANDLE	36
 #1682	shape=^(plus|minus)$	WORD	22
