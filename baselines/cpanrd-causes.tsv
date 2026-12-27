@@ -30,7 +30,7 @@
 # (briefs-and-rules-for-claude-subagents/s553/s553d-prompt.md "The census", s556/s556r1-prompt.md): ORIGIN one of open-key | fixed-key | listed | new | harness,
 # as the task store and docs/not-supported.md stood BEFORE the one run.
 #
-# s556l (2026-12-27, Opus 5.6, EDITED BY HAND -- 3 rows LEAVE, equal to perl in a confined run of these files): #5643: cpanrd/Unicode-Diacritic-Strip/t/Unicode-StripDiacritics.t cpanrd/Unicode-Diacritic-Strip/t/vietnamese.t cpanrd/Unicode-Security/t/03_mixed_number.t
+# s556l (2026-12-27, Opus 5.6, EDITED BY HAND -- 4 rows LEAVE, equal to perl in a confined run of these files): #5643: cpanrd/Unicode-Diacritic-Strip/t/Unicode-Diacritic-Strip.t cpanrd/Unicode-Diacritic-Strip/t/Unicode-StripDiacritics.t cpanrd/Unicode-Diacritic-Strip/t/vietnamese.t cpanrd/Unicode-Security/t/03_mixed_number.t
 cpanrd/Acme-InputRecordSeparatorIsRegexp/t/02-readline.t	DIFF	1	MODULE-MISSING	NS:ns-stash-alias-symbolic -- [listed; loud] *{"Foo::"} = \*{"Bar::"} by symbolic names: the alias package stays empty
 cpanrd/Apache-Emulator/t/Apache-Emulator.t	DIFF	3	MODULE-MISSING	#8621 -- [new; silent] $INC{...} of the module is not set while its file runs, so the directory it puts into @INC is empty
 cpanrd/Attribute-Default/t/basic.t	DIFF	2	LOUD	#8630 -- [new; loud] an @ISA order without a C3 order: a raw Lisp message about the class precedence list
@@ -99,4 +99,3 @@ cpanrd/Sub-Apply/t/003__find_proc-issues2.t	DIFF	4	LOUD	NS:ns-live-stash-hashes 
 cpanrd/Test-Inspector/t/test.t	DIFF	6	SILENT	NS:ns-live-stash-hashes -- [listed; silent] a walk over the values of a stash does not see the subs (also #8628)
 cpanrd/Test-More-Strict/t/basic.t	DIFF	2	LOUD	#8622 -- [new; silent] a file lexical captured in the arguments of a `use` line is another variable
 cpanrd/Tie-Hash-FixedKeys/t/test.t	DIFF	4	NOT-SUPPORTED	NS:ns-variable-attributes -- [listed; not supported] an attribute on a variable declaration
-cpanrd/Unicode-Diacritic-Strip/t/Unicode-Diacritic-Strip.t	DIFF	2	NOT-SUPPORTED	NS:ns-charnames-runtime -- [listed; not supported] charnames::viacode
