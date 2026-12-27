@@ -693,7 +693,7 @@ builtin installed under `CORE::GLOBAL`, `-WORD`, or a word before `$x`.
 | two more ROW: lines | 4 | 4 | rare |
 
 Which merges first is in #7300.  **The instrument:** `import-facts.pl doors DIR RUN OUT` prints the map again; `run-all` does not ask perl.  A cell compiles its modules
-anew, so the table costs about two seconds of one core a cell: 1,955 s at `--jobs 4` on a busy box, a third of that with `--quick`.
+anew, so the table costs about two seconds of one core a cell: 1,955 s at `--jobs 4` on a busy box, about a third of that with `--quick`.  All thirteen tables, run whole on 2026-12-27: 22,280 of 26,109 cells identical, 2,722 s at `--jobs 4`.
 
 **An accident of the instrument.**  A cell's cache directory is part of the name of its transpile server (`PCL_XSERVER`), so the first full run left one server of 50 MB per
 cell alive, 139 before it was stopped.  A twice-run cell now has no server, and every `run_batched` call ends the servers it started.
