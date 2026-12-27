@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "MEASURED (s556k, v2-25850, a loaded box): 8 of 8 rows equal perl, 62.5 s on a warm cache, unconfined; confined with --timeout 900 equal; confined, warm, at 60 s a TIMEOUT twice.  perl 5.40.3 itself took 43 s in the one run timed beside it: the key search is random, so ONE pair of times is no ratio.\nBefore s556k the file died at row 5 on the stash walk (#8628), so nobody saw the time.\nNOT REDUCED.  THE CHEAP CHECK: a fixed seed or a fixed prime pair, perl and PCL three times each on a quiet box; if the ratio is about 1 to 2 the row is the clock's (HARNESS), else profile the Math::BigInt modular power.\nFOUND IN: cpandb/Net-ACME/t/Net-ACME-Crypt.t.\n",
+   "found_by" : "s556k (sample re-run)",
+   "frequency" : "rare",
+   "frequency_reason" : "one file of the sample; time only",
+   "id" : "8812",
+   "mechanism" : "size-limits",
+   "mechanism_reason" : "time only: the run itself, not the compile (nearest of the vocabulary, as #8055)",
+   "status" : "pending",
+   "subject" : "LOUD (time, rare): Net-ACME t/Net-ACME-Crypt.t (CPAN-D2; makes a 1024-bit RSA key with Math::BigInt in pure perl) passes the 60 s limit on a warm cache; with a long limit its output is perl`s",
+   "triage" : "in",
+   "triage_reason" : "valid perl; only slow"
+}
