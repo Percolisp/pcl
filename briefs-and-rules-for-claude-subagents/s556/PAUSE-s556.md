@@ -1236,3 +1236,20 @@ v2-24600.
 - TRIAGE after the closes: 1,156 open, ORDINARY silent wrongs 17 (15 this morning: the fix batches filed what they
   found; read which at the hand-over).
 - IN FLIGHT (eight): s556g h j k t2 z n o.  NEXT MERGE = -201.  Worktree of s556l archived and removed.
+
+## 11:21 -- s556n (#8690) reported; ROUTE ACCEPTED, sent back for ONE revision (the fast path costs 8-13 % on `for @{$self->{list}}`)
+
+- Report 11:27: TRAIN-READY `21d44e106`, v2-25950, one commit, `Pl/**` untouched.  It did NOT add the brief's veto:
+  six single-level accessors (`p-gethash-deref-box`, `p-aref-deref-box`, the two `-argbox`, `p-ensure-hashref`,
+  `p-ensure-arrayref`) get a compiler macro that vivifies a raw `$` variable through its place -- #1241's rule for a
+  chain root, one level down.  RULED: accepted (push / splice / shift died the same way: the loop forms were never the
+  boundary; raw -> boxed 0 subs).
+- MY PROBE (`s556/review/p201/a.pl`, 16 subs, each with undef and with a container): main differs on 12 lines (9
+  deaths), the tree on 3 -- `exists`, `delete` and a plain read leave the parameter undef where perl leaves {}
+  (as on main; rare).  The commit title claims exists / delete: text to be corrected, the residue FILED by the batch.
+- MY TIMING (`p201/b.pl`, 1,500,000 calls, CPU s, three rounds main / tree): `sum` 0.92 / 1.04, 0.88 / 0.98, 0.84 /
+  0.91; `bump` 0.86 / 0.91, 0.79 / 0.87, 0.78 / 0.81; push and exists in the noise.  The expansion tests `p-box-p`,
+  calls a function and stores the value back for EVERY raw slot that holds a reference.  Revision asked: one test
+  (nil or undef), the call and the store only on that arm; then the timing, the 320-access compile case (+57 % as
+  reported) and the targeted bars again.
+- CI of the -200 push: in progress at 11:30.
