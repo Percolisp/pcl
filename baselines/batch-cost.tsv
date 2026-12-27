@@ -25,3 +25,4 @@ s555ae	s556	2026-12-27	266720	332	23110	9	197	the resume agent: Test::More and T
 s556f	s556	2026-12-27	215134	40	6228	1	198	#8587: open of an undefined variable fails as in perl; the operand form read by the p-open macro; nine rare forms listed (ns-open-own-undef)
 s556s1	s556	2026-12-27	359280	312	15136	17	199	#7073: ONE answerer for a bare word (38 + 2 askers -> 1 + 1), the table barewords 2,656 -> 3,038 of 3,241; 20 tasks closed, 8 more fixed and waiting for their rows
 s556r1	s556	2026-12-27	288384	131	13651	-	-	draw round 1 of kind 3: CPAN-R4 95 of 132 (72.0 %), 4 new ordinary silent wrongs (#8620 .. #8623), twelve tasks filed
+s556r2	s556	2026-12-27	290309	220	14095	-	-	draw round 1 of kind 4: CPAN-D3 63 of 90 (70.0 %), 6 new ordinary silent wrongs (#8651 .. #8656), the walk (14 of 20 reach perl), DESTROY 0 of 90; seventeen tasks filed

@@ -954,3 +954,48 @@ v2-24600.
   `fresh-draw-cpanr` done, digit f alone reserved), the cost row.  STATUS.md carries no per-sample numbers.
   OWED: `ns-live-stash-hashes` still says "met in no sample" -> corrected by the batch that fixes #8628.
 - s556r2 told to rebase on this (the same tool files) before its MERGE-READY.
+
+## 07:20 -- the fix batches of DRAW ROUND 1 cut and launched (five agents); CI of -199 green
+
+- CI: the -199 push green; the records push `s556r1 merged` + briefs after it.  s556r1's worktree archived.
+- THE CUT (one frame `s556/fix-frame-r1.md`: table first, the right layer, the existing mechanism, STOP a
+  member whose honest fix is structural, CLOSE-WITH-ROWS, the bars on the final tip):
+  | batch | agent | ids | generation | members |
+  |---|---|---|---|---|
+  | s556g | `a516bdd682eb20727` | 8750-8769 | v2-25700 | module loading: #8621 = #8650 (`$INC` while a file loads), #8654 (a required file without `package`), #8659 (a `use` inside a `use` line), #8629 if the same path |
+  | s556h | `a82268badff028c23` | 8770-8789 | v2-25750 | which variable a `my` is: #8651 #8655 #8622 #8660; hard limit: no new walk / family / repair, else STOP for #7302 |
+  | s556j | `a6a42952079cc717d` | 8790-8809 | v2-25800 | prototypes and words: #8652 #8623 #8656 #8657 #8658, #5701's three cells, a reading for #7300 |
+  | s556k | `a1ffc2506f4c0be66` | 8810-8829 | v2-25850 | #8620 (`q{}` delimiter), #8653 (caller after set_subname), #8628 (a sub's stash element: design first), #8630 (untidy C3 death) |
+  | s556t2 | `aa73112625c686595` | 8830-8849 | - | THE IMPORT-FACTS TABLE, step zero of #7300 (fact x how installed x where x found x cold / warm; the door map) |
+- WHY POINT FIXES AND NOT THE STRUCTURAL BATCHES FIRST: the four lexical cases sit in FOUR different suffix
+  families of #7302 (its plan: one family a batch), and the import cases need #7300's table, which did not
+  exist -- so the ordinary bugs are fixed now through the existing records, each member with a STOP clause, the
+  table is built beside them, and the structural batches (#7302 family 1, #7300 door 1) are cut when these
+  merge and say which members had to stop.
+- NEXT FREE id (mine): 8850.  IN FLIGHT (nine): s556g s556h s556j s556k s556t2, s556z (round), s556r2 (rebasing
+  for its MERGE-READY), s556m (closing leg), s555ad m3 (quiet window).
+
+## 07:23 -- s556r2 MERGED (`bba4765de`: rebased by me, the census sha in `tools/draw-forecast.pl` corrected to `b22b66125`): CPAN-D3 63 of 90 (70.0 %), SIX new ordinary silent wrongs, DESTROY 0 of 90
+
+- **DRAW ROUND 1, KIND 4** (s556r2, Opus 5.6; 290,309 tokens, 220 calls, 14,095 s): 4,000 positions of CPAN-R3's
+  walk, 2,434 candidates, 1,787 refused as xs-dep, 91 admitted (M 31 of the 60 wanted: M will not fill), 90
+  measured: **63 of 90 identical (70.0 %), files 212 of 276** on the code of -197.  Twice measured for this kind:
+  67.7, 70.0.  **NEW ORDINARY SILENT WRONGS: 6 = 6.7 per 100 (2.5 - 14.5)** (#8651 .. #8656; #8650 = #8621);
+  kind 4 pooled: 10 in 183 = 5.5 (2.6 - 10.1): the plan's finish-line rate (< 3) NOT met, no fall visible.
+  Of the 27 failing: 10 listed, 11 new, 4 open-key, 1 fixed-key (#8658: right on -199 by its reproducers), 1
+  harness (#8664: the 256 MB limit at admission).
+- **THE WALK** (`baselines/cpandc-walk.tsv`; 20 distributions): 14 reach perl's output, 12 of them after ONE
+  cause; 6 stop where no small stand-in exists; 25 layers at depth 1, 5 at depth 2, none deeper; behind a first
+  cause 4 distinct causes in 5 meetings, ONE new (#8655).  => the first cause is nearly always the only one: the
+  census by first cause is a fair measure of what is left in a distribution.
+- **THE DESTROY COUNT (the owner's decision 5): 0 of 90**, 0 in any walked layer; CPAN-D2 had 5: together 5 of
+  183 (2.7 %).  13 of the 27 failing are unread behind their first cause.
+- Where the failing statement stands (30 meetings): the distribution's own code 17, its dependency closure 12,
+  core 1.  The road map of what kind 4 cannot reach: Moose 238, LWP::UserAgent 158, DateTime 137, DBI 97,
+  DBD::SQLite 67 (candidates refused for them).
+- LABELLED ordinary by me (met by real code): #490 (glob and quotes), #1457 (`pos` in `s///eg`), #5643
+  (charnames at run time: two distributions).  TRIAGE now: 12 ordinary silent + 215 rare.
+- Records: CLAUDE.md (CPAN-D3, `cpandc`; 39,99x after trims), the calendar row `sample-cpandc`, the cost row.
+- **s556l** cut for #490 #1457 #5643 (brief `s556/s556l-prompt.md`, ids 8850-8869, v2-25900); #8666 (`use M
+  -word`) goes to s556j, #3201 (`use lib $FindBin::Bin` at transpile time) to s556g, #2634 (`%{Foo::}`) to
+  s556k -- by message.  NEXT FREE id (mine): 8870.
