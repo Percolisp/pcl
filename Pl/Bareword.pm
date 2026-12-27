@@ -292,6 +292,16 @@ sub _run_glob {
   return 0 if !$top || !$top->isa('PPI::Document');
   # an expression parsed without a program (no Pl::Parser): nothing is assigned
   return 0 if !defined &Pl::Parser::run_time_glob_names;
+  # A BEGIN block runs when all of it is compiled, so a glob it assigns is
+  # unknown to the words INSIDE it (#7012); a word below the block knows it.
+  my $up = $site->{tok}->parent;
+  while ($up && $up != $top) {
+    if ($up->isa('PPI::Statement::Scheduled') && ($up->type // '') eq 'BEGIN') {
+      $up->{_pcl_run_time_globs} //= Pl::Parser::run_time_glob_names($up);
+      return 1 if $up->{_pcl_run_time_globs}{$name};
+    }
+    $up = $up->parent;
+  }
   $top->{_pcl_run_time_globs} //= Pl::Parser::run_time_glob_names($top);
   return $top->{_pcl_run_time_globs}{$name} ? 1 : 0;
 }

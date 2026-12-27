@@ -45,7 +45,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 79;
+plan tests => 82;
 
 sub run_cl {
     my ($code) = @_;
@@ -757,4 +757,28 @@ test_cl('import CLASS::NAME(LIST), a class that only the run time loads (#7410)'
 use strict;
 eval q{package Zz::Yy; sub import { my $c = shift; print "imp(", ("@_" || 0), ") " } 1} or die;
 import Zz::Yy(); import Zz::Yy(1, 2); import Zz::Yy 3; print "\n";
+PROG
+test_cl('a builtin\'s and print\'s handle slot CALL a sub known there (#7073 #640 #1291 #5400)',
+    <<'PROG', "main::STDOUT|2|1|closed|99|0\n");
+sub HN { "STDERR" } my $o = select(HN); select($o); print "$o|", fileno(HN), "|";
+open(YY, "<", $0); use constant C1 => "YY"; my $l = <YY>; print tell(C1) > 0 ? 1 : 0, "|"; close(C1);
+print defined fileno(YY) ? "open" : "closed", "|";
+sub G { 99 } open(G, "<", $0); print G "x"; print "|"; $l = <G>; print defined $l ? 1 : 0, "\n";
+PROG
+test_cl('print T + 1, print Z LIST, bless\'s class word, sort\'s word, a METHOD called open, require(WORD) (#6500 #2015 #8537 #2782)',
+    <<'PROG', "t(1 \n)|85|85|Foo|k1,3,k3,1\nzz,yy|b\n");
+sub T { "t(@_)" } print T + 1, "\n"; print "|"; sub ZZ ($) { $_[0] * 2 } print ZZ 4, 5; print "|";
+BEGIN { *Z = sub ($) { $_[0] * 2 } } print Z 4, 5; print "|";
+sub Kl { "Foo" } print ref(bless [], Kl), "|";
+sub k { $b cmp $a } my @l = (3, 1); print join(",", sort k), join(",", sort(k, @l)), join(",", sort k @l), "\n";
+package C; sub open { shift; join ",", @_ } package main; my $c = bless {}, "C"; print $c->open(zz, yy), "|";
+require(File::Basename); print File::Basename::basename("/a/b"), "\n";
+PROG
+test_cl('a symbolic NAME->@*, defined NAME, a handle word as a value, SUB HANDLE, a class word a sub of ITSELF is running, another package\'s sub (#1436 #398 #530 #7264 #5124)',
+    <<'PROG', "7 8 9 8 3|1|FxF|method|inst of A::None\nQQ\n");
+no strict 'refs'; our @foo = (7, 8, 9); print join(" ", foo->@*), " ", foo->[1], " ", scalar(foo->@*), "|";
+print defined NOPE ? 1 : 0, "|"; open(F, "<", $0); my $s = F; print $s, "x" . F, "|";
+sub lst { "lst(@_)" } print eval { my $r = lst F; 1 } ? "sub" : "method", "|";
+package A; sub None { A::None->inst } package A::None; sub inst { "inst of $_[0]" } package main; print A->None, "\n";
+package Bar; sub QQ { "barsub" } package main; my $v = QQ; print "$v\n";
 PROG

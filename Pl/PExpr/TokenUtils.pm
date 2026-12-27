@@ -706,7 +706,10 @@ sub operand_callee {
   $up = $up->parent if $up && $up->isa('PPI::Statement');
   return () if !$up || !$up->isa('PPI::Structure::List');
   my $p = $up->sprevious_sibling;
-  return $p && $p->isa('PPI::Token::Word') ? ($p, _comma_count($tok)) : ();
+  return () if !$p || !$p->isa('PPI::Token::Word');
+  my $arrow = $p->sprevious_sibling;
+  return () if $arrow && $arrow->isa('PPI::Token::Operator') && $arrow->content eq '->';   # a method
+  return ($p, _comma_count($tok));
 }
 
 # Whose operand is FIRST .. LAST?  Returns (WAY), or (undef, F, L) = the

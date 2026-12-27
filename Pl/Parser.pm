@@ -9037,6 +9037,20 @@ sub _process_include_statement {
         # interpolating with variables → fall through to the expression path
       }
 
+      # `require(File::Basename);' names a MODULE (#2782), as it does inside an
+      # expression: that reading is ExprToCL's.
+      my @arg = grep { !$_->isa('PPI::Token::Whitespace') } @tokens;
+      if (@arg == 1 && $arg[0]->isa('PPI::Structure::List')
+          && $arg[0]->content =~ /\A\(\s*[^\W\d]\w*(?:::\w+)*\s*\)\z/) {
+        my ($head) = grep { $_->isa('PPI::Token::Word') } $stmt->schildren;
+        if (my $form = $self->_parse_expression([$head, @arg])) {
+          $form =~ s/^[ \t]+//;
+          $self->_emit($wrap->($form));
+          $self->_emit("");
+          return;
+        }
+      }
+
       # Otherwise, parse as expression (runtime)
       # Use the parser's _parse_expression method
       my $expr_cl = $self->_parse_expression(\@tokens);

@@ -4186,7 +4186,9 @@ sub handle_subcalls {
     # and `return (A, B);` keeps its `(p-return A B)`.
     next if $func_name eq 'return'
          && grep { ref($_) eq 'PPI::Token::Operator' && $_->content =~ /^(?:,|=>)$/ } @$e[$i + 2 .. $#$e];
-    if (($func_name eq 'open' || $func_name eq 'sysopen') && $self->has_environment) {
+    # (`$o->open(zz, yy)' names a method, whose list holds no handle, #2782)
+    my $is_method = $i > 0 && $self->is_arrow_op($e->[$i - 1]);
+    if (($func_name eq 'open' || $func_name eq 'sysopen') && $self->has_environment && !$is_method) {
       # Peek at first argument - if it's a bareword, register it as filehandle
       my @list_children = $next->children();
       if (@list_children) {
@@ -4253,7 +4255,7 @@ sub handle_subcalls {
     # right answer only by ACCIDENT: the paren-less site registered FOO as a
     # handle, and the leaf emitter then spelled every later FOO as a bareword.
     $self->_read_star_slot_bareword($func_name, $c_ids)
-      if @$c_ids && $self->has_environment;
+      if @$c_ids && $self->has_environment && !$is_method;
 
     $self->add_child_to_node($top_id, $node_id);
     if (defined $paren_fh_id) {
@@ -6307,16 +6309,11 @@ sub _strict_subs_here {
 # THE reading of a bareword in the `*` (filehandle) slot of a prototyped call
 # — `open FH, …`, `opendir DH, …`, and a user `sub fh (*) {…}` alike.
 #
-# perl's rule, probed against 5.40.3 — and the two halves of the `*` family do
-# NOT agree, which is the whole reason this reads the prototype record and not
-# just the word:
-#   * for a BUILTIN handle slot the bareword is ALWAYS the handle, even when a
-#     sub of that name is declared: `sub FILE1 () {42}; tell FILE1` is -1, the
-#     unopened handle, not 42 (t/comp/parser.t's very shape);
-#   * for a USER `(*)` sub a DECLARED name is CALLED (`sub FOO {…}; fh FOO`
-#     is `fh("FOO-called")`), and any other bareword arrives as its NAME in a
-#     plain string — even when the handle is open (`open(G,…); fh G` is
-#     SCALAR "G", never a glob).
+# perl's rule, probed against 5.40.3 (Pl::Bareword's slots `star', `file' and
+# `user_star'): a sub known here is CALLED in every one of them.  Any other word
+# is the handle in a BUILTIN's slot, and in a USER sub's it arrives as its NAME
+# in a plain string -- even when the handle is open (`open(G,…); fh G` is SCALAR
+# "G", never a glob).
 #
 # The two also differ in what PCL must EMIT, because the consumers differ: a
 # builtin slot is a runtime macro that quotes the bareword itself
