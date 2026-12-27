@@ -2535,11 +2535,7 @@ sub _subscript_key_cl_list {
 
   # Special case: single qw// token — expand into individual quoted strings
   if (@tokens == 1 && ref($tokens[0]) =~ /QuoteLike::Words/) {
-    my $raw = $tokens[0]->content;      # e.g. "qw/b d/" or "qw(b d)"
-    $raw =~ s/^qw\s*\S//;              # strip "qw" + opening delimiter
-    $raw =~ s/\S$//;                   # strip closing delimiter
-    my @words = grep { $_ ne '' } split /\s+/, $raw;
-    return map { "\"$_\"" } @words;
+    return map { Pl::ExprToCL::cl_string_literal($_) } $tokens[0]->literal;
   }
 
   # General case: split on commas and evaluate each group

@@ -2806,6 +2806,13 @@ without the backslash, and backslash-NEWLINE is one of them: `"a\<newline>b"`
 is `a<newline>b` (s499k, task #2470; a single-quoted string keeps the
 backslash).
 
+**3.2g3 A single-quoted body (normative, s556k, #8620).**  In `'...'`, `q`, the
+words of `qw`, `qx'...'` and an `s'''` replacement a backslash is dropped
+before the construct's OWN opening and closing delimiter and before a
+backslash; every other backslash stays, and an unescaped nested bracket pair
+is text.  Example: `q{a\}b\)c\\d}` is `a}b\)c\d`.  A here-doc `<<'EOT'` has no
+escapes at all.  The one reader is `Pl::InterpScan::single_quoted_value`.
+
 A REGEX literal runs the same modifier machine (Pl::CaseMods, s521b, task
 #3510) where the literal is compiled, never at run time: a group covers the
 pattern's RAW text (`\n` `\.` stay escapes, which `\Q` then quotes) with an

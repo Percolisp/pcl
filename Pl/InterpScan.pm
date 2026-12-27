@@ -302,6 +302,24 @@ sub escape_skip {
   return (!$opt{in_regex} && substr($text, $pos + 1, 1) eq 'c') ? 3 : 2;
 }
 
+# THE VALUE of a single-quoted body (`'…'', `q{…}', a word of `qw', `qx'…'',
+# an s''' replacement): perl takes the backslash from the construct's own
+# delimiters and from a backslash, and keeps every other one (toke.c scan_str,
+# then tokeq; #8620).  A NESTED unescaped bracket pair is text as it stands.
+# Not a here-doc's (`<<'E'' has no escapes) and not a pattern's.
+sub single_quoted_value {
+  my ($body, $open, $close) = @_;
+  $body =~ s/\\([\\\Q$open$close\E])/$1/g;
+  return $body;
+}
+
+# The inverse: TEXT as a '…' source that single_quoted_value reads back.
+sub single_quoted_source {
+  my ($text) = @_;
+  $text =~ s/([\\'])/\\$1/g;
+  return "'$text'";
+}
+
 # ── Single-reference entry (for callers that run their own outer loop,
 #    e.g. StringInterpolation's literal/case-mod walk) ─────────────────────
 # $pos must be at the sigil.  Returns the event, or undef when the text at

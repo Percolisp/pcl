@@ -56,6 +56,7 @@ use Pl::OpcodeTree;
 use Pl::PExpr::Config;
 use Pl::PExpr::TokenUtils;
 use Pl::Bareword ();
+use Pl::InterpScan ();
 use Pl::PExpr::StringInterpolation;
 
 
@@ -959,7 +960,7 @@ sub parse {
 
       for my $word (@words) {
         # Create a string token for each word
-        my $str_token = PPI::Token::Quote::Single->new("'$word'");
+        my $str_token = PPI::Token::Quote::Single->new(Pl::InterpScan::single_quoted_source($word));
         my $word_id = $self->make_node($str_token);
         $self->add_child_to_node($progn_id, $word_id);
       }
@@ -7470,7 +7471,8 @@ sub _command_body {
   my $sec = $tok->{sections} && $tok->{sections}[0]
     or die "PCL internal: qx token without a section: " . $tok->content . "\n";
   my $body = substr($tok->content, $sec->{position}, $sec->{size});
-  return ($body, (($sec->{type} // '') eq q{''}) ? 0 : 1);
+  return ($body, 1) if ($sec->{type} // '') ne q{''};
+  return (Pl::InterpScan::single_quoted_value($body, q{'}, q{'}), 0);
 }
 
 # THE one lowering for every command-capture spelling: `` `CMD` ``, every
@@ -7504,8 +7506,7 @@ sub _make_command_node {
   } else {
     # qx'…': the body is literal, so it must not travel as a double-quoted
     # token — a `$` in it would be interpolated by whoever reads it next.
-    (my $esc = $cmd) =~ s/([\\'])/\\$1/g;
-    $cmd_id = $self->make_node(PPI::Token::Quote::Single->new("'$esc'"));
+    $cmd_id = $self->make_node(PPI::Token::Quote::Single->new(Pl::InterpScan::single_quoted_source($cmd)));
   }
 
   my $pkg = $self->has_environment

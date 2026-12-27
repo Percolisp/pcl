@@ -11,6 +11,9 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s556k (2026-12-27, Opus agent) -- four small ones of draw round 1; generation v2-25850
+- **a backslashed delimiter inside `q{}`, `qw`, `qx''`** (#8620): the value of a single-quoted body is `Pl::InterpScan::single_quoted_value(BODY, OPEN, CLOSE)` and nothing else (its inverse `single_quoted_source` writes a text as `'...'`); a here-doc `<<'E'` and a pattern have no such rule -> ir-spec 3.2g3; a PATTERN's or an `s///e` code's escaped non-bracket delimiter is #8810.
+
 ## s556g (2026-12-27, Opus agent) -- what is true while a file loads (#8621 #8654 #8659 #8629 #3201); generation v2-25700
 
 - **`$INC{NAME}` is written before the file is compiled and is the ONLY recursion guard** (`*p-loading-modules*` is gone) -> ir-spec 9.0e.

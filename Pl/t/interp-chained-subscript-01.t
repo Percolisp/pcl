@@ -30,7 +30,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 21;
+plan tests => 22;
 
 sub run_cl {
     my ($code) = @_;
@@ -254,3 +254,26 @@ print "$_\n" for @r;
 PL
     "b1acdefghijkl\na1b1a2cdefghijkl\na1k1jl\nUS\$1.00 a\$2 \$1 \$acdefghijkl\n"
   . "a1b1c1d1e1f1g1h1i1j1k1l1\na[0]b{k}cdefghijkl\na\t2a\\1cdefghijkl\na\n1cdefghijkl\n");
+
+# #8620: the VALUE of a single-quoted body has one answerer
+# (Pl::InterpScan::single_quoted_value): the backslash goes before the
+# construct's own delimiters and before a backslash, every other one stays.
+test_cl('q, qw, s\'\'\' and qx\'\' drop the backslash of their own delimiters only', <<'PL', <<'OUT');
+our %h = ('a)b' => 1, x => 3); use constant { q!k! => q!v\!w! }; use constant K2 => q(v\)w);
+print join("|", q{a\}b}, q{a{\}b}c}, q(a\)b\(), q[a\[b\]\\c], q<a\>b\<c>, q!a\!b!, q/a\/b/, q#a\#b#, q'a\'b', q"a\"b", q xa\xbx), "\n";
+print join("|", q{\'}, q{a\nb}, q{a\\\}b}, q{a\\\\b}, q(a\}b), q{\{\}}, q{a\\}, 'a\'b', 'a\\\'b', 'a\"b'), "\n";
+print join("|", k, K2, $h{q(a\)b)}, q!a\!b! eq 'a!b' ? 1 : 0, length q(\)\)), eval q{ q(a\)b) . "\}" }, eval q( 'x\)y' )), "\n";
+print join("|", qw{a\{b c\}d}, qw(a\\\\b), qw(a\'b \n), qw!a\!b c\\d!), "\n";
+{ local $h{q(a\)b)} = 9; print $h{'a)b'} } { local @h{qw(a\)b x)} = (7, 8); print join ",", map { "$_=$h{$_}" } sort keys %h } print "\n";
+(my $t = "a'b") =~ s'a\'b'c\'d\\$1\n'; print $t, " ", qx'echo x\'y\'', <<'EOT';
+\' \\ \}
+EOT
+PL
+a}b|a{}b}c|a)b(|a[b]\c|a>b<c|a!b|a/b|a#b|a'b|a"b|axb
+\'|a\nb|a\}b|a\\b|a\}b|{}|a\|a'b|a\'b|a\"b
+v!w|v)w|1|1|2|a)b}|x)y
+a{b|c}d|a\\b|a\'b|\n|a!b|c\d
+9a)b=7,x=8
+c'd\$1\n xy
+\' \\ \}
+OUT

@@ -7282,7 +7282,7 @@ sub gen_substitution_form {
   # a register reference.  Only `\'` and `\\` are unescaped, as in '…'.
   if (!_delim_interpolates($rdelim)) {
     return ['p-subst', ':pat', $match_form, ':rep',
-            ['lambda', ['list'], _cl_string_literal_form(_unescape_sq($subst))],
+            ['lambda', ['list'], _cl_string_literal_form(Pl::InterpScan::single_quoted_value($subst, q{'}, q{'}))],
             @tail];
   }
 
@@ -7330,27 +7330,6 @@ sub _take_dq_escape {
     return (_process_dq_escape($tok), 1 + length($tok));
   }
   return ('\\', 1);   # lone trailing backslash
-}
-
-# Escape-process a SINGLE-QUOTED s/// replacement: only `\'` and `\\` mean
-# anything, everything else — `\t`, `\n`, `\1` — is the backslash and the
-# character (probed 5.40.3).  Same rule '…' itself follows.
-sub _unescape_sq {
-  my ($str) = @_;
-  my $out = '';
-  my $i = 0;
-  my $n = length $str;
-  while ($i < $n) {
-    my $c = substr($str, $i, 1);
-    if ($c eq '\\' && $i + 1 < $n && substr($str, $i + 1, 1) =~ /^['\\]\z/) {
-      $out .= substr($str, $i + 1, 1);
-      $i += 2;
-      next;
-    }
-    $out .= $c;
-    $i++;
-  }
-  return $out;
 }
 
 # The digit of the `\N` back-reference that starts at the backslash at position
@@ -7590,7 +7569,7 @@ sub _splice_interp_heredocs {
       if (defined $ind && length $ind) { s/^\Q$ind\E// for @body }
     }
     my $lit = join '', map { "$_\n" } @body;
-    if (defined $sq) { $lit =~ s/([\\'])/\\$1/g; $lit = "'$lit'" }
+    if (defined $sq) { $lit = Pl::InterpScan::single_quoted_source($lit) }
     else             { $lit =~ s/([\\"])/\\$1/g; $lit = "\"$lit\"" }
     my $var = '$__pcl_hd_' . scalar(@hoist);
     push @hoist, "my $var = $lit;";
@@ -7822,12 +7801,11 @@ sub _decode_escape {
 # charname 'NAME'": the transpile dies with it (a string eval's text: $@).
 our $CHARNAMES;
 my %CHARNAME_CACHE;
-sub _perl_sq { my ($s) = @_; $s =~ s/(['\\])/\\$1/g; return "'$s'" }
 sub charname_string {
   my ($name) = @_;
   my $opt = $CHARNAMES // { words => [], alias => [] };
   my @words = (':full', ':short', grep { !/\A:(?:full|short)\z/ } @{ $opt->{words} });
-  my $args = join(', ', map { _perl_sq($_) } @words);
+  my $args = join(', ', map { Pl::InterpScan::single_quoted_source($_) } @words);
   $args .= ", ':alias' => { " . join(', ', map { "$_->[0] => $_->[1]" } @{ $opt->{alias} }) . ' }'
     if @{ $opt->{alias} };
   my $key = "$args\0$name";
@@ -7872,9 +7850,11 @@ sub charnames_options {
           my ($k, $op, $v) = splice(@t, 0, 3);
           shift @t if @t && $t[0]->isa('PPI::Token::Operator') && $t[0]->content eq ',';
           last unless $op->content eq '=>' || $op->content eq ',';
-          my $kp = $k->isa('PPI::Token::Quote') ? _perl_sq($k->string)
-                 : $k->isa('PPI::Token::Word')  ? _perl_sq($k->content) : undef;
-          my $vp = $v->isa('PPI::Token::Quote')  ? _perl_sq($v->string)
+          my $text = sub { my ($s) = Pl::PExpr::TokenUtils::literal_value($_[0]);
+                           return defined $s ? Pl::InterpScan::single_quoted_source($s) : undef };
+          my $kp = $k->isa('PPI::Token::Quote') ? $text->($k)
+                 : $k->isa('PPI::Token::Word')  ? Pl::InterpScan::single_quoted_source($k->content) : undef;
+          my $vp = $v->isa('PPI::Token::Quote')  ? $text->($v)
                  : $v->isa('PPI::Token::Number') ? $v->content : undef;
           push @alias, [$kp, $vp] if defined $kp && defined $vp;
         }
@@ -8064,44 +8044,14 @@ sub convert_perl_string_form {
 sub quote_text {
   my ($str, $unicode) = @_;
 
-  # Determine quote type and extract content
-  my $quote_char;
-  my $content;
-
-  if ($str =~ /^'(.*)'$/s) {
-    # Single-quoted: no escape processing except \\ and \'
-    $content = $1;
-    $content =~ s/\\'/'/g;
-    $content =~ s/\\\\/\\/g;
-    return $content;
-  }
-  elsif ($str =~ /^"(.*)"$/s) {
-    # Double-quoted: process Perl escapes
-    $content = $1;
-  }
-  elsif ($str =~ /^qq\s*\{(.*)\}$/s || $str =~ /^qq\s*\((.*)\)$/s ||
-         $str =~ /^qq\s*\[(.*)\]$/s || $str =~ /^qq\s*<(.*)>$/s) {
-    # qq{}, qq(), qq[], qq<> style (optional whitespace between qq and delimiter)
-    $content = $1;
-  }
-  elsif ($str =~ /^qq\s*(.)(.*)(\1)$/s) {
-    # qq/.../ or qq '...' style (optional whitespace between qq and delimiter)
-    $content = $2;
-  }
-  elsif ($str =~ /^q\s*\{(.*)\}$/s || $str =~ /^q\s*\((.*)\)$/s ||
-         $str =~ /^q\s*\[(.*)\]$/s || $str =~ /^q\s*<(.*)>$/s) {
-    # q{}, q(), q[], q<> style - like single-quoted, no interpolation (optional whitespace)
-    $content = $1;
-    $content =~ s/\\\\/\\/g;    # only \\ is special in q{}
-    return $content;
-  }
-  elsif ($str =~ /^q\s*(.)(.*)(\1)$/s) {
-    # q/.../ or q '...' style (optional whitespace between q and delimiter)
-    $content = $2;
-    $content =~ s/\\\\/\\/g;
-    return $content;
-  }
-  else { return undef }
+  # The operator, the two delimiters and what stands between them.
+  my ($op, $open, $content, $close) =
+      $str =~ /\A(['"])(.*)\1\z/s ? ($1 eq '"' ? 'qq' : 'q', $1, $2, $1)
+    : $str =~ /\A(qq?)\s*(\S)(.*)(\S)\z/s ? ($1, $2, $3, $4)
+    : return undef;
+  my %closer = ('{' => '}', '(' => ')', '[' => ']', '<' => '>');
+  return undef if $close ne ($closer{$open} // $open);
+  return Pl::InterpScan::single_quoted_value($content, $open, $close) if $op eq 'q';
 
   # Escapes and the case-changing escapes, in ONE scan of the source (#2441)
   return _apply_case_escapes($content,

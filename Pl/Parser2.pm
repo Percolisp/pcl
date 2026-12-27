@@ -17251,9 +17251,7 @@ sub _local_key_list {
   my ($self, $sub, $open, $stmt) = @_;
   my @t = Pl::Stmt::flat_children($sub);
   if (@t == 1 && ref($t[0]) =~ /QuoteLike::Words/) {
-    (my $raw = $t[0]->content) =~ s/^qw\s*\S//;
-    $raw =~ s/\S$//;
-    return map { "\"$_\"" } grep { $_ ne '' } split /\s+/, $raw;
+    return map { Pl::ExprToCL::cl_string_literal($_) } $t[0]->literal;
   }
   return map { $self->_local_key_form($_, $open, $stmt) } Pl::Stmt::subscript_key_groups($sub);
 }

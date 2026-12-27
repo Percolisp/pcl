@@ -2,6 +2,10 @@
 
 Append new entries at the top. One section per session.
 
+## Session s556k (Opus 5.6 agent, 2026-12-27) -- four small ones of draw round 1 (#8620 #8653 #8628 #8630)
+
+**#8620**, a backslashed delimiter inside a single-quoted body: a table of 120 lines (base wrong in 49 single-quoted ones, tree 0).  Five places answered the question on their own: the two `q` arms and the `'...'` arm of `quote_text`, `_unescape_sq` (the `s'''` replacement), and the re-wrapping of `qw` words as `'WORD'` without escaping (`qw(a\'b)` lost its backslash, `qw(a\\\\b)` one of two); `qx'...'` answered it not at all; `local @h{qw(...)}` read the raw text.  All ask `Pl::InterpScan::single_quoted_value` now.  Left: a pattern's, a substitution's and `s///e` code's escaped non-bracket delimiter (#8810).
+
 ## Session s556g (Opus 5.6 agent, 2026-12-27) -- module loading: `%INC` during the load, the package of a package-less file, `use` inside `use`, `use lib` paths at transpile time
 
 The table is 106 small programs, each run on a cold and on a warm module cache (`scratch/s556g`, perl / base / tree); it was written before the fixes and the batch was resumed after the kill of 07:31.
