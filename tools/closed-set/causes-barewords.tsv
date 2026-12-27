@@ -1,0 +1,23 @@
+# causes-barewords.tsv -- the cause of each differing cell of the table barewords (barewords.pl; s556s1, #7073).
+# KEY <TAB> FIELD=REGEX[;FIELD=REGEX] <TAB> class <TAB> CELLS (how many differing cells the line stands for) ; the FIRST matching line wins.
+# perl's rule for every cell: toke.c yyl_just_a_word / S_intuit_method, op.c's `*' slots; the slots as data: Pl/Bareword.pm %SLOT.
+#8603	name=^b_(none|unary|list)$;shape=^(goto|last|next|require|open_dup|select)$	WORD	10
+#8600	name=^b_list$	CONTEXT	27
+#2015	shape=^(strict-)?(bless|tie)(_paren)?$	CLASS	85
+#8537	shape=^sort_	SORT	48
+#8603	name=^b_none$	WORD	2
+#1291	name=^(sub|import|pkg_sub|handle_sub);shape=^(strict-)?(close|close_bare|tell|eof|fileno|binmode|open_new|readline_f|select)$	HANDLE	59
+#8602	name=^below;shape=^strict-close$	HANDLE	1
+#8601	shape=^(strict-)?(indir|new|stmt_scalar)	METHOD	39
+#1436	shape=^postderef$	WORD	11
+#8602	name=^(none|below|other|pkg|handle_lower);shape=^(strict-)?(print(_paren|_list|_lone|_plone|_minus|f)?|ftest)$	HANDLE	71
+#640	name=^handle_sub$	HANDLE	8
+#5701	shape=^print_plone$	HANDLE	1
+#6500	name=^(sub|import|const);shape=^(strict-)?print	HANDLE	22
+#6500	shape=^print_op$	HANDLE	7
+#5124	name=^other_	PACKAGE	91
+#495	shape=^(strict-)?star	HANDLE	19
+#398	shape=^defined$	WORD	5
+#530	name=^handle_	HANDLE	54
+#1682	shape=^(plus|minus|goto)$	WORD	16
+#6698	name=^import_	IMPORT	9

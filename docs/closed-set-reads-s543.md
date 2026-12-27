@@ -503,3 +503,14 @@ No instrument that reads only STDOUT sees that; the table compares STDERR.
 transpiles it on every `runpcl`, 60 to 200 s; one warm-up at `gen` and the module cache make it a few seconds.
 
 **The sum is 11,548 cells in nine tables** (10,796 + 752).
+
+## s556s1: what a bare WORD is (2026-12-27; the table `barewords`, #7073)
+
+`tools/closed-set/barewords.pl`: 27 rows, WHAT IS KNOWN of a word (nothing, in four spellings; a sub above, in four spellings and three prototypes;
+a constant; a sub only below; another package's sub; an import by glob; an open handle; a handle and a sub; a package; a package and a sub; a
+builtin of arity 0, 1 and list), x 108 SLOTS (an operand, an operator's side, a list element, a statement, `=>`, a subscript, print's slot, a
+builtin's handle slot, a user's `*` slot, filetest and stat, class of bless / tie, invocant, indirect object, sort, `{`, label), some also under
+`strict`.  Every cell prints the value AND how often the sub ran, so a call that perl does not make differs though the value agrees.  perl accepts
+3,241 of the 3,828 cells.
+
+    BEFORE (d713f3330, v2-25300): barewords: 2,656 of 3,241 identical (585: 286 loud, 285 silent, 14 dropped statements)
