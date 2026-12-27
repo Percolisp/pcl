@@ -1470,6 +1470,15 @@ of `" $s "`, an array piece is joined with spaces (`<@dirs>`: several
 patterns); `<...>` that holds a simple scalar or a filehandle name is a
 readline, not a glob.
 
+**`glob`'s word split (normative, s556l, #490).**  The words are perl's
+csh_glob words, separated by C's isSPACE.  A `'...'` or `"..."` run and a
+backslashed character join a word; the quotes, and a backslash that protects a
+quote, are removed; what stood between quotes still globs.  `""` is one empty
+word.  A quote nothing closes ends the splitting: the last word is then the
+WHOLE argument, trimmed, quotes kept.  `File::Glob::bsd_glob` does not split
+and keeps quotes.  Example: `glob('"a b" c')` is `a b` and `c`;
+`glob("don't x")` is `don't x`.  The one splitter: `%p-glob--split-words`.
+
 **A restricted hash is a hidden tie (normative, s514e, task #3163).**  A tie
 record carries a HIDDEN flag (`builtin::hide_tie(\%h)`); `tied` answers undef
 for a hidden tie and `builtin::hidden_tie_object(\%h)` answers its object (undef

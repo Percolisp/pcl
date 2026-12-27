@@ -146,6 +146,23 @@ my $ok = eval { require NoXsPcl; 1 };
 row('no artifact', $ok ? 'loaded' : ($@ =~ /\ACan't locate/ ? 'dies-locate' : "other: $@"));
 P
 
+# #490 (s556l): CORE::glob and <...> split their argument as csh_glob does --
+# quotes and backslashes join a word and are removed, the text between them
+# still globs, an unclosed quote makes the whole argument one word.  bsd_glob
+# never splits and keeps the quotes.  FreeDesktop::Icons writes <"$base/$dir/*">.
+compare_lines(<<'P', 'csh_glob quoting');
+use File::Glob ();
+sub g { row($_[0], map { "[$_]" } glob($_[0])) }
+g($_) for (q(./"TEST"), '"sp ace.txt"', "'sp ace.txt' a.c", 'sp\ ace.txt', '"*.txt"', '"sp "*', "'a.?'", '"sub"/*.txt', '"n o', "don't  x1 ",
+    'x1 "a b', '""', '"" a.c', '" "', '\"q', '"q\"q"', "'q\\'q'", 'st\*r', '"st\*r"', '{"sp ace.txt",a.c}', '"{a,b}.txt"', 'a"b c"d',
+    '\\\\"a b"', 'x\\', "a.c\x0bB.c", 'nope* "no pe"');
+{ local $ENV{HOME} = '/ho me'; g('"~/x"'); g('\~') }
+{ my ($base, $dir) = ('.', 'sub'); row('angle', <"$base/$dir/*.txt">); my $s = 'sp ace'; row('angle space', <"$s".txt>);
+  my @l; while (my $f = <"sp ace.txt" a.*>) { push @l, $f; last if @l > 9 } row('iter', @l) }
+row('bsd', File::Glob::bsd_glob('"a b"'), File::Glob::bsd_glob('sp ace.txt'));
+row('csh', File::Glob::csh_glob('"a b" a.c'));
+P
+
 # 4. bsd_glob in SCALAR context answers the LAST element, never the count
 # (#3246, s515c: Path-Tiny basic.t computes tilde expansion this way).
 compare_lines(<<'P', 'bsd_glob scalar');

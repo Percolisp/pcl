@@ -31798,18 +31798,62 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                           (sb-posix:syscall-error () nil)))))
         (if home (concatenate 'string home rest) pat))))
 
+(defparameter +p-glob-blanks+
+  (coerce '(#\Space #\Tab #\Newline #\Vt #\Page #\Return) 'string)
+  "C's isSPACE, the blanks csh_glob splits at.")
+
+(defun %p-glob-space-p (c)
+  "Is C a blank between two patterns of a glob?"
+  (find c +p-glob-blanks+))
+
+(defun %p-glob--quoted-run (pat i out)
+  "The quoted run opened by the quote at PAT[I]: write its text to OUT, without
+   the quotes, and return the index after the closing one, or NIL when nothing
+   closes it.  A backslash before the SAME quote is dropped; any other stays
+   for bsd_glob's own quoting, so `\"a\\*\"' holds a literal star."
+  (let ((q (char pat i)) (n (length pat)) (j (1+ i)))
+    (loop
+     (when (>= j n) (return nil))
+     (let ((c (char pat j)))
+       (cond ((char= c q) (return (1+ j)))
+             ((and (char= c #\\) (< (1+ j) n))
+              (unless (char= (char pat (1+ j)) q) (write-char c out))
+              (write-char (char pat (1+ j)) out)
+              (incf j 2))
+             (t (write-char c out) (incf j)))))))
+
 (defun %p-glob--split-words (pat)
-  "perl's glob takes a WHITESPACE-SEPARATED LIST of patterns, not one pattern:
-   `glob(\"a b\")` is two results and `glob(\"/etc/pass* /nope\")` is three
-   (probed).  bsd_glob is invoked once per word, which is what makes the
-   no-wildcard rule below a per-WORD rule.  An empty or all-blank pattern has
-   no words and yields nothing, as perl does."
-  (let ((words nil) (start nil) (n (length pat)))
-    (dotimes (i n)
-      (let ((blank (member (char pat i) '(#\Space #\Tab #\Newline #\Return #\Page))))
-        (cond ((and blank start) (push (subseq pat start i) words) (setf start nil))
-              ((and (not blank) (null start)) (setf start i)))))
-    (when start (push (subseq pat start n) words))
+  "perl's csh_glob (File::Glob's Glob.xs), the ONE splitter: PAT is a list of
+   patterns separated by blanks, `glob(\"a b\")' is two.  A '..' or \"..\" run and
+   a backslashed character join a word, and the quotes are removed; what stood
+   between them still globs (`\"*.c\"' matches a.c).  `\"\"' is an empty word.
+   A quote nothing closes ends the splitting: the last word is then the WHOLE
+   of PAT, trimmed, its quotes kept (glob(\"don't x1\") is that text).  An
+   empty or blank PAT has no words (#450 #490, ir-spec `glob''s word split)."
+  (let ((words nil) (out (make-string-output-stream)) (in-word nil)
+        (i 0) (n (length pat)))
+    (loop while (< i n) do
+          (let ((c (char pat i)))
+            (cond ((%p-glob-space-p c)
+                   (when in-word
+                     (push (get-output-stream-string out) words)
+                     (setf in-word nil))
+                   (incf i))
+                  ((or (char= c #\") (char= c #\'))
+                   (setf in-word t
+                         i (or (%p-glob--quoted-run pat i out)
+                               (return-from %p-glob--split-words
+                                 (nreverse
+                                  (cons (string-trim +p-glob-blanks+ pat)
+                                        words))))))
+                  ((and (char= c #\\) (< (1+ i) n))
+                   (let ((d (char pat (1+ i))))
+                     (unless (or (char= d #\") (char= d #\')) (write-char c out))
+                     (write-char d out)
+                     (setf in-word t)
+                     (incf i 2)))
+                  (t (write-char c out) (setf in-word t) (incf i)))))
+    (when in-word (push (get-output-stream-string out) words))
     (nreverse words)))
 
 ;;; THE ONE GLOB ENGINE (task #3160, s514e).  perl's glob IS bsd_glob(3)
