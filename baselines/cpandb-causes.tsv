@@ -25,6 +25,7 @@
 # s555z (2026-12-26): Beam-Emitter method-modifiers.t OUT again: MAIN-READY-187 (s555k, #6642) takes its peak on a warm cache from some 604 to 105 MB (its 8-run leg); right in 5 of 5 warm one-file runs here.
 # s555aa (2026-12-25), one-file runs, confined: Beam-Emitter t/listeners.t, Mojolicious-Plugin-CSRFDefender t/04-custom-template.t equal perl (#5101), 2 rows LEFT by edit.
 # s555ae (2026-12-26; one-file, confined, v2-25400): Test::Tester works (#6260); the two Test-Deep-Type rows re-keyed to NS:ns-caller-fidelity, every row but "checking depth" equals perl.
+# s556k (2026-12-27; one-file, confined, v2-25850): Net-ACME-Crypt.t re-keyed DIFF -> TIMEOUT, #8812 (all 8 rows equal perl at --timeout 900).
 cpandb/Archive-Any-Lite/t/40_symlinks.t	DIFF	4	LOUD	NS:ns-begin-installed-parse -- [listed; loud] constants imported through a tag that BEGIN code builds are read as calls (the detector announces it); an unbound Lisp variable, untidy
 cpandb/Beam-Emitter/t/leak.t	DIFF	1	NOTICE	NS:ns-xs -- [listed; silent] Test::LeakTrace is XS, so the file skips itself where perl runs it
 cpandb/Cn-Util/t/00-load.t	DIFF	18	LOUD	NS:ns-begin-installed-parse -- [listed; loud] `main::p(@data)`: the import installs `p` with the prototype (\[@$%&];%) through a computed glob name, so the call passes the list (third cause; #7528 fixed s555s)
@@ -47,7 +48,7 @@ cpandb/MooX-PluginRoles/t/10-moo-constructor-wrapping.t	DIFF	1	LOUD	NS:ns-builti
 cpandb/Net-ACME/t/Net-ACME-Challenge-Pending-http_01-Handler.t	DIFF	4	NOT-SUPPORTED	NS:ns-computed-goto -- [listed; loud] the key parser jumps by `goto` to a computed label
 cpandb/Net-ACME/t/Net-ACME-Challenge-Pending-http_01.t	DIFF	4	NOT-SUPPORTED	NS:ns-computed-goto -- [listed; loud] the key parser jumps by `goto` to a computed label
 cpandb/Net-ACME/t/Net-ACME-Challenge-Pending.t	DIFF	4	NOT-SUPPORTED	NS:ns-computed-goto -- [listed; loud] the key parser jumps by `goto` to a computed label
-cpandb/Net-ACME/t/Net-ACME-Crypt.t	DIFF	5	LOUD	NS:ns-live-stash-hashes -- [listed; loud] a TIMEOUT in the first run, it ends since: a table of `use constant` names is walked through the stash and no value is a constant
+cpandb/Net-ACME/t/Net-ACME-Crypt.t	TIMEOUT	-	TIMEOUT	UNREDUCED #8812 -- [new; loud] makes an RSA key in pure perl and passes the 60 s limit on a warm cache; identical to perl with a long limit; was ns-live-stash-hashes (#8628, fixed by s556k)
 cpandb/Net-ACME/t/Net-ACME-HTTP.t	DIFF	2	NOT-SUPPORTED	NS:ns-computed-goto -- [listed; loud] the key parser jumps by `goto` to a computed label
 cpandb/Net-ACME/t/Net-ACME.t	DIFF	2	NOT-SUPPORTED	NS:ns-computed-goto -- [listed; loud] the key parser jumps by `goto` to a computed label
 cpandb/Net-ACME/t/t-lib-Test-Crypt.t	DIFF	2	NOT-SUPPORTED	NS:ns-computed-goto -- [listed; loud] the key parser jumps by `goto` to a computed label
