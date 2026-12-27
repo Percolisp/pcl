@@ -1344,6 +1344,5 @@ v2-24600.
   +9 % .. -27 %); ROUND 2 IS VOID -- I moved main (the base tree) to s556k and the agent rebased the other tree
   while it ran (Getopt-Long's output even differs).  A comparison leg takes its trees by SHA in worktrees of its
   own, never the live checkouts: the lesson.
-- -204 is pushed WITHOUT the CI read of -203 (in progress at the end): on the owner's word to end; the next session
-  reads both first.
+- CI of -203: GREEN (read 13:30, at the push of -204).  The CI run of the -204 push is the next session`s to read.
 - TRIAGE at the end: 6 ORDINARY silent wrongs open.  Hand-over: `resume-after-stop.md` (this directory).
