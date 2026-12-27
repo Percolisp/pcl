@@ -95,6 +95,12 @@ not-supported.md → only then probe.*
 - **`utime` answers the files CHANGED (sb-posix:utime without times answers -1 and signals nothing); `chmod` `chown` `unlink` `kill` always did** -> ir-spec "What `utime` answers", guard `fileio-02.t`.
 - **`utime`: only perl's OWN undef in BOTH times is "now", any other undefined time is 0**; the form decides, by `open`'s `%p-open-name-form`, and in `@_` a bare undef is the call's literal -> ir-spec; what the form does not see is NS:ns-utime-own-undef.
 
+## s556z (2026-12-27, Opus 5.6 agents) -- THE ROUND on MAIN-READY-197; no code; six CPAN samples still to run
+
+- **An element of an undef PARAMETER as a `for` / `map` / `grep` item dies since -178** (the raw-slot verdict does not see the vivification) -> #8690; it is the board's whole loss (Algorithm-Diff `oo.t`, 969 rows).
+- **A file that requires the harness from another package prints nothing since -197** (`op/my_stash.t`): `ns-require-caller-package`, no regression of the harness.
+- **The parse comparer is a standing tool**, `tools/parse-compare/run.sh OUTDIR` (5 minutes, confined): 1 of 13,926 statements differs, by Deparse.
+
 ## s556m (2026-12-27, Opus agent) -- the operator matrix, whole (#8539)
 - **does every operator answer as perl does for every kind of value and context**: `tools/closed-set/op-matrix.pl` (238 operators, 99,563 cells, 92.5 % identical or ruled, 138 operators with nothing left, baseline `baselines/op-matrix.tsv`; a standing sixteenth and `op-alias` in `run-all`); a rare new cause is a `ROW:<slug>` line with its reproducer in `op-matrix-keys.tsv`, never a task; not PCL's: `x` with 2**64-1 where perl itself runs out of memory (`perl-out-of-memory`); one new ordinary silent wrong, #8587 -- `docs/closed-set-reads-s543.md` "s556m"
 ## s556l (2026-12-27, Opus 5.6 agent) -- three open tasks draw round 1 met: `glob`'s quotes (#490), `pos()` inside s/// (#1457), the run-time charnames functions (#5643)

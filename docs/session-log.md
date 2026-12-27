@@ -195,6 +195,26 @@ The table is 106 small programs, each run on a cold and on a warm module cache (
 The second half: "now" was given to every undefined time the compiler kept raw.  Perl gives it only for its own undef in both slots; `p-utime` became a macro that reads the operand's form through `open`'s `%p-open-name-form` (#8587).  Unlike `open`, `utime` is wrapped (autodie, Time::HiRes), so a literal undef in `@_` counts too; on main both wrappers set the epoch for `utime(undef, undef, $f)`.
 Tables `t1.pl`, `t2.pl` (126 lines); the siblings `chmod`, `chown`, `unlink`, `kill` were right.
 
+## Session s556z (Opus 5.6 agents, 2026-12-27) -- THE ROUND on MAIN-READY-197 (`33a26b53f`, code `4364edb96`, v2-25400): companion, board, closed sets, parse comparer, five of eleven samples; UNFINISHED: six CPAN samples
+
+Killed once with the session (07:31) and resumed; stopped again at 13:20 by the end of the session.  What is left: `~/pcl-agent-scratch/s556/round11/STOP.md`.
+
+**The companion** (one exclusive window, 03:44 - 04:44): `--all --quick` **182 OK / 57 XDIFF / 234 DIFF of 528**, the full run with stamps **183 OK / 57 XDIFF / 238 DIFF** (10 TIMEOUT, 6 TRANSPILE,
+31 NOTAP; the three STALE and one DIFF verdicts of the raw run read on the edited registrations).  Every mover by one-file runs on the merges: s555m (-175) op/inccode.t; s555b (-177) op/studytied.t; s555w (-178) comp/hints.t,
+op/sub_lval.t, uni/overload.t 193; s555ac (-189) mro/isa_aliases.t, its _utf8 twin, mro/method_caching.t; s555aa (-192) op/runlevel.t; s556e (-196) op/magic.t;
+s555ae (-197) op/fork.t, uni/caller.t, uni/stash.t, and op/my_stash.t LOST whole (4 -> 0): it requires test.pl from `package Foo`, which PCL compiles in main (`ns-require-caller-package`).
+`uni/stash.t` 37 (`HARNESS #7671`) passes; the row stays as the shadow of the form B::CV::STASH ends, re-keyed.  s556l's lines for uni/fold.t, the re/subst files and pos.t (-200) are newer than this measurement and stand.
+
+**The CPAN board**: **745 PASS / 137 PARTIAL / 18 FAIL / 67 SKIP of 967, 112,321 ok / 1,120 not ok**; no file at its time limit.  One regression, 969 rows: `Algorithm::Diff->new` dies since s555w (-178) -- a `for` / `map` / `grep`
+over an element of an undef parameter, #8690, ordinary and loud (`docs/cpan-board-failure-review-s521.md` 0j).
+
+**The closed-set tables whole**, ten on this tree: **10,703 of 11,725** on the nine registered ones, NEW 0, FIXED 0; `place-cross` 4,966 of 6,126, cell for cell the study s556p5 (it had no causes file, so `run-all` calls all 1,160 NEW).
+
+**The parse comparer** is `tools/parse-compare/` now: the study's 200 files, **13,926 statements of 191 files compared, 1 differs**, Deparse's own rewriting (HTTP::Request::Common line 277, `index(...) != -1`); 0 are PCL's.
+
+**The samples**: **PWC-A 460 of 472** (458), **PWC-IN 237 of 242**, **PWC-FED 290 of 298**, **PWC-A2 120 of 124**, no mover; **CPAN-D 67 of 94, files 279 of 372** (60 / 266; M 24 of 34, O 43 of 60).
+CPAN-D's 12 NEW and 23 MOVED files are read but not yet run again alone: ten NEW are TIMEOUTs of a loaded box, one prints elapsed seconds.
+
 ## Session s556m (Opus 5.6 agent, 2026-12-27) -- the operator matrix, whole (#8539)
 
 Every operator of perl's table that the other tables leave open, x 30 values x 7 contexts: 99,563 cells, 86.5 % identical, 92.5 % identical or ruled, no differing
