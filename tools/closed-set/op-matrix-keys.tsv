@@ -1,0 +1,180 @@
+# op-matrix-keys.tsv -- why a cell of the whole operator matrix differs from perl (batch s556m, task #8539;
+# tools/closed-set/op-matrix.pl `keys', docs/closed-set-reads-s543.md "s556m").
+#
+#   KEY <TAB> FIELD=REGEX[;FIELD=REGEX...] <TAB> class <TAB> cells
+#
+# The FIRST matching line keys a cell.  FIELDS: name (the operator), shape (the values and the context), pclclass, id,
+# and the two answers: perl, pcl (`ok R=.. 1=.. 2=..' or `DIES ...', op-matrix.pl show), err.  KEYS: #N an open task,
+# NS:<id> of docs/not-supported.md, DECIDED:<topic> of docs/DECIDED.md, and
+# ROW:<slug> a RARE cause that is no task (docs/details-plan-s556.md 1c (3)): the lines below, each
+#   # ROW:slug <TAB> frequency <TAB> reproducer <TAB> perl prints <TAB> PCL prints <TAB> what it is
+# ROW:deref-dies-after-vivifying	rare	my $x; eval { local $$x }; print ref($x) || "undef", "\n"	SCALAR	undef	perl makes the array before it refuses the element, PCL refuses first
+# ROW:local-last-index	rare	my $r = [1, 2]; { local $#{$r} = 0 } print scalar(@$r), "\n"	1	(nothing: 255)	`local $#{...}` is a dropped statement
+# ROW:code-ref-of-a-glob	rare	open my $h, "<", $0; print ref(\&{$h}), "\n"	CODE	(nothing: 255)	`\&$g` of a GLOB reference is refused
+# ROW:prototype-of-a-reference	rare	print eval { prototype([]); 1 } ? "lives" : "dies", "\n"	dies	lives	prototype() of a reference that is no code
+# ROW:preinc-of-a-tied-scalar	rare	package T; sub TIESCALAR { bless [5] } sub FETCH { $_[0][0] } sub STORE { $_[0][0] = $_[1]; return } package main; tie my $t, "T"; my $r = ++$t; print $r // "undef", "\n"	6	undef	the value of `++$tied` is what STORE returned; the variable is right
+# ROW:repeat-nothing-hangs	rare	my $e = ""; my $r = $e x (2 ** 40); print length($r), "\n"	0	(nothing: 124)	an empty string is copied count times
+# ROW:repeat-count-beyond-64-bits	rare	my $e = "a"; my $r = eval { $e x 1e21 }; print defined $r ? length $r : "dies", "\n"	0	dies	the count is not clamped to an IV
+# ROW:srand-zero-but-true	rare	print srand("0 but true"), "\n"	0 but true	18446744073709551615	the seed is read by another rule than other numbers
+# ROW:vec-size-checked-first	rare	my $x = "a"; print eval { vec($x, -4, 12) } // "dies", "\n"	0	dies	with an offset out of range perl answers 0 before it looks at the size
+# ROW:substr-target-written-before-the-die	rare	my $x; eval { substr($x, 5, 1, "a") }; print defined $x ? "defined" : "undef", "\n"	defined	undef	perl makes the target a string before it refuses the offset
+# ROW:crypt-wide-salt	rare	print crypt("a", "\x{263a}b") // "undef", "\n"	*0	(nothing: 255)	a salt with a wide character is an invalid salt, not a fatal one
+# ROW:local-huge-index	rare	my $r = [1]; { local $r->[1e21] } print scalar(@$r), "\n"	1	(nothing: 1)	an index past every machine integer is clamped by perl, allocated by PCL
+# ROW:deref-as-a-place-vivifies	rare	my $r; keys(%$r) = 8; print ref($r) || "undef", "\n"	HASH	undef	`keys(%$undef) = N` makes the hash
+# ROW:local-element-of-undef	rare	my $r; { local $r->{a} = 1 } print ref($r) || "undef", "\n"	HASH	(nothing: 1)	`local` of an element of an undefined variable does not make the aggregate
+# ROW:unpack-scalar-stops-at-the-first-value	rare	print scalar(unpack("a t", "ab")), "\n"	a	(nothing: 255)	in scalar context perl does not read the template past the first value
+# ROW:unpack-of-a-wide-string	rare	print unpack("N", "\x{263a}bcdef"), "\n"	979526500	164188283748	the characters are taken for bytes in another way
+# ROW:split-by-a-value-that-is-empty-and-a-limit	rare	my $e = ""; print scalar(my @a = split $e, "abc", -1), "\n"	4	3	the trailing empty field is lost when the pattern is a VALUE (`split //` is right)
+# ROW:split-by-a-tied-or-overloaded-value	rare	package O; use overload q("") => sub { "b" }; package main; my $o = bless []; bless $o, "O"; print join("|", split $o, "abc"), "\n"	a|c	abc	the pattern's value is not asked for
+# ROW:sort-of-a-bareword-and-a-comma	rare	use constant KON => "KON"; print join(",", sort KON, "x"), "\n"	KON,x	x	the first item is dropped
+# ROW:range-end-beyond-64-bits	rare	my @r = eval { my $u = 18446744073709551615; $u .. 1 }; print @r ? "@r" : "dies", "\n"	-1 0 1	dies	an end out of the range of an integer dies
+# ROW:string-range-length-in-bytes	rare	my @r = ("0" .. "\x{263a}b"); print scalar(@r), "\n"	10000	100	perl ends at the LENGTH IN BYTES of the end's internal form
+# ROW:die-with-a-regexp-or-a-handle	rare	eval { die qr/a/ }; print ref($@) || "a string", "\n"	Regexp	a string	the reference in $@ becomes a string with "at FILE line N"
+# ROW:open-with-a-mode-perl-does-not-know	rare	print eval { open(my $h, "r", $0); 1 } ? "lives" : "dies", "\n"	dies	lives	perl dies "Unknown open() mode", PCL warns it on stderr and answers undef
+# ROW:tie-of-a-scalar-that-holds-a-reference	rare	package T; sub TIESCALAR { bless [] } sub FETCH { "tied" } package main; my $x = {}; tie $x, "T"; print ref($x) || $x, "\n"	tied	HASH	`tie $x` ties the HASH that $x refers to (announced); a capture variable as the operand is refused too
+# ROW:select-makes-its-operand-a-string	rare	package O; use overload q("") => sub { "a" }; package main; my $o = bless [], "O"; select($o, undef, undef, 0); no strict; print ref($o) || "a string", "\n"	a string	O	perl writes the operand's string into the variable
+# ROW:a-failed-open-makes-no-handle	rare	use Fcntl; my $h; sysopen($h, "missing.x", O_RDONLY); print ref($h) || "undef", "\n"	GLOB	undef	`opendir`, `sysopen` and `select($undef)` leave the variable undef where perl has made the glob
+# ROW:read-looks-at-the-handle-first	rare	my $u = \*NOSUCH; print eval { read($u, my $b, -1); 1 } ? "lives" : "dies", "\n"	dies	lives	perl refuses a negative length before it looks at the handle
+# ROW:read-empties-its-buffer	rare	my $b; read(NOSUCH, $b, 3); print defined $b ? "defined" : "undef", "\n"	defined	undef	a read from a closed handle makes an undefined buffer the empty string
+# ROW:sysseek-position-that-is-no-integer	rare	open(my $h, "<", $0); print eval { seek($h, "0.0", 0) } // "dies", "\n"	1	dies	a position held as a float or as the text of one is not made an integer (`seek` dies, `sysseek` answers undef)
+# ROW:syswrite-looks-at-the-offset-first	rare	print eval { syswrite(NOSUCH, "abc", 1, 9); 1 } ? "lives" : "dies", "\n"	lives	dies	a closed handle comes first in perl (undef), the offset's error in PCL
+# ROW:system-call-number-out-of-range	rare	print eval { umask(-1.5); 1 } ? "lives" : "dies", " ", eval { mkdir("d.x", 1e21) } // "dies", "\n"; rmdir "d.x"	lives 1	dies 0	a mode, a mask, an owner, flags or a time beyond the C type is refused (umask, sysopen) or the call fails (chmod, mkdir, utime, chown); perl takes its low bits
+# ROW:tty-test-of-a-descriptor-number	rare	my $fd = 0; my $r = -t $fd; print defined $r ? "asked" : "undef", "\n"	asked	undef	a number is a file DESCRIPTOR to -t; PCL looks for a handle of that name
+# ROW:chdir-to-a-handle	rare	opendir(my $d, "/"); print eval { chdir $d } // "dies", "\n"	1	dies	fchdir through a file or directory handle
+# ROW:process-id-of-an-overloaded-object	rare	package O; use overload "0+" => sub { 2 ** 22 + 1 }, fallback => 1; package main; my $o = bless []; bless $o, "O"; print getpgrp($o) == getpgrp(0) ? "of this process" : "asks for the number", "\n"	asks for the number	of this process	`getpgrp` and `getpriority` read an object as 0
+# ROW:localtime-of-a-negative-fraction	rare	print scalar(gmtime(-3.7)), "\n"	Wed Dec 31 23:59:56 1969	Wed Dec 31 23:59:57 1969	perl takes the floor of a time, PCL cuts the fraction off
+# ROW:require-of-a-negative-number	rare	print eval { require(-3.7); 1 } ? "lives" : "dies", "\n"	dies	lives	a negative number is taken for a version perl satisfies
+# ROW:do-file-of-nothing	rare	my $f; print eval { do $f; 1 } ? "lives" : "dies", "\n"	dies	lives	`do` of undef or of an empty string
+# ROW:eval-of-high-bytes	rare	my $r = eval "\xe9\xff"; print defined $r ? "a value" : "undef", "\n"	undef	a value	perl does not know the character, PCL reads a name
+# ROW:isa-with-a-constant-on-the-left	rare	use feature "isa"; no warnings; use constant K => "K"; my $k = "x"; my $r = (K isa ($k)); print "[$r]\n"	[]	(nothing: 255)	the statement is dropped
+# ROW:weaken-of-no-reference	rare	use Scalar::Util; my $x = 3; print eval { Scalar::Util::weaken($x); 1 } ? "lives" : "dies", "\n"	dies	lives	perl refuses to weaken what is no reference
+# ROW:weaken-answers-a-value	rare	my $r = []; no warnings; my @a = builtin::weaken($r); print scalar(@a), "\n"	0	1	weaken and unweaken answer the empty list in perl
+# ROW:undef-of-a-variable-as-a-foreach-item	rare	my $x = 1; for (undef($x)) { $_ = 5 } print $x // "undef", "\n"	5	undef	the item is the variable itself (a perl quirk)
+# ROW:substr-with-a-replacement-as-a-foreach-item	rare	my $x = "ab"; for (substr($x, 0, 1, "z")) { $_ = "w" } print "$x\n"	zb	wb	the item of a 4-argument substr is a copy in perl
+# ROW:readdir-of-no-directory-in-list-context	rare	my $n = 0; no strict; $n++ for readdir(STDIN); print "$n\n"	0	1	one undef instead of the empty list, as a foreach item list
+#
+# --- dereferences
+#1829	name=^(?:gelem|rv2gv)$;shape=^(?:aref|href|cref|sref|regex|object|overl);perl=DIES	DEREF	266
+NS:ns-strict-refs	name=^(?:gelem|rv2gv)$;perl=DIES;pcl=ok	DEREF	760
+#1571	name=^gelem$;shape=^fh\.word	VALUE	1
+#551	name=^rv2sv$;shape=^(?:negf|int3|uvmax|negz|e21|nan|inf);perl=DIES;pcl=ok	DEREF	42
+#2103	name=^rv2sv$;shape=^undef;perl=DIES;pcl=ok	DEREF	1
+NS:ns-strict-refs	name=^rv2sv$;perl=DIES;pcl=ok	DEREF	10
+#1638	name=^rv2sv$;shape=^(?:fh|dh)	DEREF	2
+ROW:deref-dies-after-vivifying	name=^rv2sv$;shape=^undef\.local	DEREF	1
+ROW:local-last-index	name=^av2arylen$;shape=local$	LOCAL	3
+#1593	name=^av2arylen$;shape=^(?:href|cref|sref|regex|fh|dh|object|overl);perl=DIES	DEREF	35
+NS:ns-strict-refs	name=^av2arylen$;perl=DIES;pcl=ok	DEREF	113
+ROW:code-ref-of-a-glob	name=^rv2cv$;shape=^(?:fh|dh)	DEREF	10
+ROW:prototype-of-a-reference	name=^prototype$;perl=DIES	REFUSAL	30
+#1683	name=^refgen$;shape=scalar$	CONTEXT	180
+# --- strings and patterns
+#2015	name=^bless$;shape=^\w+\.const	OPERAND	9
+DECIDED:ref-address	name=^(?:match|subst)$;shape=^(?:aref|href|cref|sref|fh|dh|object)\.	NOTFINDING	35
+#7098	name=^(?:trans|chop)$;shape=(?:^|\.)undef\.	VALUE	62
+#8538	name=^(?:sassign|aassign)$;shape=local$	LOCAL	240
+#7853	name=^(?:chop|undef|preinc|predec|postinc|postdec)$;shape=(?:^|\.)magic\.;perl=DIES	READONLY	79
+DECIDED:perl-undef-targmy	name=^undef$;shape=^topic\.scalar	NOTFINDING	1
+# --- arithmetic
+DECIDED:ref-address	name=^(?:preinc|predec|postinc|postdec)$;shape=^overl	NOTFINDING	20
+NS:ns-integers-unbounded	name=^(?:preinc|predec|postinc|postdec|multiply|add|subtract|lt|gt|le|ge|eq|ne|ncmp|negate|int|hex|abs|ceil|floor|cmpchain_and)$;shape=(?:big|uvmax|e21)\.	NUMBER	146
+ROW:preinc-of-a-tied-scalar	name=^(?:preinc|predec)$;shape=^tied	VALUE	8
+ROW:repeat-nothing-hangs	name=^repeat$;shape=^(?:undef|empty)\.;pcl=^$	HANG	6
+DECIDED:perl-out-of-memory	name=^repeat$;shape=^\w+\.uvmax;perl=^$	NOTFINDING	4
+ROW:repeat-count-beyond-64-bits	name=^repeat$;shape=^\w+\.(?:big|e21)\.;pcl=DIES	NUMBER	56
+NS:ns-integers-unbounded	name=^(?:bit_and|bit_or|bit_xor|complement)$;shape=(?:^|\.)(?:big|uvmax|e21)\.;pcl=ok	NUMBER	130
+NS:ns-number-flag	name=^(?:bit_and|bit_or|bit_xor|complement)$	NUMBER	263
+ROW:srand-zero-but-true	name=^srand$;shape=^zbt	VALUE	3
+#1916	name=^(?:match|subst)$;shape=(?:undef|empty)\.	PATTERN	2
+#5777	name=^qr$;shape=^wide	PATTERN	1
+#7096	name=^vec$;shape=local$	LOCAL	60
+ROW:vec-size-checked-first	name=^vec$;perl=ok;pcl=DIES	NUMBER	83
+#7853	name=^substr$;shape=^magic;perl=DIES	READONLY	16
+#1391	name=^substr$;shape=^const;perl=DIES	READONLY	15
+#8538	name=^(?:substr|index|rindex)$;shape=(?:nan|inf)\.;perl=ok;pcl=DIES	NUMBER	251
+ROW:substr-target-written-before-the-die	name=^substr$;perl=DIES;pcl=DIES	VALUE	28
+NS:ns-integers-unbounded	name=^(?:substr|index|rindex)$;shape=^\w+\.(?:\w+\.)?(?:big|uvmax|e21)\.	NUMBER	130
+NS:ns-above-10ffff	name=^chr$;shape=^(?:big|uvmax|e21);perl=DIES	NUMBER	15
+ROW:crypt-wide-salt	name=^crypt$;shape=\.wide\.	VALUE	21
+#2092	name=^(?:ucfirst|lcfirst|uc|lc|fc|quotemeta)$;shape=^bytes	BYTES	9
+# --- aggregates behind a reference
+#5161	name=^(?:rv2av|aeach|avalues|akeys|pop|shift|push|unshift)$;shape=^(?:fh|dh)	DEREF	62
+#2103	name=^(?:rv2av|rv2hv)$;shape=^undef;perl=DIES;pcl=ok	DEREF	2
+ROW:deref-dies-after-vivifying	name=^(?:rv2av|rv2hv)$;shape=^undef;perl=DIES;pcl=DIES	DEREF	2
+NS:ns-strict-refs	name=^(?:rv2av|rv2hv)$;perl=DIES;pcl=ok	DEREF	38
+#5161	name=^(?:aelem|aslice|kvaslice|aelemfast)$;shape=^(?:fh|dh)	DEREF	106
+NS:ns-strict-refs	name=^(?:aelem|aslice|kvaslice)$;perl=DIES;pcl=ok	DEREF	850
+#8538	name=^(?:aelem|aslice|kvaslice)$;shape=\.(?:nan|inf)\.;perl=ok;pcl=DIES	NUMBER	18
+ROW:deref-dies-after-vivifying	name=^(?:aelem|aslice|kvaslice)$;shape=^undef;perl=DIES;pcl=DIES	DEREF	2
+ROW:local-huge-index	name=^(?:aelem|aslice)$;shape=\.(?:big|uvmax|e21)\.local	HANG	11
+NS:ns-integers-unbounded	name=^(?:aelem|aslice|kvaslice)$;shape=\.(?:big|uvmax|e21)\.	NUMBER	4
+#1011	name=^(?:kvaslice|kvhslice)$;perl=ok;pcl=ok	VALUE	21
+#5161	name=^(?:each|keys|values|delete|exists|helem|hslice|kvhslice|rv2hv)$;shape=^(?:fh|dh)	DEREF	94
+NS:ns-strict-refs	name=^(?:keys|values|each|delete|exists|helem|hslice|kvhslice)$;perl=DIES;pcl=ok	DEREF	1476
+ROW:deref-as-a-place-vivifies	name=^keys$;shape=^undef\.lvalue	DEREF	1
+ROW:local-element-of-undef	name=^(?:aelem|helem|hslice)$;shape=^undef.*local;perl=ok;pcl=DIES	LOCAL	5
+ROW:unpack-scalar-stops-at-the-first-value	name=^unpack$;shape=^fname;perl=ok;pcl=DIES	VALUE	9
+ROW:unpack-of-a-wide-string	name=^unpack$;shape=\.wide\.	BYTES	2
+NS:ns-pack-pointers	name=^pack$;shape=^object	NOTFINDING	1
+#8538	name=^(?:split|lslice)$;shape=\.(?:nan|inf)\.\w+$;perl=ok;pcl=DIES	NUMBER	186
+NS:ns-integers-unbounded	name=^lslice$;shape=\.(?:big|uvmax|e21)\.\w+$	NUMBER	87
+ROW:split-by-a-value-that-is-empty-and-a-limit	name=^split$;shape=^(?:undef|empty)\.	VALUE	14
+ROW:split-by-a-tied-or-overloaded-value	name=^split$;shape=^(?:overl|tied)\.	VALUE	3
+#8538	name=^splice$;shape=(?:^|\.)(?:nan|inf)\.;perl=ok;pcl=DIES	NUMBER	177
+NS:ns-integers-unbounded	name=^splice$;shape=(?:^|\.)(?:big|uvmax|e21)\.;pcl=ok	NUMBER	184
+#5620	name=^sort$;shape=^cref	VALUE	11
+ROW:sort-of-a-bareword-and-a-comma	name=^sort$;shape=^const	VALUE	12
+#8538	name=^flop$;shape=(?:^|\.)(?:nan|inf)\.;pcl=DIES	NUMBER	22
+ROW:range-end-beyond-64-bits	name=^flop$;shape=(?:^|\.)(?:big|uvmax|e21)\.;pcl=DIES	NUMBER	15
+ROW:string-range-length-in-bytes	name=^flop$;shape=wide\.	BYTES	4
+#8538	name=^(?:andassign|orassign|dorassign)$;shape=local$	LOCAL	360
+NS:ns-caller-fidelity	name=^caller$	CONTEXT	48
+NS:ns-reset	name=^reset$	REFUSAL	42
+ROW:die-with-a-regexp-or-a-handle	name=^die$;shape=^(?:regex|fh|dh)\.	VALUE	15
+# --- handles
+#8587	name=^open$;shape=\.word\.undef;perl=ok	VALUE	1
+ROW:open-with-a-mode-perl-does-not-know	name=^open$;perl=DIES;pcl=ok;err=in-memory open mode|Unknown open mode	REFUSAL	666
+ROW:open-with-a-mode-perl-does-not-know	name=^open$;shape=\.negf\.;perl=DIES;pcl=ok	REFUSAL	24
+#661	name=^(?:close|fileno|binmode|eof|tell|getc|seek|read|sysread|sysseek|syswrite|sysopen|truncate|stat|lstat|closedir|readdir|rewinddir|telldir|seekdir)$;shape=^undef;perl=DIES;pcl=ok	REFUSAL	359
+NS:ns-strict-refs	name=^(?:open|pipe_op|sysopen|open_dir)$;perl=DIES;pcl=ok	DEREF	1444
+ROW:deref-dies-after-vivifying	name=^(?:open|pipe_op|sysopen|open_dir)$;shape=^undef;perl=DIES;pcl=DIES	DEREF	7
+#5123	name=^fileno$;shape=^dh	VALUE	4
+#5759	name=^fileno$;shape=^fh	VALUE	3
+#8538	name=^(?:umask|chmod|mkdir|utime|chown)$;shape=(?:^|\.)(?:inf|nan)\.;pcl=DIES	NUMBER	125
+#2463	name=^tie$;perl=DIES;pcl=ok	REFUSAL	899
+ROW:tie-of-a-scalar-that-holds-a-reference	name=^tie$;shape=^(?:aref|href|object|overl|magic)\.word	VALUE	5
+#7853	name=^sselect$;shape=(?:^|\.)magic\.;perl=DIES	READONLY	60
+#1391	name=^sselect$;shape=(?:^|\.)const\.;perl=DIES	READONLY	54
+ROW:select-makes-its-operand-a-string	name=^sselect$;shape=(?:^|\.)overl\.	VALUE	48
+ROW:a-failed-open-makes-no-handle	name=^(?:select|sysopen|open_dir)$;shape=^undef;perl=ok;pcl=ok	VALUE	66
+ROW:read-looks-at-the-handle-first	name=^(?:read|sysread)$;perl=DIES;pcl=ok	REFUSAL	256
+#8538	name=^(?:read|sysread|syswrite|sysopen|seekdir)$;shape=\.(?:nan|inf)\.;perl=ok;pcl=DIES	NUMBER	188
+ROW:read-empties-its-buffer	name=^(?:read|sysread)$;perl=R=(?:U|F|-|1:U|'<>');pcl=ok;shape=^\w+\.(?:undef|aref|cref)	VALUE	66
+NS:ns-integers-unbounded	name=^(?:read|sysread)$;shape=^fh.*\.(?:big|uvmax|e21)	NUMBER	2
+ROW:sysseek-position-that-is-no-integer	name=^(?:sysseek|seek)$;shape=^fh\.(?:zero0|negz|undef|nan)\.	NUMBER	12
+NS:ns-integers-unbounded	name=^(?:sysseek|seek)$;shape=^fh\.(?:big|uvmax|e21)	NUMBER	3
+NS:ns-integers-unbounded	name=^syswrite$;shape=^word\.\w+\.(?:big|uvmax|e21);perl=DIES	NUMBER	3
+ROW:syswrite-looks-at-the-offset-first	name=^syswrite$;perl=ok;pcl=DIES	REFUSAL	176
+ROW:system-call-number-out-of-range	name=^(?:umask|sysopen)$;perl=ok;pcl=DIES	NUMBER	63
+ROW:system-call-number-out-of-range	name=^(?:chmod|mkdir|utime|chown)$;shape=(?:^|\.)(?:negf|big|uvmax|e21)\.	NUMBER	126
+NS:ns-system-string-flag	name=^(?:glob|rename|link|symlink|mkdir)$;shape=bytes;pcl=c3\}\\x\{a9\}\\x\{c3\}\\x\{bf	BYTES	49
+ROW:tty-test-of-a-descriptor-number	name=^fttty$	VALUE	12
+ROW:chdir-to-a-handle	name=^chdir$;shape=^(?:fh|dh)	REFUSAL	10
+#5813	name=^(?:closedir|readdir|rewinddir|telldir|seekdir)$;perl=DIES;pcl=ok	REFUSAL	882
+#8538	name=^(?:getpgrp|getpriority|gpbynumber|gsbyport|chr|localtime|gmtime)$;shape=(?:^|\.)(?:nan|inf)\.	NUMBER	146
+ROW:system-call-number-out-of-range	name=^getpriority$;shape=(?:^|\.)(?:big|uvmax|e21)\.;pcl=DIES	NUMBER	111
+ROW:process-id-of-an-overloaded-object	name=^(?:getpgrp|getpriority)$;shape=(?:^|\.)overl\.	NUMBER	22
+ROW:localtime-of-a-negative-fraction	name=^(?:localtime|gmtime)$;shape=^negf	NUMBER	6
+ROW:require-of-a-negative-number	name=^require$;shape=^neg	REFUSAL	10
+ROW:do-file-of-nothing	name=^dofile$;shape=^(?:undef|empty)	REFUSAL	10
+ROW:eval-of-high-bytes	name=^entereval$;shape=^bytes	BYTES	4
+NS:ns-strict-refs	name=^entereval$	REFUSAL	24
+#8538	name=^(?:gpwuid|ggrgid)$;shape=^(?:nan|inf)\.	NUMBER	20
+ROW:system-call-number-out-of-range	name=^(?:gpwuid|ggrgid)$;pcl=DIES	NUMBER	40
+#2802	name=^(?:gpwuid|gpwnam)$;pcl=root	VALUE	24
+ROW:isa-with-a-constant-on-the-left	name=^isa$;pcl=DIES	OPERAND	31
+#1739	name=^isa$	VALUE	7
+ROW:weaken-of-no-reference	name=^(?:weaken|unweaken)$;perl=DIES	REFUSAL	180
+NS:ns-weaken-no-free	name=^weaken$;perl=1=U;pcl=1=REF	VALUE	35
+ROW:weaken-answers-a-value	name=^(?:weaken|unweaken)$;shape=(?:list|alias)$	CONTEXT	17
+DECIDED:ref-address	name=^refaddr$	NOTFINDING	27
