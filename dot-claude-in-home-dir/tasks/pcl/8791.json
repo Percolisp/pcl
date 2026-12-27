@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556j.  LABEL: silent wrong (rare)\n\n    { package A; use subs 'hex'; sub hex ($$) { \"h@_\" } print hex(1, 2), \"\\n\"; }      # perl 5.40.3: h1 2     PCL: h2\n\nThe same on 2609b018d (MAIN-READY-199).  RIGHT: hex(\"ff\") and `hex \"10\"` in another package of the file.",
+   "found_by" : "s556j (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "a built-in replaced by a sub with a different number of arguments; met in a probe only",
+   "id" : "8791",
+   "mechanism" : "prototype-application",
+   "mechanism_reason" : "the arity table of the built-in answers for a sub that replaced it",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `use subs \"hex\"; sub hex ($$) {...}  hex(1, 2)` passes one argument: the replaced built-in's arity is used, not the sub's prototype",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent, an argument lost"
+}

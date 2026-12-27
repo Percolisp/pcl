@@ -1132,3 +1132,19 @@ v2-24600.
   `op-matrix.pl` alone (each group in a process of its own) + a test row.  MemAvailable 9.7 GB at 08:13.
 - AT THE MERGES: s556t2's `ClosedSet.pm` hunk is the cure for every caller; s556m's own-process groups stay (no
   conflict by file).  Whichever merges second is re-run on the merged tree for its server count.
+
+## 08:20 .. 08:53 -- CI green twice; the indexer CAME BACK and the watchdog stopped it; nine batches in their bars
+
+- CI: the pushes `fa..` (the holder measured) and `ff2815ada` (s556c2) both GREEN -- the scaling row N against 8N
+  passed on a CI machine.  `--done ci-read` is owed at the next records commit with a merge.
+- **08:50:41 `STOP localsearch-3.service: pid 757573 holds 3074 MB`** (`MEMWATCH.log`): something started the indexer
+  again after my stop of 07:55 and it reached 3 GB within about a minute -- WITH `~/pcl-agent-scratch/.trackerignore`
+  in place, so that file alone does not hold it down (measured now).  The watchdog's rule did what it was written
+  for; MemAvailable did not fall under 8 GB.  For the owner's decision: the indexer needs a real limit.
+- s556m (interim): its check leg -- no cell of the seven operators in flight at my TERM of 08:01 moved; peak 8
+  servers with the fix; everything committed, the inverse of the server row and the bars running.
+- s556z (interim): companion on the edited baselines quick 182 OK / 57 XDIFF / 234 DIFF, full 183 / 57 / 238; board
+  records drafted; `cpand` running, the parse comparer and six samples behind it.
+- s556k: five members committed, CLOSE-WITH-ROWS leg (two timeouts = programs that now run past their old failure:
+  to be keyed).  s556l: commits and records written, the bars owed.  s556g h j n t2: in tables / bars.
+- Six slots full, three legs waiting, load 12 of 16, 8.7 GB available: the processors are the limit, not memory.

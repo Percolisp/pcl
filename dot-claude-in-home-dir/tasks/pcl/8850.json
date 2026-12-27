@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556l (Opus 5.6, 2026-12-27), split off #1457 (b).\nREPRODUCER (perl 5.40.3 | PCL):\n  pos *a1 = 1; print pos *a1;\n  perl: 1    PCL: (undef)\nWHY: p-pos keys its table on a BOX; `*a1` reaches it as (p-make-typeglob \"main\" \"a1\"), no box, so the setter answers the value and stores nothing.\nROW: baselines/fail-baseline.tsv pos.t 12.",
+   "found_by" : "s556l (bar)",
+   "frequency" : "rare",
+   "frequency_reason" : "known only from perl's own t/op/pos.t; no held program takes pos of a glob",
+   "id" : 8850,
+   "mechanism" : "match-state",
+   "mechanism_reason" : "pos state has no place for a glob value",
+   "status" : "pending",
+   "subject" : "`pos *glob` is undef: a position set on a glob value is not kept (perl-tests/pos.t 12)",
+   "triage" : "in",
+   "triage_reason" : "silent wrong: a value the program set reads back undef"
+}

@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556j.  LABEL: speed, no wrong answer.\n\n    echo 'use strict; use warnings; use POSIX; print 1;' > c.pl;  ./pl2cl c.pl (second run)\n\nCPU of the warm run, 3 rounds, the best: no module 0.25 s; POSIX 0.60 s on main too; File::Temp 0.22 -> 0.52 s, IO::File 0.24 -> 0.33 s, File::Basename 0.24 -> 0.26 s (main -> s556j, #8656 deleted the list of names the walk skipped).  The records are POSIX 243 KB, File::Temp 240 KB: File::Temp's holds what the modules IT uses gave it.  Two levers: another format for the record (Storable is core), or a record that names the modules it took facts from instead of copying them.  A program whose script cache is warm does not transpile and pays nothing.",
+   "found_by" : "s556j (bar)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "File::Temp and POSIX are used by many programs",
+   "id" : "8790",
+   "mechanism" : "speed",
+   "mechanism_reason" : "the walk's record copies every fact of every module below it",
+   "status" : "pending",
+   "subject" : "SPEED: a warm transpile spends 0.3 s CPU decoding ONE proto-cache record (JSON::PP) for a program that uses POSIX, and since s556j for one that uses File::Temp",
+   "triage" : "in",
+   "triage_reason" : "compile-time cost only, no wrong answer"
+}
