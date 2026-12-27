@@ -1,0 +1,56 @@
+# cpandc-walk.tsv -- THE WALK WITH STAND-INS over CPAN-D3 (s556r2, 2026-12-27; docs/rosetta-plan.md 10i): what stands BEHIND the first cause.
+# A distribution's failing statement was given a stand-in in an unpacked COPY and the distribution ran again, never recorded, on the code of
+# MAIN-READY-197 (v2-25400), 240 s a file.  A layer = one cause that stopped a file at that depth; the same cause met again in a further
+# statement is the same layer.  Two files of one distribution that fail by different first causes are both depth 1.
+# The rule of selection (written before the run) and the five ends are in 10i.  `end` rows say how the distribution's walk ended.
+# distribution	depth	culprit file	cause key	silent/loud	ordinary/rare
+App-HL7-Compare	1	Type-Tiny Types/Common/String.pm, Types/Standard/*.pm	#8658	loud	ordinary
+App-HL7-Compare	end	-	perl's output	-	-
+Throwable-SugarFactory	1	strictures (02_constructor_sugarlibrary.t)	NS:ns-warnings	loud	listed
+Throwable-SugarFactory	1	String-CamelCase String/CamelCase.pm (05_moox_sugarfactory.t)	#1457	silent	ordinary
+Throwable-SugarFactory	1	t/06_throwable_sugarfactory.t	#8652	silent	ordinary
+Throwable-SugarFactory	end	-	perl's output	-	-
+Music-MelodicDevice-Ornamentation	1	List-SomeUtils List/SomeUtils.pm	NS:ns-begin-installed-parse	loud	listed
+Music-MelodicDevice-Ornamentation	end	-	perl's output	-	-
+CXC-Types-Astro-Coords	1	t/Coords.t	#8666	loud	ordinary
+CXC-Types-Astro-Coords	2	Regexp-Common Regexp/Common/delimited.pm	#5643	loud	rare
+CXC-Types-Astro-Coords	end	-	perl's output	-	-
+Regexp-Common-microsyntax	1	Regexp-Common Regexp/Common/delimited.pm	#5643	loud	rare
+Regexp-Common-microsyntax	end	-	perl's output	-	-
+Sys-Signals-Block	1	MooX-ClassAttribute MooX/CaptainHook.pm	#8659	loud	ordinary
+Sys-Signals-Block	2	lib/Sys/Signals/Block.pm	NS:ns-posix	loud	listed
+Sys-Signals-Block	end	-	no small stand-in: blocking a signal (sigprocmask) is what the module is for	-	-
+Lingua-AIN-Romanize	1	Spiffy, Test-Base Test/Base.pm	NS:ns-source-filters	loud	listed
+Lingua-AIN-Romanize	end	-	perl's output	-	-
+CAD-Mesh3D	1	Math-Vector-Real Math/Vector/Real.pm	#2634	loud	ordinary
+CAD-Mesh3D	end	-	perl's output	-	-
+Test-TestCoverage	1	Devel-Symdump Devel/Symdump.pm	NS:ns-live-stash-hashes	loud	listed
+Test-TestCoverage	end	-	perl's output	-	-
+Data-CSel-WrapStruct	1	Data-CSel Data/CSel.pm	NS:ns-regex-code-blocks	loud	listed
+Data-CSel-WrapStruct	end	-	no small stand-in: the selector's parser is one pattern of code blocks	-	-
+IPC-Run3-Shell	1	t/*.t (use lib $FindBin::Bin)	#3201	loud	ordinary
+IPC-Run3-Shell	1	t/14_abspath.t	#8662	silent	rare
+IPC-Run3-Shell	1	t/30_run3.t	NS:ns-warnings	loud	listed
+IPC-Run3-Shell	2	IPC-Run3 IPC/Run3.pm (POSIX::close)	NS:ns-posix	loud	listed
+IPC-Run3-Shell	2	t/00_smoke.t (no `uninitialized' warning)	NS:ns-warnings	silent	listed
+IPC-Run3-Shell	end	-	no small stand-in for two of 17 files: a warning category made fatal in a lexical scope	-	-
+CGI-Builder	1	IO-Util IO/Util.pm, lib/CGI/Builder.pm	#8656	loud	ordinary
+CGI-Builder	2	IO-Util IO/Util.pm	#8655	silent	ordinary
+CGI-Builder	end	-	perl's output	-	-
+FreeDesktop-Icons	1	lib/FreeDesktop/Icons.pm	#490	silent	ordinary
+FreeDesktop-Icons	end	-	perl's output	-	-
+Microarray-ExprSet	1	List-Vectorize List/Vectorize.pm	#8654	loud	ordinary
+Microarray-ExprSet	end	-	perl's output	-	-
+RxPerl-Mojo	1	RxPerl RxPerl/Utils.pm	#8653	loud	ordinary
+RxPerl-Mojo	end	-	perl's output	-	-
+autolocale	1	lib/autolocale.pm	#8661	silent	rare
+autolocale	end	-	no small stand-in: the tied %ENV element is the module	-	-
+Oktest	1	lib/Oktest.pm	NS:ns-number-flag	silent	listed
+Oktest	end	-	perl's output	-	-
+Class-Autouse	1	t/14_sugar.t	#8665	loud	rare
+Class-Autouse	1	t/08_dynamic.t	UNREDUCED #8665	loud	rare
+Class-Autouse	end	-	no small stand-in: 309 of 768 rows in 240 s; its other 13 files are perl's	-	-
+Module-Install-1.20-withdate	1	lib/Module/Install/Makefile.pm	#8660	loud	ordinary
+Module-Install-1.20-withdate	end	-	perl's output	-	-
+Eval-WithLexicals	1	lib/Eval/WithLexicals.pm	NS:ns-b	loud	listed
+Eval-WithLexicals	end	-	no small stand-in: the module reads a pad through B	-	-
