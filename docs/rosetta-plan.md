@@ -2278,6 +2278,114 @@ the other causes that a listed module names itself.
 
 **Measured again** (the round s555z, 2026-12-25, `95230470d` = the code of MAIN-READY-179, v2-23200; a bounded leg): **CPAN-D2 63 of 93 (67.7 %), files 275 of 364** (55 / 233 in 10h); M 24 of 33, O 39 of 60.  New: Collection-Categorized, the regression #7741 of MAIN-READY-176, right again since -185; Beam-Emitter method-modifiers.t at the edge of the heap (#6642, right again since -187).
 
+### 10i. Draw round 1 of the budget (CPAN-D3, s556r2, 2026-12-27)
+
+The first of the four draw-and-fix rounds `docs/details-plan-s556.md` 9a allows kind 4: by the same rule, distributions nobody has
+read, and then two questions the census alone cannot answer: what stands BEHIND a first cause, and how often it is a destructor.
+`tools/rosetta-corpus --corpus cpandc`.  Brief: `briefs-and-rules-for-claude-subagents/s556/s556r2-prompt.md`.
+
+**The rule as applied**: 10h's, on the part **B2a (first hex digit c or d)** of the order, whose candidates come from the CPAN-R3
+walk's journal; refused by name besides: every CPAN-R, -R2, -R3 member, and every dependency the kind 4 and 5 manifests list.
+Digits e and f are not touched.
+
+**The build** (perl only, confined; 913 dependency tarballs fetched one request at a time, while the CPAN-R4 draw fetched from the
+same mirror):
+
+| step | count |
+|---|---:|
+| positions walked (the bound ended it) | 4,000 of 5,287 |
+| candidates (`non-core-dep`) | 2,434 |
+| refused by name: board / CPAN-R member / seen-as-dep | 0 / 0 / 43 |
+| refused by the closure: xs-dep / needs-build / unresolved / no-meta / perl-version | 1,787 / 82 / 82 / 6 / 1 |
+| clean closures holding Moo: admitted / author-cap / perl-fails, nondeterministic, skip-all | **31** / 5 / 1 each |
+| other clean closures: admitted / perl-fails / skip-all / author-cap / stratum-full | **60** / 8 / 3 / 1 / 322 |
+| N / test files / authors | **91 / 280 / 78** |
+
+**M is 31, short of 60**, for the third time.  139 dependency distributions, 69 of them also in the first sample's closures; 46 of the
+91 closures hold nothing the earlier closures did not.  **What is left of the frame**: 1,287 positions of c-d and the 5,400 of e-f,
+about 1.7 walks of 4,000 (the CPAN-R4 draw has since read 1,500 of e for kind 3); O filled long before the bound (322 more were clean), M never fills.
+
+**The road map**, the modules whose absence as pure Perl refuses the most closures: Moose 238, LWP::UserAgent 158, DateTime 137,
+DBI 97, DBD::SQLite 67, HTTP::Request::Common 61, List::MoreUtils 60, HTTP::Request 55, Moose::Role 52, Template 48.
+
+**THE NUMBER** (one confined run, `--jobs 2`, 2026-12-27 05:31 - 06:08, on db3a4ad57 = the code of MAIN-READY-197, v2-25400):
+
+    CPAN-D3: 63 of 90 distributions identical to perl (70.0 %) -- db3a4ad57 gen v2-25400
+    files: 212 of 276
+    drifted: 4 files of 4 distributions left F, 1 distribution (every file drifted) left N
+    M: 26 of 31
+    O: 37 of 59
+
+**The reading, by the table fixed before the run** (73 % or more: above the last draw; 58 % or less: below it): 70.0 % is between, so
+**the level of a distribution of this kind nobody has read is about two in three, twice measured.**  95 % (Wilson): all 60 - 78 %,
+M 67 - 93 %, O 50 - 74 %.  The 4 TIMEOUT files are TIMEOUT alone too.
+
+**The census** (`baselines/cpandc-causes.tsv`, 64 files of 27 distributions), each failing distribution by the origin of the first cause of
+its first differing file:
+
+| origin | CPAN-D3, 27 failing | | CPAN-D2, 38 failing | | CPAN-D's first census, 56 failing | |
+|---|---:|---:|---:|---:|---:|---:|
+| open-key | 4 | 15 % | 5 | 13 % | 2 | 4 % |
+| fixed-key | 1 | 4 % | 0 | 0 % | 0 | 0 % |
+| listed | 10 | 37 % | 18 | 47 % | 8 | 14 % |
+| new | 11 | 41 % | 15 | 39 % | 46 | 82 % |
+| harness | 1 | 4 % | 0 | 0 % | 0 | 0 % |
+
+**fixed-key**: App-HL7-Compare, #8658, the symptom of #3397 and #3393 by a path neither reached (a call `X::Y->of` where a sub and a
+later loaded package share the name).  Its reproducers print perl's output on MAIN-READY-199 (s556s1), measured after the run.
+
+**No cause is the first one of two distributions except listed ones** (NS:ns-b, NS:ns-source-filters): the tail is flat, as in 10h.
+
+| key | what | silent / loud | distributions |
+|---|---|---|---|
+| **#8651** | a `my` in a condition whose initialiser reads the outer variable of its name | silent | Path-Class-Each |
+| **#8652** | the prototype of an import applied in another package of the file | silent | Throwable-SugarFactory (third file) |
+| **#8653** | `caller` names a sub renamed by set_subname by its old name | silent | RxPerl-Mojo |
+| **#8654** | a required file without a `package` line lands in main | silent, then loud | Microarray-ExprSet |
+| **#8655** | an embedded `my` in the initialiser of a `local` is one cell | silent | CGI-Builder, behind #8656 |
+| **#8656** | the prototypes of a module named `IO::...` are never read | silent, then loud | CGI-Builder |
+| **#8650** | a module's own `%INC` entry is missing while it loads | silent | none: met by a probe; a duplicate of #8621 (CPAN-R4, the same hour), not counted |
+| #8657 #8658 #8659 #8660 #8666 | `throw Class(...)`; above; a `use` inside a `use` argument; a file lexical refused; `use M -word` | loud, ordinary | one each |
+| #8661 #8662 #8663 #8665 | a tied %ENV element; $Config{perlpath}; reftype of a blessed substr reference; the pool of rare loud shapes | rare | one each |
+| #490 #1457 #2634 #3201 #5643 | open before the run | | one each; #5643 one more behind a cause |
+| listed ids | ns-b 2, ns-source-filters 2, ns-warnings 1 + 1, begin-installed-parse, bigint, live-stash-hashes, number-flag, regex-code-blocks | | 1 each |
+| HARNESS #8664 | the admission's memory limit kept pandoc from starting, so perl's expectation says skipped | | Text-ANSI-Highlight, whose every row passes |
+
+**NEW ORDINARY SILENT WRONGS: 6 in 90 distributions = 6.7 per 100 (2.5 - 14.5)** (#8651 .. #8656).  CPAN-D2 filed 4 in 93.  Kind 4's
+two fresh draws together: 10 in 183 = 5.5 (2.6 - 10.1).
+
+#### The walk with stand-ins (`baselines/cpandc-walk.tsv`)
+
+The failing statement of a distribution was given a small stand-in in an unpacked copy (never in `lib/`, never in PCL) and the
+distribution ran again, unrecorded.  **The rule, written before the run**: a failing distribution whose first cause stands in a
+dependency or on a task open before the run, those whose culprit the most closures of the five kind 4 / 5 manifests load first; then the
+others in the sample's order; twenty in all; to depth 5, to perl's output, or to a layer no small patch stands in for.
+
+| | distributions |
+|---|---:|
+| chosen | 20 |
+| perl's output, all their files | **14** |
+| stopped at a layer without a small stand-in, at depth 1 / 2 | 4 / 2 |
+
+Of the 14, **twelve had nothing behind the first cause** and two had one more (CGI-Builder #8655; CXC-Types-Astro-Coords #5643).
+Over all 20: 25 layers at depth 1, 5 at depth 2, none at depth 3.  **The causes behind a first cause: 5 meetings, 4 causes, 1 of them new
+(#8655), the rest already known** (#5643, and the listed ns-posix twice and ns-warnings).
+So a first cause HIDES little here: a distribution that fails is, in this kind, as a rule one cause away from perl.
+The caveat: a stand-in changes one statement, not the cause, and the six that stopped may hide more.
+
+#### The DESTROY count
+
+**0 of 90 distributions fail by a destructor that runs too late: 0 of the 27 failing at depth 1, 0 more in any layer of the walk.**
+Read, not grepped: every one of the 64 differing files has its failing statement named in the table, and none is a guard, a temporary
+file, a count of DESTROY calls or a weak reference.  The question whether a compile-time proof would do or only reference counting
+therefore has no case in this draw.  Three facts stand beside it:
+
+* 48 of the 91 closures hold a module with a destructor that does something (Mojolicious, Class::Tiny, Try::Tiny, Type::Tiny,
+  Log::Log4perl, ...); 39 of those distributions are perl's to the byte, 9 fail by something else.
+* in the failing nine the destructor plays no part in a failing row: the one that would do work, MooX::CaptainHook's, waits for Moose.
+* CPAN-D2 had it as the first cause of 5 of 38 (ns-destroy-gc, 10h), so over the two draws it is 5 of 183.  Thirteen of the 27 are unread
+  behind their first cause: the six the walk stopped at and the seven beyond its twenty.
+
 ## 11. The fifth kind: distributions whose closure reaches XS, nothing built (s553x, 2026-12-22)
 
 Kind 4 refused 1,833 of its 2,470 candidates (74 %) as `xs-dep`: a distribution of the closure holds a C file.  That

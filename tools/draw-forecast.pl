@@ -230,7 +230,7 @@ for my $g (['kind 1, now', 100, 'PWC-A2'], ['kind 2, now', 100, 'PWC-FED'], ['ki
 }
 # if the rate falls as 1 / (units read) -- what a long flat tail of causes, each fixed when met, gives -- the k tasks of the
 # units M0 .. M1 fix its one constant; the draws until a draw is as likely clean as not (0.69 expected)
-for my $g (['kind 3', 128, 136, 523, 11], ['kind 4', 90, 94, 277, 11], ['kind 5', 100, 100, 200, 0]) {
+for my $g (['kind 3', 128, 136, 523, 11], ['kind 4', 90, 94, 277, 10], ['kind 5', 100, 100, 200, 0]) {
     my ($name, $next, $m0, $m1, $k) = @$g;
     my @d = map { my $a = $_ / log($m1 / $m0); my ($i, $m) = (0, $m1); while ($a * log(($m + $next) / $m) > log 2) { $m += $next; $i++ } $i + 1 } $k, pois_ci($k);
     row('decline', $name, 'ordinary-silent', "the draw (of $next) that is first as likely clean as not, IF the rate falls as 1/units", @d, "$k tasks between unit $m0 and unit $m1; a rate that does not fall never gets there");
@@ -286,9 +286,9 @@ for my $l (qw(CPAN-D CPAN-D2 CPAN-D3 CPAN-X CPAN-X2)) {
     row('where', $l, 'all', "cause meetings whose failing statement stands: $_", $n{$_} // 0, undef, undef, sprintf '%.0f %% of %d', 100 * ($n{$_} // 0) / $pn, $pn),
     row('where', $l, 'all', "causes met ONCE (the unseen mass) that stand: $_", $u{$_} // 0, undef, undef, sprintf '%.0f %% of %d', 100 * ($u{$_} // 0) / $pu, $pu) for qw(own closure core unknown);
 }
-row('where', 'all four', 'all', 'hand reading and program reading agree, %', 100 * $agree / $asked, undef, undef, "$agree of $asked pairs, `unknown' left out");
+row('where', 'all', 'all', 'hand reading and program reading agree, %', 100 * $agree / $asked, undef, undef, "$agree of $asked pairs, `unknown' left out");
 my ($loads, $ones) = (0, 0); for (values %load) { $loads += $_; $ones++ if $_ == 1 }
-row('weight', 'all four', '-', 'chance in % that a dependency a further closure loads is one no closure held (Good-Turing)', 100 * $ones / $loads, undef, undef, "$ones of " . keys(%load) . " dependencies are in one closure only; $loads loads");
+row('weight', 'all', '-', 'chance in % that a dependency a further closure loads is one no closure held (Good-Turing)', 100 * $ones / $loads, undef, undef, "$ones of " . keys(%load) . " dependencies are in one closure only; $loads loads");
 my %cul;
 for my $l (keys %where) { for my $p (keys %{ $where{$l} }) { my ($loc, $c) = @{ $where{$l}{$p} }; next if $loc ne 'closure' || $c eq '?'; my ($dist, $k) = split /\t/, $p; $cul{"$c\t$k"}{"$l $dist"} = 1 } }
 for my $x (sort { ($load{ (split /\t/, $b)[0] } // 0) <=> ($load{ (split /\t/, $a)[0] } // 0) || $a cmp $b } keys %cul) {

@@ -211,7 +211,6 @@ CPAN-D3	String-Koremutake	#8657	own	-
 CPAN-D3	Sys-Signals-Block	#8659	closure	MooX-ClassAttribute
 CPAN-D3	Test-Archive-Libarchive	NS:ns-b	core	Test2::Mock
 CPAN-D3	Test-TestCoverage	NS:ns-live-stash-hashes	closure	Devel-Symdump
-CPAN-D3	Text-ANSI-Highlight	#8664	own	-
 CPAN-D3	Throwable-SugarFactory	NS:ns-warnings	closure	strictures
 CPAN-D3	Throwable-SugarFactory	#1457	closure	String-CamelCase
 CPAN-D3	Throwable-SugarFactory	#8652	own	-

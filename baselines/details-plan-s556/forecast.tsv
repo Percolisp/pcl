@@ -1,5 +1,5 @@
 # forecast.tsv -- #8506 (s556p2): the discovery curves and the unseen causes, per draw.  Section 3 of docs/details-plan-s556.md.
-# Made by tools/draw-forecast.pl (its header says from what), 2026-12-27, tree 76b6b0825; the task store as of that day.
+# Made by tools/draw-forecast.pl (its header says from what), 2026-12-27, tree 3cc7eaeb5; the task store as of that day.
 # section	draw	class	measure	value	low95	high95	note
 curve	Rosetta	all	causes after 163 units	21			random order: 19.9
 curve	Rosetta	ours	causes after 163 units	19			random order: 17.0
@@ -133,6 +133,18 @@ curve	CPAN-D2	ordinary-silent	causes after 70 units	2			random order: 2.4
 curve	CPAN-D2	all	causes after 93 units	35			random order: 35.0
 curve	CPAN-D2	ours	causes after 93 units	21			random order: 21.0
 curve	CPAN-D2	ordinary-silent	causes after 93 units	3			random order: 3.0
+curve	CPAN-D3	all	causes after 23 units	9			random order: 7.4
+curve	CPAN-D3	ours	causes after 23 units	6			random order: 4.8
+curve	CPAN-D3	ordinary-silent	causes after 23 units	0			random order: 1.3
+curve	CPAN-D3	all	causes after 46 units	16			random order: 14.4
+curve	CPAN-D3	ours	causes after 46 units	11			random order: 9.6
+curve	CPAN-D3	ordinary-silent	causes after 46 units	1			random order: 2.5
+curve	CPAN-D3	all	causes after 68 units	23			random order: 20.7
+curve	CPAN-D3	ours	causes after 68 units	16			random order: 14.2
+curve	CPAN-D3	ordinary-silent	causes after 68 units	4			random order: 3.7
+curve	CPAN-D3	all	causes after 91 units	27			random order: 27.0
+curve	CPAN-D3	ours	causes after 91 units	19			random order: 19.0
+curve	CPAN-D3	ordinary-silent	causes after 91 units	5			random order: 5.0
 curve	CPAN-X	all	causes after 25 units	11			random order: 9.6
 curve	CPAN-X	ours	causes after 25 units	9			random order: 8.3
 curve	CPAN-X	ordinary-silent	causes after 25 units	1			random order: 1.4
@@ -362,6 +374,27 @@ good-turing	CPAN-D2	rare-loud	unseen causes met per 100 further units	5.38	1.75	
 freq	CPAN-D2	listed	causes seen S	14			in 1 unit 10, in 2 2, in 3+ 2; 93 units
 chao	CPAN-D2	listed	causes in all, at least	28.84	17.46	77.58	unseen 15
 good-turing	CPAN-D2	listed	unseen causes met per 100 further units	10.75	5.16	19.77	share of cause meetings that would be new f1/n = 10/23 = 43 %
+freq	CPAN-D3	all	causes seen S	27			in 1 unit 24, in 2 3, in 3+ 0; 90 units
+chao	CPAN-D3	all	causes in all, at least	95.23	49.54	233.53	unseen 68
+good-turing	CPAN-D3	all	unseen causes met per 100 further units	26.67	17.09	39.68	share of cause meetings that would be new f1/n = 24/30 = 80 %
+freq	CPAN-D3	ours	causes seen S	19			in 1 unit 19, in 2 0, in 3+ 0; 90 units
+chao	CPAN-D3	ours	causes in all, at least	188.10	88.53	430.28	unseen 169
+good-turing	CPAN-D3	ours	unseen causes met per 100 further units	21.11	12.71	32.97	share of cause meetings that would be new f1/n = 19/19 = 100 %
+freq	CPAN-D3	ordinary-silent	causes seen S	5			in 1 unit 5, in 2 0, in 3+ 0; 90 units
+chao	CPAN-D3	ordinary-silent	causes in all, at least	14.89	6.81	58.89	unseen 10
+good-turing	CPAN-D3	ordinary-silent	unseen causes met per 100 further units	5.56	1.80	12.96	share of cause meetings that would be new f1/n = 5/5 = 100 %
+freq	CPAN-D3	ordinary-loud	causes seen S	9			in 1 unit 9, in 2 0, in 3+ 0; 90 units
+chao	CPAN-D3	ordinary-loud	causes in all, at least	44.60	18.92	136.78	unseen 36
+good-turing	CPAN-D3	ordinary-loud	unseen causes met per 100 further units	10	4.57	18.98	share of cause meetings that would be new f1/n = 9/9 = 100 %
+freq	CPAN-D3	rare-silent	causes seen S	3			in 1 unit 3, in 2 0, in 3+ 0; 90 units
+chao	CPAN-D3	rare-silent	causes in all, at least	5.97	3.34	29.07	unseen 3
+good-turing	CPAN-D3	rare-silent	unseen causes met per 100 further units	3.33	0.69	9.74	share of cause meetings that would be new f1/n = 3/3 = 100 %
+freq	CPAN-D3	rare-loud	causes seen S	2			in 1 unit 2, in 2 0, in 3+ 0; 90 units
+chao	CPAN-D3	rare-loud	causes in all, at least	2.99	2.07	16.46	unseen 1
+good-turing	CPAN-D3	rare-loud	unseen causes met per 100 further units	2.22	0.27	8.03	share of cause meetings that would be new f1/n = 2/2 = 100 %
+freq	CPAN-D3	listed	causes seen S	8			in 1 unit 5, in 2 3, in 3+ 0; 90 units
+chao	CPAN-D3	listed	causes in all, at least	10.47	8.36	24.82	unseen 2
+good-turing	CPAN-D3	listed	unseen causes met per 100 further units	5.56	1.80	12.96	share of cause meetings that would be new f1/n = 5/11 = 45 %
 freq	CPAN-X	all	causes seen S	31			in 1 unit 22, in 2 8, in 3+ 1; 100 units
 chao	CPAN-X	all	causes in all, at least	56.41	39.94	103.24	unseen 25
 good-turing	CPAN-X	all	unseen causes met per 100 further units	22	13.79	33.31	share of cause meetings that would be new f1/n = 22/41 = 54 %
@@ -482,6 +515,14 @@ hindcast	CPAN-D -> CPAN-D2	rare-silent	causes the second draw shows and the firs
 hindcast	CPAN-D -> CPAN-D2	rare-loud	causes the second draw shows and the first did not	5			predicted from the first 0.0 +- 2.7, t = 0.99
 hindcast	CPAN-D -> CPAN-D2	listed	causes the second draw shows and the first did not	8			predicted from the first 8.9 +- 6.4, t = 0.99
 recapture	CPAN-D -> CPAN-D2	listed	listed entries in all (Chapman)	24.71			11 then 14, 6 in both; a listed entry is seldom fixed, so this pair is close to a clean recapture
+hindcast	CPAN-D2 -> CPAN-D3	all	causes the second draw shows and the first did not	23			predicted from the first 24.4 +- 11.1, t = 0.97
+hindcast	CPAN-D2 -> CPAN-D3	ours	causes the second draw shows and the first did not	19			predicted from the first 16.5 +- 8.7, t = 0.97
+hindcast	CPAN-D2 -> CPAN-D3	ordinary-silent	causes the second draw shows and the first did not	5			predicted from the first 1.0 +- 3.3, t = 0.97
+hindcast	CPAN-D2 -> CPAN-D3	ordinary-loud	causes the second draw shows and the first did not	9			predicted from the first 8.7 +- 6.3, t = 0.97
+hindcast	CPAN-D2 -> CPAN-D3	rare-silent	causes the second draw shows and the first did not	3			predicted from the first 1.9 +- 2.7, t = 0.97
+hindcast	CPAN-D2 -> CPAN-D3	rare-loud	causes the second draw shows and the first did not	2			predicted from the first 4.8 +- 4.2, t = 0.97
+hindcast	CPAN-D2 -> CPAN-D3	listed	causes the second draw shows and the first did not	4			predicted from the first 7.9 +- 7.0, t = 0.97
+recapture	CPAN-D2 -> CPAN-D3	listed	listed entries in all (Chapman)	26			14 then 8, 4 in both; a listed entry is seldom fixed, so this pair is close to a clean recapture
 hindcast	CPAN-X -> CPAN-X2	all	causes the second draw shows and the first did not	13			predicted from the first 15.0 +- 10.9, t = 1.00
 hindcast	CPAN-X -> CPAN-X2	ours	causes the second draw shows and the first did not	10			predicted from the first 10.0 +- 10.0, t = 1.00
 hindcast	CPAN-X -> CPAN-X2	ordinary-silent	causes the second draw shows and the first did not	0			predicted from the first 0.0 +- 3.9, t = 1.00
@@ -514,15 +555,18 @@ filed	CPAN-R2	rare-silent	new tasks per 100 units	3.15	0.86	8.06	4 in 127: 6975 
 filed	CPAN-R3	ordinary-silent	new tasks per 100 units	3.91	1.27	9.12	5 in 128: 7400 7401 7402 7403 7404
 filed	CPAN-R3	ordinary-loud	new tasks per 100 units	1.56	0.19	5.64	2 in 128: 7407 7412
 filed	CPAN-R3	rare-silent	new tasks per 100 units	4.69	1.72	10.20	6 in 128: 7405 7406 7408 7409 7411 7413
-filed	CPAN-R4	ordinary-silent	new tasks per 100 units	3.03	0.83	7.76	4 in 132: 8620 8621 8622 8623
+filed	CPAN-R4	ordinary-silent	new tasks per 100 units	3.79	1.23	8.84	5 in 132: 8620 8621 8622 8623 8628
 filed	CPAN-R4	ordinary-loud	new tasks per 100 units	0	0	2.79	0 in 132: 
-filed	CPAN-R4	rare-silent	new tasks per 100 units	4.55	1.67	9.89	6 in 132: 8624 8625 8626 8627 8628 8631
+filed	CPAN-R4	rare-silent	new tasks per 100 units	3.79	1.23	8.84	5 in 132: 8624 8625 8626 8627 8631
 filed	CPAN-D	ordinary-silent	new tasks per 100 units	4.26	1.16	10.90	4 in 94: 6620 6638 6641 6644
 filed	CPAN-D	ordinary-loud	new tasks per 100 units	17.02	9.73	27.64	16 in 94: 6621 6622 6623 6624 6626 6627 6628 6631 6634 6635 6636 6642 6643 6645 6646 6647
 filed	CPAN-D	rare-silent	new tasks per 100 units	5.32	1.73	12.41	5 in 94: 6625 6632 6637 6639 6640
 filed	CPAN-D2	ordinary-silent	new tasks per 100 units	4.30	1.17	11.01	4 in 93: 7420 7421 7422 7423
 filed	CPAN-D2	ordinary-loud	new tasks per 100 units	6.45	2.37	14.04	6 in 93: 7424 7425 7426 7427 7428 7431
 filed	CPAN-D2	rare-silent	new tasks per 100 units	1.08	0.03	5.99	1 in 93: 7432
+filed	CPAN-D3	ordinary-silent	new tasks per 100 units	6.67	2.45	14.51	6 in 90: 8651 8652 8653 8654 8655 8656
+filed	CPAN-D3	ordinary-loud	new tasks per 100 units	5.56	1.80	12.96	5 in 90: 8657 8658 8659 8660 8666
+filed	CPAN-D3	rare-silent	new tasks per 100 units	3.33	0.69	9.74	3 in 90: 8661 8662 8663
 filed	CPAN-X	ordinary-silent	new tasks per 100 units	3	0.62	8.77	3 in 100: 6992 6993 6994
 filed	CPAN-X	ordinary-loud	new tasks per 100 units	5	1.62	11.67	5 in 100: 6995 6998 6999 7000 7001
 filed	CPAN-X	rare-silent	new tasks per 100 units	3	0.62	8.77	3 in 100: 7002 7003 7004
@@ -535,18 +579,18 @@ rate	kind 2, now	ordinary-silent	new tasks per 100 units	0.80	0.02	4.46	1 in 125
 rate	kind 2, now	ordinary-silent	chance in % that a draw of 100 files none, the rate unchanged	41.41			k and its error both counted (Poisson, Jeffreys prior)
 rate	kinds 1 + 2, now	ordinary-silent	new tasks per 100 units	0.40	0.01	2.24	1 in 249 units
 rate	kinds 1 + 2, now	ordinary-silent	chance in % that a draw of 100 files none, the rate unchanged	60.26			k and its error both counted (Poisson, Jeffreys prior)
-rate	kind 3, now	ordinary-silent	new tasks per 100 units	2.84	1.42	5.09	11 in 387 units
-rate	kind 3, now	ordinary-silent	chance in % that a draw of 128 files none, the rate unchanged	3.74			k and its error both counted (Poisson, Jeffreys prior)
-rate	kind 4, now	ordinary-silent	new tasks per 100 units	4.30	1.17	11.01	4 in 93 units
-rate	kind 4, now	ordinary-silent	chance in % that a draw of 93 files none, the rate unchanged	4.42			k and its error both counted (Poisson, Jeffreys prior)
+rate	kind 3, now	ordinary-silent	new tasks per 100 units	3.10	1.60	5.42	12 in 387 units
+rate	kind 3, now	ordinary-silent	chance in % that a draw of 128 files none, the rate unchanged	2.81			k and its error both counted (Poisson, Jeffreys prior)
+rate	kind 4, now	ordinary-silent	new tasks per 100 units	5.46	2.62	10.05	10 in 183 units
+rate	kind 4, now	ordinary-silent	chance in % that a draw of 90 files none, the rate unchanged	1.50			k and its error both counted (Poisson, Jeffreys prior)
 rate	kind 5, now	ordinary-silent	new tasks per 100 units	0	0	3.69	0 in 100 units
 rate	kind 5, now	ordinary-silent	chance in % that a draw of 100 files none, the rate unchanged	70.71			k and its error both counted (Poisson, Jeffreys prior)
-rate	kinds 3 to 5, now	ordinary-silent	new tasks per 100 units	2.59	1.45	4.27	15 in 580 units
-rate	kinds 3 to 5, now	ordinary-silent	chance in % that a draw of 100 files none, the rate unchanged	8.50			k and its error both counted (Poisson, Jeffreys prior)
+rate	kinds 3 to 5, now	ordinary-silent	new tasks per 100 units	3.28	2.06	4.97	22 in 670 units
+rate	kinds 3 to 5, now	ordinary-silent	chance in % that a draw of 100 files none, the rate unchanged	4.37			k and its error both counted (Poisson, Jeffreys prior)
 rate	kinds 3 to 5, first draws	ordinary-silent	new tasks per 100 units	4.55	2.54	7.50	15 in 330 units
 rate	kinds 3 to 5, first draws	ordinary-silent	chance in % that a draw of 100 files none, the rate unchanged	1.65			k and its error both counted (Poisson, Jeffreys prior)
 decline	kind 3	ordinary-silent	the draw (of 128) that is first as likely clean as not, IF the rate falls as 1/units	9	3	18	11 tasks between unit 136 and unit 523; a rate that does not fall never gets there
-decline	kind 4	ordinary-silent	the draw (of 93) that is first as likely clean as not, IF the rate falls as 1/units	7	1	20	4 tasks between unit 94 and unit 187; a rate that does not fall never gets there
+decline	kind 4	ordinary-silent	the draw (of 90) that is first as likely clean as not, IF the rate falls as 1/units	11	4	22	10 tasks between unit 94 and unit 277; a rate that does not fall never gets there
 decline	kind 5	ordinary-silent	the draw (of 100) that is first as likely clean as not, IF the rate falls as 1/units	1	1	7	0 tasks between unit 100 and unit 200; a rate that does not fall never gets there
 needed	-	ordinary-silent	clean units that show a rate below 0.5 per 100 (95 %, one-sided)	600			none found; 949 units with one found
 needed	-	ordinary-silent	clean units that show a rate below 1 per 100 (95 %, one-sided)	300			none found; 474 units with one found
@@ -564,9 +608,10 @@ behind	CPAN-R3	all	causes that entered the table after its census	9			14 of the 
 behind	CPAN-R4	all	causes that entered the table after its census	0			0 of the 34 first ones left it; entered: 
 behind	CPAN-D	all	causes that entered the table after its census	30			17 of the 35 first ones left it; entered: #2610 #334 #4886 #4966 #5518 #6400 #6485 #6591 #6592 #6695 #6696 #6699 #6704 #6707 #6710 #6724 #6760 #6848 #6849 #6850 #7011 #7267 #7268 #7402 #7562 #7564 #7993 NS:ns-class-syntax NS:ns-encode-codecs NS:ns-weaken-no-free
 behind	CPAN-D2	all	causes that entered the table after its census	6			17 of the 35 first ones left it; entered: #7528 #7564 #8055 NS:ns-caller-fidelity NS:ns-posix NS:ns-regex-control-verbs
+behind	CPAN-D3	all	causes that entered the table after its census	0			0 of the 27 first ones left it; entered: 
 behind	CPAN-X	all	causes that entered the table after its census	12			17 of the 31 first ones left it; entered: #2054 #5101 #6502 #7191 #7264 #7602 #7742 #7743 #8300 #860 NS:ns-caller-fidelity NS:ns-encode-codecs
 behind	CPAN-X2	all	causes that entered the table after its census	3			9 of the 19 first ones left it; entered: #7563 #7743 NS:ns-caller-fidelity
-weight	CPAN-D	all	closures (of 387) that load a culprit of this draw, median	3	1	93	18 culprits, 6 loaded by 10 or more; low and high are the extremes
+weight	CPAN-D	all	closures (of 478) that load a culprit of this draw, median	3	1	124	18 culprits, 6 loaded by 10 or more; low and high are the extremes
 where	CPAN-D	all	cause meetings whose failing statement stands: own	20			29 % of 68
 where	CPAN-D	all	causes met ONCE (the unseen mass) that stand: own	16			59 % of 27
 where	CPAN-D	all	cause meetings whose failing statement stands: closure	41			60 % of 68
@@ -575,7 +620,7 @@ where	CPAN-D	all	cause meetings whose failing statement stands: core	6			9 % of 
 where	CPAN-D	all	causes met ONCE (the unseen mass) that stand: core	0			0 % of 27
 where	CPAN-D	all	cause meetings whose failing statement stands: unknown	1			1 % of 68
 where	CPAN-D	all	causes met ONCE (the unseen mass) that stand: unknown	1			4 % of 27
-weight	CPAN-D2	all	closures (of 387) that load a culprit of this draw, median	3	1	14	11 culprits, 1 loaded by 10 or more; low and high are the extremes
+weight	CPAN-D2	all	closures (of 478) that load a culprit of this draw, median	3	1	23	11 culprits, 1 loaded by 10 or more; low and high are the extremes
 where	CPAN-D2	all	cause meetings whose failing statement stands: own	23			50 % of 46
 where	CPAN-D2	all	causes met ONCE (the unseen mass) that stand: own	11			38 % of 29
 where	CPAN-D2	all	cause meetings whose failing statement stands: closure	13			28 % of 46
@@ -584,7 +629,16 @@ where	CPAN-D2	all	cause meetings whose failing statement stands: core	3			7 % of
 where	CPAN-D2	all	causes met ONCE (the unseen mass) that stand: core	3			10 % of 29
 where	CPAN-D2	all	cause meetings whose failing statement stands: unknown	7			15 % of 46
 where	CPAN-D2	all	causes met ONCE (the unseen mass) that stand: unknown	5			17 % of 29
-weight	CPAN-X	all	closures (of 387) that load a culprit of this draw, median	7	1	48	14 culprits, 6 loaded by 10 or more; low and high are the extremes
+weight	CPAN-D3	all	closures (of 478) that load a culprit of this draw, median	2	1	57	12 culprits, 2 loaded by 10 or more; low and high are the extremes
+where	CPAN-D3	all	cause meetings whose failing statement stands: own	17			57 % of 30
+where	CPAN-D3	all	causes met ONCE (the unseen mass) that stand: own	14			58 % of 24
+where	CPAN-D3	all	cause meetings whose failing statement stands: closure	12			40 % of 30
+where	CPAN-D3	all	causes met ONCE (the unseen mass) that stand: closure	10			42 % of 24
+where	CPAN-D3	all	cause meetings whose failing statement stands: core	1			3 % of 30
+where	CPAN-D3	all	causes met ONCE (the unseen mass) that stand: core	0			0 % of 24
+where	CPAN-D3	all	cause meetings whose failing statement stands: unknown	0			0 % of 30
+where	CPAN-D3	all	causes met ONCE (the unseen mass) that stand: unknown	0			0 % of 24
+weight	CPAN-X	all	closures (of 478) that load a culprit of this draw, median	8	1	57	14 culprits, 6 loaded by 10 or more; low and high are the extremes
 where	CPAN-X	all	cause meetings whose failing statement stands: own	14			34 % of 41
 where	CPAN-X	all	causes met ONCE (the unseen mass) that stand: own	11			50 % of 22
 where	CPAN-X	all	cause meetings whose failing statement stands: closure	20			49 % of 41
@@ -593,7 +647,7 @@ where	CPAN-X	all	cause meetings whose failing statement stands: core	6			15 % of
 where	CPAN-X	all	causes met ONCE (the unseen mass) that stand: core	1			5 % of 22
 where	CPAN-X	all	cause meetings whose failing statement stands: unknown	1			2 % of 41
 where	CPAN-X	all	causes met ONCE (the unseen mass) that stand: unknown	1			5 % of 22
-weight	CPAN-X2	all	closures (of 387) that load a culprit of this draw, median	3	1	63	10 culprits, 2 loaded by 10 or more; low and high are the extremes
+weight	CPAN-X2	all	closures (of 478) that load a culprit of this draw, median	3	1	66	10 culprits, 2 loaded by 10 or more; low and high are the extremes
 where	CPAN-X2	all	cause meetings whose failing statement stands: own	12			46 % of 26
 where	CPAN-X2	all	causes met ONCE (the unseen mass) that stand: own	7			54 % of 13
 where	CPAN-X2	all	cause meetings whose failing statement stands: closure	12			46 % of 26
@@ -602,56 +656,67 @@ where	CPAN-X2	all	cause meetings whose failing statement stands: core	1			4 % of
 where	CPAN-X2	all	causes met ONCE (the unseen mass) that stand: core	1			8 % of 13
 where	CPAN-X2	all	cause meetings whose failing statement stands: unknown	1			4 % of 26
 where	CPAN-X2	all	causes met ONCE (the unseen mass) that stand: unknown	0			0 % of 13
-where	all four	all	hand reading and program reading agree, %	85.38			146 of 171 pairs, `unknown' left out
-weight	all four	-	chance in % that a dependency a further closure loads is one no closure held (Good-Turing)	8.86			384 of 707 dependencies are in one closure only; 4335 loads
-weight	Moo	ordinary-silent	closures (of 387) that load it	93			#6620 broke 2 distributions
-weight	Package-Stash	ordinary-loud	closures (of 387) that load it	79			#6622 broke 1 distributions
-weight	URI	listed	closures (of 387) that load it	63			NS:ns-unicode-semantics broke 1 distributions
-weight	B-Hooks-EndOfScope	ordinary-loud	closures (of 387) that load it	61			#6634 broke 12 distributions
-weight	Type-Tiny	ordinary-loud	closures (of 387) that load it	48			#6624 broke 2 distributions
-weight	Sub-Exporter	ordinary-loud	closures (of 387) that load it	34			#6977 broke 1 distributions
-weight	Mojolicious	ordinary-silent	closures (of 387) that load it	25			#6485 broke 2 distributions
-weight	Mojolicious	ordinary-loud	closures (of 387) that load it	25			#6634 broke 3 distributions
-weight	Mojolicious	ordinary-loud	closures (of 387) that load it	25			#6635 broke 8 distributions
-weight	Class-Data-Inheritable	ordinary-loud	closures (of 387) that load it	21			#7440 broke 2 distributions
-weight	strictures	ordinary-silent	closures (of 387) that load it	14			#7423 broke 1 distributions
-weight	List-MoreUtils	ordinary-loud	closures (of 387) that load it	13			#6999 broke 1 distributions
-weight	Specio	ordinary-silent	closures (of 387) that load it	11			#6992 broke 2 distributions
-weight	YAML	ordinary-loud	closures (of 387) that load it	10			#6621 broke 3 distributions
-weight	Params-Validate	ordinary-loud	closures (of 387) that load it	8			#2610 broke 1 distributions
-weight	Test-Differences	ordinary-loud	closures (of 387) that load it	8			#6696 broke 2 distributions
-weight	Log-Log4perl	listed	closures (of 387) that load it	7			NS:ns-source-filters broke 1 distributions
-weight	HTML-Template	rare-silent	closures (of 387) that load it	6			#6664 broke 2 distributions
-weight	IO-Stringy	ordinary-loud	closures (of 387) that load it	6			#6636 broke 1 distributions
-weight	IO-Stringy	ordinary-loud	closures (of 387) that load it	6			#7428 broke 1 distributions
-weight	HTTP-Server-Simple	ordinary-loud	closures (of 387) that load it	5			#2199 broke 1 distributions
-weight	Plack	rare-loud	closures (of 387) that load it	5			#5778 broke 1 distributions
-weight	System-Command	ordinary-loud	closures (of 387) that load it	4			#271 broke 4 distributions
-weight	Crypt-SysRandom	rare-loud	closures (of 387) that load it	3			#7429 broke 1 distributions
-weight	HealthCheck	ordinary-loud	closures (of 387) that load it	3			#6634 broke 1 distributions
-weight	Hook-LexWrap	listed	closures (of 387) that load it	3			NS:ns-builtin-override broke 1 distributions
-weight	Hook-LexWrap	listed	closures (of 387) that load it	3			NS:ns-destroy-gc broke 1 distributions
-weight	Net-DNS	rare-silent	closures (of 387) that load it	3			#6625 broke 1 distributions
-weight	Parser-MGC	ordinary-loud	closures (of 387) that load it	3			#7444 broke 1 distributions
-weight	Pegex	rare-silent	closures (of 387) that load it	3			#7432 broke 1 distributions
-weight	Test-Time	listed	closures (of 387) that load it	3			NS:ns-builtin-override broke 2 distributions
-weight	Types-Path-Tiny	ordinary-loud	closures (of 387) that load it	3			#7431 broke 1 distributions
-weight	Apache-Test	ordinary-loud	closures (of 387) that load it	2			#7001 broke 1 distributions
-weight	Perl-Tidy	rare-loud	closures (of 387) that load it	2			#6630 broke 2 distributions
-weight	PerlIO-via-Timeout	listed	closures (of 387) that load it	2			NS:ns-perlio-layers broke 1 distributions
-weight	Spiffy	listed	closures (of 387) that load it	2			NS:ns-source-filters broke 2 distributions
-weight	String-Random	ordinary-silent	closures (of 387) that load it	2			#7421 broke 1 distributions
-weight	Test-Lib	ordinary-loud	closures (of 387) that load it	2			#5101 broke 2 distributions
-weight	DateTime-Event-Easter	ordinary-loud	closures (of 387) that load it	1			#2610 broke 1 distributions
-weight	DateTime-Format-Builder	ordinary-loud	closures (of 387) that load it	1			#2610 broke 1 distributions
-weight	Devel-Confess	ordinary-loud	closures (of 387) that load it	1			#7440 broke 1 distributions
-weight	Devel-TraceLoad	ordinary-silent	closures (of 387) that load it	1			#6993 broke 1 distributions
-weight	Exporter-Extensible	rare-loud	closures (of 387) that load it	1			#6629 broke 1 distributions
-weight	File-AtomicWrite	ordinary-loud	closures (of 387) that load it	1			#7446 broke 1 distributions
-weight	Regexp-Grammars	listed	closures (of 387) that load it	1			NS:ns-regex-recursion broke 1 distributions
-weight	Test-Identity	ordinary-loud	closures (of 387) that load it	1			#6627 broke 1 distributions
-weight	Test-Script	ordinary-loud	closures (of 387) that load it	1			#6308 broke 1 distributions
-weight	UTF8-R2	rare-silent	closures (of 387) that load it	1			#6639 broke 1 distributions
+where	all	all	hand reading and program reading agree, %	83.58			168 of 201 pairs, `unknown' left out
+weight	all	-	chance in % that a dependency a further closure loads is one no closure held (Good-Turing)	8.23			399 of 747 dependencies are in one closure only; 4849 loads
+weight	Moo	ordinary-silent	closures (of 478) that load it	124			#6620 broke 2 distributions
+weight	Package-Stash	ordinary-loud	closures (of 478) that load it	93			#6622 broke 1 distributions
+weight	B-Hooks-EndOfScope	ordinary-loud	closures (of 478) that load it	75			#6634 broke 12 distributions
+weight	URI	listed	closures (of 478) that load it	66			NS:ns-unicode-semantics broke 1 distributions
+weight	Type-Tiny	ordinary-loud	closures (of 478) that load it	57			#6624 broke 2 distributions
+weight	Type-Tiny	ordinary-loud	closures (of 478) that load it	57			#8658 broke 1 distributions
+weight	Mojolicious	ordinary-silent	closures (of 478) that load it	34			#6485 broke 2 distributions
+weight	Mojolicious	ordinary-loud	closures (of 478) that load it	34			#6634 broke 3 distributions
+weight	Mojolicious	ordinary-loud	closures (of 478) that load it	34			#6635 broke 8 distributions
+weight	Sub-Exporter	ordinary-loud	closures (of 478) that load it	34			#6977 broke 1 distributions
+weight	strictures	ordinary-silent	closures (of 478) that load it	23			#7423 broke 1 distributions
+weight	strictures	listed	closures (of 478) that load it	23			NS:ns-warnings broke 1 distributions
+weight	Class-Data-Inheritable	ordinary-loud	closures (of 478) that load it	21			#7440 broke 2 distributions
+weight	List-MoreUtils	ordinary-loud	closures (of 478) that load it	13			#6999 broke 1 distributions
+weight	YAML	ordinary-loud	closures (of 478) that load it	13			#6621 broke 3 distributions
+weight	Specio	ordinary-silent	closures (of 478) that load it	11			#6992 broke 2 distributions
+weight	Log-Log4perl	listed	closures (of 478) that load it	8			NS:ns-source-filters broke 1 distributions
+weight	Params-Validate	ordinary-loud	closures (of 478) that load it	8			#2610 broke 1 distributions
+weight	Test-Differences	ordinary-loud	closures (of 478) that load it	8			#6696 broke 2 distributions
+weight	IO-Stringy	ordinary-loud	closures (of 478) that load it	7			#6636 broke 1 distributions
+weight	IO-Stringy	ordinary-loud	closures (of 478) that load it	7			#7428 broke 1 distributions
+weight	HTML-Template	rare-silent	closures (of 478) that load it	6			#6664 broke 2 distributions
+weight	List-SomeUtils	listed	closures (of 478) that load it	6			NS:ns-begin-installed-parse broke 1 distributions
+weight	HTTP-Server-Simple	ordinary-loud	closures (of 478) that load it	5			#2199 broke 1 distributions
+weight	Plack	rare-loud	closures (of 478) that load it	5			#5778 broke 1 distributions
+weight	HealthCheck	ordinary-loud	closures (of 478) that load it	4			#6634 broke 1 distributions
+weight	Net-DNS	rare-silent	closures (of 478) that load it	4			#6625 broke 1 distributions
+weight	Regexp-Common	rare-loud	closures (of 478) that load it	4			#5643 broke 1 distributions
+weight	System-Command	ordinary-loud	closures (of 478) that load it	4			#271 broke 4 distributions
+weight	Crypt-SysRandom	rare-loud	closures (of 478) that load it	3			#7429 broke 1 distributions
+weight	Hook-LexWrap	listed	closures (of 478) that load it	3			NS:ns-builtin-override broke 1 distributions
+weight	Hook-LexWrap	listed	closures (of 478) that load it	3			NS:ns-destroy-gc broke 1 distributions
+weight	MooX-ClassAttribute	ordinary-loud	closures (of 478) that load it	3			#8659 broke 1 distributions
+weight	Parser-MGC	ordinary-loud	closures (of 478) that load it	3			#7444 broke 1 distributions
+weight	Pegex	rare-silent	closures (of 478) that load it	3			#7432 broke 1 distributions
+weight	PerlIO-via-Timeout	listed	closures (of 478) that load it	3			NS:ns-perlio-layers broke 1 distributions
+weight	Spiffy	listed	closures (of 478) that load it	3			NS:ns-source-filters broke 3 distributions
+weight	Test-Time	listed	closures (of 478) that load it	3			NS:ns-builtin-override broke 2 distributions
+weight	Types-Path-Tiny	ordinary-loud	closures (of 478) that load it	3			#7431 broke 1 distributions
+weight	Apache-Test	ordinary-loud	closures (of 478) that load it	2			#7001 broke 1 distributions
+weight	Devel-Symdump	listed	closures (of 478) that load it	2			NS:ns-live-stash-hashes broke 1 distributions
+weight	Math-Vector-Real	ordinary-loud	closures (of 478) that load it	2			#2634 broke 1 distributions
+weight	Perl-Tidy	rare-loud	closures (of 478) that load it	2			#6630 broke 2 distributions
+weight	String-CamelCase	ordinary-loud	closures (of 478) that load it	2			#1457 broke 1 distributions
+weight	String-Random	ordinary-silent	closures (of 478) that load it	2			#7421 broke 1 distributions
+weight	Test-Lib	ordinary-loud	closures (of 478) that load it	2			#5101 broke 2 distributions
+weight	Data-CSel	listed	closures (of 478) that load it	1			NS:ns-regex-code-blocks broke 1 distributions
+weight	DateTime-Event-Easter	ordinary-loud	closures (of 478) that load it	1			#2610 broke 1 distributions
+weight	DateTime-Format-Builder	ordinary-loud	closures (of 478) that load it	1			#2610 broke 1 distributions
+weight	Devel-Confess	ordinary-loud	closures (of 478) that load it	1			#7440 broke 1 distributions
+weight	Devel-TraceLoad	ordinary-silent	closures (of 478) that load it	1			#6993 broke 1 distributions
+weight	Exporter-Extensible	rare-loud	closures (of 478) that load it	1			#6629 broke 1 distributions
+weight	File-AtomicWrite	ordinary-loud	closures (of 478) that load it	1			#7446 broke 1 distributions
+weight	List-Vectorize	ordinary-silent	closures (of 478) that load it	1			#8654 broke 1 distributions
+weight	Regexp-Grammars	listed	closures (of 478) that load it	1			NS:ns-regex-recursion broke 1 distributions
+weight	RxPerl	ordinary-silent	closures (of 478) that load it	1			#8653 broke 1 distributions
+weight	Test-Identity	ordinary-loud	closures (of 478) that load it	1			#6627 broke 1 distributions
+weight	Test-Script	ordinary-loud	closures (of 478) that load it	1			#6308 broke 1 distributions
+weight	UTF8-R2	rare-silent	closures (of 478) that load it	1			#6639 broke 1 distributions
 cause	Rosetta	ordinary-silent	#5560	15			
 cause	Rosetta	listed	NS:ns-regex-code-blocks	10			
 cause	Rosetta	ordinary-silent	#650	8			
@@ -953,6 +1018,33 @@ cause	CPAN-D2	listed	NS:ns-perlio-layers	1
 cause	CPAN-D2	listed	NS:ns-source-filters	1			
 cause	CPAN-D2	listed	NS:ns-strict-refs	1			
 cause	CPAN-D2	listed	NS:ns-xs	1			
+cause	CPAN-D3	listed	NS:ns-b	2			
+cause	CPAN-D3	listed	NS:ns-source-filters	2			
+cause	CPAN-D3	listed	NS:ns-warnings	2			
+cause	CPAN-D3	ordinary-loud	#1457	1			
+cause	CPAN-D3	ordinary-loud	#2634	1			
+cause	CPAN-D3	ordinary-loud	#3201	1			
+cause	CPAN-D3	ordinary-loud	#490	1			
+cause	CPAN-D3	rare-loud	#5643	1			
+cause	CPAN-D3	ordinary-silent	#8651	1			
+cause	CPAN-D3	ordinary-silent	#8652	1			
+cause	CPAN-D3	ordinary-silent	#8653	1			
+cause	CPAN-D3	ordinary-silent	#8654	1			
+cause	CPAN-D3	ordinary-silent	#8656	1			
+cause	CPAN-D3	ordinary-loud	#8657	1			
+cause	CPAN-D3	ordinary-loud	#8658	1			
+cause	CPAN-D3	ordinary-loud	#8659	1			
+cause	CPAN-D3	ordinary-loud	#8660	1			
+cause	CPAN-D3	rare-silent	#8661	1			
+cause	CPAN-D3	rare-silent	#8662	1			
+cause	CPAN-D3	rare-silent	#8663	1			
+cause	CPAN-D3	rare-loud	#8665	1			
+cause	CPAN-D3	ordinary-loud	#8666	1			
+cause	CPAN-D3	listed	NS:ns-begin-installed-parse	1			
+cause	CPAN-D3	listed	NS:ns-bigint	1			
+cause	CPAN-D3	listed	NS:ns-live-stash-hashes	1			
+cause	CPAN-D3	listed	NS:ns-number-flag	1			
+cause	CPAN-D3	listed	NS:ns-regex-code-blocks	1			
 cause	CPAN-X	ordinary-loud	#6623	3			
 cause	CPAN-X	ordinary-loud	#2199	2			
 cause	CPAN-X	ordinary-loud	#271	2			

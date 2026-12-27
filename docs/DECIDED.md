@@ -11,6 +11,16 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s556r2 (2026-12-27, Opus 5.6 agent) -- CPAN-D3, draw round 1 of kind 4: 63 of 90 distributions (70.0 %), files 212 of 276, on the code of MAIN-READY-197
+
+- **The level of an unread distribution of kind 4 is about two in three, twice measured** (70.0 %, M 26 of 31, O 37 of 59; CPAN-D2 stands at 67.7 %) -> `docs/rosetta-plan.md` 10i; `baselines/cpandc-causes.tsv`.
+- **The rate of new ordinary silent wrongs of kind 4 does not fall**: 6 in 90 (CPAN-D2: 4 in 93), together 5.5 per 100 (2.6 - 10.1) -> `docs/details-plan-s556.md` 10.
+- **What stands BEHIND a first cause: little.**  Twenty failing distributions walked with stand-ins: 14 reach perl's output, 12 after one cause; 5 causes behind, 1 new -> 10i, `baselines/cpandc-walk.tsv`.
+- **DESTROY at scope exit broke 0 of 90 distributions, and nothing behind a walked cause** (CPAN-D2: 5 of 93) -> 10i "The DESTROY count".
+- **The descriptor `cpandc`**: B2a (digits c-d), candidates from the CPAN-R3 journal; 1,287 positions of it and all of e-f are left -> 10i.
+- **`-WORD` is a call when a loaded module could export WORD** (#8666): what CXC-Types-Astro-Coords met before #5643 -> the task.
+- Filed: #8650 .. #8666 (#8650 is a duplicate of #8621).
+
 ## s556r1 (2026-12-27, Opus agent) -- draw round 1 of kind 3 (CPAN-R4): a measurement, no fix
 - **CPAN-R4: 95 of 132 distributions (72.0 %), files 368 of 440**, on MAIN-READY-197: the level of an unread distribution of this kind is about 75 %, three times measured (74.8, 76.6, 72.0) -> `docs/rosetta-plan.md` 9n, `docs/details-plan-s556.md` 10.
 - **4 new ordinary silent wrongs in 132 (#8620 .. #8623); kind 3 reads 2.8 per 100 (1.4 - 5.1) over three fresh draws**: no fall to be seen.

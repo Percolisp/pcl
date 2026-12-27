@@ -1249,5 +1249,13 @@ fresh draws of the kind (`tools/draw-forecast.pl`, line `rate`); the last column
 | round | kind | draw | on | the number | new ordinary silent wrongs | the kind's rate per 100 | units still needed |
 |---|---|---|---|---:|---:|---|---|
 | 1 | 3, CPAN core only | CPAN-R4 (`docs/rosetta-plan.md` 9n) | MAIN-READY-197 | 95 of 132 (72.0 %) | 4: #8620 #8621 #8622 #8623 | R2 + R3 + R4: 11 in 387 = 2.8 (1.4 - 5.1) | 100 with none found, 158 with one: this draw does not count towards it |
+| 1 | 4, CPAN pure closure | CPAN-D3 (`docs/rosetta-plan.md` 10i) | MAIN-READY-197 | 63 of 90 (70.0 %) | 6: #8651 .. #8656 | D2 + D3: 10 in 183 = 5.5 (2.6 - 10.1) | 100 with none found, 158 with one: this draw does not count towards it; 9a: NOT met |
 
 After round 1 the three fresh draws of kind 3 read 1.6, 3.9 and 3.0: no fall to be seen.
+After round 1 the two fresh draws of kind 4 read 4.3 and 6.7: no fall to be seen, though the share of identical distributions rose
+(59.1 % on -166, 70.0 % on -197).
+
+* **Depth** (the walk with stand-ins, 20 failing distributions of CPAN-D3): 14 reach perl's output, 12 of them after the FIRST cause
+  alone; five causes met behind a first one, one of them new.  A failing distribution hides little behind its first cause.
+* **DESTROY** (the same draw and walk): 0 of 90 distributions fail by a destructor perl runs at scope exit, 0 more in a walked layer;
+  CPAN-D2 had 5 of 93.  Together 5 of 183.

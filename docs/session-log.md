@@ -2,6 +2,13 @@
 
 Append new entries at the top. One section per session.
 
+## Session s556r2 (Opus 5.6 agent, 2026-12-27) -- CPAN-D3, draw round 1 of kind 4: a build, one run, a census, a walk with stand-ins, the DESTROY count; no fix
+
+`tools/rosetta-corpus --corpus cpandc`: 4,000 positions of digits c-d, 91 distributions (M 31, short of 60; O 60), 280 files.  THE ONE RUN: 63 of 90 (70.0 %), files 212 of 276.
+Census: 27 failing = 10 listed, 11 new, 4 open, 1 fixed-key (#8658, right again on MAIN-READY-199), 1 harness (#8664).  Six new ordinary silent wrongs (#8651 .. #8656; #8650 is a duplicate of #8621).
+The walk (`baselines/cpandc-walk.tsv`): 20 distributions, patches only in an unpacked copy; 14 reach perl's output, 12 after one stand-in.  It corrected the census once: CXC-Types-Astro-Coords stops at #8666 before #5643.
+A destructor broke nothing in this draw.  `tools/draw-forecast.pl` reads the draw; its text "all four" became "all".
+
 ## Session s556r1 (Opus 5.6 agent, 2026-12-27) -- draw round 1 of kind 3: CPAN-R4, 95 of 132 (72.0 %)
 
 A fresh sample of core-only CPAN distributions (corpus `cpanrd`: 1,500 names of the order's part e walked, 134 admitted), one
