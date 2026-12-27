@@ -217,14 +217,20 @@ ${*{$g[1]}} = "kept"; print "4 $v ", vals(), "\n";
 P
 
 # The body must not grow with the rounds, and THAT is measured: each loop at N
-# and at 4N rounds in one program, t(4N) <= 6 x t(N) + 0.02 s.  Linear growth
-# gives 4; the tree before #7993's fix gave 18 to 25.  Both times come from the same
-# machine and the same run, so a slow one moves both (#8460: a bound of 8 x
-# perl + 0.5 s was an absolute half second, perl needing 9 ms).  The best of
-# five runs of each loop drops the runs a collection or another process hit;
-# after five seconds (a body that does grow) it is measured no further.
+# and at 8N rounds in one program, t(8N) <= 24 x t(N) + 0.02 s, N = 250.  Read
+# with this program: LINEAR (ten runs, box loaded) 8.0 to 9.4; the tree before
+# #7993's fix 59.5 and 60.0.  Why 8N: a round costs more as N grows (#8461), so
+# a linear loop reads above its nominal factor -- at N against 4N a CI runner
+# read 6.7 against a bound of 6 (#8870); 8N puts the growing body so far away
+# that the bound stands more than a factor two from both.  Why N = 250: at 500
+# the growing body needs 42 s for its 8N loops, at 250 it needs 9.
+# Both times come from the same machine and the same run, so a slow one moves
+# both (#8460: a bound of 8 x perl + 0.5 s was an absolute half second, perl
+# needing 9 ms).  The best of five runs of each loop drops the runs a collection
+# or another process hit; no new run starts after five seconds, so a body that
+# does grow is measured once.
 my $loops = <<'P';
-use Time::HiRes qw(time); my $f = sub { 1 }; my $n = 500; my $start = time; my @best;
+use Time::HiRes qw(time); my $f = sub { 1 }; my $n = 250; my $start = time; my @best;
 my @loops = (
   sub { for my $i (1 .. $_[0]) { my $v = $i; local *S = *{"Pk::v"}; *S = \$v } },
   sub { for my $i (1 .. $_[0]) { local *S = *Pk::c; *S = $f } },
@@ -235,7 +241,7 @@ my @loops = (
 for my $run (1 .. 5) {
   for my $size (0, 1) {
     for my $k (0 .. $#loops) {
-      my $t0 = time; $loops[$k]->($size ? 4 * $n : $n); my $t = time - $t0;
+      my $t0 = time; $loops[$k]->($size ? 8 * $n : $n); my $t = time - $t0;
       $best[$size][$k] = $t if !defined $best[$size][$k] || $t < $best[$size][$k];
     }
   }
@@ -245,9 +251,9 @@ my @sum = (0, 0); for my $size (0, 1) { $sum[$size] += $_ for @{$best[$size]} }
 printf "%s %.4f %.4f\n", ${"Pk::v"} + ${"Pk::d"}, @sum;
 P
 my ($perl_v)               = split ' ', `perl @{[ write_pl($loops) ]} 2>&1`;
-my ($pcl_v, $t_n, $t_4n)   = split ' ', run_cl($loops);
+my ($pcl_v, $t_n, $t_8n)   = split ' ', run_cl($loops);
 is($pcl_v, $perl_v, 'loops of aliased scopes end with perl\'s values');
-my $timed = 2 == grep { defined && /^\d+\.\d+$/ } $t_n, $t_4n;
-ok($timed && $t_n > 0 && $t_4n <= 6 * $t_n + 0.02,
-   sprintf('#7993 scaling: a glob body does not grow with the rounds of a loop: t(4N) <= 6 x t(N) + 0.02 s (t(N) %s s, t(4N) %s s)',
-           $t_n // 'NEVER', $t_4n // 'NEVER'));
+my $timed = 2 == grep { defined && /^\d+\.\d+$/ } $t_n, $t_8n;
+ok($timed && $t_n > 0 && $t_8n <= 24 * $t_n + 0.02,
+   sprintf('#7993 scaling: a glob body does not grow with the rounds of a loop: t(8N) <= 24 x t(N) + 0.02 s (t(N) %s s, t(8N) %s s)',
+           $t_n // 'NEVER', $t_8n // 'NEVER'));
