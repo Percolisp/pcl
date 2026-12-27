@@ -2,7 +2,7 @@
    "blockedBy" : [],
    "blocks" : [],
    "created" : "2026-12-25",
-   "description" : "FILED s555n (the audit of docs/not-supported.md, 2026-12-25; Opus 5.6 agent, worktree agent-a0d87a5adcaaec146), probed perl 5.40.3 vs PCL on 0e9ad3048 (the code of MAIN-READY-166, v2-21900) through ~/pcl-agent-scratch/s513/probe.sh; the whole table is docs/not-supported-audit-s555.md.\n\nLABEL: loud, untidy (rare)\n\n    print eval { ioctl(STDOUT, 0x5401, my $b = \"\") // \"undef\" } // \"died: $@\";\n    # perl: undef (or \"0 but true\" on a terminal)   PCL: died: The variable STDOUT is unbound. at F line 1.\n\n`ioctl($fh, ...)` dies as the entry says.  Sibling of #5809 (the other untidy form of the same entry).\n",
+   "description" : "FILED s555n (the audit of docs/not-supported.md, 2026-12-25; Opus 5.6 agent, worktree agent-a0d87a5adcaaec146), probed perl 5.40.3 vs PCL on 0e9ad3048 (the code of MAIN-READY-166, v2-21900) through ~/pcl-agent-scratch/s513/probe.sh; the whole table is docs/not-supported-audit-s555.md.\n\nLABEL: loud, untidy (rare)\n\n    print eval { ioctl(STDOUT, 0x5401, my $b = \"\") // \"undef\" } // \"died: $@\";\n    # perl: undef (or \"0 but true\" on a terminal)   PCL: died: The variable STDOUT is unbound. at F line 1.\n\n`ioctl($fh, ...)` dies as the entry says.  Sibling of #5809 (the other untidy form of the same entry).\n\n\n=== s556s1 (2026-12-27, Opus 5.6 agent): STILL OPEN: only the text of a death of a ruled-out builtin.\n",
    "found_by" : "s555n (neighbour probe)",
    "frequency" : "rare",
    "frequency_reason" : "ioctl is ruled out; only the text of the death differs",

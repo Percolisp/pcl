@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556m (Opus 5.6, 2026-12-27) from the whole operator matrix (#8539; the cell `open.undef.word.undef.bool`), generation v2-25400, tree of MAIN-READY-197.\nREPRODUCER (perl 5.40.3 | PCL):\n  use strict; my $file;\n  for my $mode ('<', '>', '+<') { print \"$mode: \", (open(my $fh, $mode, $file) ? \"opened\" : \"fails: $!\"), \"\\n\" }\n  open(my $in, '<', $file) or print \"cannot open the file\\n\";\n  perl: `<: fails: No such file or directory`, the same for `>` and `+<`, then `cannot open the file`\n  PCL:  `<: opened`, `>: opened`, `+<: opened`, and no last line.\nWHAT HAPPENS TO A PROGRAM: a missing option or field reaches `open ... or die \"...\"`; perl stops there, PCL reads an empty file or writes into a file that is gone at exit.\nPERL'S RULE (perlio.c line 273, `*args == &PL_sv_undef`: the anonymous file is made only for the IMMORTAL undef): the literal `undef`, and an element that does not exist (`$o{file}`), open the anonymous file in every mode -- PCL agrees there and must keep it; a VARIABLE that holds undef is the empty name, ENOENT (with the `uninitialized` warning).  So the emission or the box has to tell a variable from the literal: a raw nil against a box that holds nil.\nREACH: `open(X, 'MODE', $var)` with a literal mode stands in 1,923 lines of 1,027 files of the held source (perl's library, lib/, the samples); no held program is known to pass undef there.\n=== DONE (s556f, Opus 5.6, 2026-12-27; generation v2-25600; can be closed when merged) ===\nThe macro p-open reads the FORM of the file-name operand (%p-open-name-form): the literal undef, an element that does not exist, shift / pop of an empty array, and ?: || // over these are perl's own undef = the anonymous file; every other undefined name is \"\" and fails ENOENT.  No value-model bit, no emission change.  Table of 136 lines perl / base / tree: 57 differed on the base, 10 on the tree, all loud (NS:ns-open-own-undef, plus the text of one die).  Guards: Pl/t/open-modes-01.t rows 16 (fails on the base) and 17.\n",
+   "fixed_by" : "s556f",
+   "found_by" : "s556m (the operator matrix whole, #8539)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "the three-argument open of a variable is everyday code (1,923 lines in 1,027 files held); the undefined value is an error path, whose whole purpose is the `or die` that PCL skips",
+   "id" : 8587,
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "a builtin's answer for an undefined operand",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `open(my $fh, '<', $file)` with an UNDEFINED $file succeeds -- PCL opens perl's anonymous temporary file, perl looks for the file \"\" and fails, so `or die` never fires",
+   "triage" : "in",
+   "triage_reason" : "open is IN; silent"
+}
