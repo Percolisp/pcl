@@ -66,16 +66,17 @@ our %SLOT = (
   star      => [ [parens => 'call'], [weak_handle => 'handle'], [builtin => 'call'], [sub => 'call'], [handle => 'handle'], [below => 'handle'], [caps => 'handle'] ],
   # print's `{WORD}': capitals are no guess there, the image is asked
   block     => [ [weak_handle => 'handle'], [parens => 'call'], [builtin => 'call'], [sub => 'call'], [handle => 'handle'], [below => 'handle'] ],
-  # the `*' slot of a user's prototype
-  user_star => [ [parens => 'call'], [builtin => 'call'], [sub => 'call'], [handle => 'string'], [below => 'string'], [caps => 'string'] ],
+  # the `*' slot of a user's prototype (the same)
+  user_star => [ [parens => 'call'], [builtin => 'call'], [sub => 'call'], [handle => 'string'], [below => 'string'] ],
   # the operand of a filetest, stat, lstat; in an eval string the image holds
   # the subs the unit cannot see
   file      => [ [parens => 'call'], [builtin => 'call'], [sub => 'call'], [unseen => 'not-known'], [handle => 'handle'],
                  [below => 'handle'], [caps => 'handle'] ],
   # the source of a dup open
   dup       => [ [parens => 'call'], [builtin => 'call'], [sub => 'call'], [any => 'handle'] ],
-  # the class operand of bless / tie
-  class     => [ [parens => 'call'], [builtin => 'call'], [sub => 'call'], [any => 'class'] ],
+  # the class operand of bless / tie: a word nothing here knows is asked of the
+  # image, where an import may have put a sub
+  class     => [ [parens => 'call'], [builtin => 'call'], [sub => 'call'], [package => 'class'], [below => 'class'], [handle => 'class'] ],
   # left of `->'.  A sub only an import's record names is left to the image
   # (p-class-invocant: is the sub there when the site is loaded?).
   invocant  => [ [builtin => 'call'], [stated => 'call'], [below => 'class'], [imported => 'not-known'], [handle => 'handle'] ],
