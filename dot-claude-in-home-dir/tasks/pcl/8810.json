@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "Reproducer, probed perl 5.40.3 vs PCL (s556k, member 1's table):\n\n    print qr/a\\/b/, qr!a\\!b!, qr|a\\|b|, \"\\n\";      # perl (?^:a/b)(?^:a!b)(?^:a|b)      PCL keeps each backslash\n    print join(\",\", split m|\\||, \"a|b\"), \"\\n\";     # perl a,|,b (an alternation of two empty branches)   PCL a,b\n    ($t = \"a+b\") =~ s+a\\+b+x\\+y+;                  # perl leaves a+b (the pattern is a+b)   PCL x+y\n    ($t = \"8\") =~ s/(\\d+)/$1\\/2/e;                 # perl 4     PCL: statement dropped (LOUD), \"$1\\/2 -- Handle single node of unknown type\"\n    ($t = \"ab\") =~ s/b/'\\/'/e;                     # perl a/    PCL a\\/\n\nperl's rule (toke.c scan_str): when the opening and closing delimiters are the SAME character, a backslash before it is dropped\nwhile the literal is read, for every quote-like operator; with BRACKETS a pattern keeps it (`qr{a\\}b}` is a\\}b in both).\nWHERE: Pl/ExprToCL.pm _parse_regex_content / gen_substitution_form / gen_transliteration_form (and `qq na\\nbn`, where the\ndelimiter is a letter).  _regex_case_mod_pattern already undoes it for a pattern with a case escape: that line is the\nmechanism to share, one function beside Pl::InterpScan::single_quoted_value.  It will move the emission of every pattern\nthat holds `\\/` (many files in corpus-diff, one class), which is why s556k did not take it as a neighbour.\n",
+   "found_by" : "s556k (neighbour probe)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "printing or comparing a qr whose text holds an escaped slash, `split m|\\||`, and `s/(\\d+)/$1\\/2/e` are everyday spellings",
+   "id" : "8810",
+   "mechanism" : "interpolation-scan",
+   "mechanism_reason" : "the readers of a pattern, a replacement and its code take the raw text; only _regex_case_mod_pattern undoes the escaped delimiter",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: the backslash before a NON-BRACKET delimiter stays in a pattern, a replacement and s///e code -- `qr/a\\/b/` prints a\\/b (perl: a/b), `split m|\\||, \"a|b\"` splits at a bar (perl: an alternation), `s/(\\d+)/$1\\/2/e` is dropped",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent (a wrong string, a wrong match), loud in s///e"
+}

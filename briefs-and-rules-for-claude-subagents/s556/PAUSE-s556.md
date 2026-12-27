@@ -999,3 +999,40 @@ v2-24600.
 - **s556l** cut for #490 #1457 #5643 (brief `s556/s556l-prompt.md`, ids 8850-8869, v2-25900); #8666 (`use M
   -word`) goes to s556j, #3201 (`use lib $FindBin::Bin` at transpile time) to s556g, #2634 (`%{Foo::}`) to
   s556k -- by message.  NEXT FREE id (mine): 8870.
+
+## 07:31 -- THE SESSION WAS KILLED: systemd-oomd took GNOME Shell (memory pressure); resumed 07:42 in a NEW conversation
+
+- **What the journal says:** 07:31:18 `systemd-oomd`: "Killed .../org.gnome.Shell@ubuntu.service due to memory
+  pressure for user@1000.service being 75.16% > 50.00% for > 20s with reclaim activity" -> the owner logged out, the
+  terminal's scope stopped 07:31:31, the reviewing session and NINE agents with it.  No reboot (up since 12-26
+  20:36).  The third time (s536, s550).  Peaks of the boot: `user@1000.service` 11.6 G + 3.9 G swap (of 4), the
+  terminal's scope 8.3 G, `localsearch-3.service` (GNOME's file indexer) 8.9 G.
+- **What it does NOT say: who held the memory.**  Read: at 07:27 the round logged 9 G available (load 11); only THREE
+  bounded legs held slots at the kill (s556j-tabbase2, s556t2-full = cold-cache cells, board lane g), slots 4-6
+  closed; 1,535 probe scopes had started in the six minutes before (five fix batches launched together at 07:20,
+  each on its tables); three merge gates of the last hour ended AT the 4 G fence with 0.4 - 0.6 G of swap.  Not
+  measured, so not named: (a) the sum of fenced legs and probes with a heap sized from the machine since -193
+  (`-h16384` cores); (b) unfenced `prove` runs of the agents; (c) the indexer crawling `~/pcl-agent-scratch`
+  (`index-recursive-directories ['$HOME']`; 7 G of page cache and slab five minutes after this login).
+- **DONE about it (mine):** (1) `~/pcl-agent-scratch/s513/memwatch.pl` RUNS (background id `bhz4jmxpr`): every 3 s it
+  reads MemAvailable, swap and the user service's pressure; a line every 30 s with the six largest processes in
+  `s513/MEMWATCH.log` -- the record that was missing -- and it KILLS THE LARGEST SBCL when the pressure's full avg10
+  is >= 25 twice running or MemAvailable < 700 MB (oomd acts at 50 for 20 s).  (2) `~/pcl-agent-scratch/.trackerignore`
+  (the indexer skips a directory that holds one).  (3) The dead queue state cleared (`HEAVY.holder*`, tickets).
+  (4) The resume frame's memory rules: ONE leg and ONE probe at a time per agent, a targeted `prove` of more than two
+  files is a leg, a watchdog kill is re-queued once and REPORTED as a finding.
+- **FOR THE OWNER (not done, theirs):** a user drop-in `ManagedOOMPreference=avoid` for
+  `org.gnome.Shell@ubuntu.service`, so that oomd picks a leg and never the desktop; the indexer limited to the
+  directories that are documents.
+- **The state the agents left** (each kept a STOP file; the transcripts of the dead agents are readable:
+  `~/pcl-agent-scratch/s556/review/transcript-tail.pl AGENT-ID [N|first]`): s556g one WIP commit; s556h a first draft
+  uncommitted in `Pl/Parser2.pm`; s556j eight files uncommitted; s556k member 1 committed, member 2's commit running
+  at the kill; s556l seven minutes old, nothing landed; s556t2 a WIP commit, its full run cut off; s556z board lanes
+  f e d c b a done, g cut off, chain3 dead; **s556m's transcript ends 05:14 -- it was hung for two hours and I had not
+  looked** (the hourly liveness check of the memory note was not made: #8453's family); s555ad m3 and s553q wait for
+  the quiet window as before.
+- **RESUMED IN PLACE, eight new Opus agents** (`s556/resume-after-kill.md`: the frame + a section each), in two waves
+  a few minutes apart so that eight cold starts do not coincide: s556z s556k s556g s556m, then s556h s556j s556l
+  s556t2.  Generations and id ranges unchanged.  NEXT FREE id (mine): 8870.
+- The owner at 07:42: continue; the machine is ours alone, use all of it.  Read with the kill: all of it means up to
+  the watchdog's line, not past it.

@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "    ($t = \"a-b\") =~ y'a\\-b'xyz'; print $t;     # perl 5.40.3: xzz (the list is a, \\, -, b)     PCL: xyz\n\n_expand_tr_escapes (Pl/ExprToCL.pm) runs for every delimiter; for `'` perl decodes nothing.\n",
+   "found_by" : "s556k (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "tr with single quotes as delimiters; known only from a probe",
+   "id" : "8811",
+   "mechanism" : "interpolation-scan",
+   "mechanism_reason" : "gen_transliteration_form does not ask for the delimiter",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `y'a\\-b'xyz'` -- in a single-quoted tr a backslash is a character of the list; PCL reads the escape",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}
