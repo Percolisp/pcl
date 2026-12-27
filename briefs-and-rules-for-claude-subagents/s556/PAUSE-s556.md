@@ -799,7 +799,7 @@ v2-24600.
   CLAUDE.md + REFERENCE: NINE closed-set tables and 11,548 cells; the cost-flag line; the round follows (its
   companion `--all --quick` is this harness batch's owed bar); then draw round 1.
 
-## 03:23 .. 03:30 -- MAIN-READY-197 = s555ae, `4364edb96` (v2-25400): gate 385 / 13,740 PASS, Rosetta 627, everyday 116 twice; **ZERO ordinary silent wrongs open: exit criterion 1 reads 0 for the first time**
+## 03:23 .. 03:24 -- MAIN-READY-197 = s555ae, `4364edb96` (v2-25400): gate 385 / 13,740 PASS, Rosetta 627, everyday 116 twice; **ZERO ordinary silent wrongs open: exit criterion 1 reads 0 for the first time**
 
 - Gate 197 END rc=0 03:22:45 (`review/merge-gate-197.log`): 385 files / 13,740 rows PASS; Rosetta 627 of 650,
   everyday 116 of 122 twice, every bucket 0, on v2-25400.
