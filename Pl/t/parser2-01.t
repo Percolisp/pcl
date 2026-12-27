@@ -856,7 +856,7 @@ EOF
 # arrives as a string.)  The guard is that the two spellings emit the SAME
 # bytes, and that the rule stays position-local: a bareword in ordinary
 # expression position is still a CALL (`Foo::init`), and a bareword method
-# invocant still resolves at runtime (`Count::DATA->getline`).
+# invocant is still asked of the image (`Count::DATA->getline`).
 # The detector table (#2610, every unit since s514d) records the parser's
 # prototype QUESTIONS, and the two spellings ask different ones; the claim is
 # about the PROGRAM's form, so both sides are compared without it.
@@ -878,8 +878,8 @@ sub no_detect_table {
   my $call = Pl::Parser2->parse_code(q[package Foo; sub init {1} package main; my $x = Foo::init;]);
   like($call, qr/\(Foo::pl-init\)/, 'bareword in expression position is still a call');
   my $inv = Pl::Parser2->parse_code(q[my $x = Count::DATA->getline;]);
-  like($inv, qr/p-method-call \(p-resolve-invocant "Count::DATA"\)/,
-       'bareword method invocant still resolves at runtime');
+  like($inv, qr/p-method-call \(p-class-invocant "Count::DATA"\)/,
+       'bareword method invocant is asked of the image');
   # BLESS's own slot, which had no shape row until s493 — #1996's runtime
   # lookup for an unplaceable QUALIFIED bareword reached it and only `tie`
   # above caught it.  Same invariant, same reason: the position is positive

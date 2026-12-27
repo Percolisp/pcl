@@ -931,26 +931,6 @@ sub _proto_record {
     return $self->prototypes->{$bare};
 }
 
-=head2 prototype_is_by_last_name($name)
-
-True when a QUALIFIED name has a prototype record, but not one of its own
-package's: _proto_record answered from the flat table, by the last component
-alone (an import into that package -- or the sub C<Y> of package C<X::Y> asked
-about as C<X::Y>, task #6707).  Such a record is a hint, not the knowledge that
-a sub of that qualified name exists.  A record the package OVER-IMPORTED
-(Parser::_merge_module_prototypes: a name the module's export scan does not
-know) is no more than that hint either (#6850).
-
-=cut
-
-sub prototype_is_by_last_name {
-    my ($self, $name) = @_;
-    return 0 unless $name =~ /\A(.+)::([^:]+)\z/;
-    my $rec = ($self->pkg_prototypes->{$2} // {})->{$1};
-    return 0 if $rec && !(ref($rec) eq 'HASH' && $rec->{over_import});
-    return $self->has_prototype($name) ? 1 : 0;
-}
-
 =head2 add_pkg_prototype($name, $sig_info, $package)
 
 Register a prototype under its DECLARING package ONLY — the per-package
@@ -1836,32 +1816,6 @@ sub add_declared_sub {
     }
     push @{$self->declared_subs}, { name => $name, package => $package,
                                     ($at ? %$at : ()) };
-}
-
-=head2 declared_sub_at_site($name, $package)
-
-Where THIS file's own `sub NAME` (in PACKAGE) stands relative to the statement
-being lowered (`parse_site`, task #2871's clock): C<'before'> when a
-declaration of it precedes the site (or is the site), C<'after'> when every
-declaration of it comes later in the same document, undef when the file
-declares no such sub or the positions are not comparable (another document,
-no published site).  perl decides a bareword invocant's class-vs-call at the
-site's COMPILE time (perlobj), so a sub defined BELOW does not count (#3369).
-
-=cut
-
-sub declared_sub_at_site {
-    my ($self, $name, $package) = @_;
-    my $site = $self->parse_site;
-    my $ans;
-    for my $d (@{ $self->declared_subs }) {
-        next if $d->{name} ne $name || ($d->{package} // 'main') ne $package;
-        return undef if !$site || !$site->{pos} || !defined $site->{doc}
-                     || !$d->{pos} || !defined $d->{doc} || $d->{doc} != $site->{doc};
-        return 'before' if _site_cmp($site->{pos}, $d->{pos}) >= 0;
-        $ans = 'after';
-    }
-    return $ans;
 }
 
 =head2 get_declared_subs()

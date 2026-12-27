@@ -273,6 +273,16 @@ sub is_list { shift->token_utils->is_list(@_) }
 sub is_word { shift->token_utils->is_word(@_) }
 sub is_internal_node_type { shift->token_utils->is_internal_node_type(@_) }
 
+# WHAT IS THE WORD TOK, standing in SLOT?  Pl::Bareword::kind, the one answerer
+# (#7073), given the site this parse stands at.  NAME: the word's text where it
+# is not the token's own (`-WORD`).
+sub word_kind {
+  my ($self, $tok, $slot, $name) = @_;
+  my $site = Pl::Bareword::site($self->has_environment ? $self->environment : undef, $tok,
+               in_eval => $self->has_parser && $self->parser->eval_mode ? 1 : 0);
+  return Pl::Bareword::kind($name // $tok->content, $slot, $site);
+}
+
 # Is NAME a zero-argument function — `use constant NAME => …`, `sub NAME () {…}`,
 # a `*NAME = sub () {…}` glob install?  Perl calls such a word a TERM, and that
 # one fact decides two things in this file: the word lowers to a call with no

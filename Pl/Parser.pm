@@ -2798,7 +2798,7 @@ sub _process_expression_statement {
   if (@parts == 2
       && ref($parts[0]) eq 'PPI::Token::Word' && $parts[0]->content eq 'import'
       && ref($parts[1]) eq 'PPI::Token::Word'
-      && !$self->_expr_parser([])->_is_known_callable('import', 1)) {
+      && $self->_expr_parser([])->word_kind($parts[0], 'head') ne 'call') {
     my $pkg = $parts[1]->content;
     # The package designator goes through the ONE spelling rule
     # (_cl_pkg_designator / Pl::CLForm::cl_pkg), like every other emitted
@@ -8821,10 +8821,7 @@ sub gated_keyword_at {
   return 1 if $state;
   return 0 if defined $state;
   return 1 if !$env;
-  return 0 if defined $env->declared_sub_at_site($name, $env->current_package // 'main');
-  my $rec = $env->get_prototype($name);
-  return 0 if ref($rec) eq 'HASH' && !$env->is_builtin_seed_record($name, $rec);
-  return 1;
+  return Pl::Bareword::kind($name, 'gated', Pl::Bareword::site($env, $tok)) eq 'call' ? 0 : 1;
 }
 
 # Process use/require statements
@@ -10563,7 +10560,7 @@ sub _merge_module_prototypes {
   # sub the module installs at run time from another package (`*$_ =
   # Twin->can($_)` in a loop: `List::MoreUtils::part { ... } @l`, #7191), and
   # no knowledge that the module's package has such a sub (#6850,
-  # Environment::prototype_is_by_last_name reads the mark).
+  # Pl::Bareword reads the mark).
   # A name the module EXPORTS is the sub its OWN package declares (task
   # #3143): the flat table holds whichever same-named sub the walk met LAST
   # -- Encode's prototype-less `sub decode` in an encoding-object package

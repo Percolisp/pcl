@@ -73,8 +73,9 @@ our %SLOT = (
   dup       => [ [builtin => 'call'], [sub => 'call'], [any => 'handle'] ],
   # the class operand of bless / tie
   class     => [ [builtin => 'call'], [sub => 'call'], [any => 'class'] ],
-  # left of `->'
-  invocant  => [ [builtin => 'call'], [sub => 'call'], [handle => 'handle'], [below => 'class'] ],
+  # left of `->'.  A sub only an import's record names is left to the image
+  # (p-class-invocant: is the sub there when the site is loaded?).
+  invocant  => [ [builtin => 'call'], [stated => 'call'], [below => 'class'], [imported => 'not-known'], [handle => 'handle'] ],
   # the head of an argument run, where a builtin has rules of its own: is it
   # the program's sub?  (`WORD {', `WORD $x', `WORD Class')
   head      => [ [keyword => 'not-known'], [builtin => 'not-known'], [sub => 'call'],
@@ -84,6 +85,9 @@ our %SLOT = (
   # ... and with a class's capital for one the compiler never saw
   after_new => [ [keyword => 'call'], [builtin => 'call'], [sub => 'call'], [package => 'class'],
                  [caps => 'not-known'], [capital => 'class'] ],
+  # a keyword only a feature turns on, where nothing says whether it is on: a
+  # sub of that name, above or below, is what the program means
+  gated     => [ [sub => 'call'], [below => 'call'] ],
   # the word after sort: its text names the comparator
   sort      => [ [keyword => 'call'], [builtin => 'call'], [any => 'string'] ],
   # is the word a whole TERM, so that an operator follows it (`/ % < x *')?
@@ -104,8 +108,10 @@ my %FACT = (
   plain    => sub { $_[0] !~ /::|'/ },
   builtin  => \&_builtin,
   keyword  => sub { Pl::PExpr::Config::is_core_keyword($_[0]) },
-  sub      => sub { _declared(@_) eq 'above' },
-  below    => sub { _declared(@_) eq 'below' },
+  sub      => sub { (_declared(@_))[0] eq 'above' },
+  below    => sub { (_declared(@_))[0] eq 'below' },
+  stated   => sub { (_declared(@_))[0] eq 'above' && !(_declared(@_))[1] },
+  imported => sub { (_declared(@_))[1] },
   term     => \&_term,
   handle   => sub { $_[1]{env} && $_[1]{env}->is_filehandle($_[0]) },
   package  => \&_package,
@@ -177,7 +183,8 @@ sub _resolve {
 # Is a sub of this name declared ABOVE the word, only BELOW it, or not at all
 # (''), in the package the word resolves in?  A declaration whose own body the
 # word stands in is not made yet (#7624), unless a forward one stands above.
-# Two documents have no order: the declaration counts as above.
+# Two documents have no order: the declaration counts as above.  In a list the
+# second value says that only an import's record names it.
 sub _declared {
   my ($name, $site) = @_;
   my $env = $site->{env} or return '';
@@ -200,7 +207,7 @@ sub _declared {
   my $rec = $env->get_prototype($lookup);
   return '' if ref($rec) eq 'HASH' && $rec->{over_import};
   return '' if ref($rec) eq 'HASH' && $env->is_builtin_seed_record($base, $rec);
-  return 'above' if defined $rec;
+  return wantarray ? ('above', ref($rec) eq 'HASH' && $rec->{from_module} ? 1 : 0) : 'above' if defined $rec;
   return defined $env->raw_prototype($lookup) ? 'below' : '';
 }
 

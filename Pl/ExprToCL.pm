@@ -4740,37 +4740,39 @@ sub _copy_back_wrap {
   return ['p-copy-back', ['list', map { ['list', @$_] } @$bind], $form];
 }
 
-# Does the CURRENT package have a sub NAME, by the static record (its own
-# declaration or an import)?  `has_prototype' asks any package's.
-sub _package_records_sub {
-  my ($self, $name) = @_;
-  my $env = $self->environment;
-  my $rec = ($env->pkg_prototypes->{$name} // {})->{ $env->current_package // 'main' };
-  return $rec && !(ref($rec) eq 'HASH' && $rec->{over_import}) ? 1 : 0;
+# The value of the call node $id as an invocant: SCALAR context, whatever the
+# statement's.
+sub _invocant_call_form {
+  my ($self, $id) = @_;
+  my $f = $self->gen_node_form($id);
+  $f = $f->[1] while ref($f) eq 'ARRAY' && @$f == 2 && $CTX_WRAP{$f->[0]};
+  return Pl::CLForm::ctx_bind('nil', $f);
 }
 
-# The invocant NAME of `NAME->m' (its parse node $kid): the class, or the call
-# of the sub of that name perl knew where it compiled the site.
-sub _class_invocant_form {
-  my ($self, $name, $kid) = @_;
-  my $env = $self->environment;
-  my $pkg = $env->current_package // 'main';
-  my $sub = $name =~ /::/ ? $name : "${pkg}::$name";
-  my ($in, $last) = $sub =~ /\A(.+)::([^:]+)\z/;
-  my $static = defined $last ? $env->declared_sub_at_site($last, $in) : undef;
-  if (defined $static && $static eq 'before') {
-    my $f = $self->gen_node_form($kid);
-    $f = $f->[1] while ref($f) eq 'ARRAY' && @$f == 2 && $CTX_WRAP{$f->[0]};
-    return Pl::CLForm::ctx_bind('nil', $f);
-  } elsif (defined $static) {
-    return '"' . $name . '"';
-  } else {
-    # the unit's boundary snapshot names it (Parser2)
-    push @{ $env->{class_invocants} }, $sub
-      if !$env->{class_invocant_seen}{$sub}++;
-    return ['p-class-invocant', '"' . $name . '"',
-            ($sub eq $name ? () : '"' . $sub . '"')];
+# The invocant of `NAME->m' (TOK its Word, KID the call node PExpr built of it).
+# perl decides class or call when it compiles the site: a sub or builtin known
+# there is called (`FOO->new' for a constant FOO, `caller->isa'; #3369 #3401),
+# one declared only BELOW is the class (#6623).  What nothing here knows, or
+# only an import's record names, the image answers as the site is LOADED
+# (p-class-invocant, #3397: Type::Library installs `Types::Standard::ArrayRef'
+# as a sub), and the unit's boundary snapshot names it (Parser2).
+sub _word_invocant_form {
+  my ($self, $tok, $kid) = @_;
+  my $name = $tok->content;
+  my $kind = $self->expr_o->word_kind($tok, 'invocant');
+  return '"' . $name . '"' if $kind eq 'class';
+  # A registered HANDLE is a NAME here, as every other word (#491).
+  return ['p-resolve-invocant', '"' . $name . '"'] if $kind eq 'handle';
+  if ($kind eq 'call') {
+    return ['p-scalar-ctx', [$self->cl_name($name, 1)]]
+      if exists $self->expr_o->known_no_of_params->{$name};
+    return $self->_invocant_call_form($kid);
   }
+  my $env = $self->environment or return ['p-resolve-invocant', '"' . $name . '"'];
+  my $sub = $name =~ /::/ ? $name : ($env->current_package // 'main') . "::$name";
+  push @{ $env->{class_invocants} }, $sub
+    if !$env->{class_invocant_seen}{$sub}++;
+  return ['p-class-invocant', '"' . $name . '"', ($sub eq $name ? () : '"' . $sub . '"')];
 }
 
 # E2 form variant of gen_methodcall.  Same invocant disambiguation, dynamic /
@@ -4804,51 +4806,13 @@ sub gen_methodcall_form {
           # `NAME()->m`: the parentheses make it a CALL in perl whatever
           # packages exist -- Type-Tiny's `Types::Standard::Tuple()->of(...)`
           # read the class once Types/Standard/Tuple.pm had loaded (#3397).
-          # Its value is the invocant: SCALAR context, whatever the statement.
-          my $f = $self->gen_node_form($kids->[0]);
-          $f = $f->[1] while ref($f) eq 'ARRAY' && @$f == 2 && $CTX_WRAP{$f->[0]};
-          $obj = Pl::CLForm::ctx_bind('nil', $f);
+          $obj = $self->_invocant_call_form($kids->[0]);
         } elsif ($name eq '__PACKAGE__') {
           my $pkg = ($self->environment && $self->environment->current_package)
                       ? $self->environment->current_package : 'main';
           $obj = '"' . $pkg . '"';
-        } elsif ($self->environment
-                 && ($self->environment->is_package($name)
-                     || $self->environment->prototype_is_by_last_name($name))) {
-          # A QUALIFIED name the unit knows as a package -- or knows as a sub
-          # only by its LAST component, a record of ANOTHER package's sub:
-          # `X::Y->m` where X::Y itself has `use constant Y` (#6707) -- may
-          # ALSO name a sub
-          # installed before this unit loads (Type::Library's
-          # `Types::Standard::ArrayRef`, #3397): perl's compile-time rule,
-          # taken at the unit's load by p-class-invocant.  A SINGLE-segment
-          # name asks the same of a sub of that name in the CURRENT package
-          # (#3369).  This file's own `sub NAME`, spelled either way (#7014),
-          # decides by position (above the site: a call; only below it: the
-          # class, as perl compiled it); with none, the load-time snapshot (a BEGIN-installed glob, an
-          # import).  `NAME::->m` and `'NAME'->m` never reach here.
-          $obj = $self->_class_invocant_form($name, $kids->[0]);
-        } elsif ($self->environment && $self->environment->has_prototype($name)
-                 && ($name =~ /::/ || $self->_package_records_sub($name))) {
-          # ... and a sub the file declares only BELOW the site is unknown to
-          # perl there, strict or not: the class (#6623, Module::Metadata's
-          # `version->new` above its own `sub version`).
-          $obj = $self->expr_o->_bareword_callable_here($name, $class_node) eq 'not-yet'
-               ? '"' . $name . '"' : $self->gen_node_form($kids->[0]);
-        } elsif (exists $self->expr_o->known_no_of_params->{$name}) {
-          # A CORE BUILTIN before `->` is a CALL, as in perl (a keyword wins
-          # over a class name): `caller->isa(...)` is Type::Utils::extends's
-          # guard (#3401); it read the class "caller".  Its value is the
-          # invocant, so it is taken in SCALAR context (caller -> package).
-          $obj = ['p-scalar-ctx', [$self->cl_name($name, 1)]];
         } else {
-          # A single-segment name asks the CURRENT package's subs, the ones perl
-          # compiles the call against (#7423): the flat prototype table holds
-          # other packages' subs too, and the run-time *package* is the loading
-          # file's, so main's imports leaked into every module.
-          $obj = $self->environment && $name !~ /::/
-               ? $self->_class_invocant_form($name, $kids->[0])
-               : ['p-resolve-invocant', '"' . $name . '"'];
+          $obj = $self->_word_invocant_form($class_node, $kids->[0]);
         }
       } else {
         $obj = $self->gen_node_form($kids->[0]);
@@ -4857,15 +4821,10 @@ sub gen_methodcall_form {
       $obj = $self->gen_node_form($kids->[0]);
     }
   } elsif (ref($obj_node) eq 'PPI::Token::Word'
-           && $self->environment
-           && $self->environment->is_filehandle($obj_node->content())) {
-    # A registered bareword HANDLE in invocant position is a NAME, exactly as
-    # in the funcall branch above (#491).  PExpr leaves a REGISTERED handle as
-    # a plain Word instead of a funcall, so this slot would otherwise take the
-    # leaf emitter's handle DESIGNATOR — a CL symbol — and p-method-call would
-    # resolve it against the wrong package (`Colour::H1->getline` reported
-    # "via package main").  Same form, same string, either way the word came.
-    $obj = ['p-resolve-invocant', '"' . $obj_node->content() . '"'];
+           && $self->expr_o->word_kind($obj_node, 'invocant') eq 'handle') {
+    # A registered HANDLE PExpr left a plain Word: the same form, never the leaf
+    # emitter's designator, a CL symbol of the wrong package (#491).
+    $obj = $self->_word_invocant_form($obj_node, $kids->[0]);
   } elsif ($self->_is_paren_scalar_base($kids->[0])) {
     $obj = $self->_gen_scalar_deref_base_form($kids->[0]);
   } else {

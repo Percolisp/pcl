@@ -767,7 +767,7 @@ sub _list_operator_before {
     }
     # `print FH X': the handle word is no callee.
     return ($p, $idx) if $p && $p->isa('PPI::Token::Word') && $p->content =~ /^(?:print|printf|say)\z/
-                         && $c =~ /^[A-Z][A-Z0-9_]*\z/;
+                         && Pl::Bareword::kind($c, 'print', {}) eq 'handle';
     return ($e, $idx);
   }
   return ();
