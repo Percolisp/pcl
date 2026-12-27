@@ -1240,3 +1240,14 @@ budget in tokens.
 - The cost of a STRUCTURAL batch: none has a row in the cost table; 8b gives its size as functions and uses, not hours.
 - Whether a rare difference is cheaper listed than fixed, per difference: nobody has timed the listing.
 - Agent-hours of a draw are read from commit times (5), CPU time of draws and hand tables is in no record.
+
+## 10. The rounds
+
+The draw-and-fix rounds of 1c (4), one row per draw.  "New" = the ordinary silent wrongs its census FILED; the rate is over the
+fresh draws of the kind (`tools/draw-forecast.pl`, line `rate`); the last column is what would show "below 3 per 100".
+
+| round | kind | draw | on | the number | new ordinary silent wrongs | the kind's rate per 100 | units still needed |
+|---|---|---|---|---:|---:|---|---|
+| 1 | 3, CPAN core only | CPAN-R4 (`docs/rosetta-plan.md` 9n) | MAIN-READY-197 | 95 of 132 (72.0 %) | 4: #8620 #8621 #8622 #8623 | R2 + R3 + R4: 11 in 387 = 2.8 (1.4 - 5.1) | 100 with none found, 158 with one: this draw does not count towards it |
+
+After round 1 the three fresh draws of kind 3 read 1.6, 3.9 and 3.0: no fall to be seen.

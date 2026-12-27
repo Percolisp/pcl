@@ -1,5 +1,5 @@
 # forecast.tsv -- #8506 (s556p2): the discovery curves and the unseen causes, per draw.  Section 3 of docs/details-plan-s556.md.
-# Made by tools/draw-forecast.pl (its header says from what), 2026-12-27, tree 33d8ca4a4; the task store as of that day.
+# Made by tools/draw-forecast.pl (its header says from what), 2026-12-27, tree 76b6b0825; the task store as of that day.
 # section	draw	class	measure	value	low95	high95	note
 curve	Rosetta	all	causes after 163 units	21			random order: 19.9
 curve	Rosetta	ours	causes after 163 units	19			random order: 17.0
@@ -97,6 +97,18 @@ curve	CPAN-R3	ordinary-silent	causes after 101 units	3			random order: 3.8
 curve	CPAN-R3	all	causes after 134 units	35			random order: 35.0
 curve	CPAN-R3	ours	causes after 134 units	25			random order: 25.0
 curve	CPAN-R3	ordinary-silent	causes after 134 units	5			random order: 5.0
+curve	CPAN-R4	all	causes after 34 units	8			random order: 10.0
+curve	CPAN-R4	ours	causes after 34 units	4			random order: 4.6
+curve	CPAN-R4	ordinary-silent	causes after 34 units	1			random order: 1.3
+curve	CPAN-R4	all	causes after 67 units	19			random order: 18.6
+curve	CPAN-R4	ours	causes after 67 units	9			random order: 9.0
+curve	CPAN-R4	ordinary-silent	causes after 67 units	2			random order: 2.5
+curve	CPAN-R4	all	causes after 101 units	27			random order: 26.7
+curve	CPAN-R4	ours	causes after 101 units	14			random order: 13.6
+curve	CPAN-R4	ordinary-silent	causes after 101 units	4			random order: 3.8
+curve	CPAN-R4	all	causes after 134 units	34			random order: 34.0
+curve	CPAN-R4	ours	causes after 134 units	18			random order: 18.0
+curve	CPAN-R4	ordinary-silent	causes after 134 units	5			random order: 5.0
 curve	CPAN-D	all	causes after 24 units	6			random order: 12.0
 curve	CPAN-D	ours	causes after 24 units	5			random order: 9.0
 curve	CPAN-D	ordinary-silent	causes after 24 units	0			random order: 1.0
@@ -289,6 +301,25 @@ good-turing	CPAN-R3	rare-loud	unseen causes met per 100 further units	5.47	2.20	
 freq	CPAN-R3	listed	causes seen S	10			in 1 unit 7, in 2 2, in 3+ 1; 128 units
 chao	CPAN-R3	listed	causes in all, at least	16.95	11.33	46.28	unseen 7
 good-turing	CPAN-R3	listed	unseen causes met per 100 further units	5.47	2.20	11.27	share of cause meetings that would be new f1/n = 7/14 = 50 %
+freq	CPAN-R4	all	causes seen S	34			in 1 unit 29, in 2 2, in 3+ 3; 132 units
+chao	CPAN-R4	all	causes in all, at least	168.31	78.57	438.69	unseen 134
+good-turing	CPAN-R4	all	unseen causes met per 100 further units	21.97	14.71	31.55	share of cause meetings that would be new f1/n = 29/42 = 69 %
+freq	CPAN-R4	ours	causes seen S	18			in 1 unit 18, in 2 0, in 3+ 0; 132 units
+chao	CPAN-R4	ours	causes in all, at least	169.84	78.96	396.19	unseen 152
+good-turing	CPAN-R4	ours	unseen causes met per 100 further units	13.64	8.08	21.55	share of cause meetings that would be new f1/n = 18/18 = 100 %
+freq	CPAN-R4	ordinary-silent	causes seen S	5			in 1 unit 5, in 2 0, in 3+ 0; 132 units
+chao	CPAN-R4	ordinary-silent	causes in all, at least	14.92	6.82	59.08	unseen 10
+good-turing	CPAN-R4	ordinary-silent	unseen causes met per 100 further units	3.79	1.23	8.84	share of cause meetings that would be new f1/n = 5/5 = 100 %
+freq	CPAN-R4	ordinary-loud	causes seen S	0			in 1 unit 0, in 2 0, in 3+ 0; 132 units
+freq	CPAN-R4	rare-silent	causes seen S	6			in 1 unit 6, in 2 0, in 3+ 0; 132 units
+chao	CPAN-R4	rare-silent	causes in all, at least	20.89	9.15	76.36	unseen 15
+good-turing	CPAN-R4	rare-silent	unseen causes met per 100 further units	4.55	1.67	9.89	share of cause meetings that would be new f1/n = 6/6 = 100 %
+freq	CPAN-R4	rare-loud	causes seen S	7			in 1 unit 7, in 2 0, in 3+ 0; 132 units
+chao	CPAN-R4	rare-loud	causes in all, at least	27.84	11.93	95.17	unseen 21
+good-turing	CPAN-R4	rare-loud	unseen causes met per 100 further units	5.30	2.13	10.93	share of cause meetings that would be new f1/n = 7/7 = 100 %
+freq	CPAN-R4	listed	causes seen S	16			in 1 unit 11, in 2 2, in 3+ 3; 132 units
+chao	CPAN-R4	listed	causes in all, at least	34.19	20.44	90.54	unseen 18
+good-turing	CPAN-R4	listed	unseen causes met per 100 further units	8.33	4.16	14.91	share of cause meetings that would be new f1/n = 11/24 = 46 %
 freq	CPAN-D	all	causes seen S	35			in 1 unit 27, in 2 4, in 3+ 4; 94 units
 chao	CPAN-D	all	causes in all, at least	104.45	59.44	232.35	unseen 69
 good-turing	CPAN-D	all	unseen causes met per 100 further units	28.72	18.93	41.79	share of cause meetings that would be new f1/n = 27/68 = 40 %
@@ -435,6 +466,14 @@ hindcast	CPAN-R2 -> CPAN-R3	rare-silent	causes the second draw shows and the fir
 hindcast	CPAN-R2 -> CPAN-R3	rare-loud	causes the second draw shows and the first did not	6			predicted from the first 6.0 +- 4.8, t = 1.00
 hindcast	CPAN-R2 -> CPAN-R3	listed	causes the second draw shows and the first did not	6			predicted from the first 11.0 +- 7.6, t = 1.00
 recapture	CPAN-R2 -> CPAN-R3	listed	listed entries in all (Chapman)	34.20			15 then 10, 4 in both; a listed entry is seldom fixed, so this pair is close to a clean recapture
+hindcast	CPAN-R3 -> CPAN-R4	all	causes the second draw shows and the first did not	27			predicted from the first 29.0 +- 11.6, t = 1.00
+hindcast	CPAN-R3 -> CPAN-R4	ours	causes the second draw shows and the first did not	17			predicted from the first 23.0 +- 9.8, t = 1.00
+hindcast	CPAN-R3 -> CPAN-R4	ordinary-silent	causes the second draw shows and the first did not	5			predicted from the first 5.0 +- 4.4, t = 1.00
+hindcast	CPAN-R3 -> CPAN-R4	ordinary-loud	causes the second draw shows and the first did not	0			predicted from the first 3.0 +- 3.4, t = 1.00
+hindcast	CPAN-R3 -> CPAN-R4	rare-silent	causes the second draw shows and the first did not	5			predicted from the first 8.0 +- 6.2, t = 1.00
+hindcast	CPAN-R3 -> CPAN-R4	rare-loud	causes the second draw shows and the first did not	7			predicted from the first 7.0 +- 5.2, t = 1.00
+hindcast	CPAN-R3 -> CPAN-R4	listed	causes the second draw shows and the first did not	10			predicted from the first 6.0 +- 6.2, t = 1.00
+recapture	CPAN-R3 -> CPAN-R4	listed	listed entries in all (Chapman)	25.71			10 then 16, 6 in both; a listed entry is seldom fixed, so this pair is close to a clean recapture
 hindcast	CPAN-D -> CPAN-D2	all	causes the second draw shows and the first did not	27			predicted from the first 24.8 +- 11.4, t = 0.99
 hindcast	CPAN-D -> CPAN-D2	ours	causes the second draw shows and the first did not	19			predicted from the first 15.9 +- 9.4, t = 0.99
 hindcast	CPAN-D -> CPAN-D2	ordinary-silent	causes the second draw shows and the first did not	3			predicted from the first 1.0 +- 3.3, t = 0.99
@@ -475,6 +514,9 @@ filed	CPAN-R2	rare-silent	new tasks per 100 units	3.15	0.86	8.06	4 in 127: 6975 
 filed	CPAN-R3	ordinary-silent	new tasks per 100 units	3.91	1.27	9.12	5 in 128: 7400 7401 7402 7403 7404
 filed	CPAN-R3	ordinary-loud	new tasks per 100 units	1.56	0.19	5.64	2 in 128: 7407 7412
 filed	CPAN-R3	rare-silent	new tasks per 100 units	4.69	1.72	10.20	6 in 128: 7405 7406 7408 7409 7411 7413
+filed	CPAN-R4	ordinary-silent	new tasks per 100 units	3.03	0.83	7.76	4 in 132: 8620 8621 8622 8623
+filed	CPAN-R4	ordinary-loud	new tasks per 100 units	0	0	2.79	0 in 132: 
+filed	CPAN-R4	rare-silent	new tasks per 100 units	4.55	1.67	9.89	6 in 132: 8624 8625 8626 8627 8628 8631
 filed	CPAN-D	ordinary-silent	new tasks per 100 units	4.26	1.16	10.90	4 in 94: 6620 6638 6641 6644
 filed	CPAN-D	ordinary-loud	new tasks per 100 units	17.02	9.73	27.64	16 in 94: 6621 6622 6623 6624 6626 6627 6628 6631 6634 6635 6636 6642 6643 6645 6646 6647
 filed	CPAN-D	rare-silent	new tasks per 100 units	5.32	1.73	12.41	5 in 94: 6625 6632 6637 6639 6640
@@ -493,17 +535,17 @@ rate	kind 2, now	ordinary-silent	new tasks per 100 units	0.80	0.02	4.46	1 in 125
 rate	kind 2, now	ordinary-silent	chance in % that a draw of 100 files none, the rate unchanged	41.41			k and its error both counted (Poisson, Jeffreys prior)
 rate	kinds 1 + 2, now	ordinary-silent	new tasks per 100 units	0.40	0.01	2.24	1 in 249 units
 rate	kinds 1 + 2, now	ordinary-silent	chance in % that a draw of 100 files none, the rate unchanged	60.26			k and its error both counted (Poisson, Jeffreys prior)
-rate	kind 3, now	ordinary-silent	new tasks per 100 units	2.75	1.10	5.66	7 in 255 units
-rate	kind 3, now	ordinary-silent	chance in % that a draw of 128 files none, the rate unchanged	4.73			k and its error both counted (Poisson, Jeffreys prior)
+rate	kind 3, now	ordinary-silent	new tasks per 100 units	2.84	1.42	5.09	11 in 387 units
+rate	kind 3, now	ordinary-silent	chance in % that a draw of 128 files none, the rate unchanged	3.74			k and its error both counted (Poisson, Jeffreys prior)
 rate	kind 4, now	ordinary-silent	new tasks per 100 units	4.30	1.17	11.01	4 in 93 units
 rate	kind 4, now	ordinary-silent	chance in % that a draw of 93 files none, the rate unchanged	4.42			k and its error both counted (Poisson, Jeffreys prior)
 rate	kind 5, now	ordinary-silent	new tasks per 100 units	0	0	3.69	0 in 100 units
 rate	kind 5, now	ordinary-silent	chance in % that a draw of 100 files none, the rate unchanged	70.71			k and its error both counted (Poisson, Jeffreys prior)
-rate	kinds 3 to 5, now	ordinary-silent	new tasks per 100 units	2.46	1.23	4.39	11 in 448 units
-rate	kinds 3 to 5, now	ordinary-silent	chance in % that a draw of 100 files none, the rate unchanged	9.86			k and its error both counted (Poisson, Jeffreys prior)
+rate	kinds 3 to 5, now	ordinary-silent	new tasks per 100 units	2.59	1.45	4.27	15 in 580 units
+rate	kinds 3 to 5, now	ordinary-silent	chance in % that a draw of 100 files none, the rate unchanged	8.50			k and its error both counted (Poisson, Jeffreys prior)
 rate	kinds 3 to 5, first draws	ordinary-silent	new tasks per 100 units	4.55	2.54	7.50	15 in 330 units
 rate	kinds 3 to 5, first draws	ordinary-silent	chance in % that a draw of 100 files none, the rate unchanged	1.65			k and its error both counted (Poisson, Jeffreys prior)
-decline	kind 3	ordinary-silent	the draw (of 128) that is first as likely clean as not, IF the rate falls as 1/units	8	2	18	7 tasks between unit 136 and unit 391; a rate that does not fall never gets there
+decline	kind 3	ordinary-silent	the draw (of 128) that is first as likely clean as not, IF the rate falls as 1/units	9	3	18	11 tasks between unit 136 and unit 523; a rate that does not fall never gets there
 decline	kind 4	ordinary-silent	the draw (of 93) that is first as likely clean as not, IF the rate falls as 1/units	7	1	20	4 tasks between unit 94 and unit 187; a rate that does not fall never gets there
 decline	kind 5	ordinary-silent	the draw (of 100) that is first as likely clean as not, IF the rate falls as 1/units	1	1	7	0 tasks between unit 100 and unit 200; a rate that does not fall never gets there
 needed	-	ordinary-silent	clean units that show a rate below 0.5 per 100 (95 %, one-sided)	600			none found; 949 units with one found
@@ -518,11 +560,12 @@ behind	PWC-IN	all	causes that entered the table after its census	2			3 of the 7 
 behind	PWC-FED	all	causes that entered the table after its census	1			2 of the 6 first ones left it; entered: #7370
 behind	CPAN-R	all	causes that entered the table after its census	15			22 of the 39 first ones left it; entered: #1290 #1689 #2013 #4793 #6262 #6263 #6331 #6332 #6400 #6401 #6402 #6403 #684 #7520 #7740
 behind	CPAN-R2	all	causes that entered the table after its census	6			15 of the 37 first ones left it; entered: #2092 #7241 #7243 #7266 #7960 NS:ns-posix
-behind	CPAN-R3	all	causes that entered the table after its census	8			11 of the 35 first ones left it; entered: #1029 #2610 #5101 #7527 NS:ns-builtin-override NS:ns-caller-fidelity NS:ns-destroy-gc NS:ns-regex-code-blocks
-behind	CPAN-D	all	causes that entered the table after its census	29			16 of the 35 first ones left it; entered: #2610 #334 #4886 #4966 #5518 #6400 #6485 #6591 #6592 #6695 #6696 #6699 #6704 #6707 #6710 #6724 #6760 #6848 #6849 #6850 #7011 #7267 #7268 #7402 #7562 #7564 #7993 NS:ns-class-syntax NS:ns-encode-codecs
-behind	CPAN-D2	all	causes that entered the table after its census	5			16 of the 35 first ones left it; entered: #7528 #7564 #8055 NS:ns-posix NS:ns-regex-control-verbs
-behind	CPAN-X	all	causes that entered the table after its census	10			16 of the 31 first ones left it; entered: #2054 #5101 #6502 #7191 #7264 #7602 #7742 #7743 #860 NS:ns-encode-codecs
-behind	CPAN-X2	all	causes that entered the table after its census	2			8 of the 19 first ones left it; entered: #7563 #7743
+behind	CPAN-R3	all	causes that entered the table after its census	9			14 of the 35 first ones left it; entered: #1029 #2610 #3820 #5101 #7527 NS:ns-builtin-override NS:ns-caller-fidelity NS:ns-destroy-gc NS:ns-regex-code-blocks
+behind	CPAN-R4	all	causes that entered the table after its census	0			0 of the 34 first ones left it; entered: 
+behind	CPAN-D	all	causes that entered the table after its census	30			17 of the 35 first ones left it; entered: #2610 #334 #4886 #4966 #5518 #6400 #6485 #6591 #6592 #6695 #6696 #6699 #6704 #6707 #6710 #6724 #6760 #6848 #6849 #6850 #7011 #7267 #7268 #7402 #7562 #7564 #7993 NS:ns-class-syntax NS:ns-encode-codecs NS:ns-weaken-no-free
+behind	CPAN-D2	all	causes that entered the table after its census	6			17 of the 35 first ones left it; entered: #7528 #7564 #8055 NS:ns-caller-fidelity NS:ns-posix NS:ns-regex-control-verbs
+behind	CPAN-X	all	causes that entered the table after its census	12			17 of the 31 first ones left it; entered: #2054 #5101 #6502 #7191 #7264 #7602 #7742 #7743 #8300 #860 NS:ns-caller-fidelity NS:ns-encode-codecs
+behind	CPAN-X2	all	causes that entered the table after its census	3			9 of the 19 first ones left it; entered: #7563 #7743 NS:ns-caller-fidelity
 weight	CPAN-D	all	closures (of 387) that load a culprit of this draw, median	3	1	93	18 culprits, 6 loaded by 10 or more; low and high are the extremes
 where	CPAN-D	all	cause meetings whose failing statement stands: own	20			29 % of 68
 where	CPAN-D	all	causes met ONCE (the unseen mass) that stand: own	16			59 % of 27
@@ -806,6 +849,40 @@ cause	CPAN-R3	listed	NS:ns-posix	1
 cause	CPAN-R3	listed	NS:ns-regex-recursion	1			
 cause	CPAN-R3	listed	NS:ns-source-filters	1			
 cause	CPAN-R3	listed	NS:ns-stash-alias-symbolic	1			
+cause	CPAN-R4	listed	NS:ns-begin-installed-parse	3			
+cause	CPAN-R4	listed	NS:ns-live-stash-hashes	3			
+cause	CPAN-R4	listed	NS:ns-warnings	3			
+cause	CPAN-R4	listed	NS:ns-charnames-runtime	2			
+cause	CPAN-R4	listed	NS:ns-xs	2			
+cause	CPAN-R4	rare-loud	#1924	1			
+cause	CPAN-R4	ordinary-silent	#2092	1			
+cause	CPAN-R4	rare-loud	#5541	1			
+cause	CPAN-R4	rare-loud	#6601	1			
+cause	CPAN-R4	rare-silent	#6979	1			
+cause	CPAN-R4	rare-loud	#6980	1			
+cause	CPAN-R4	rare-loud	#7433	1			
+cause	CPAN-R4	ordinary-silent	#8620	1			
+cause	CPAN-R4	ordinary-silent	#8621	1			
+cause	CPAN-R4	ordinary-silent	#8622	1			
+cause	CPAN-R4	ordinary-silent	#8623	1			
+cause	CPAN-R4	rare-silent	#8624	1			
+cause	CPAN-R4	rare-silent	#8625	1			
+cause	CPAN-R4	rare-silent	#8626	1			
+cause	CPAN-R4	rare-silent	#8627	1			
+cause	CPAN-R4	rare-loud	#8629	1			
+cause	CPAN-R4	rare-loud	#8630	1			
+cause	CPAN-R4	rare-silent	#8631	1			
+cause	CPAN-R4	listed	NS:ns-b	1			
+cause	CPAN-R4	listed	NS:ns-caller-fidelity	1			
+cause	CPAN-R4	listed	NS:ns-command-line-switches	1			
+cause	CPAN-R4	listed	NS:ns-destroy-gc	1			
+cause	CPAN-R4	listed	NS:ns-encode-codecs	1			
+cause	CPAN-R4	listed	NS:ns-error-location	1			
+cause	CPAN-R4	listed	NS:ns-given-when	1			
+cause	CPAN-R4	listed	NS:ns-posix	1			
+cause	CPAN-R4	listed	NS:ns-stash-alias-symbolic	1			
+cause	CPAN-R4	listed	NS:ns-variable-attributes	1			
+cause	CPAN-R4	listed	NS:ns-weaken-no-free	1			
 cause	CPAN-D	ordinary-loud	#6634	16			
 cause	CPAN-D	ordinary-loud	#6635	9			
 cause	CPAN-D	ordinary-loud	#6623	5			

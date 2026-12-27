@@ -2,6 +2,14 @@
 
 Append new entries at the top. One section per session.
 
+## Session s556r1 (Opus 5.6 agent, 2026-12-27) -- draw round 1 of kind 3: CPAN-R4, 95 of 132 (72.0 %)
+
+A fresh sample of core-only CPAN distributions (corpus `cpanrd`: 1,500 names of the order's part e walked, 134 admitted), one
+confined run on MAIN-READY-197 and a census of all 72 differing files.  No fix.  Twelve tasks filed (#8620 .. #8631), four of them
+ordinary silent wrongs: `q{a\}b}`, `$INC{...}` while the module runs, a lexical captured in a `use` line's arguments, and the
+prototypes of the package an eval text switches to.  Two thirds of the failing distributions stop at a listed difference.
+Records: `docs/rosetta-plan.md` 9n, `docs/details-plan-s556.md` 10, `baselines/cpanrd-*.tsv`.
+
 ## Session s556f (Opus 5.6 agent, 2026-12-27) -- `open` of an undefined variable fails, as in perl (#8587)
 
 `open(my $fh, '<', $file)` with an undefined `$file` opened perl's anonymous temporary file, so `or die` never ran.  Perl makes that file only for its own undef.  The table (136 lines, `table.pl` + `table2.pl`) showed that set to be wider than the literal: an element that does not exist (`$opt{file}`, `$ARGV[0]`, `$_[0]`) and `shift` of an empty array open it too, and those are ordinary (102 sites `$_[N]`, 22 `$ARGV[N]`, 26 other elements and 4 `shift` in the samples' sources), so the literal alone would have traded one wrong for another.  The macro `p-open` reads the operand's form (`%p-open-name-form`); no emission and no value changed.  The six file modes moved out of `%p-open-impl` into `%p-open-named-file`.  Guards: `Pl/t/open-modes-01.t`.

@@ -11,6 +11,13 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s556r1 (2026-12-27, Opus agent) -- draw round 1 of kind 3 (CPAN-R4): a measurement, no fix
+- **CPAN-R4: 95 of 132 distributions (72.0 %), files 368 of 440**, on MAIN-READY-197: the level of an unread distribution of this kind is about 75 %, three times measured (74.8, 76.6, 72.0) -> `docs/rosetta-plan.md` 9n, `docs/details-plan-s556.md` 10.
+- **4 new ordinary silent wrongs in 132 (#8620 .. #8623); kind 3 reads 2.8 per 100 (1.4 - 5.1) over three fresh draws**: no fall to be seen.
+- **24 of the 37 failing distributions fail first on a LISTED difference**, none on a cause a task had claimed fixed; without the listed ones the draw's ceiling is 81.8 %.
+- **ns-live-stash-hashes is met**: a sub's stash element is a code reference, and three distributions break on it (core NEXT among them) -> #8628, a question.
+- **Part f of the order stays reserved; the frame's next parts are the tails behind the walk bounds** (9n, last paragraph).
+
 ## s556f (2026-12-27, Opus agent) -- an undefined file name in `open` (#8587); generation v2-25600
 
 - **`open(my $fh, MODE, $undefined)` fails ENOENT; only perl's OWN undef is the anonymous temporary file**, and the operand's FORM decides (`%p-open-name-form` in `p-open`: literal `undef`, a missing element, `shift` of nothing), never a mark on the value -> ir-spec "WHICH undefined file name"; what the form does not see is NS:ns-open-own-undef.
