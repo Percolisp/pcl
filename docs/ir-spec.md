@@ -6577,9 +6577,11 @@ var ⇒ plain lexical binding, no localization at all).
   ```
 - **The stash as a hash and the stash alias (normative, s522b, tasks #1510
   #3511 #3321).**  `(p-stash "P")` is a snapshot whose KEYS are every symbol
-  PCL records for P (subs, variables with a cell, filehandles); a sub's value
-  is its code ref and a non-sub's value is its typeglob `*P::name` (perl's
-  value); DELETING a non-sub symbol removes its glob from the package
+  PCL records for P (subs, variables with a cell, filehandles); every value
+  is the name's typeglob `*P::name`, a sub's too (#8628) -- except a sub that
+  package main defines by name, with nothing else under the name: its CODE
+  reference, perl's value there as well; `delete` takes the WHOLE glob, sub and
+  variables, and answers it with its slots; DELETING a non-sub symbol removes its glob from the package
   (#3691): its `$x` / `@x` / `%x` symbols are MARKED deleted (never
   uninterned), so code naming them keeps the old cells while every run-time
   lookup by name (the view, `exists`, a symbolic read, the `@ISA` readers)

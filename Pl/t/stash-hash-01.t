@@ -32,7 +32,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 23;
+plan tests => 24;
 
 sub run_cl {
     my ($code, $form) = @_;    # FORM: Lisp run after the program (a mechanism row)
@@ -409,3 +409,37 @@ package Q; use feature "signatures"; no warnings; sub f($self, $data = undef) { 
 package main; print P->can("data") ? 1 : 0, " ", P->can("before") ? 1 : 0, "\n";
 print join(" ", grep { !/^(?:BEGIN|__ANON__)$/ } sort keys %Q::), "\n", P->data, "\n";
 PL
+
+# #8628 (s556k): THE ELEMENT OF A SUB IS ITS GLOB, as every other symbol's; a sub
+# main defines by name, and nothing else under that name, is perl's bare CODE
+# reference.  Expected text: live perl 5.40.3.  INVERSE: the base answers a
+# CODE reference everywhere and dies at row 2.
+is(run_cl(<<'PL'), <<'OUT', '#8628: a stash element of a sub is its glob; delete takes the whole glob and hands it out');
+no strict 'refs'; no warnings; use List::Util 'sum';
+package Foo; our $v = 3; our @both = (4, 5); sub one { "one(@_)" } sub two { 2 } sub both { 'b' } sub pr($$) { 0 } sub new { bless {}, shift }
+package Foo::Kid; sub k { 1 } package main; our $mv = 1; sub mf { 'mf' } sub mv { 1 }
+my $s = \%{"Foo::"}; my $g = $s->{one};
+print "1 ", ref(\$s->{one}), " $s->{one} ", ref($s->{one}) || '-', " ", *{$g}{NAME}, " ", *{$g}{PACKAGE}, "\n";
+print "2 ", *{$s->{one}}{CODE}->(8), $s->{one}->(9), &{$s->{one}}(1), &{*{$s->{one}}{CODE}}(2), "\n";
+print "3 ", join(',', sort map { "$_" } grep { *{$_}{CODE} } values %Foo::), "\n";
+print "4 ", *{$Foo::{both}}{CODE}->(), "@{*{$Foo::{both}}{ARRAY}}\n";
+print "5 ", Foo->$g(3), " ", prototype($s->{pr}), " ", (defined &$g ? 1 : 0), (\&$g == \&Foo::one ? 1 : 0), "\n";
+print "6 ", join(',', map { ref(\$main::{$_}) . (ref($main::{$_}) || '-') } qw(mf mv sum)), " ", *{$main::{sum}}{CODE}->(1, 2), "\n";
+sub walk { my ($p, @f) = @_; for my $n (sort keys %{"${p}::"}) { my $e = ${"${p}::"}{$n}; push @f, $n =~ /^(.*)::$/ ? walk("${p}::$1") : *{$e}{CODE} ? "${p}::$n" : () } @f }
+print "7 ", join(',', walk('Foo')), "\n";
+my $old = $s->{two}; my $d = delete $Foo::{two}; print "8 ", ref(\$d), " $d ", *{$d}{CODE}->(), *{$old}{CODE}->(), " ", (Foo->can('two') ? 1 : 0), "\n";
+*{"Foo::two"} = $d; print "9 ", Foo->two, "\n"; delete $s->{both}; print "10 ", (exists $Foo::{both} ? 1 : 0), (Foo->can('both') ? 1 : 0), "\n";
+print "11 ", eval { my $c = sub { 1 }; *{$c}{CODE}; 1 } ? 'lives' : $@ =~ /^(Not a GLOB reference)/, "\n";
+PL
+1 GLOB *Foo::one - one Foo
+2 one(8)one(9)one(1)one(2)
+3 *Foo::both,*Foo::new,*Foo::one,*Foo::pr,*Foo::two
+4 b4 5
+5 one(Foo 3) $$ 11
+6 REFCODE,GLOB-,GLOB- 3
+7 Foo::Kid::k,Foo::both,Foo::new,Foo::one,Foo::pr,Foo::two
+8 GLOB *Foo::two 22 0
+9 2
+10 00
+11 Not a GLOB reference
+OUT

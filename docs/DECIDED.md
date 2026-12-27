@@ -14,6 +14,7 @@ not-supported.md → only then probe.*
 ## s556k (2026-12-27, Opus agent) -- four small ones of draw round 1; generation v2-25850
 - **a backslashed delimiter inside `q{}`, `qw`, `qx''`** (#8620): the value of a single-quoted body is `Pl::InterpScan::single_quoted_value(BODY, OPEN, CLOSE)` and nothing else (its inverse `single_quoted_source` writes a text as `'...'`); a here-doc `<<'E'` and a pattern have no such rule -> ir-spec 3.2g3; a PATTERN's or an `s///e` code's escaped non-bracket delimiter is #8810.
 - **`caller` / Carp name a sub by the name `set_subname` gave it, a NAMED sub too** (#8653), at no cost per call: the frame's name string is the key to the sub (`%p-rename-sub`, `*p-renamed-frame-names*`) -> caller-implementation.md.
+- **The stash element of a SUB is its typeglob** (#8628; `values %Pkg::`, `*{$stash->{f}}{CODE}`, core NEXT), except main's own plain sub, a CODE reference in perl too; `delete` takes the whole glob, sub and variables; `Foo->$glob`, `prototype($glob)` read its sub -> not-supported ns-live-stash-hashes, ir-spec "The stash as a hash".
 
 ## s556g (2026-12-27, Opus agent) -- what is true while a file loads (#8621 #8654 #8659 #8629 #3201); generation v2-25700
 
@@ -1937,7 +1938,6 @@ not-supported.md → only then probe.*
 - **A cached prototype record reads back as the walked one** (#3961): the nondeterminism was CACHE STATE, not hash order -- JSON::PP decoded the walk's core booleans as objects and the same-prototype re-registration rule compared them unequal; `_json` sets `boolean_values(!!0, !!1)`.
 - **`use M ()` imports nothing into the importing scope** (#3961): `_merge_module_prototypes(none => 1)` from `Pl::Parser::use_imports_nothing` (the literal empty list only; `use M qw()` still imports); the stash facts stay; `require NAME`'s flat merge is #4324.
 - **A served pl2cl request carries the caller's -I list** (#4041, closes #3180): the client appends @INC to the request, the per-request child splices the caller's -I entries in perl's order and re-derives the program @INC; the two `PCL_XSERVER=` workarounds in Pl/t are deleted.
-
 
 ## s532c (2026-11-05 .. 11-08, Opus; resumed in s534 + s535 + s536) -- CPAN board hunts: #4301 #4303 #4304 #4308 #4502 (new) + #1486 #1423 (read half) fixed; #4087 #3835 #4221 reduced; #4305 #4306 #4307 #4309 filed; #4104 #4181 #4182 #4183 #135 handed back; generation v2-11800 (reserved; main v2-11700)
 - `defined *{EXPR}` / `defined *$x` = does the glob EXIST; `(p-glob-defined X)` creates nothing (not the glob, not the package); a name is defined by p-stash's per-symbol rule or as one of perl's from-the-outset main:: names -> ir-spec (after `p-coderef-defined-p`), #4301, guard `Pl/t/glob-defined-01.t`.

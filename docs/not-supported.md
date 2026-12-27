@@ -467,10 +467,16 @@ the s522 ruling, task #1510 / #3511 / #3321):
   variables with a cell (`our` / qualified scalars, arrays, hashes; `@ISA`
   when non-empty, `$a`/`$b` when they hold a value) and filehandles — so
   `keys`, `exists`, `scalar %{"Pkg::"}` answer as perl does.
-* **Sub values.**  A sub's element is its code ref.  (perl: the glob.)  So core
-  NEXT.pm's `*{$stash->{m}}{CODE}` finds nothing: `$self->NEXT::m()` reaches NEXT's AUTOLOAD (s550e,
-  #6331) and then returns quietly where perl calls the next `m`; `NEXT::DISTINCT` and `EVERY::LAST`
-  differ beyond that (listed s550e, rare: met in no sample).
+* **Sub values** (#8628, s556k).  A sub's element is its TYPEGLOB, as every
+  other symbol's: `ref \$Pkg::{f}`, `*{$Pkg::{f}}{CODE}`, `values %Pkg::`, a
+  method called by it (`$o->${\ $Pkg::{f}}`).  A sub `package main` defines by
+  name, nothing else under that name, is a bare CODE reference, as in perl.
+  Not perl's: a main sub perl UPGRADED to a glob (called as a method, looked up
+  by name, called before its definition, defined as `sub main::f`) still
+  reads as the CODE reference (`*{...}{CODE}` of it finds the sub all the same);
+  a CONSTANT's element is the glob (perl: a reference to the value until the
+  constant is looked up by name) and so is a forward declaration's (perl: -1
+  or the prototype).
 * **Deleting a sub** writes through, in every spelling — `delete $Pkg::{n}`,
   `delete @Pkg::{LIST}`, `delete @{"Pkg::"}{LIST}`, through a `\%{"Pkg::"}`
   ref: each snapshot is registered in `*p-stash-pkg-table*` and `p-delete` (the
@@ -544,8 +550,7 @@ compiled `$x` sees the write (#3691's residue; one cell per symbol is the
 model -- uninterning to get a second one crashed every top-level statement
 loaded after the delete); code compiled AFTER the delete (a later string
 eval, a later file) also reads the old cell where perl's gets the new glob; a FILEHANDLE of a deleted name stays open
-under its name (announced on stderr); deleting a name that is BOTH a sub and a
-variable removes only the sub (the element's value is the code ref); an interpolated element `"$Pkg::{name}"` reads "" (#3635); other
+under its name (announced on stderr); an interpolated element `"$Pkg::{name}"` reads "" (#3635); other
 writes (`$Pkg::{foo} = \&bar`, hash assignment into a stash)
 are lost; `local` on a stash element is skipped; iteration order is not
 perl's; any other `*A:: = VALUE` is announced on stderr and ignored.
@@ -591,7 +596,7 @@ the #3695 probe table, `scratch` of s548a):
   declare, plus `Test::More` and `Test::Builder` once used (s555h, #6696);
 * a stash glob's NAME reads without its `main::`: the value of `Foo::` in
   `%main::`, and `*{"main::Foo::"}`, print `*Foo::` (perl: `*main::Foo::`);
-* `*{$main::{f}}{CODE}` for a plain sub answers its code, where perl (whose
+* `*{$main::{f}}{CODE}` for a plain sub of main answers its code, where perl (whose
   stash holds a sub with nothing else in its glob as a bare CODE reference,
   `ref \$main::{f}` = REF in both) dies "Not a GLOB reference".
 
@@ -607,7 +612,7 @@ typeglob slots are the fiddly remainder.
 **Affected tests:** `perl-tests/caller.t` (needs `%::`), `perl-tests/undef.t`
 (stash-slot tricks), and any stash-walking module code.
 
-Example: ``package Foo; sub a1 { 1 } package main; print ref(\$Foo::{a1}), "\n";`` -- first differing line: perl `GLOB`, PCL `REF`.
+Example: ``package Foo; sub a1 { 1 } package main; $Foo::{b1} = \&Foo::a1; print Foo->can("b1") ? 1 : 0, "\n";`` -- first differing line: perl `1`, PCL `0`.
 
 ---
 
