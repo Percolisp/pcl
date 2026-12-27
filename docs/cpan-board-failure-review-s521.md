@@ -111,6 +111,15 @@ Every batch in §4 is merged; the queue since is the task store, read through th
 
 The population grows by one dist on the owner's word (2026-12-07, an exception to the widening pause): **Moo-2.005005-0, its own 71 t files** -- 31 dists / 967 files.  Moo alone on MAIN-READY-140: 49 PASS / 14 PARTIAL / 8 FAIL, 712 ok / 34 not ok (perl 841); **45 blessed rows** = 34 not ok + 6 `*PLAN*` + 5 `*FILE*`, 28 ruled (NS:ns-destroy-gc 7, ns-weaken-no-free 6, ns-no-module-unimport 5, ns-caller-fidelity 3, ns-eval-multi-package 2, ns-strict-refs 2, ns-b / ns-live-stash-hashes / ns-mro 1 each) and 17 ours (#6302 6, #6305 4 -- two whole files and two stopped ones --, #6301 2, #6300 #6303 #6304 #6307 #6308 1 each).  The eleven files that print no TAP or stop short: #6305 4 (2 `*FILE*` + 2 `*PLAN*`), #6306 2 `*FILE*`, ns-b 1 `*FILE*`, and one `*PLAN*` each for #6302 (coerce-1), #6304 (croak-locations), ns-mro (moo.t) and ns-destroy-gc (demolish-global_destruction).  **The board run with Moo (s548e, on MAIN-READY-140 code `9b7ba11c` + the Moo rows, the perl oracle refreshed): 726 PASS / 142 PARTIAL / 32 FAIL / 67 SKIP of 967, 111,042 ok / 1,142 not ok; the 30 old dists 677 / 128 / 24 / 67 of 896, 110,330 / 1,108** (the four #4643 faces re-run alone read as in the board: `105oneshot-deflate` / `-zip` 1005/3, `-gzip` / `-rawdeflate` their 1-row face).  `--diff`: 1 NEW -- Try-Tiny `finally.t` `*PLAN*` "ran 16 of 30, rc 4" (14 rows LOST): NS:ns-destroy-gc's GC face, a collection before exit reclaims 14 dropped guards since MAIN-READY-138 (one-file runs -136 / -137 26 ok, -138 11, -139 / -140 12), blessed by hand -- then 0 NEW / 3 FIXED (the kept flap and clock faces); the other moves since s547r are s548a's edited rows (IO-Compress `01misc.t` 152/12 -> 163/1, HTTP-Tiny `001_api.t`, Text-CSV `91_csv_cb.t` PASS).  Cause tables and probes: session-log ## Session s548e; `docs/moo-status.md`.
 
+## 0j. Update (round s556z, 2026-12-27): the whole board on MAIN-READY-197
+
+The run on `33a26b53f` (code `4364edb96`, v2-25400), seven chunks, no file at its time limit: **745 PASS / 137 PARTIAL / 18 FAIL / 67 SKIP of 967
+files, 112,321 ok / 1,120 not ok**.  32 files have an aborted form (34 before).
+**One regression, and it is the whole loss: Algorithm-Diff `oo.t`, 969 ok -> 0** (#8690, since MAIN-READY-178, s555w): a loop over an element of an
+undef parameter, `for ($opts->{keyGen})`, dies, so `Algorithm::Diff->new` does.  Without it the board reads 113,290 ok.
+Better: Moo `moo.t` is whole (#3631, s555w), HTTP-Message `message.t` 149 -> 150 (s555ae, -197).  Try-Tiny `finally.t` 15 -> 19 is its GC count.
+The five FIXED rows are the kept faces of 0i.  `no method found`: 0 new.  Run: `~/pcl-agent-scratch/s556/round11/board/` (`board-all.tsv`).
+
 ## 0i. Update (round s555z, 2026-12-25): the whole board on MAIN-READY-173
 
 The run on `0862bb6c9` (v2-22500), the 18 files that hit the 120 s limit on the shared box replaced by their run alone (51 to 96 s; perl
