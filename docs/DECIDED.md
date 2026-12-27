@@ -107,6 +107,7 @@ not-supported.md → only then probe.*
 
 - **is a clean held-out draw in sight; unseen causes; Chao, Good-Turing; the rate form of exit criterion 2** -- scripts yes (1 new ordinary silent wrong in 249 units), CPAN not at today's rate (11 in 448: 2.5 per 100, 1.2 - 4.4), whether that rate falls is not readable from the records -> `docs/details-plan-s556.md` 3; `tools/draw-forecast.pl` takes it again at the next draw.
 
+
 ## s556b (2026-12-26, Opus agent) -- an assignment as a place (#7742), a parenthesised map / grep / foreach list (#8143), side effects in the places table (#8209); generation v2-25100
 
 - **An assignment to an ELEMENT hands out the element where a place is asked** (`C ? $h{a} = 1 : $h{b} = 2`, `($h{a} = 1) = 2`, `for ($h{a} = 1)`; #7742 #8234): ONE rewrite, the runtime's `%p-assigned-element-form` over `%p-elem-place-form`; no emission change -> ir-spec 6.1, 10d.  The loud death since -178 was #7070's; before it the store was lost in silence.
@@ -127,6 +128,7 @@ not-supported.md → only then probe.*
 ## s556c (2026-12-26, Opus agent) -- a timed row that measures growth, not seconds (#8460)
 
 - **timed row, scaling ratio, absolute bound in disguise** -- `8 * perl + 0.5 s` is an absolute half second when perl needs milliseconds, and flaked on CI; a row that guards against GROWTH times N and 4N in one program, best of five per loop, `t(4N) <= 6 x t(N) + 0.02 s` (linear 4, the quadratic base 18 to 25) -> `Pl/t/local-glob-slot-01.t`, last row.
+
 
 ## s556 (2026-12-26, the reviewing session) -- the fourth method review: what changes in how we work
 
@@ -488,6 +490,7 @@ not-supported.md → only then probe.*
 - **`delete $SIG{NAME}` removes the key, and the next store makes the magic cell again** (#7101; the `local %SIG` path, switched on by the delete) -> ir-spec 8, "%SIG contract".
 - **A plan count enters the TAP layer at `%test-plan-count` and is an integer from there** (#6860); what is no count, and a second plan, die as Test::Builder's -> `docs/tap-assertion-audit.md` F9.
 - **A facts overlay found BESIDE its unit is a `file` dependency, not a `mod` one** (#6884): no name walk found it, so there is nothing to re-resolve; its hash is still checked -> `docs/caching.md`.
+
 
 ## s554 (2026-12-24, Fable) -- a REVIEW SESSION by the calendar: the stopped batches resumed, the round first; rulings
 

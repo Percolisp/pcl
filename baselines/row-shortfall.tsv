@@ -205,8 +205,8 @@ t/io/shm.t	19	XDIFF: not-supported.md §DynaLoader / XS binary extensions — IP
 t/lib/croak.t	225	HARNESS #6460 -- PCL's stub t/test.pl has no setup_multiple_progs, so t/lib/common.pl dies at its call (`Undefined subroutine &main::setup_multiple_progs`) before the first row; re-keyed s550f from #2266 (the caller at a required file's top level is right since s550f member 5: the file gets one line further)
 t/mro/basic.t	1	s555w: 9 -> 1 = #3631 (the rows behind "Inconsistent hierarchy" run); the one left is behind the last aborted form, NS:ns-mro
 t/mro/basic_utf8.t	1	s555w: 9 -> 1 = #3631 (the rows behind "Inconsistent hierarchy" run); the one left is behind the last aborted form, NS:ns-mro
-t/mro/method_caching.t	3	XDIFF: not-supported.md §mro — perl method-cache semantics (CLOS has no cache to invalidate)
-t/mro/method_caching_utf8.t	7	#2634 (the braced stash spelling under strict refs aborts the file at its row 22; since s497b, unblessed until s507)
+# s556k (2026-12-27, one-file): t/mro/method_caching_utf8.t LEFT (7 -> 0, #2634: the braced stash spelling is the stash).
+t/mro/method_caching.t	2	s556k: 3 -> 2 (#8628: a glob from the stash is assigned to) | XDIFF: not-supported.md §mro — perl method-cache semantics (CLOS has no cache to invalidate)
 t/mro/pkg_gen.t	7	XDIFF: not-supported.md §mro — mro::get_pkg_gen method-cache generation counters
 t/mro/pkg_gen_utf8.t	7	XDIFF: not-supported.md §mro — mro::get_pkg_gen method-cache generation counters (utf8)
 t/op/aassign.t	2	NS:Lvalue subroutines [DEFERRED] (#930) -- s555z round: rows 19 20 assign through an :lvalue sub's call; since s555j (-171, #6979) that dies instead of losing the store, so the rows are not produced

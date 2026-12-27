@@ -266,10 +266,8 @@ mro/method_caching.t	[at t/mro/method_caching.t line 51]
 mro/method_caching.t	[at t/mro/method_caching.t line 52]
 mro/method_caching.t	[at t/mro/method_caching.t line 57]
 mro/method_caching.t	[at t/mro/method_caching.t line 59]
-mro/method_caching.t	[at t/mro/method_caching.t line 61]
 mro/method_caching.t	[at t/mro/method_caching.t line 63]
 mro/method_caching.t	[at t/mro/method_caching.t line 66]
-mro/method_caching.t	redef sub through glob alias via local cv-to-glob assign
 mro/method_caching.t	redef sub through glob alias via localisation unwinding
 mro/method_caching.t	redefining sub through glob alias via cv-to-glob assign
 mro/method_caching.t	redefining sub through glob alias via decl
@@ -278,7 +276,6 @@ mro/method_caching_utf8.t	[at t/mro/method_caching_utf8.t line 43]
 mro/method_caching_utf8.t	[at t/mro/method_caching_utf8.t line 44]
 mro/method_caching_utf8.t	[at t/mro/method_caching_utf8.t line 49]
 mro/method_caching_utf8.t	[at t/mro/method_caching_utf8.t line 51]
-mro/method_caching_utf8.t	[at t/mro/method_caching_utf8.t line 53]
 mro/method_caching_utf8.t	[at t/mro/method_caching_utf8.t line 55]
 mro/method_caching_utf8.t	[at t/mro/method_caching_utf8.t line 59]
 mro/next_NEXT.t	... got the right value using NEXT in a subclass of a C3 class
