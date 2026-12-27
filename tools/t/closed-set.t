@@ -74,6 +74,14 @@ is($v{'t-good-refused'}, 'PERL-REFUSES', 'a cell perl refuses is out, and does n
 like($v{'t-good-exit'}, qr{^(?:SAME|STDERR-ONLY)\z}, 'an uncaught die agrees (its message names the file: stderr may differ)');
 cmp_ok(scalar(@{ $st->{fallback} }), '>=', 1, 'the fallback ran (' . @{ $st->{fallback} } . ' cells)');
 
+# a call of run_batched ends the transpile servers it started (at most one per worker slot and flag)
+{
+  my $live = sub { return scalar grep { /--xserver\b.*pcl-closed-set-xs-$$-/ } split /\n/, qx{ps -ww -eo args} };
+  my $n;
+  for (1 .. 50) { $n = $live->(); last if !$n; select undef, undef, undef, 0.1 }
+  is($n, 0, 'no transpile server outlives its run_batched');
+}
+
 # ── cells with module files: a directory each, run twice in a cache of its own ─
 mkdir "$tmp/two";
 {
@@ -86,16 +94,13 @@ mkdir "$tmp/two";
     [ ienv    => 'inc-env',    $use ],
     [ warm    => '',           "$mark print \$first ? \"x\\n\" : \"y\\n\";" ],
     [ lost    => '',           "$mark print !\$d || \$first ? \"y\\n\" : \"x\\n\";" ],
+    [ server  => '',           'print length($ENV{PCL_XSERVER} // "") ? "a server\n" : "none\n";' ],
     [ refused => '',           'my $x = ;' ];
   ClosedSet::write_cells("$tmp/two", \@t);
   my $both = sub { my ($r) = @_; return join ' ', map { chomp(my $l = $_); my @f = split /\t/, $l; "$f[1]=$f[4]" } @{ $r->{"$tmp/two"} } };
-  # a transpile server ends with its owner, this process: one started for a cell is still there after the run
-  my $servers = sub { return scalar grep { /--xserver\b.*--xowner $$\b/ } split /\n/, qx{ps -ww -eo args} };
-  my $before  = $servers->();
   my ($r) = ClosedSet::run_batched(tables => [ { dir => "$tmp/two" } ], jobs => 2);
-  is($servers->(), $before, 'six cells with six cache directories start no transpile server');
-  is($both->($r), 'equal=SAME iswitch=SAME ienv=SAME warm=SILENT>SAME lost=SAME>SILENT refused=PERL-REFUSES',
-     'cold and warm: equal, right only on the second run, right only on the first; mods/ by use lib, -I, PERL5LIB');
+  is($both->($r), 'equal=SAME iswitch=SAME ienv=SAME warm=SILENT>SAME lost=SAME>SILENT server=SAME refused=PERL-REFUSES',
+     'cold and warm: equal, right only on the second run, right only on the first; mods/ by use lib, -I, PERL5LIB; no transpile server for a cell');
   my $a = ClosedSet::ask_cells(dir => "$tmp/two", jobs => 1, only => { 'w-equal' => 1 });
   is(join('', @$a), "equal\ts\tSAME\tSAME\tSAME\t-\tw-equal\n", 'the third run, with --ask-perl-about-imports');
   ok(!-e "$tmp/two/run/w-equal/cache", 'the cell\'s cache does not outlive it');

@@ -33,7 +33,8 @@
 # (a rare fact, installed in a rare way, at a rare place) beyond the witnesses.
 #
 # `doors' runs the cells that are wrong on BOTH runs once more, cold, with
-# `pcl --ask-perl-about-imports' and prints the DOOR MAP, FACT x HOW.
+# `pcl --ask-perl-about-imports' (a cell with a row in OUT is not run again:
+# delete the file, or its row, to ask anew) and prints the DOOR MAP, FACT x HOW.
 use strict;
 use warnings;
 use Digest::MD5 qw(md5_hex);
@@ -83,13 +84,13 @@ my @FACT = (
   { n => 'cref',        kind => 'sub', proto => '\&',     expr => '%F &main::out' },
   { n => 'star',        kind => 'sub', proto => '*;$',    expr => '%F Wrd, 5' },
   # a builtin replaced
-  { n => 'over-time',   kind => 'over', word => 'time', expr => '%F' },
+  { n => 'over-time',   kind => 'over', word => 'time', expr => '%F', flags => 'digits' },
   { n => 'over-hex',    kind => 'over', word => 'hex',  expr => '%F 10, 5' },
   { n => 'over-open',   kind => 'over', word => 'open', expr => q{%F(my $f, '<', 'none')} },
   { n => 'over-die',    kind => 'over', word => 'die',  expr => q{%F 'x', 1} },
-  # a hint
+  # a hint (`warnings' has no row: PCL does not model it, #221, so no cell could tell
+  # whether the import was read)
   { n => 'hint-strict',   kind => 'hint', set => 'strict->import;',             expr => 'eval { my $n = "nn"; my @r = @$n; 1 } ? "lax" : "strict"' },
-  { n => 'hint-warnings', kind => 'hint', set => 'warnings->import;',           expr => '$W', pre => q{our $W = 'quiet'; local $SIG{__WARN__} = sub { our $W = 'warned' }; my $u; my $s = "a$u";} },
   { n => 'hint-say',      kind => 'hint', set => q{feature->import('say');},    expr => '$x', pre => q{say 'said';} },
   { n => 'hint-sig',      kind => 'hint', set => q{feature->import('signatures');}, expr => 'sg(1)', pre => 'sub sg ($p, $q = 3) { return "$p-$q" }' },
   { n => 'hint-utf8',     kind => 'hint', set => 'utf8->import;',               expr => qq{length("\xc3\xa9")} },
@@ -232,7 +233,7 @@ sub one_cell {
           . "sub out { print join('~', map { \$_ // 'U' } \@_), \"\\n\"; return }\n$body\nprint \"end\\n\";\n";
   tr/\x01/~/, tr/\x02/~/ for $src, values %files;
   return { id => $id, set => 'import-facts', name => $fact->{n}, shape => $shape,
-                             flags => join(',', grep { length } 'rc01', $found->[2]), src => $src, files => \%files };
+                             flags => join(',', grep { length } 'rc01', $fact->{flags} // '', $found->[2]), src => $src, files => \%files };
 }
 
 sub cells {
@@ -264,7 +265,7 @@ sub doors {
   my ($dir, $run, $out, @rest) = @_;
   die "usage: import-facts.pl doors DIR RUN OUT [--jobs N]\n" if !defined $out;
   my %o = @rest;
-  my (%v, @both);
+  my (%v, @both, @kept);
   open my $in, '<', $run or die "$run: $!";
   while (<$in>) {
     next if /^#/;
@@ -277,7 +278,11 @@ sub doors {
     $v{$id} = [ $n, $s, $d, $cold ];
     push @both, $id if $d eq 'both';
   }
-  my $rows = ClosedSet::ask_cells(dir => $dir, jobs => $o{'--jobs'} // 1, only => { map { $_ => 1 } @both });
+  my %ask = map { $_ => 1 } @both;
+  if (open my $old, '<', $out) {
+    @kept = grep { !/^#/ && delete $ask{ (split /\t|\n/)[6] } } <$old>;
+  }
+  my $rows = [ @kept, @{ ClosedSet::ask_cells(dir => $dir, jobs => $o{'--jobs'} // 1, only => \%ask) } ];
   my %said;
   open my $o, '>', $out or die "$out: $!";
   print $o "# name\tshape\tcold\twarm\task\tthe detector on the first run\tid\n", @$rows;

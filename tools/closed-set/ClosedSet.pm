@@ -49,7 +49,6 @@ use PCLPaths ();
 
 our $VERSION = "2";
 our $MAX_JOBS = 4;               # the box is shared: a leg takes at most four cores
-my $OWNER = $$;                  # the process a transpile server must not outlive
 
 # The PCL tree this script belongs to.
 sub pcl_root { return PCLPaths::root("$HERE/..") }
@@ -585,6 +584,19 @@ sub _run_check {
   return _slurp("$cd/c.out");
 }
 
+# The process the transpile servers of one call live and die with: a child that
+# only waits.  With the program itself as the owner, a table run in many calls
+# (one per chunk) kept the servers of every finished call: 76 of them, 4 GB.
+sub _server_owner {
+  my $me  = $$;
+  my $pid = fork() // die "fork: $!";
+  if (!$pid) {
+    sleep 1 while getppid() == $me;
+    POSIX::_exit(0);
+  }
+  return $pid;
+}
+
 # Run the cells of several tables in batches of SIZE.  TABLES = [ { dir, only
 # (a hash of ids), pick (a sub: the cells perl accepts -> a hash of the ids to
 # run), alone (true: every cell in a file of its own) } ].  Returns
@@ -643,10 +655,11 @@ sub run_batched {
   # the long tasks first, so that the pool ends together
   @tasks = sort { @{ $b->{cells} } <=> @{ $a->{cells} } } @tasks;
   my $xs = tempdir("pcl-closed-set-xs-$$-XXXXX", TMPDIR => 1, CLEANUP => 1);
+  my $owner = _server_owner();
   _pool($jobs, \@tasks, sub {
     my ($t, $slot) = @_;
     # one loaded transpiler per worker slot (pl2cl's PCL_XSERVER, #1545)
-    if (!$ENV{PCL_NO_SERVER}) { @ENV{qw(PCL_XSERVER PCL_XSERVER_OWNER)} = ("$xs/s$slot", $OWNER) }
+    if (!$ENV{PCL_NO_SERVER}) { @ENV{qw(PCL_XSERVER PCL_XSERVER_OWNER)} = ("$xs/s$slot", $owner) }
     return $t->{do} eq 'batch' ? _run_batch($t->{dir}, $t, $slot) : _run_alone($t->{dir}, $t->{cells}[0], 1);
   }, sub {
     my ($t, $text) = @_;
@@ -663,6 +676,8 @@ sub run_batched {
     push @{ $st{fallback} }, map { $_->{id} } @lost;
     return map { { do => 'alone', dir => $t->{dir}, cells => [$_] } } @lost;
   });
+  kill "TERM", $owner;
+  waitpid $owner, 0;                  # the servers of this call end within a second
   unlink glob("$xs/*");
   my %rows;
   for my $t (@{ $o{tables} }) {
