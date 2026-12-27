@@ -4,3 +4,4 @@
 # ONE RUN: the sample measured once, before anyone had looked at a differing program.
 # date	sha	gen	same	total	by-area
 2026-12-26T21:17:18Z	31da9df24	v2-24800	120	124	pwcb=120/124
+2026-12-27T02:52:32Z	33a26b53f	v2-25400	120	124	pwcb=120/124
