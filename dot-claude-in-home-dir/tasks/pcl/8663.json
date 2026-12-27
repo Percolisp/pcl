@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556r2 (the CPAN-D3 census, 2026-12-27; Opus 5.6 agent, worktree agent-affccd92cbef89419) from THE ONE RUN of draw round 1 of kind 4 (db3a4ad57 = the code of MAIN-READY-197, generation v2-25400; baselines/cpandc-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.  LABEL: silent wrong (rare)\n\n    use Scalar::Util 'reftype';  my $s = \"abcdef\";  my $q = \\substr($s, 1, 2);\n    print reftype($q), \"\\n\";                         # LVALUE in both\n    bless $q, 'Soc';  print reftype($q), \"\\n\";       # perl: LVALUE      PCL: SCALAR\n\nFOUND IN: Scalar-Classify (row 13; its other rows are #3674, the class of *STDIN{IO}).\n",
+   "found_by" : "s556r2 (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "a BLESSED reference to a substr lvalue, in a test its own author calls useless",
+   "id" : "8663",
+   "mechanism" : "referent-kind",
+   "mechanism_reason" : "the bless replaces the kind of an LVALUE referent",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): reftype of a BLESSED `\\substr(...)` reference is SCALAR (perl: LVALUE)",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

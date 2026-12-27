@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556r2 (the CPAN-D3 census, 2026-12-27; Opus 5.6 agent, worktree agent-affccd92cbef89419) from THE ONE RUN of draw round 1 of kind 4 (db3a4ad57 = the code of MAIN-READY-197, generation v2-25400; baselines/cpandc-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.  LABEL: loud (ordinary)\n\n    package Mf;\n    my %seen = ();\n    sub prompt { ++$seen{$_[0]} }\n    my $m = eval $Mf::V;\n    sub w { my %seen; print ++$seen{a}, \"\\n\" }\n    package main;  print Mf::prompt(\"a\"), \"\\n\";  Mf::w();          # perl: 1 1      PCL: Transpile failed\n\nRIGHT ALREADY: the same without the eval, and in package main with `eval '1'`.\nFOUND IN: Module-Install-1.20-withdate (t/01_compile.t): Module::Install::Makefile does not load.\n",
+   "found_by" : "s556r2 (census)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "a file-level %seen and a second `my %seen` in a sub are everyday; Module::Install, bundled in thousands of distributions, is the module",
+   "id" : "8660",
+   "mechanism" : "lexical-cell-identity",
+   "mechanism_reason" : "the capture test of a file lexical refuses when a sub has its own variable of the name and the file has a string eval",
+   "status" : "pending",
+   "subject" : "LOUD: a module with a file lexical `my %seen`, a sub that reads it, ANOTHER sub with its own `my %seen` and an `eval EXPR` at file level is refused whole -- \"Parser2 TODO: file lexical 'seen' captured by sub prompt\"",
+   "triage" : "in",
+   "triage_reason" : "valid perl; the whole file is refused"
+}

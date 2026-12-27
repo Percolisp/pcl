@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556r2 (the CPAN-D3 census, 2026-12-27; Opus 5.6 agent, worktree agent-affccd92cbef89419) from THE ONE RUN of draw round 1 of kind 4 (db3a4ad57 = the code of MAIN-READY-197, generation v2-25400; baselines/cpandc-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.  LABEL: loud (ordinary)\n\n    # lib/Lb.pm:     package Lb; { package Obj; sub new { bless {}, shift } sub of { print \"Obj::of\\n\" } }  my $o = Obj->new; my $n = \"AR\"; *{\"Lb::$n\"} = sub (;$) { $o }; 1;\n    # lib/Lb/AR.pm:  package Lb::AR; sub __g { 1 } 1;\n    use lib 'lib';  use Lb;  use Lb::AR;  sub go { Lb::AR->of }  go();      # perl: Obj::of      PCL: Can't locate object method \"of\" via package \"Lb::AR\"\n\nWith the sample's modules: `BEGIN { package A1; use Types::Standard qw(ArrayRef Str); my $x = ArrayRef [Str]; } use Types::Common::String;`.\nRIGHT ALREADY: without the second file; and when the compiler of the calling file knows the package (p-class-invocant, #3397, s518e: this is its symptom by the other path, #3393's run-time one).  The two rules pull apart: perl's answer is \"was the sub known when the site was COMPILED\", which p-class-invocant's load-time decision already gives.\nFOUND IN: App-HL7-Compare (4 files).\n",
+   "found_by" : "s556r2 (census)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "Type::Tiny: Types::Common::String says `Types::Standard::ArrayRef->of(...)`, and any program that has used ArrayRef[...] before meets it",
+   "id" : "8658",
+   "mechanism" : "bareword-resolution",
+   "mechanism_reason" : "p-resolve-invocant takes the class when a package of that name exists at run time; perl decides at compile time and a known sub wins",
+   "status" : "pending",
+   "subject" : "LOUD: `X::Y->method` where X::Y is a sub AND a package the compiler has not seen is taken as the class -- `Types::Standard::ArrayRef->of(...)` dies \"Can't locate object method \"of\"\" once Types/Standard/ArrayRef.pm is loaded, so Types::Common::String does not load",
+   "triage" : "in",
+   "triage_reason" : "valid perl; loud, Type::Tiny"
+}

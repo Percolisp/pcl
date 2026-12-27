@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556r2 (the CPAN-D3 census, 2026-12-27; Opus 5.6 agent, worktree agent-affccd92cbef89419) from THE ONE RUN of draw round 1 of kind 4 (db3a4ad57 = the code of MAIN-READY-197, generation v2-25400; baselines/cpandc-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.  LABEL: silent wrong (rare)\n\n    package TS; sub TIESCALAR { bless [], shift } sub STORE { print \"store $_[1]\\n\" } sub FETCH { \"f\" }\n    package main;  tie $ENV{ZQ}, 'TS';  $ENV{ZQ} = 3;  print \"$ENV{ZQ}\\n\";         # perl: store 3, f      PCL: 3\n\nRIGHT ALREADY: an element of an ordinary hash.  autolocale's STORE also reads `(caller(0))[10]`, the hints hash, which is listed (ns-caller-fidelity).\nFOUND IN: autolocale (t/01_basic.t).\n",
+   "found_by" : "s556r2 (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "one pragma module ties an %ENV element",
+   "id" : "8661",
+   "mechanism" : "tie-dispatch",
+   "mechanism_reason" : "tie of an element of the %ENV marker hash reaches no cell",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `tie $ENV{X}, CLASS` ties nothing -- a store into the element does not call STORE, a read does not call FETCH",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556r2 (the CPAN-D3 census, 2026-12-27; Opus 5.6 agent, worktree agent-affccd92cbef89419) from THE ONE RUN of draw round 1 of kind 4 (db3a4ad57 = the code of MAIN-READY-197, generation v2-25400; baselines/cpandc-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.  LABEL: loud (rare)\n\n1. `my $s = trolls have big ugly hairy feet;` -- perl reads 'have'->trolls('ugly'->big('feet'->hairy)) and calls UNIVERSAL::AUTOLOAD; PCL: \"Undefined subroutine &main::hairy called\".  Class-Autouse t/14_sugar.t.\n2. Class-Autouse t/08_dynamic.t: 768 rows, each generates one to three classes by string eval or as a file and loads them.  25 rows in the run, 45 alone, in 60 s: the compile of run-time code (#2421's cost), not reduced further.\n3. `open _ or die` (the one-argument form, the handle and the file name both `_`) is a macro error inside the compile of the sub (\"too few elements in ((p-scalar-ctx (main::pl-_)))\"), printed as compiler text.  IO::Util 1.5 slurp, a dependency of CGI-Builder; no row stands on it.\n",
+   "found_by" : "s556r2 (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "three shapes met by one distribution each",
+   "id" : "8665",
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "a pool: three unrelated rare shapes",
+   "status" : "pending",
+   "subject" : "LOUD (rare), POOL of draw round 1 of kind 4: chained indirect objects of unknown words; a test that builds some 1,000 classes at run time; the one-argument `open` on the bareword `_`",
+   "triage" : "in",
+   "triage_reason" : "valid perl; loud"
+}

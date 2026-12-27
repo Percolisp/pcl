@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556r2 (the CPAN-D3 census, 2026-12-27; Opus 5.6 agent, worktree agent-affccd92cbef89419) from THE ONE RUN of draw round 1 of kind 4 (db3a4ad57 = the code of MAIN-READY-197, generation v2-25400; baselines/cpandc-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.  LABEL: silent wrong (ordinary)\n\n    my $node = { v => 1, next => { v => 2 } };\n    while (my $node = $node->{next}) { print \"$node->{v}\\n\"; last }      # perl: 2       PCL: (nothing)\n    my $x = 5;\n    if (my $x = $x) { print \"y$x\\n\" } else { print \"zero\\n\" }           # perl: y5      PCL: zero\n    if ((my $x = $x + 1) > 0) { print \"$x\\n\" }                          # perl: 6       PCL: 1\n    if (0) { } elsif (my $x = $x + 1) { print \"e$x\\n\" }                 # perl: e6      PCL: e1\n    my @a = (1, 2);  if (my @a = grep { $_ > 1 } @a) { print \"@a\\n\" }   # perl: 2       PCL: (nothing)\n    my $s = \"k=v\";   if (my ($s) = $s =~ /=(.)/) { print \"$s\\n\" }       # perl: v       PCL: (nothing)\n\nWith a method call it is loud: \"Can't call method ... on an undefined value\".  PCL_OPT=none gives the same wrong answer.\nRIGHT ALREADY: the plain statement `my $x = $x;` in an inner block, `for my $x ($x)`, and a while head whose initialiser names another variable.  #4642 (s536e) did the expression-embedded `my` of a STATEMENT; the compound heads are the path it did not reach.\nFOUND IN: Path-Class-Each (t/each.t).\n",
+   "found_by" : "s556r2 (census)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "`while (defined(my $dir = $dir->next_dir))` stands in a CPAN test file; walking a linked list by `while (my $n = $n->{next})` is the same shape",
+   "id" : "8651",
+   "mechanism" : "lexical-cell-identity",
+   "mechanism_reason" : "the `my` of a condition is in scope for its own initialiser; perl introduces a name only after the statement (here: the condition)",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: a `my` in the CONDITION of if / elsif / unless / while whose initialiser reads the outer variable of the SAME NAME reads the new, empty one -- `while (my $n = $n->{next}) {...}` never runs, `if (my $x = $x) {...}` is false",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

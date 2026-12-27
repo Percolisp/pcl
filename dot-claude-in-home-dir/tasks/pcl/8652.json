@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556r2 (the CPAN-D3 census, 2026-12-27; Opus 5.6 agent, worktree agent-affccd92cbef89419) from THE ONE RUN of draw round 1 of kind 4 (db3a4ad57 = the code of MAIN-READY-197, generation v2-25400; baselines/cpandc-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.  LABEL: silent wrong (ordinary)\n\n    # lib/Pa.pm: package Pa; use Exporter 'import'; our @EXPORT = qw(exc); sub exc (&) { \"Pa\" } 1;\n    # lib/Pb.pm: package Pb; sub import { my $c = caller; no strict 'refs'; *{\"${c}::exc\"} = sub { print \"exc(\", join(\"|\", @_), \")\\n\" } } 1;\n    use lib 'lib';  use Pa;\n    { package TE;  use Pb;  exc PLAIN => \"d\", \"e\"; }        # perl: exc(PLAIN|d|e)     PCL: exc(PLAIN)\n    package TF;  use Pb;  exc \"a\", \"b\";                     # perl: exc(a|b)           PCL: exc(a)\n\nRIGHT ALREADY: package B declares the sub itself (`{ package TE; sub exc {...} exc 1, 2, 3 }`).\nFOUND IN: Throwable-SugarFactory (t/06_throwable_sugarfactory.t: Test::Fatal's `exception (&;@)` in the test's package, Throwable::SugarFactory's in the library's; every exception class loses its description and its attributes).\n",
+   "found_by" : "s556r2 (census)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "Test::Fatal exports `exception (&;@)` into nearly every newer test file, and an exception DSL exports the same name into its own package",
+   "id" : "8652",
+   "mechanism" : "prototype-application",
+   "mechanism_reason" : "the prototype of an import into one package is applied to a call of the same name in another package whose own import the compiler cannot read",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: the PROTOTYPE of a sub imported into package A is applied to a call of a same-named sub in package B of the same file (B's import being computed) -- `exc PLAIN => \"d\", \"e\"` in B passes one argument",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent, arguments lost"
+}

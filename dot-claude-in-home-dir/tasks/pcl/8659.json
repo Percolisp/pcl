@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556r2 (the CPAN-D3 census, 2026-12-27; Opus 5.6 agent, worktree agent-affccd92cbef89419) from THE ONE RUN of draw round 1 of kind 4 (db3a4ad57 = the code of MAIN-READY-197, generation v2-25400; baselines/cpandc-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.  LABEL: loud (ordinary)\n\n    use constant K => do { package P1; use List::Util qw(sum); sum(1, 2) };   print K, \"\\n\";      # perl: 3     PCL: Undefined subroutine &P1::sum called\n    use constant { A => do { use Kw; aft(1) } };                                                  # the same in package main, with a hand-written import\n\nRIGHT ALREADY: the same do block in an ordinary statement (`my $x = do { package P2; use Kw; aft(2) }`).\nFOUND IN: Sys-Signals-Block (5 files): MooX::ClassAttribute's MooX::CaptainHook has `use constant ON_APPLICATION => do { package ...; use Moo::Role; after ... }`.\n",
+   "found_by" : "s556r2 (census)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "a constant whose value is a do block with its own `use` line is plain perl; MooX::ClassAttribute, a module other distributions depend on, is built so",
+   "id" : "8659",
+   "mechanism" : "phase-model",
+   "mechanism_reason" : "the inner `use` runs when the outer use line`s arguments are evaluated, after their code has been bound, and its import is not known to the calls beside it",
+   "status" : "pending",
+   "subject" : "LOUD: a `use` line INSIDE the argument of another `use` does not import in time -- `use constant K => do { package P1; use List::Util qw(sum); sum(1, 2) };` dies \"Undefined subroutine &P1::sum called\"",
+   "triage" : "in",
+   "triage_reason" : "valid perl; loud"
+}

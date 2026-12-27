@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-27",
+   "description" : "FILED s556r2 (the CPAN-D3 census, 2026-12-27; Opus 5.6 agent, worktree agent-affccd92cbef89419) from THE ONE RUN of draw round 1 of kind 4 (db3a4ad57 = the code of MAIN-READY-197, generation v2-25400; baselines/cpandc-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.  LABEL: silent wrong or loud, by what the program does (ordinary)\n\n    # lib/IO/Utx.pm\n    package IO::Utx;  sub import { my $c = caller; no strict 'refs'; *{\"${c}::cap\"} = \\&cap }\n    sub cap (&;@) { my %a = map { ref, $_ } @_;  print join(\",\", sort keys %a), \"|\";  $a{CODE}->() }  1;\n    use lib 'lib';  use IO::Utx;  cap { print \"in\\n\" };       # perl: CODE|in     PCL: in, then |\n\nThe same file named Ax::Util is right.  No detector line is printed.\nREAD: Pl/Parser.pm _extract_module_prototypes, the pattern `^(Carp|XSLoader|...|B::|File::(?!Spec)|IO::|Data::Dumper)`.  Its members without `::` are PREFIXES too: Carp::Assert, Exporter::Tiny, mro::..., parent::..., strictures, File::... are skipped alike (read, not each probed).\nFOUND IN: CGI-Builder (t/01_class.t, \"Undefined subroutine &IO::Util::\").\n",
+   "found_by" : "s556r2 (census)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "any CPAN module under IO:: that exports a block-taking sub (IO::Util, IO::Capture ...)",
+   "id" : "8656",
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "_extract_module_prototypes skips every module whose name starts with IO:: (a cost rule for the shipped shims)",
+   "status" : "pending",
+   "subject" : "SILENT WRONG / LOUD: the prototypes of a USER module named `IO::...` are never read, so an exported `(&;@)` sub does not take a block -- `use IO::Util 'capture'; capture { print \"in\" };` prints at once and passes a hash",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent: the block runs once, at the wrong time, as a hash constructor"
+}
