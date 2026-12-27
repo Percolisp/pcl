@@ -8,22 +8,22 @@
 # ROW:utf8-from-an-import-in-begin	rare	BEGIN { open my $f, ">", "Mx.pm"; print $f 'package Mx; sub import { require utf8; utf8->import } 1;'; close $f } use lib "."; BEGIN { require Mx; Mx->import } print length("é"), "\n"	1	2	the utf8 pragma that `use Mx' would turn on is not seen when the import is called by hand in a BEGIN block
 # ROW:unknown-word-before-an-operator	rare	no strict; my @r = (ZKN + 1, 7); print "@r\n"	1 7	(nothing: 255)	without strict a word that is no sub is a string before `+' (and before `&'); PCL reads a call and dies
 # ROW:eval-knows-no-declared-sub	rare	sub g ($); sub AUTOLOAD { my $n = our $AUTOLOAD; *{$n} = sub ($) { "g(@_)" }; goto &$n } my @r = eval 'g 1, 2'; print "@r\n"	g(1) 2	g(1 2)	a sub that is declared with a prototype and has no body yet: a string eval compiles its call as a plain list call until the body exists
-#8659	shape=\.useargs\.	IMPORT	136
+# ROW:use-line-without-the-detector	rare	BEGIN { open my $f, ">", "Mu.pm"; print $f 'package Mu; for my $n ("zc") { *{"main::$n"} = sub () { 40 } } 1;'; close $f } use lib "."; use constant R => do { use Mu; zc + 1 }; print R, "\n"	41	40	a prototype that only running code installs, called inside the argument of another `use` line: the call is parsed without it, and the detector, which announces the same call in an ordinary statement, does not speak there (without `+ 1`, a block call is a dropped statement)
 #4324	shape=\.required\.	IMPORT	88
-#781	name=^over-hex$;shape=^(export|useexp|named|tag|begin|loop|streval|usesubs|ns-list|ns-posix)\.(top|package|block|no)\.(lib|switch|env)$	OVERRIDE	15
+#781	name=^over-hex$;shape=^(export|useexp|named|tag|begin|loop|streval|usesubs|ns-list|ns-posix)\.(top|package|block|no|useargs)\.(lib|switch|env|findbin)$	OVERRIDE	17
 #8830	name=^over-;shape=^global\.	OVERRIDE	4
 #2053	name=^over-;shape=\.begin\.	OVERRIDE	8
 ROW:eval-without-the-overrides	name=^over-;shape=\.laterstr\.	OVERRIDE	8
-#8656	shape=^ns-	SKIPPED	184
-#6697	name=^hint-strict$	HINT	22
+#8656	shape=^ns-	SKIPPED	188
+#6697	name=^hint-strict$	HINT	24
 ROW:utf8-from-an-import-in-begin	name=^hint-utf8$;shape=\.begin\.	HINT	2
-#3201	shape=\.findbin$	PATH	83
-#8652	shape=\.otherpkg\.	PACKAGE	62
-ROW:unknown-word-before-an-operator	shape=\.unimported\.;name=^(term|const|cref)	WORD	23
-ROW:eval-use-of-an-unfound-module	shape=\.streval\.	PATH	70
+#8652	shape=\.otherpkg\.	PACKAGE	64
+ROW:unknown-word-before-an-operator	shape=\.unimported\.;name=^(term|const|cref)	WORD	24
+ROW:eval-use-of-an-unfound-module	shape=\.streval\.	PATH	72
 ROW:eval-knows-no-declared-sub	shape=^autoload\.laterstr\.	RUN	2
-#6698	name=^(term|const)-neg$	WORD	28
-#2610	shape=^(set|sub)proto\.	RUN	70
-ROW:unseen-sub-before-scalar	name=^(sub-var|star)$	SUB	28
+#6698	name=^(term|const)-neg$	WORD	32
+ROW:use-line-without-the-detector	shape=\.useargs\.	RUN	21
+#2610	shape=^(set|sub)proto\.	RUN	76
+ROW:unseen-sub-before-scalar	name=^(sub-var|star)$	SUB	30
 ROW:unseen-sub-before-scalar	name=-comma$;shape=\.package\.;pclclass=^LOUD$	SUB	9
-NS:ns-begin-installed-parse	pclclass=^(DROP|LOUD)$	RUN	148
+NS:ns-begin-installed-parse	pclclass=^(DROP|LOUD)$	RUN	161
