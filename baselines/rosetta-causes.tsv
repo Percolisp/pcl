@@ -40,9 +40,8 @@
 # (docs/rosetta-plan.md step 1).
 #
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
-# s556l (2026-12-27, Opus 5.6, EDITED BY HAND -- 2 rows LEAVE, equal to perl in a confined run of these files): #5643: rosetta/0346-Determine-if-a-string-is-squeezable rosetta/1488-UTF-8-encode-and-decode
+# s556l (2026-12-27, Opus 5.6, EDITED BY HAND -- 3 rows LEAVE, equal to perl in a confined run of these files): #5643: rosetta/0346-Determine-if-a-string-is-squeezable rosetta/1488-UTF-8-encode-and-decode rosetta/0193-Character-codes (+ utf8::encode answers nothing)
 rosetta/0047-Amb	DIFF	1	NOT-SUPPORTED	NS:ns-regex-code-blocks -- the (?{...}) block is stripped, announced
-rosetta/0193-Character-codes	DIFF	1	NOT-SUPPORTED	NS:ns-charnames-runtime -- charnames::viacode, the run-time charnames API (Unicode::Normalize loads since s552d, #6647; it was the first cause)
 rosetta/0293-Count-the-coins	DIFF	2	EXHAUSTED	#1929 -- a 100,000-deep memoized recursion exhausts the binding stack at depth ~10,000 (one PCL line since s551d, #2556); line 1 is perl's since s551d (#6560, Memoize's wrapper at an insensitive-call site, fixed)
 rosetta/0337-Department-numbers	DIFF	3	NOT-SUPPORTED	NS:ns-regex-code-blocks -- the (?{...}) block is stripped, announced
 rosetta/0477-Fibonacci-sequence	DIFF	24	SILENT	NS:ns-integers-unbounded -- integer + past 2**64 stays exact where perl turns to a double (by design, #1513)

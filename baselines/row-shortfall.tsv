@@ -309,7 +309,7 @@ t/run/locale.t	44	#4285 (the file stops at `use I18N::Langinfo` -- XS, no PCL bu
 t/run/runenv.t	106	#1582 -- a comma-sequenced `my %h = (…), my (…) = f({%h});` dies "self-referential init"; perl reads the empty PACKAGE hash there (probed, the file has no `use strict`)
 t/run/switchd-78586.t	2	not-supported.md#perls-command-line-switches-what-pcl-does-not-do-s506f (its #! line carries -d:Mod, which pcl refuses: the file does not transpile)
 t/uni/attrs.t	1	NS:Attributes on a variable declaration -- the attribute protocol (MODIFY_*_ATTRIBUTES / attributes::get) is absent (#322) -- the 1 missing row sits behind the file's last attribute block
-t/uni/fold.t	18072	NS:ns-charnames-runtime -- s556u: read again, the file's one abort is `charnames::viacode is not supported` in its first loop (t/uni/fold.t:40), not case folding; #1036 owns the rows behind it
+t/uni/fold.t	770	UNREDUCED #1036 -- s556l: 18072 -> 770, charnames::viacode answers (#5643) and the file runs to its end; which rows are missing was not read
 t/uni/gv.t	118	#1664 -- the typeglob model: the file aborts in the PROXY CONSTANT SUBROUTINE block (a stash slot holding a string or a SCALAR ref IS a sub in perl), and every row after it is behind that abort
 t/uni/method.t	0	s473t5f #1736 FIXED (was 1): the indirect-object abort is gone, so the file now emits all 62 of perl's rows.  The `*{"main::DATA"}{IO}` row is PRODUCED and fails honestly -- it is the blessed fail row at t/uni/method.t line 216, cause #1664
 t/uni/stash.t	2	s521 (the FULL companion on MAIN-READY-36): 26 -> 2 = s521d's #3492 | WAS: #3362 (the B shim's designed B::CV::CvFLAGS die aborts the file, s518e #3281; main's, identical on fd04c048)

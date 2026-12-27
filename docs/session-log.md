@@ -16,7 +16,7 @@ Three open tasks draw round 1 of kind 4 met; no emission change, so no generatio
 **#1457:** `%p-subst-apply` sets the target's `pos()` to the match's start before each run of the replacement: 48 lines, 34 wrong on the base, one left (`pos *glob`, now #8850).  Cost in one noisy measurement: s///ge and an interpolated s///g unchanged, a single s/x/$y/ about 0.1 us (0 - 20 %).
 **#5643:** `lib/charnames.pm` reads the installed perl's `unicore/Name.pl` as text at the first look-up (about 25 ms), and perl's `unicore/Name.pm` for the algorithmic names, so nothing differs by Unicode version; about 300 table lines equal except U+110000 and one warning's text.  The options are per calling file (ns-charnames-runtime).
 Found on the way and fixed: `utf8::encode` answered 1 where perl answers nothing.
-Rows out by edit: cpandc 9, cpanrd 3, pwc 1, rosetta 2, pos.t 2, re/subst.t and re/subst_wamp.t 4 each.
+Rows out by edit: cpandc 9, cpanrd 3, pwc 1, rosetta 3, pos.t 2, re/subst.t and re/subst_wamp.t 4 each; uni/fold.t runs to its end, 928 -> 15,198 passing rows (3 minutes: registered).
 
 ## Session s556r2 (Opus 5.6 agent, 2026-12-27) -- CPAN-D3, draw round 1 of kind 4: a build, one run, a census, a walk with stand-ins, the DESTROY count; no fix
 
