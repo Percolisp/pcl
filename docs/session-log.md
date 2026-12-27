@@ -195,7 +195,7 @@ The table is 106 small programs, each run on a cold and on a warm module cache (
 The second half: "now" was given to every undefined time the compiler kept raw.  Perl gives it only for its own undef in both slots; `p-utime` became a macro that reads the operand's form through `open`'s `%p-open-name-form` (#8587).  Unlike `open`, `utime` is wrapped (autodie, Time::HiRes), so a literal undef in `@_` counts too; on main both wrappers set the epoch for `utime(undef, undef, $f)`.
 Tables `t1.pl`, `t2.pl` (126 lines); the siblings `chmod`, `chown`, `unlink`, `kill` were right.
 
-## Session s556z (Opus 5.6 agents, 2026-12-27) -- THE ROUND on MAIN-READY-197 (`33a26b53f`, code `4364edb96`, v2-25400): companion, board, closed sets, parse comparer, five of eleven samples; UNFINISHED: six CPAN samples
+## Session s556z (Opus 5.6 agents, 2026-12-27) -- THE ROUND on MAIN-READY-197 (`33a26b53f`, code `4364edb96`, v2-25400): companion, board, closed sets, parse comparer, six of eleven samples; UNFINISHED: five CPAN samples
 
 Killed once with the session (07:31) and resumed; stopped again at 13:20 by the end of the session.  What is left: `~/pcl-agent-scratch/s556/round11/STOP.md`.
 
@@ -212,7 +212,8 @@ over an element of an undef parameter, #8690, ordinary and loud (`docs/cpan-boar
 
 **The parse comparer** is `tools/parse-compare/` now: the study's 200 files, **13,926 statements of 191 files compared, 1 differs**, Deparse's own rewriting (HTTP::Request::Common line 277, `index(...) != -1`); 0 are PCL's.
 
-**The samples**: **PWC-A 460 of 472** (458), **PWC-IN 237 of 242**, **PWC-FED 290 of 298**, **PWC-A2 120 of 124**, no mover; **CPAN-D 67 of 94, files 279 of 372** (60 / 266; M 24 of 34, O 43 of 60).
+**The samples**: **PWC-A 460 of 472** (458), **PWC-IN 237 of 242**, **PWC-FED 290 of 298**, **PWC-A2 120 of 124**, no mover; **CPAN-D 67 of 94, files 279 of 372** (60 / 266; M 24 of 34, O 43 of 60);
+**CPAN-D2 66 of 93, files 300 of 364** (63 / 275; M 24 of 33, O 42 of 60), its movers not yet read.
 CPAN-D's 12 NEW and 23 MOVED files are read but not yet run again alone: ten NEW are TIMEOUTs of a loaded box, one prints elapsed seconds.
 
 ## Session s556m (Opus 5.6 agent, 2026-12-27) -- the operator matrix, whole (#8539)
