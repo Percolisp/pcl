@@ -594,3 +594,106 @@ live as long as the process that asked for them, and a leg that ran every group 
 
 **What it does not see**: warnings (cells that differ on STDERR alone are counted identical), the SPELLING of an operand (every value sits in a `my` variable, in
 `$1`, in `$_` or in a constant), and two operators together.
+
+
+## s556t2: what a `use` line tells the parse (2026-12-27; the table `import-facts`, step zero of #7300)
+
+**The question.**  perl reads a line after the `use` lines above it have RUN, so the subs, prototypes, constants, replaced builtins and hints they install
+decide how it is read.  PCL reads the file first and learns those facts through separate doors (#7300).  Which door knows what, and where is "not known" taken for
+"no such fact"?
+
+**A cell** is a directory: `main.pl` and its one or two modules.  perl runs it once, PCL TWICE in a cache directory of the cell's own (cold, then warm).
+NAME = the fact (34), SHAPE = how the module installs it (29) . where the `use` line stands (12) . how the module is found (4).  The whole product is about 47,000
+programs.  The cut: every fact x every how; every fact x every place and every way to be found, for an Exporter module and for a hand-written `import`;
+and the other three pairs of dimensions for three witnesses, `($)`, `(&@)` and `()`.  So every PAIR of values of two dimensions that can be built is there.  Left out: a rare fact installed in a
+rare way at a rare place.  `warnings` has no row: PCL does not model `use warnings` (#221), so no cell could tell whether the import was read.
+
+**The run** (the code of MAIN-READY-199, v2-25650; 2,637 cells, perl refuses 54):
+
+| | cells |
+|---|---|
+| identical on the first run | 1,593 of 2,583 |
+| identical only on the second run, or only on the first | 0 |
+| wrong, then right with `--ask-perl-about-imports` | 183 |
+| wrong with it too | 807 |
+| of the 990 wrong: announced by the run-time detector / silent / dies / dropped statement | 443 / 336 / 186 / 25 |
+
+**There is no sidecar door.**  #7300 counts five doors, one of them "the learned sidecar".  It does not exist: #3024 is open, and the module cache keeps
+what the text scan found and nothing a run learned.  The table says the same: not one cell of 2,583 changes between the cold and the warm run.
+
+**The door map** (at the file's top, `use lib DIR`; c = known to the text scan, A = only when perl is asked, - = never, . = no such cell):
+
+| fact | Exporter in four ways, a literal BEGIN or string-eval definition, a stub for AUTOLOAD, `List::*` `POSIX::*`, PCL's shims | own `import` assigning `*{"${c}::f"}` | glob at file level; `@EXPORT = @Other::EXPORT` | glob loop over names | `export_to_level`; an `import` that calls another's | a second package in the file; `IO::*` `File::*` `Carp::*` `Exporter::*` | `set_prototype` |
+|---|---|---|---|---|---|---|---|
+| a sub called with a list, bare, `f or 3`; `()` before `/` `<` `=>` | c | c | c | c | c | c | c |
+| `($)` `(_)` `(;$)` before `$x, 5` | c | c | c | c | c | c | - |
+| a block; `($)` and `($$)` with an array; `\@` `\[$@%]` `\&`; `()` before `+` | c | c | c | A | A | - | - |
+| "it is a sub" before `$x, 5`; bare `(_)`; `(*)`; `-NAME` | c | A | - | A | A | - | - (`(_)`, `(*)`) |
+| a replaced `time`, `open`, `die` | c | - | - | c | - | - | . |
+| a replaced `hex 10, 5` | - (#781) | - | - | - | - | - | . |
+| hint: `say`, signatures | . | c | . | c | c | c | . |
+| hint: `utf8` | . | c | . | c | c | - | . |
+| hint: `strict` | . | - (#6697) | . | - | - | - | . |
+
+Two exceptions: a constant made by `constant->import` in a BEGIN block, a loop or a string eval is A before `+` and after `-`; `*CORE::GLOBAL::NAME` in the module is - for every builtin (#8830).
+The first two rows are c where the scan knows nothing too: there PCL's guess for an unknown word happens to be perl's answer.  `(f $x, 5)` under `($)` is right because PCL
+reads `$x->f, 5`.
+
+
+What it says, by how the module installs the fact:
+
+- **Known to the scan**: `@EXPORT`, `@EXPORT_OK`, a tag, `use Exporter 'import'`, a BEGIN-block or string-eval definition with a literal name, a stub for AUTOLOAD, PCL's own shims.
+- **Seen, then dropped** (88 cells): a hand-written `import` that assigns a glob, a glob at file level, `our @EXPORT = @Other::EXPORT`.  The scan holds the prototype, but nothing
+  records that the name is exported, and the merge lets only some prototypes through (a `$`, `@`, `%`, a reference, a block, `()`).  "This is a sub", `(_)`, `(*)` and every
+  replaced builtin are lost there.  Asking perl is no cure for the last two forms: the line counts as resolved, so perl is never asked.
+- **Never seen** (195 cells): a glob loop, `export_to_level`, an `import` that calls another module's, a package inside another file, `set_prototype`.  Asking perl cures the first three.
+- **Refused by NAME**: a user's `IO::*`, `File::*`, `Carp::*`, `Exporter::*` module (#8656); `List::*` and `POSIX::*` are read.  These are not asked about either:
+  `use_unresolved_reason` answers "resolved" for a skipped module.
+
+And by the place of the line (all hows):
+
+| place | identical | silent | announced | dies or dropped | why |
+|---|---|---|---|---|---|
+| top | 720 of 1,105 | 85 | 283 | 17 | the map above |
+| in a block / after `no M` | 106 of 142 each | 6 | 29 | 1 | as at the top |
+| after `package` | 92 of 142 | 5 | 29 | 16 | as at the top; a word before `$x` dies there |
+| BEGIN { require; import } | 103 of 142 | 10 | 27 | 2 | replaced builtins (#2053) and `utf8` are not read there |
+| the call in a string eval below | 128 of 142 | 14 | 0 | 0 | replaced builtins do not reach the eval |
+| the `use` itself in a string eval | 56 of 142 | 86 | 0 | 0 | the eval's compile looks in PERL5LIB only, not in the program's `use lib` or -I |
+| inside another `use`'s argument | 6 of 142 | 6 | 0 | 130 | #8659 |
+| the call in another package | 27 of 98 | 33 | 36 | 2 | #8652 |
+| `use M ()`, bare call | 99 of 130 | 0 | 2 | 29 | without strict an unknown word before an operator |
+| `use M ()`, `M::f ...` | 116 of 134 | 5 | 8 | 5 | as at the top |
+| `require M;` `M::f ...` | 34 of 122 | 80 | 0 | 8 | the reverse error: PCL HAS the fact, perl does not (#4324) |
+
+`use lib "$FindBin::Bin/..."` (#3201): 60 of 162 identical; `-I` and PERL5LIB as `use lib DIR`.
+
+**Where "not known" is silent.**  Of the 990 wrong cells 443 are announced.  The detector never speaks in a string eval (100 cells), nor for a missing hint, a replaced
+builtin installed under `CORE::GLOBAL`, `-WORD`, or a word before `$x`.
+
+**The causes** (`causes-import-facts.tsv`, 990 cells, none without a key):
+
+| key | cells | of them silent | what |
+|---|---|---|---|
+| #8656 | 184 | 44 | modules skipped by name |
+| NS:ns-begin-installed-parse | 148 | 0 | installed by running code; every one announced |
+| #8659 | 136 | 6 | `use` inside `use` |
+| #4324 | 88 | 80 | `require` merges the module's facts |
+| #3201 | 83 | 13 | `$FindBin::Bin` |
+| #2610 | 70 | 0 | `set_prototype` |
+| ROW:eval-use-of-an-unfound-module | 70 | 70 | rare |
+| #8652 | 62 | 26 | the other package |
+| ROW:unseen-sub-before-scalar | 37 | 14 | rare: `(note $x, 5)` is read as `$x->note` |
+| #6698 | 28 | 28 | `-WORD` |
+| ROW:unknown-word-before-an-operator | 23 | 0 | rare |
+| #6697 | 22 | 22 | strict from an import |
+| #781 | 15 | 15 | a replaced named unary takes one argument |
+| #2053, ROW:eval-without-the-overrides | 8, 8 | 3, 8 | replaced builtins |
+| **#8830** | 4 | 3 | new, ORDINARY: a used module's `*CORE::GLOBAL::time = ...` (the mock-clock idiom) |
+| two more ROW: lines | 4 | 4 | rare |
+
+Which merges first is in #7300.  **The instrument:** `import-facts.pl doors DIR RUN OUT` prints the map again; `run-all` does not ask perl.  A cell compiles its modules
+anew, so the table costs about two seconds of one core a cell: 1,955 s at `--jobs 4` on a busy box, a third of that with `--quick`.
+
+**An accident of the instrument.**  A cell's cache directory is part of the name of its transpile server (`PCL_XSERVER`), so the first full run left one server of 50 MB per
+cell alive, 139 before it was stopped.  A twice-run cell now has no server, and every `run_batched` call ends the servers it started.

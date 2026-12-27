@@ -11,6 +11,10 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s556t2 (2026-12-27, Opus agent) -- the import-facts table, step zero of #7300
+- **what does PCL know of what a `use` line installs, and by which door**: the closed-set table `import-facts` (`tools/closed-set/import-facts.pl`; 2,583 cells, 990 differ, all keyed); FOUR doors, the learned sidecar does not exist (#3024); the order of merging is in #7300; a missing record of "this name is exported" loses more than a missing prototype; `docs/closed-set-reads-s543.md` "s556t2".
+- **a closed-set run leaves no transpile server behind**: a cell with its own `PCL_CACHE_DIR` runs without one, and `ClosedSet::run_batched` owns the servers of its own call (one a worker), not the program that calls it.
+
 ## s557b (2027-01-01, Opus 5.6 agent) -- raw slots, a design study (#8980)
 
 - **#8772 is ORDINARY** (ruled by the reviewing session: a chunk loop is everyday code): a condition `my` of `while` / `until` with an arithmetic value, changed by a statement of its own in the body, dies; behind a modifier (`$left = $max if ...`) it is right -> `docs/raw-slot-verdict-design-s557.md` 2.
