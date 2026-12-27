@@ -1,4 +1,5 @@
 # taken-at: 5323d9e 2026-08-15
+# s556k (2026-12-27, Opus 5.6, EDITED BY HAND): sub.t 56/2 -> 55/2 -- row 61 `ref($RT129916::{foo})` is a TODO row perl FAILS (the stash element of a package`s sub is a glob); PCL passed it while the element was a bare CODE reference (#8628): perl's `not ok # TODO` now, a row that passed on a wrong answer; it moves to the row shortfall (7 -> 8).  TOTAL 18863 -> 18862 (scratch/s556k/legs/sweep.log).
 # s556l (2026-12-27, Opus 5.6, EDITED BY HAND): pos.t 21/9 -> 23/7 -- rows 4 and 20 pass (#1457); TOTAL 18861 -> 18863.
 # s555w (2026-12-25, Opus 5.6, EDITED BY HAND; the sweep in scratch/s555w/legs/final.log): array.t 172 -> 174 (#7817 #1306, two rows that were skipped assert), split.t 188/5 -> 191/2 (#7070, rows 149-151).
 # s550c (2026-12-12, Opus 5.5, EDITED BY HAND): tr.t 245 -> 247 passing -- the two `RT #132608 len=0x12000` rows run: tr.t:494 builds a 73,801-char eval string and the run-form gate no longer counts string-literal text (#6154 face 1b), so it compiles and both rows pass as in perl (the full sweep on the s550c tree, ~/pcl-agent-scratch/s550/s550c/sweep-d30c20ed.log; the registry's number-keyed nullrocow entry re-keyed 249 -> 251 in cl/skip-registry.lisp); TOTAL 18840 -> 18842 (on s550e's 18840).
@@ -623,7 +624,7 @@ sprintf.t	OK	534	23	559
 sprintf2.t	OK	1634	11	1678
 state.t	PARTIAL	88	0	166
 study.t	OK	43	0	43
-sub.t	OK	56	2	65
+sub.t	OK	55	2	65
 substr.t	PARTIAL	351	0	397
 time.t	OK	72	0	72
 tr.t	PARTIAL	247	0	317

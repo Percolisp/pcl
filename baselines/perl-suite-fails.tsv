@@ -4890,7 +4890,6 @@ op/sub.t	38	ok	not ok	RT124156 freed cv	NS:Readouts of perl's own internals: B::
 op/sub.t	64	ok	not ok	\#6998 freeing array used as args to sub	NS:Readouts of perl's own internals: B:: optree inspection, re::optimization, XS::APItest -- the rows read CvGV / a freed CV / an XS sub's @_ slots
 op/sub.t	23	ok	not ok	content of nonexistent $_[0] is modified by &xsub	NS:Readouts of perl's own internals: B:: optree inspection, re::optimization, XS::APItest -- the rows read CvGV / a freed CV / an XS sub's @_ slots
 op/sub.t	13	ok	not ok	no double free redefining anon stub	NS:Readouts of perl's own internals: B:: optree inspection, re::optimization, XS::APItest -- the rows read CvGV / a freed CV / an XS sub's @_ slots
-op/sub.t	61	not ok	ok	simple sub stored as CV in stash (non-main::) # TODO disabled for now	NS:Scalar copy does not preserve reference/SV identity
 op/sub.t	12	ok	not ok	sub redefinition sets CvGV	NS:Readouts of perl's own internals: B:: optree inspection, re::optimization, XS::APItest -- the rows read CvGV / a freed CV / an XS sub's @_ slots
 op/sub.t	31	ok	not ok	two warnings from the above	NS:Warnings-gated diagnostics are absent (#221)
 op/sub_lval.t	208	ok	(missing)	$@ after writing to array returned by bare block	NS:Lvalue subroutines -- user-defined `: lvalue` subs are not implemented (#930, DEFERRED by the USER s464)
