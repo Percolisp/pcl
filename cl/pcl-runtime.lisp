@@ -43316,6 +43316,13 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
     (values (or pkg (if (%p-forced-main-bare-p bare) "main" *pcl-current-package*))
             bare)))
 
+(defun %p-ref-held-glob (ref)
+  "The glob a SCALAR REFERENCE's referent holds (`$$r = *foo', or `\$sym' of a
+   stash element: perl's referent SV is then the GV itself), or NIL.  The one
+   answer both `*{$r}' and `*$r = ...' ask."
+  (let ((r (%p-scalar-ref-referent ref)))
+    (and r (p-typeglob-p (p-box-value r)) (p-box-value r))))
+
 (defun %p-glob-dynamic-target (name-box)
   "The glob a dynamic designator `*{EXPR}` names, as (values package-object
    uname) — the two things every slot symbol is built from.  EXPR is either a
@@ -43323,10 +43330,12 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    _install_coderef uses (_getglob returns \\*{$name}, then *{$glob} = $code).
    A glob ref unboxes to a p-typeglob, whose name is ALREADY case-inverted, so
    it must not go through %pcl-invert-case again (that function is its own
-   inverse, not idempotent).  Such a glob is itself the third value."
+   inverse, not idempotent).  Such a glob is itself the third value.  A scalar
+   reference whose referent holds a glob names that glob (%p-ref-held-glob)."
   (%p-check-symbol-reference name-box)
-  (let ((inner (if (p-box-p name-box) (unbox name-box) name-box)))
-    (if (p-typeglob-p inner)
+  (let* ((value (if (p-box-p name-box) (unbox name-box) name-box))
+         (inner (if (p-typeglob-p value) value (%p-ref-held-glob name-box))))
+    (if inner
         (values (p-typeglob-package inner) (p-typeglob-name inner) inner)
         (multiple-value-bind (pkg-str bare-str) (%p-glob-dynamic-name name-box)
           (values (or (%pcl-find-package pkg-str)
@@ -43411,8 +43420,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
       ;; makes the referent SV a GV): `*{$r}' is that glob -- blessed or not,
       ;; so it never goes through the reference's STRING (`Foo=GLOB(0x…)'
       ;; read back as a glob name, task #3854; YAML::PP's glob loading).
-      ((let ((r (%p-scalar-ref-referent name-box)))
-         (and r (p-typeglob-p (p-box-value r)) (p-box-value r))))
+      ((%p-ref-held-glob name-box))
       ;; A CODE reference is no glob: perl dies.  A NAMED sub answers its glob
       ;; -- %main:: holds one as its code ref (%p-stash-sub-value) until perl
       ;; upgrades the entry, on a method call or a lookup by name.

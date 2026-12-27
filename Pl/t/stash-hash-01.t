@@ -32,7 +32,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 26;
+plan tests => 27;
 
 sub run_cl {
     my ($code, $form) = @_;    # FORM: Lisp run after the program (a mechanism row)
@@ -482,4 +482,20 @@ PL
 3 Can't use string ("Foo::") as a HASH ref
 4 01
 5 0
+OUT
+
+# #8628: `my $r = \$sym' of a stash element, then `*$r = CODE' -- the idiom of
+# core Attribute::Handlers' findsym.  INVERSE: the base wrote a glob NAMED by
+# the reference's string, so every call answered the old sub.
+is(run_cl(<<'PL'), <<'OUT', '#8628: an assignment through a reference to a scalar that holds a glob writes that glob');
+sub P::x {1} for my $sym (values %{"P::"}) { my $r = \$sym; *$r = sub { "new" } } print "1 ", P->x, "\n";
+sub Q::y {1} for my $sym ($Q::{y}) { my $r = \$sym; *{$r} = sub { "ny" }; *$r = [5,6]; *$r = \"sc" } print "2 ", Q->y, " @Q::y $Q::y\n";
+sub R::z {1} { my $s = *R::z; my $r = \$s; { local *$r = sub { "loc" }; print "3 ", R->z, "\n" } print "4 ", R->z, "\n"; }
+{ my $s; my $r = \$s; $$r = *S::a; *$r = sub { "sa" }; print "5 ", S->a, " $s\n"; }
+PL
+1 new
+2 ny 5 6 sc
+3 loc
+4 1
+5 sa *S::a
 OUT
