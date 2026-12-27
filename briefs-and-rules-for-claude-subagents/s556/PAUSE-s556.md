@@ -1203,3 +1203,13 @@ v2-24600.
 - `places`: FIXED 4 (`#7095 name=^(substr|vec)$: 11 -> 7`): the cause row leaves or narrows BY EDIT -- goes to the
   rows leg after the round, with the other fixed-but-open tasks of -199.
 - 13 transpile servers alive just after the run (the standing tables' fixed keys); 1 a minute later.
+
+## 10:01 -- THE OWNER: no more subtasks are started in this session
+
+- Read as: no new agent is launched from now until the session ends.  The NINE that run go on to their reports and
+  are merged as they come (s556g h j k l t2 z n o); a hung one is still stopped and resumed (that is the same batch).
+- NOT launched this session, each left for the next with its state: the ROWS leg after the round (the tasks fixed
+  by -199 that stay open until their rows are read: #1436 #5400 #5814 #495 #7264 #7443 #6628 #6629; the `places`
+  row of #7095), the structural batches (#7302 family 1, #7300 door 1 -- cut when the fix batches say which members
+  stopped), #8900 (`probe.sh` owns its output), and the QUIET WINDOW's agents (s555ad member 3's cost table, s553q's
+  soak and bench, the timing runs of s555ab and s555y).
