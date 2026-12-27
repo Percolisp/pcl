@@ -1621,6 +1621,21 @@
   "Record PERL-NAME ('Pkg::name') as the name FN was defined under."
   (setf (gethash fn %pcl-sub-names) perl-name))
 
+(defvar *p-renamed-frame-names* (make-hash-table :test #'eq :weakness :key)
+  "The name STRING a renamed named sub's frames store -> the sub (#8653).
+   p-sub computes that string once per definition, stores it in every frame
+   and records the same object, so the string's identity is the sub's.")
+
+(defun %p-rename-sub (fn perl-name)
+  "Give FN the name PERL-NAME, as perl gives a CV a new GV (Sub::Util's
+   set_subname).  A named sub's frames keep the string they were compiled
+   with -- a call pays nothing for a name that can change -- and
+   %p-frame-sub-name asks *p-renamed-frame-names* for the sub behind it."
+  (let ((old (gethash fn %pcl-sub-names)))
+    (when old (setf (gethash old *p-renamed-frame-names*) fn)))
+  ;; A fresh string: two subs given one name keep two identities.
+  (%p-record-sub-name fn (copy-seq perl-name)))
+
 ;;; AN ANONYMOUS SUB'S HOME PACKAGE (task #3492, ruled (a) s521).  perl's
 ;;; `sub {...}` records the package it was COMPILED in (CvSTASH; B's
 ;;; GV->STASH->NAME answers it, the GV itself being PKG::__ANON__).  The
@@ -22975,12 +22990,14 @@ file that called it.  The same throw as p-last's, with the location set back."
           (%p-frame-slot depth 3)))
 
 (defun %p-frame-sub-name (depth)
-  "Frame DEPTH's sub name, perl's (caller(N))[3]: a named sub's qualified
-   name as its frame stored it; for an anonymous sub the name it carries NOW
-   -- Sub::Util::set_subname's (%pcl-sub-names), else PKG::__ANON__ for the
-   package it was compiled in (p-anon-sub); `(eval)' for a file frame."
+  "Frame DEPTH's sub name, perl's (caller(N))[3]: the name the sub carries
+   NOW (Sub::Util::set_subname's, %pcl-sub-names), else a named sub's own as
+   its frame stored it, an anonymous sub's PKG::__ANON__ for the package it
+   was compiled in (p-anon-sub); `(eval)' for a file frame."
   (let ((sub (%p-frame-slot depth 1)))
-    (cond ((stringp sub) sub)
+    (cond ((stringp sub)
+           (let ((fn (gethash sub *p-renamed-frame-names*)))
+             (if fn (gethash fn %pcl-sub-names) sub)))
           ((functionp sub)
            (or (gethash sub %pcl-sub-names)
                (concatenate 'string (or (%p-anon-sub-package sub) "main")
@@ -42703,14 +42720,14 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
     ;; RENAME a sub (Sub::Util::set_subname, #3529): perl gives the CV a new
     ;; GV, so the name SUB_NAME / B's GV / subname read is the new one, and
     ;; the sub is no longer CVf_ANON -- the same record a `sub NAME` writes.
-    ;; NAME arrives fully qualified (the shim qualifies it).  Not a call
-    ;; frame: caller(0)[3] inside an anonymous sub is #233's deferral.
+    ;; NAME arrives fully qualified (the shim qualifies it).  `caller' reads
+    ;; the new name too (%p-frame-sub-name, #8653).
     (def "SET_SUB_NAME"
         (lambda (code name)
           (let ((fn (%p-code-function code)))
             (unless fn
               (p-die (format nil "set_subname: not a subroutine reference~%")))
-            (%p-record-sub-name fn (to-string name))
+            (%p-rename-sub fn (to-string name))
             code)))
     ;; A restricted hash (Hash::Util, #3163) is a tie whose class is the
     ;; shim's own: HIDE_TIE(\%h) makes tied(%h) answer undef for it, as it

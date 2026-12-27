@@ -46,7 +46,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 15;
+plan tests => 16;
 
 sub write_pl {
     my ($code) = @_;
@@ -365,3 +365,28 @@ where();
 PL
     is($o, "main:4\n", 'a statement after a dynamic `last LABEL` from another file reports its own file and line');
 }
+
+# -- A RENAMED named sub (#8653): `caller' names it as Sub::Util::set_subname
+# last did, like subname and B's GV; a redefinition has its own name again.
+is(run_cl(<<'PL'), <<'OUT', 'caller names a named sub by the name set_subname gave it');
+use strict; use warnings; use Sub::Util qw(set_subname subname); use Carp ();
+sub f { (caller(0))[3] } sub other { (caller(0))[3] }
+sub ga { ((caller(1))[3] =~ /^(.+)::/)[0] } sub t { ga() }
+set_subname "Pk::f", \&f; print "a ", join("|", f(), subname(\&f), main->can('f')->(), other()), "\n";
+set_subname "Rx::t", \&t; print "b ", t(); set_subname "Ry::u", \&t; print " ", t(); set_subname "main::t", \&t; print " ", t(), "\n";
+{ no strict 'refs'; no warnings 'once'; *{"Z::inst"} = set_subname("Z::inst", \&other); print "c ", join("|", Z::inst(), Z->inst, other()), "\n" }
+sub rec { my $n = shift; $n ? rec($n - 1) : join ',', map { (caller($_))[3] // 'u' } 0 .. 3 } set_subname "R::rec", \&rec; print "d ", rec(2), "\n";
+sub tgt { (caller(0))[3] } sub viagoto { goto &tgt } set_subname "G::tgt", \&tgt; print "e ", viagoto(), "\n";
+sub ca { Carp::longmess("here") } set_subname "Qq::ca", \&ca; sub cb { ca() } set_subname "Qq::cb", \&cb; print "f ", cb() =~ /(\S+?)(?:\(\))? called/ ? $1 : 'none', "\n";
+{ no warnings 'redefine'; eval 'sub f { (caller(0))[3] } 1' or die } print "g ", f(), "\n";
+my @s = map { set_subname("Same::n", $_) } sub { (caller(0))[3] }, \&tgt; set_subname("Two::n", $s[1]); print "h ", join("|", map { $_->() } @s), "\n";
+PL
+a Pk::f|Pk::f|Pk::f|main::other
+b Rx Ry main
+c Z::inst|Z::inst|Z::inst
+d R::rec,R::rec,R::rec,u
+e G::tgt
+f Qq::cb
+g main::f
+h Same::n|Two::n
+OUT

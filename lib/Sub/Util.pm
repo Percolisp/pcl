@@ -55,8 +55,8 @@ sub set_prototype {
 # rewrites it (builtin::set_sub_name), as perl gives the CV a new GV.  It does
 # NOT install the sub anywhere.  subname reads it through B's own reader, so
 # the two cannot disagree: a named sub's 'Pkg::name', an anonymous sub's
-# 'Pkg::__ANON__' (its compiling package).  caller(0)[3] INSIDE an anonymous
-# sub is a different thing -- the call frame -- and is #233's deferral.
+# 'Pkg::__ANON__' (its compiling package).  `caller' answers the same record
+# (#8653); an anonymous sub that reads no frame is no level of its walk (#233).
 sub subname {
     my ($code) = @_;
     if (!ref $code || builtin::reftype($code) ne 'CODE') {

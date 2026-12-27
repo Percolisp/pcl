@@ -6976,8 +6976,9 @@ Every NAMED sub, and every anonymous sub emitted `(p-anon-sub "PKG" :frame
 (lambda …))`, is a CALL FRAME: it binds `*pcl-sub-call-depth*` one higher and
 records five facts in that frame (`p-frame-bind`) — the CALLER's package
 (`*pcl-current-package*` at the call), the sub (a named sub's qualified name;
-an anonymous sub's function, named when `caller` asks: a
-`Sub::Util::set_subname` name, else `PKG::__ANON__`), the two location
+an anonymous sub's function), named when `caller` asks: a
+`Sub::Util::set_subname` name, of either kind of sub (#8653: `set_subname
+"Pk::f", \&f` makes `caller` in f answer `Pk::f`), else the sub's own name or `PKG::__ANON__`, the two location
 registers of §6.3b as they stood at the call, and the context (`*wantarray*`
 at the call).  `caller(N)` answers frame `depth - N`:
 

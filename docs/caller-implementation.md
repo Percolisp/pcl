@@ -35,7 +35,7 @@ the outermost frame it is the empty list.
 (sb-ext:defglobal *p-frames* (make-array 320 :initial-element 0))
 ;; frame D (1 = the outermost sub call) is slots 5D .. 5D+4:
 ;;   +0 the CALLER's package    *pcl-current-package* at the call
-;;   +1 the frame's sub         a named sub's "Pkg::name", an anonymous sub's FUNCTION,
+;;   +1 the frame's sub         a named sub's "Pkg::name" (the string its record holds), an anonymous sub's FUNCTION,
 ;;                              or (:file . NAME) for a require / use / do FILE (s550f)
 ;;   +2 the call site's file id } the location registers (ir-spec §6.3b)
 ;;   +3 the call site's line    } as they stood at the call
@@ -78,6 +78,11 @@ answered the generated `.lisp` file and a Lisp form offset).
   carries NOW: a `Sub::Util::set_subname` name (`%pcl-sub-names`), else
   `PKG::__ANON__`.  The function reaches itself through a `labels` name —
   free per call, and the identity rules of #1083 are unchanged.
+* a RENAMED named sub (#8653, s556k): its frames keep storing the string
+  `p-sub` computed at the definition, so a call pays nothing.  That string is
+  one object per definition, the same one the sub-name record holds:
+  `%p-rename-sub` (set_subname) enters it in `*p-renamed-frame-names*` ->
+  the sub, and `caller` asks that table (one probe per name read).
 * the LOAD of a file by `require`, `use` or `do FILE` (s550f, task #2266):
   `%p-require-run` (both require entries and the @INC hooks) and `p-do`
   run it under `p-frame-bind` with the sub slot `(:file . NAME)`, so
