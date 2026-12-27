@@ -1065,3 +1065,22 @@ v2-24600.
   07:5x and after are read with that row in mind until it merges.
 - NEXT FREE id (mine): 8871.  IN FLIGHT (nine): s556g s556h s556j s556k s556l s556t2 s556m s556z s556c2; waiting
   for the quiet window: s555ad m3, s553q, the timing runs of s555ab and s555y.
+
+## 08:00 .. 08:04 -- A SECOND HOLDER, AND THIS ONE IS OURS: one `pl2cl --xserver` per cell of the import-facts run (139 processes, 5.8 GB, +0.7 a second)
+
+- Read at the first "waiting on its leg" notice (the queue and the watchdog's last line, as the rule says): MemAvailable
+  5.3 GB falling, swap free 1.2 GB, 200 perl processes, sum of RSS 9.5 GB, the largest single process 208 MB -- so the
+  watchdog's "six largest" line showed nothing.  Grouped by command: **139 `pl2cl --xserver --xsock
+  /tmp/pcl-closed-set-xs-11237-.../s0-HASH.sock --xowner 11237`** of s556t2-full, 45 - 55 MB each, parent = the user
+  systemd, the oldest 196 s, the newest 0 s: the closed-set tooling keeps one transpile server per cache directory,
+  owned by the WHOLE RUN, and this table gives every cell a cache directory of its own.
+- **It ran 07:28:20 .. 07:31 in the dead agent's leg too** (about 130 servers = 5.8 GB at that rate), beside the
+  indexer's 8.9 G: the kill of 07:31 has TWO measured kinds of holder, one the desktop's and one ours.
+- DONE: TERM to every such server older than 25 s (151; MemAvailable 4.5 -> 9.0 GB).  That pattern matched s556m's
+  servers too (about 24, bounded): s556m told to judge leg r3's cells of 08:01 - 08:03 and re-run what a dead server
+  can have moved.  s556t2 told: the run is VOID, stop the leg, fix the tool (a cell's server ends with the cell; a
+  test row that N cells leave a bounded number of servers), a 60-cell trial with the count before the full run, and
+  ONE probe whether ordinary `pcl` runs with N cache directories leave servers behind (then it is a product task).
+- `memwatch.pl` (restarted, id `b8rujog3l`): under pressure it now FIRST sends TERM to the `pl2cl --xserver`
+  processes when there are 30 or more, and writes that the table runs of that minute are void.
+- WHAT THE WATCHDOG'S LINE MISSED: many small processes.  Owed (small, mine): a line with the SUM by command.
