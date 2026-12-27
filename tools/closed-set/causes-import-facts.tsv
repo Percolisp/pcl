@@ -1,0 +1,29 @@
+# causes-import-facts.tsv -- the cause of each differing cell of the table import-facts (import-facts.pl; s556t2, #7300).
+# KEY <TAB> FIELD=REGEX[;FIELD=REGEX] <TAB> class <TAB> CELLS (how many differing cells the line stands for) ; the FIRST matching line wins.
+# A cell's NAME is the fact, its SHAPE is HOW.WHERE.FOUND.  Keys: an open task (#N), NS:<id>, ROW:<slug>.
+# A ROW is a rare cause that is listed and not filed:  # ROW:slug <TAB> frequency <TAB> reproducer <TAB> perl prints <TAB> PCL prints <TAB> what it is
+# ROW:unseen-sub-before-scalar	rare	BEGIN { open my $f, ">", "Mx.pm"; print $f 'package Mx; sub note { "n(@_)" } sub import { no strict "refs"; *{caller() . "::note"} = \&note } 1;'; close $f } use lib "."; use Mx; my $x = 2; my @r = (note $x, 5); print "@r\n"	n(2 5)	n(2) 5	inside ( ) or [ ] a word that no text shows to be a sub is read before `$x' as the method call `$x->note', and at run time the sub gets $x alone; under a `package' line, and before a class word, it dies "Can't locate object method".  A statement of its own is right.  Of 16,871 CPAN files every `(WORD $x, ...' calls a sub of its own file or of a module PCL reads
+# ROW:eval-use-of-an-unfound-module	rare	BEGIN { open my $f, ">", "Mx.pm"; print $f 'package Mx; use Exporter "import"; @EXPORT = "K"; sub K () { 40 } 1;'; close $f } use lib "."; print eval('use Mx; my @r = (K + 1, 7); "@r"'), "\n"	41 7	40	a `use' in a string eval: the eval's compile looks for the module in PERL5LIB, not in the program's `use lib' nor in its -I, so no fact of the module is known and nothing says so.  In 34,088 CPAN files no such eval calls what it imports in a way the fact decides
+# ROW:eval-without-the-overrides	rare	use Time::HiRes "time"; print eval('time') =~ /\./ ? "fraction\n" : "whole\n"	fraction	whole	a builtin the FILE replaced (an import, `use subs') is the builtin again in its string evals.  None in 32,941 files for time, sleep and alarm
+# ROW:utf8-from-an-import-in-begin	rare	BEGIN { open my $f, ">", "Mx.pm"; print $f 'package Mx; sub import { require utf8; utf8->import } 1;'; close $f } use lib "."; BEGIN { require Mx; Mx->import } print length("é"), "\n"	1	2	the utf8 pragma that `use Mx' would turn on is not seen when the import is called by hand in a BEGIN block
+# ROW:unknown-word-before-an-operator	rare	no strict; my @r = (ZKN + 1, 7); print "@r\n"	1 7	(nothing: 255)	without strict a word that is no sub is a string before `+' (and before `&'); PCL reads a call and dies
+# ROW:eval-knows-no-declared-sub	rare	sub g ($); sub AUTOLOAD { my $n = our $AUTOLOAD; *{$n} = sub ($) { "g(@_)" }; goto &$n } my @r = eval 'g 1, 2'; print "@r\n"	g(1) 2	g(1 2)	a sub that is declared with a prototype and has no body yet: a string eval compiles its call as a plain list call until the body exists
+#8659	shape=\.useargs\.	IMPORT	136
+#4324	shape=\.required\.	IMPORT	88
+#781	name=^over-hex$;shape=^(export|useexp|named|tag|begin|loop|streval|usesubs|ns-list|ns-posix)\.(top|package|block|no)\.(lib|switch|env)$	OVERRIDE	15
+#8830	name=^over-;shape=^global\.	OVERRIDE	4
+#2053	name=^over-;shape=\.begin\.	OVERRIDE	8
+ROW:eval-without-the-overrides	name=^over-;shape=\.laterstr\.	OVERRIDE	8
+#8656	shape=^ns-	SKIPPED	184
+#6697	name=^hint-strict$	HINT	22
+ROW:utf8-from-an-import-in-begin	name=^hint-utf8$;shape=\.begin\.	HINT	2
+#3201	shape=\.findbin$	PATH	83
+#8652	shape=\.otherpkg\.	PACKAGE	62
+ROW:unknown-word-before-an-operator	shape=\.unimported\.;name=^(term|const|cref)	WORD	23
+ROW:eval-use-of-an-unfound-module	shape=\.streval\.	PATH	70
+ROW:eval-knows-no-declared-sub	shape=^autoload\.laterstr\.	RUN	2
+#6698	name=^(term|const)-neg$	WORD	28
+#2610	shape=^(set|sub)proto\.	RUN	70
+ROW:unseen-sub-before-scalar	name=^(sub-var|star)$	SUB	28
+ROW:unseen-sub-before-scalar	name=-comma$;shape=\.package\.;pclclass=^LOUD$	SUB	9
+NS:ns-begin-installed-parse	pclclass=^(DROP|LOUD)$	RUN	148

@@ -249,23 +249,26 @@ sub classify {
 # The cache directory a `twice' cell starts from: the runtime's core, and the
 # compiled form of the core modules any cell may load -- of the cell's own
 # modules nothing.  Built once per run of the instrument, in its own temporary
-# directory: a cell never reads or writes the user's cache.
+# directory: a cell never reads or writes the user's cache.  ASK: with the option
+# --ask-perl-about-imports too, which keeps its modules apart (20 s a cell else).
 #
 # Such a cell never uses the loaded transpiler of PCL_XSERVER.  The server is
 # named by PCL_CACHE_DIR too, so each cell would start one of its own (50 MB)
 # that lives until the whole run ends: 150 of them at 08:01 on 2026-12-27.
 my $NO_SERVER = 'PCL_XSERVER=';
+my $ASK = '--ask-perl-about-imports';
 my $TEMPLATE;
 my @WARMED = qw(strict warnings Exporter constant subs feature utf8 lib FindBin Carp vars
                 Scalar::Util Sub::Util);
 sub cache_template {
+  my ($ask) = @_;
   return $TEMPLATE if defined $TEMPLATE;
   my $d = tempdir("pcl-closed-set-cache-$$-XXXXX", TMPDIR => 1, CLEANUP => 1);
   mkdir "$d/c", 0700 or die "$d/c: $!";
   _spew("$d/warm.pl", join('', map { "use $_" . ($_ eq 'lib' ? " '.'" : $_ eq 'constant' ? ' CW => 1' : $_ eq 'subs' ? " 'cw2'" : ' ()') . ";\n" } @WARMED)
                       . "print qq{warm\n};\n");
-  for (1, 2) {
-    my $rc = _run1("$d/w", 'w', fence(), 'env', '-u', 'PERL5LIB', $NO_SERVER, "PCL_CACHE_DIR=$d/c", pcl_root() . '/pcl', "$d/warm.pl");
+  for my $with ([], [], $ask ? ([$ASK], [$ASK]) : ()) {
+    my $rc = _run1("$d/w", 'w', fence(), 'env', '-u', 'PERL5LIB', $NO_SERVER, "PCL_CACHE_DIR=$d/c", pcl_root() . '/pcl', @$with, "$d/warm.pl");
     die "closed-set: the cache template does not run (status $rc): " . _slurp("$d/w/w.err") if $rc || _slurp("$d/w/w.out") ne "warm\n";
   }
   remove_tree("$d/c/scripts", "$d/c/evals");
@@ -295,17 +298,19 @@ sub _twice_cmd {
 }
 
 # A `twice' cell: perl once, PCL cold, PCL warm.  ASK: PCL once more, cold,
-# with the option --ask-perl-about-imports.  Returns the runs.
+# with the option --ask-perl-about-imports, beside the three runs DIR may hold
+# already.  Returns the runs.
 sub _runs_twice {
   my ($dir, $c, $checked, $ask) = @_;
   my $cd  = File::Spec->rel2abs("$dir/run/$c->{id}");
   my $src = File::Spec->rel2abs("$dir/cells/$c->{id}");
-  remove_tree($cd);
-  make_path($cd);
+  my $held = $ask && -e "$cd/pcl/w.rc";
+  if (!$held) { remove_tree($cd); make_path($cd) }
   my $go = sub {
     my ($wd, $tag, $prog, @env) = @_;
     if (!-d "$cd/$wd") { system('cp', '-a', $src, "$cd/$wd") == 0 or die "closed-set: cp of $c->{id} failed\n" }
-    my $rc = _run1("$cd/$wd", $tag, fence(), _twice_cmd($c, $wd, $prog, @env));
+    my $rc = $held && $tag ne 'a' ? _slurp("$cd/$wd/$tag.rc") + 0
+           : _run1("$cd/$wd", $tag, fence(), _twice_cmd($c, $wd, $prog, @env));
     (my $err = _slurp("$cd/$wd/$tag.err")) =~ s/^While evaluating the form.*\n?//mg;
     return { out => _slurp("$cd/$wd/$tag.out"), err => $err, rc => $rc };
   };
@@ -313,12 +318,13 @@ sub _runs_twice {
   if (!$checked) { return { refused => 1 } if $go->('perl', 'c', [ $^X, '-c' ])->{rc} }
   $r{perl} = $go->('perl', 'p', [$^X]);
   my $pcl = pcl_root() . '/pcl';
-  my @cache = 'PCL_CACHE_DIR=' . _fresh_cache("$cd/cache");
+  my @cache = "PCL_CACHE_DIR=$cd/cache";
+  _fresh_cache("$cd/cache") if !$held;
   $r{cold} = $go->('pcl', 'q', [$pcl], @cache);
   $r{warm} = $go->('pcl', 'w', [$pcl], @cache);
   if ($ask) {
     _fresh_cache("$cd/cache");
-    $r{ask} = $go->('pcl', 'a', [ $pcl, '--ask-perl-about-imports' ], @cache);
+    $r{ask} = $go->('pcl', 'a', [ $pcl, $ASK ], @cache);
   }
   remove_tree("$cd/cache");
   return \%r;
@@ -351,7 +357,7 @@ sub ask_cells {
   my (%o) = @_;
   my @c = grep { $o{only}{ $_->{id} } } @{ read_index($o{dir}) };
   my %row;
-  cache_template();
+  cache_template(1);
   _pool($o{jobs} > $MAX_JOBS ? $MAX_JOBS : $o{jobs}, \@c, sub {
     my ($c) = @_;
     my $r = _runs_twice($o{dir}, $c, 1, 1);

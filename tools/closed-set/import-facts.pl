@@ -313,7 +313,7 @@ sub doors {
     printf "%-14s%s\n", $f->{n}, join '', map { '  ' . (defined $map{ $f->{n} }{$_} ? $letter{ $map{ $f->{n} }{$_} } : '.') } @h;
   }
   for my $t ([ 'HOW', \%how ], [ 'FACT', \%fact ]) {
-    print "$t: cold warm lost ask never (every cell)\n";
+    print "$t->[0]: cold warm lost ask never (every cell)\n";
     printf "  %-14s %4d %4d %4d %4d %4d\n", $_, map { $_ // 0 } @{ $t->[1]{$_} }{qw(cold warm lost ask never)} for sort keys %{ $t->[1] };
   }
   return;
