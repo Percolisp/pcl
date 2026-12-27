@@ -25,7 +25,7 @@ use strict;
 use warnings;
 use FindBin;
 use lib $FindBin::Bin, "$FindBin::Bin/../lib";
-use File::Path qw(make_path remove_tree);
+use File::Path qw(make_path);
 use Getopt::Long qw(GetOptionsFromArray);
 use ClosedSet;
 use OpMatrix;
@@ -67,7 +67,7 @@ sub leg {
     if (time - $t0 + 1.3 * $cell_s * @cells > 60 * $o{minutes}) { print "STOPPED at the time limit: ", @names + @todo, " operators to go\n"; return }
     my $t1  = time;
     my $dir = "$state/work";
-    remove_tree($dir, { error => \my $ignored });
+    ClosedSet::rm_tree($dir);
     ClosedSet::write_cells($dir, \@cells);
     my ($rows, $st) = ClosedSet::run_batched(tables => [ { dir => $dir } ], jobs => $o{jobs});
     my $ans = answers($dir);
@@ -89,7 +89,7 @@ sub leg {
       rename "$state/ops/$op.new", "$state/ops/$op.tsv" or die "$op.tsv: $!";
     }
     printf "%s: %d cells, %d batches, %d fallback, %d s\n", join(',', @names), scalar(@cells), $st->{batches}, scalar(@{ $st->{fallback} }), time - $t1;
-    remove_tree($dir, { error => \$ignored });
+    ClosedSet::rm_tree($dir);
   }
   print "ALL DONE\n";
   return;

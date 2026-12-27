@@ -123,6 +123,17 @@ sub write_cells {
   return scalar @$cells;
 }
 
+# DIR and all below it.  A cell may have made a directory without permissions
+# (mkdir with mode 0), which remove_tree cannot enter.
+sub rm_tree {
+  my ($dir) = @_;
+  remove_tree($dir, { error => \my $e });
+  return if !@$e;
+  system 'chmod', '-R', 'u+rwX', $dir;
+  remove_tree($dir);
+  return;
+}
+
 # A cell written ONCE for both modes: PRE + the body in a block.  The new
 # tables (s553t) use it; the three of s543ad write the two texts themselves.
 sub cell {
@@ -245,7 +256,7 @@ sub _run_alone {
   my $runpcl = pcl_root() . ($c->{flags}{cached} ? '/pcl' : '/runpcl');
   my $src = File::Spec->rel2abs("$dir/cells/$c->{id}.pl");
   my $cd  = "$dir/run/$c->{id}";
-  remove_tree($cd);
+  rm_tree($cd);
   my $crc = $checked ? 0
           : _run1("$cd/check", 'c', @fence, 'timeout', '-k', '2', '20', $^X, '-c', $src);
   my %r = (check_rc => $crc);
@@ -376,7 +387,7 @@ sub _run_batch {
   my ($dir, $b, $slot) = @_;
   my @fence = fence();
   my $bd = "$dir/run/batch.$b->{n}";
-  remove_tree($bd);
+  rm_tree($bd);
   make_path($bd);
   my ($text, $map) = batch_text($dir, $b->{key}, $b->{cells});
   my $src = File::Spec->rel2abs("$bd/batch.pl");
@@ -424,7 +435,7 @@ my $CHECKER = 'for my $f (@ARGV) { my $p = fork(); if (!$p) { open STDOUT, ">", 
 sub _run_check {
   my ($dir, $t) = @_;
   my $cd = "$dir/run/check.$t->{n}";
-  remove_tree($cd);
+  rm_tree($cd);
   _run1($cd, 'c', fence(), $^X, '-e', $CHECKER,
         map { File::Spec->rel2abs("$dir/cells/$_->{id}.pl") } @{ $t->{cells} });
   return _slurp("$cd/c.out");
