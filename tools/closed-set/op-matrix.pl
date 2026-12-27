@@ -8,7 +8,7 @@
 # PCL (batch s556m, task #8539; docs/closed-set-reads-s543.md "The operator
 # matrix").  The lists are in OpMatrix.pm.
 #
-#   op-matrix.pl leg STATE [--minutes N] [--jobs N] [--ops A,B] [--quick]
+#   op-matrix.pl leg STATE [--minutes N] [--jobs N] [--ops A,B]
 #       run operators that STATE does not hold yet, for at most N minutes
 #       (default 28), then stop: queue the same command again until it prints
 #       `ALL DONE'.  An operator is written when its last cell is in; a leg
@@ -131,7 +131,7 @@ sub loud { return $_[0]{pclclass} ne 'SILENT' || $_[0]{perl} !~ /\bDIES R=/ && $
 sub keys_of {
   my ($state, @rest) = @_;
   my %o;
-  GetOptionsFromArray(\@rest, \%o, qw(bless=s causes=s)) or exit 2;
+  GetOptionsFromArray(\@rest, \%o, qw(bless=s)) or exit 2;
   my $rules = ClosedSet::read_causes($KEYS, qw(perl pcl err));
   my (%op, %key, %taken, @none);
   for my $c (@{ state_rows($state) }) {
