@@ -1329,3 +1329,21 @@ v2-24600.
   3 (`q{a\}b}` keeps the backslash) and dies at a stash element; the tree differs on two stash internals of perl
   -- a glob made by the mention of `Foo::i()`, the method cache's entry after `delete` -- under
   ns-live-stash-hashes).  Then -205 = s556n once the cold-compile leg `fable-cc` has answered.
+
+## 13:30 -- s556k MERGED = MAIN-READY-204 `105b9b3ca` (v2-25850); THE OWNER ENDS THE SESSION; four batches stopped
+
+- s556k: MERGE GATE (leg `fable-gate204`, 13:10 .. 13:27, rc=0): **388 files / 13,865 rows `Result: PASS`**; ROSETTA
+  630 of 650 (recorded); EVERYDAY 116 of 122 twice.  Its sweep ran on the tip that holds l + h + o + g: 18,862, GATE
+  clean (`sub.t` row 61 out by edit: perl's own TODO failure, passed before on a wrong answer).  Six tasks closed
+  (#8620 #8653 #8628 #7821 #2634 #8630); it filed #8810 #8811 #8812.  Cost flag added (a stash element's read).
+- THE OWNER, about 13:20: end the session.  Told the four agents in flight to stop with a STOP file: s556j (NOT READY,
+  `3e96391ca`), s556t2 (NOT READY, `ba2f7c221`), s556n (TRAIN-READY `aee0c8ead`, accepted, to merge as -205), s556z
+  (the round; it let its second sample end).  The gate of -204 was already running and was let end, so that main is
+  not left with an ungated merge.
+- THE COLD-COMPILE LEG for s556n (`review/cc/run.log`): round 1 is clean (six programs, no consistent direction:
+  +9 % .. -27 %); ROUND 2 IS VOID -- I moved main (the base tree) to s556k and the agent rebased the other tree
+  while it ran (Getopt-Long's output even differs).  A comparison leg takes its trees by SHA in worktrees of its
+  own, never the live checkouts: the lesson.
+- -204 is pushed WITHOUT the CI read of -203 (in progress at the end): on the owner's word to end; the next session
+  reads both first.
+- TRIAGE at the end: 6 ORDINARY silent wrongs open.  Hand-over: `resume-after-stop.md` (this directory).

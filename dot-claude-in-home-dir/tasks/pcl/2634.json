@@ -7,7 +7,7 @@
    "id" : "2634",
    "mechanism" : "glob-stash-model",
    "mechanism_reason" : "braced stash spelling compiled as a string deref",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "The BRACED stash spelling `%{Foo::}` / `${Foo::}{name}` / `undef %{Foo::}` is compiled as a symbolic deref of the STRING \"Foo\": under `use strict` it DIES \"Can`t use string (\"Foo\") as a HASH ref\" since s497b (#2103 strict refs), before that it was silently empty -- `%Foo::` (unbraced) works; mro/method_caching_utf8.t 21/7 -> 17/4",
    "triage" : "in",
    "triage_reason" : "rare: the braced stash spelling"

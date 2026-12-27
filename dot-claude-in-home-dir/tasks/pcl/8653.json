@@ -10,7 +10,7 @@
    "id" : "8653",
    "mechanism" : "location-caller-warnings",
    "mechanism_reason" : "the renamed NAMED sub keeps the name its frame was compiled with; only the sub-name record moves",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: `caller` names a NAMED sub renamed by Sub::Util::set_subname by its OLD name -- `set_subname \"Pk::f\", \\&f; f()` with `sub f { (caller(0))[3] }` answers main::f (perl: Pk::f)",
    "triage" : "in",
    "triage_reason" : "valid perl; silent, the wrong name"

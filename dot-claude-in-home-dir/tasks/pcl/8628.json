@@ -10,7 +10,7 @@
    "id" : "8628",
    "mechanism" : "glob-stash-model",
    "mechanism_reason" : "a stash element of a sub is a code reference (listed: ns-live-stash-hashes)",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG, LISTED -- and it now breaks THREE of 132 distributions: the stash element of a SUB is a CODE reference where perl has the glob, so `*{$stash->{f}}{CODE}` finds nothing, a walk that prints or matches `values %Pkg::` misses every sub, and core NEXT stops after the first class",
    "triage" : "in",
    "triage_reason" : "listed; re-opened as a question because the note \"met in no sample\" no longer holds"

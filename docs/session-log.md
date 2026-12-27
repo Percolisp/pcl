@@ -206,7 +206,7 @@ The row now compares N with 4N rounds in one program: ratio about 4 on the tree,
 A test-file change only, no generation bump; the operation's constant cost (about 30 times perl's) is filed as #8461.
 
 
-## Session s556 (Fable, the reviewing session, started 2026-12-26 20:37) -- IN PROGRESS: nine agents on the owner's word; the fourth method review written
+## Session s556 (Fable, the reviewing session, 2026-12-26 20:37 .. 2026-12-27 13:30) -- MAIN-READY-191 .. -204; the details plan; killed once by memory; ended by the owner
 
 **The start.**  From `session-start.md` and `s555/resume-after-stop.md`.  CI green on the tip, the PPI pull request
 unchanged, the calendar guard red on sixteen rows and graced for s556 with the reason (the round runs once, on the
@@ -219,6 +219,40 @@ interpolation scanner) and s556b (#7742 #8143 #8209, places).  The running notes
 "what changes" by the reviewing session).  The loop finds and closes the ordinary bugs as fast as they come; it has no
 number that says when to stop.  Ten tasks filed for its changes (#8450 .. #8459), THE ONE LIST of the owner's
 decisions rebuilt (eight new lines, one answered line out), `baselines/batch-cost.tsv` started.
+
+**The night (12-26 22:00 .. 12-27 07:30).**  The five stopped batches of s555 merged (-191 .. -193, -197: Test::More
+as Perl files over a Lisp kernel), the fix batches s556a / b / e / f (-194 .. -196, -198), the fresh draw PWC-A2 (120
+of 124), and s556s1 (-199: one answerer for a bare word, twenty tasks closed).  The owner asked whether fixing
+converges: seven measuring studies (s556p1 .. p7) and the answer kept in `docs/details-plan-s556.md` (task #8504).  Its
+first consequence ran the same night: draw round 1 of kinds 3 and 4 (CPAN-R4 95 of 132, CPAN-D3 63 of 90) filed
+eleven ordinary silent wrongs, cut into the fix batches g / h / j / k / l.
+
+**The kill (07:31).**  systemd-oomd took GNOME Shell for memory pressure: a logout, the session and nine agents gone.
+Measured afterwards, not guessed: GNOME's file indexer `localsearch-3` held 11.7 GB (it indexes the agents' scratch
+tree), and the closed-set tools leaked one `pl2cl --xserver` per cell (139 processes, 5.8 GB).  The indexer is stopped
+by a watchdog now (`~/pcl-agent-scratch/s513/memwatch.pl`: four times on 12-27, at 3 GB each), the leak is fixed in
+`ClosedSet.pm` and `op-matrix.pl`; nine agents were resumed in place from git state, STOP files and the dead
+transcripts (`s556/resume-after-kill.md`).  A permanent limit for the indexer is the owner's to decide: asked.
+
+**The day (08:00 .. 13:30).**  s556c2 (a flaky scaling row, CI red once), s556m (the operator matrix whole: twelve
+closed-set tables, `N of 23526`), then the fix batches as they reported, each probed perl -> main -> tree and gated
+on merged main: s556l (-200: `glob`'s word split, `pos()` inside a replacement, the run-time charnames functions;
+`uni/fold.t` runs to its end), s556h (-201: which variable a `my` is -- main silently wrong on eight of eighteen
+shapes), s556o (-202: `utime`), s556g (-203: module loading; `use lib` paths computed from facts), s556k (-204: a
+backslashed delimiter in `q{}`, stash elements are globs, `caller` after `set_subname`, C3-less hierarchies).  s556n
+(#8690) was sent back once for its fast path (8-13 % on `for @{$self->{list}}`), came back with no measurable run
+cost, and is ACCEPTED, unmerged.  Ordinary silent wrongs: 17 at 11:00, 6 at the end.
+
+**Found in the work, about the work.**  Three agents hung on a probe piped into `tail` (#8900); a liveness check at
+every notice caught the third after 21 minutes.  Two parser batches swept apart are not swept together: the rule for
+the day was a sweep on the combined tip before the second merges (s556k's was the first, 18,862 clean).  The merge
+gate of -201 failed on a calendar row, not on code (`sample-pwcb`, graced).  The reviewing session's slips: a gate
+launched with the script in the log's position (stopped while it waited); clock times written from memory, fifteen
+minutes off; a comparison leg that read the live checkouts while they moved (its second round is void).
+
+**The end.**  The owner asked for no more subtasks (09:50) and ended the session (13:20).  Four batches stopped with
+a STOP file each: s556n (ready), s556j, s556t2, s556z (the round on -197: board, companion and two samples done).  The
+quiet-window runs stay owed.  Hand-over: `s556/resume-after-stop.md`.
 
 ## Session s556i (Opus 5.6 agent, 2026-12-26 / 27) -- the instruments batch on MAIN-READY-190 (44a04c0f0, code 64eee2dd3, v2-24600): measurement only
 

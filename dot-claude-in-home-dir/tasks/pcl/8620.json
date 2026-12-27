@@ -10,7 +10,7 @@
    "id" : "8620",
    "mechanism" : "interpolation-scan",
    "mechanism_reason" : "the reader of a q literal un-escapes only the backslash, never the delimiter",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: a backslashed DELIMITER inside q{} keeps its backslash -- `q{a}b}` is a}b, `q!a\\!b!` is a\\!b, `q(a\\)b)` is a\\)b; perl drops the backslash before the construct's own delimiter(s)",
    "triage" : "in",
    "triage_reason" : "valid perl; silent"

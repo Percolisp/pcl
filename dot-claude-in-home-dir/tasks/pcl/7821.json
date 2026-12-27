@@ -10,7 +10,7 @@
    "id" : "7821",
    "mechanism" : "local-forms",
    "mechanism_reason" : "the local path lowers its own subscript key instead of asking the element path",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare): `local $h{\"a\", \"b\"}` (a multi-dimensional key) localizes a wrong element -- the keys come out as `a` and `b`, or none is removed by `delete local` -- instead of the one key joined with $;",
    "triage" : "in",
    "triage_reason" : "plain Perl 5"
