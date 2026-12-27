@@ -10,7 +10,7 @@
    "id" : "8659",
    "mechanism" : "phase-model",
    "mechanism_reason" : "the inner `use` runs when the outer use line`s arguments are evaluated, after their code has been bound, and its import is not known to the calls beside it",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD: a `use` line INSIDE the argument of another `use` does not import in time -- `use constant K => do { package P1; use List::Util qw(sum); sum(1, 2) };` dies \"Undefined subroutine &P1::sum called\"",
    "triage" : "in",
    "triage_reason" : "valid perl; loud"

@@ -10,7 +10,7 @@
    "id" : "8621",
    "mechanism" : "module-loading",
    "mechanism_reason" : "the %INC entry is stored after the file has run, not before",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: `$INC{\"M.pm\"}` does not exist WHILE M.pm runs -- in M's BEGIN blocks and in its body it is undef; perl stores the path before the file is compiled",
    "triage" : "in",
    "triage_reason" : "valid perl; silent (the module then builds a wrong path)"

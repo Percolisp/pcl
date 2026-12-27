@@ -11,7 +11,7 @@
    "id" : "8650",
    "mechanism" : "module-loading",
    "mechanism_reason" : "%P-REQUIRE-RUN writes the %INC entry AFTER the file has run; perl writes it before the compile",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "DUPLICATE of #8621 (filed the same hour by s556r1): SILENT WRONG: while a module LOADS, its own `$INC{'Mod.pm'}` does not exist -- `package Mod; my $dir = $INC{'Mod.pm'};` reads undef (perl: the file's path, set before the file is compiled)",
    "triage" : "in",
    "triage_reason" : "valid perl; silent"

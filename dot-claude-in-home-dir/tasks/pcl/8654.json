@@ -10,7 +10,7 @@
    "id" : "8654",
    "mechanism" : "module-loading",
    "mechanism_reason" : "the unit of a required file starts in package main instead of the package of the `require`",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG / LOUD: a REQUIRED file without a `package` statement is compiled in package main -- `package Zz; require \"./part.pl\";` defines main::f, not Zz::f (perl compiles the file in the package of the `require`)",
    "triage" : "in",
    "triage_reason" : "valid perl; silent (the subs land elsewhere), then loud at the first call"

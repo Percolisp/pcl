@@ -367,7 +367,7 @@ touched>`, about a minute) **and the FULL gate ONCE, at the END of the batch
 before MERGE-READY** (a regression the final gate finds is bisected over the
 per-member commits); if anything
 under `Pl/` changed, `tools/corpus-diff.pl` (~2 min — READ its SILENT-DROP
-line) + `tools/emission-ab.pl --ref <base> --list lib/**/*.pm` (seconds);
+line) + `tools/emission-ab.pl --ref <base> lib/**/*.pm` (seconds);
 plus the targeted files the change names.
 
 | what changed | full perl-tests sweep (~2–3 min since s439b's cached core; was ~10) | companion suite — **ROUND-LEVEL since s519 (USER 2026-10-17)**: Fable runs `--all --quick` + the CPAN board once per 3–4 merges on the merged main; a batch runs it only where this column says PER BATCH, plus ONE-FILE runs of the files its members name | also |

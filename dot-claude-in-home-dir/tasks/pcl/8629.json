@@ -10,7 +10,7 @@
    "id" : "8629",
    "mechanism" : "static-import-facts",
    "mechanism_reason" : "a use inside an eval BLOCK of a sub of a MODULE imports nothing",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD: `sub f { eval { use X qw(g) }; g() }` in a MODULE file dies \"Undefined subroutine &M::g called\" -- perl runs the `use` at compile time, block or not; the same text in the main program is right",
    "triage" : "in",
    "triage_reason" : "valid perl; loud"

@@ -1301,3 +1301,31 @@ v2-24600.
   the script for writing.  Worth one line in #8900: `heavy.sh` refuses a LOG that exists and is executable.
 - TRIAGE: 13 ORDINARY silent wrongs open (17 before -201 and -202; CLAUDE.md said 11, of the session's start).
 - IN FLIGHT (six): s556g j k t2 z n.  NEXT MERGE = -203.  The push of -202 waits for CI of -201.
+
+## 13:10 -- s556g MERGED = MAIN-READY-203 `356406593` (v2-25700): module loading and the compile phase; six tasks closed
+
+- Report 12:33 (TRAIN-READY `356406593`, one squashed commit on a main that holds l, h, o).  Members #8621 (= #8650)
+  #8654 #8659 #8629 #3201.  New `Pl/IncDirs.pm` reads a `use lib` / `BEGIN { unshift @INC }` list made of text,
+  `__FILE__`, `$0`, and variables / calls that carry a FACT (`:pcl_script_dir`, `:pcl_compile_time`) in the module's
+  overlay (`lib/PCL/Facts/{FindBin,Cwd,File/Basename,File/Spec,File/Spec/Functions}.pm`): rule 9a read -- no module
+  is named under `Pl/` or `cl/`.
+- MY PROBE (`scratchpad/p205/t1`: a program in `bin/`, modules under `lib/`, `t/lib/`, `inc/`; nine lines: circular
+  `use`, `%INC` mid-load, a `(&@)` import found through `use lib dirname(__FILE__) . ...`, a package-less
+  `require` from package Other, an `eval` / `do` emptied by its `use` lines, `require`'s value): main DROPS a
+  statement (the block prototype is never found) and says `%INC` lacks the loading module; the tree identical to
+  perl cold AND warm (perl's "used only once" warning aside).
+- MERGE GATE (leg `fable-gate203`, 12:41 .. 13:09, rc=0): **388 files / 13,857 rows `Result: PASS`** -- the FIRST
+  whole green gate of this batch (its own failed one row, `gate-cost-01.t`, before a late fix).  ROSETTA 629 on the
+  first, cold run (recorded) and 630 on the second (its record refused: the first run's row made the tree dirty --
+  the script's old behaviour; the history holds 629 for this sha, the warm number is 630).  EVERYDAY 116 twice.
+- Sweep: the batch's own on a tip holding s556h (18,863, clean).  s556k's sweep on a tip holding g, h, l, o: 18,862
+  with one row out by edit (below): the FIRST sweep of the combined tree, clean.
+- Unread by design (six `use lib` shapes: a user sub, a BEGIN variable, `%ENV`, a conditional, a module asking for
+  the script directory, `d_binshadow`): 12 of the 18 differing runs of its table; `ns-use-list-before-load` new.
+- CLAUDE.md / REFERENCE corrected (found by s556k): `emission-ab.pl --ref <base> lib/**/*.pm` -- `--list` takes a
+  FILE of names, so the old line read the first module as the list.
+- TRIAGE: 10 ORDINARY silent wrongs open.  CI of -202: green (read 12:50).
+- NEXT: -204 = s556k (reported 12:55, TRAIN-READY `f8c7afba0`; MY PROBE `scratchpad/p206`, 18 lines: main wrong on
+  3 (`q{a\}b}` keeps the backslash) and dies at a stash element; the tree differs on two stash internals of perl
+  -- a glob made by the mention of `Foo::i()`, the method cache's entry after `delete` -- under
+  ns-live-stash-hashes).  Then -205 = s556n once the cold-compile leg `fable-cc` has answered.

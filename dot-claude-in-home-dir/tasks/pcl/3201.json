@@ -7,7 +7,7 @@
    "id" : "3201",
    "mechanism" : "static-import-facts",
    "mechanism_reason" : "use lib with FindBin not on the parse search list",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "`use lib \"$FindBin::Bin/lib\"` is not on the TRANSPILE-time search list: a module in the script's own lib/ is never read at parse time, so its prototypes / tags / overrides are unknown",
    "triage" : "in",
    "triage_reason" : "`use lib \"$FindBin::Bin/lib\"` is not on the transpile-time search list"
