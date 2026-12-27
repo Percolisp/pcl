@@ -48,7 +48,7 @@ sub run_pl {
     return $output;
 }
 
-plan tests => 48;
+plan tests => 49;
 
 # ─── Group A: (setf p-aref) intermediate slots must be nil, not boxes ───
 # When @a=('a','b','c') and we assign $a[4], slot 3 should !exist.
@@ -841,3 +841,53 @@ print "7 ", (eval { f6(); 1 } ? "ran" : $@ =~ /local in this expression position
            . "7 refused\n",
        'N4: delete local after a value operator / an element comma / another key\'s delete is hoisted (#5330)');
 }
+
+# #7821 (s556k): several subscript parts under `$h{...}' are ONE key joined with
+# $;, in every `local' target (statement, list item, delete local, expression
+# container); a slice keeps its keys.  Expected text: live perl 5.40.3.  INVERSE:
+# the base localizes each part as a key of its own.
+is(run_pl(<<'PL'), <<'OUT', '#7821: local $h{$x, $y} localizes the one joined key');
+our (%h, %g, $s, @a, @k); my ($x, $y) = ('p', 'q'); my $r = {}; @k = (1, 2); my $o = { h => {} };
+sub K { join '|', map { my $k = $_; $k =~ s/\x1c/;/g; "$k=" . (ref $h{$_} ? 'r' : $h{$_} // 'u') } sort keys %h }
+{ local $h{"a", "b"} = 1; print "1: ", K(), "\n" } print "2: [", K(), "]\n"; $h{1, 2} = 5; { delete local $h{1, 2}; print "3: [", K(), "]\n" } print "4: ", K(), "\n";
+{ local $h{$x, $y}; $h{$x, $y} = 3; print "5: ", K(), "\n" } print "6: ", K(), "\n"; { local ($h{$x, $y}, $s) = (7, 8); print "7: ", K(), " $s\n" } print "8: ", K(), "\n";
+{ local $r->{1, 2} = 4; print "9: ", join('|', map { s/\x1c/;/r } keys %$r), "\n" } print "10: ", scalar(keys %$r), "\n"; { local $$r{$x, 1, $y} = 4; print "11: ", join('|', map { s/\x1c/;/gr } keys %$r), "\n" }
+{ local @h{'a', 'b'} = (1, 2); print "12: ", K(), "\n" } print "13: ", K(), "\n"; { local $h{@k, 'z'} = 1; print "14: ", K(), "\n" } { local $h{x} = 1; print "15: ", K(), "\n" }
+{ local $o->{h}{1, 2} = 9; print "16: ", join('|', map { s/\x1c/;/r } keys %{$o->{h}}), "\n" } print "17: ", scalar(keys %{$o->{h}}), "\n"; { local ($o->{h}{1, 2}, $h{1, 2}) = (9, 8); print "18: ", $o->{h}{1, 2}, $h{1, 2}, "\n" } print "19: ", K(), "\n";
+{ local $; = '-'; local $h{'m', 'n'} = 1; print "20: ", K(), "\n" } print "21: ", K(), "\n"; { local ($h{1, 2}) = (6, 7); print "22: ", K(), "\n" } { local $h{1, 2} = $h{1, 2} + 1; print "23: ", K(), "\n" }
+{ local $h{1, 2} = 9 if 1; print "24: ", K(), "\n" } print "25: ", K(), "\n"; { delete local @h{(1, 2)}; print "26: ", K(), "\n" } { local ($h{x}, @h{'a', 'b'}) = (1, 2, 3); print "27: ", K(), "\n" } print "28: ", K(), "\n";
+{ my $v = delete local $h{1, 2}; print "29: $v [", K(), "]\n" } print "30: ", K(), "\n"; { local @a[0, 1] = (4, 5); print "31: @a\n" } { delete local $r->{1, 2}; print "32: ", scalar(keys %$r), "\n" }
+PL
+1: a;b=1
+2: []
+3: []
+4: 1;2=5
+5: 1;2=5|p;q=3
+6: 1;2=5
+7: 1;2=5|p;q=7 8
+8: 1;2=5
+9: 1;2
+10: 0
+11: p;1;q
+12: 1;2=5|a=1|b=2
+13: 1;2=5
+14: 1;2=5|1;2;z=1
+15: 1;2=5|x=1
+16: 1;2
+17: 0
+18: 98
+19: 1;2=5
+20: 1;2=5|m-n=1
+21: 1;2=5
+22: 1;2=6
+23: 1;2=6
+24: 1;2=9
+25: 1;2=5
+26: 1;2=5
+27: 1;2=5|a=2|b=3|x=1
+28: 1;2=5
+29: 5 []
+30: 1;2=5
+31: 4 5
+32: 0
+OUT

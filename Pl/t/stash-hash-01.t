@@ -32,7 +32,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 24;
+plan tests => 25;
 
 sub run_cl {
     my ($code, $form) = @_;    # FORM: Lisp run after the program (a mechanism row)
@@ -442,4 +442,27 @@ PL
 9 2
 10 00
 11 Not a GLOB reference
+OUT
+
+# core NEXT reads `*{$stash->{$m}}{CODE}` (#8628), and `local $NEXT{$key,$m}`
+# on every call (#7821: the second call on one object reached no parent).
+is(run_cl(<<'PL'), <<'OUT', '#8628 #7821: core NEXT walks every parent, on every call; EVERY too');
+use strict; use warnings; use NEXT;
+package A; sub go { print "A.go\n"; $_[0]->NEXT::go } package B; sub go { print "B.go\n"; $_[0]->NEXT::go }
+package D; our @ISA = qw(A B); sub go { print "D.go\n"; $_[0]->NEXT::go }
+package main; my $o = bless {}, 'D'; $o->go; $o->go; print "every\n"; $o->EVERY::go;
+PL
+D.go
+A.go
+B.go
+D.go
+A.go
+B.go
+every
+D.go
+A.go
+B.go
+A.go
+B.go
+B.go
 OUT

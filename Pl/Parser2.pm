@@ -17170,6 +17170,17 @@ sub _local_key_form {
   return $self->_lower_expr($group, $stmt, $ctx);
 }
 
+# The key forms of a target's subscript groups, one per key.  ONE: the target
+# is one element (`$h{...}`), where several groups are ONE hash key joined
+# with $; -- the form an ordinary `$h{a, b}` gives it (ExprToCL's
+# _hash_key_form; #7821: `local $h{$x, $y}` localized the keys $x and $y).
+sub _local_key_forms {
+  my ($self, $kg, $open, $stmt, $ctx, $one) = @_;
+  return ['p-join', '|$;|', map { $self->_local_key_form($_, $open, $stmt, 1) } @$kg]
+    if $one && $open eq '{' && @$kg > 1;
+  return map { $self->_local_key_form($_, $open, $stmt, $ctx, ($one && @$kg == 1)) } @$kg;
+}
+
 sub _local_elem_place {
   my ($open, $cl, $keys) = @_;
   return @$keys == 1 ? [($open eq '{' ? 'p-gethash' : 'p-aref'), $cl, $keys->[0]]
@@ -17239,7 +17250,8 @@ sub _local_plan_delete {
     $cl = $self->_local_var_cl(($open eq '{' ? '%' : '@') . $base);
     return { opens => [], inner => [] } if _local_is_stash($cl);   # not supported, skipped
   }
-  my @keys = $self->_local_key_list($rec->{sub}, $open, $stmt);
+  my $one = $rec->{expr} || $rec->{sym}->content =~ /\A\$/;
+  my @keys = $self->_local_key_list($rec->{sub}, $open, $stmt, $one);
   my ($macro, $del) = $open eq '{' ? ('p-local-hash-elem', 'p-delete')
                                    : ('p-local-array-elem', 'p-delete-array');
   return { opens => [@pre, map { _local_open([$macro, $cl, $_, [$del, $cl, $_]], $test) } @keys],
@@ -17248,12 +17260,13 @@ sub _local_plan_delete {
 
 # The keys of a subscript, one form each; a lone qw// expands into its words.
 sub _local_key_list {
-  my ($self, $sub, $open, $stmt) = @_;
+  my ($self, $sub, $open, $stmt, $one) = @_;
   my @t = Pl::Stmt::flat_children($sub);
   if (@t == 1 && ref($t[0]) =~ /QuoteLike::Words/) {
     return map { Pl::ExprToCL::cl_string_literal($_) } $t[0]->literal;
   }
-  return map { $self->_local_key_form($_, $open, $stmt) } Pl::Stmt::subscript_key_groups($sub);
+  my @kg = Pl::Stmt::subscript_key_groups($sub);
+  return $self->_local_key_forms(\@kg, $open, $stmt, undef, $one && @kg > 1);
 }
 
 # `local *NAME [= RHS] [if COND]`: the static glob, every slot saved; the RHS
@@ -17347,16 +17360,17 @@ sub _local_plan_elem {
   my $cl = $self->_local_elem_container($stmt, $rec, $open);
   return { opens => [], inner => [] } if _local_is_stash($cl);   # stash element: body only
   my @kg = Pl::Stmt::subscript_key_groups($sub);
+  my $many = $slice || ($open eq '[' && @kg > 1);     # `$h{a, b}` is ONE key
   my $rhs = Pl::Stmt::local_rhs_after($nw, $rec->{sub_idx} + 1);
   # `local($h{k}) = RHS` is a LIST assignment (#1339): the right side runs in
   # list context and its FIRST value is stored.  When RHS is provably ONE
   # scalar the two readings coincide, so it keeps the scalar -init form (the
   # fast path every `local($SIG{__WARN__}) = sub {…}` takes); otherwise it
   # takes the slice branch's list assignment.
-  my $listy = $rec->{paren} && $rhs && !$slice && @kg == 1 && !$self->_rhs_one_scalar($rhs);
-  my $init = $rhs ? $self->_lower_expr($rhs, $stmt, (@kg > 1 || $slice || $listy) ? 1 : undef) : undef;
+  my $listy = $rec->{paren} && $rhs && !$many && !$self->_rhs_one_scalar($rhs);
+  my $init = $rhs ? $self->_lower_expr($rhs, $stmt, ($many || $listy) ? 1 : undef) : undef;
   my $kctx = ($open eq '[' || $slice) ? 1 : undef;
-  my @keys = map { $self->_local_key_form($_, $open, $stmt, $kctx, (!$slice && @kg == 1)) } @kg;
+  my @keys = $self->_local_key_forms(\@kg, $open, $stmt, $kctx, !$slice);
   my $macro = $open eq '{' ? 'p-local-hash-elem' : 'p-local-array-slice';
   # A hash SLICE's key group that is not one literal key may name many keys
   # at run time (`@h{@k}`): p-local-hash-slice localizes each.
@@ -17902,8 +17916,8 @@ sub _local_target_item {
     my $cl = $self->_local_container(($open eq '{' ? '%' : '@') . substr($t0->content, 1));
     my @kg = Pl::Stmt::subscript_key_groups($t1);
     die "Parser2 TODO: empty subscript in a `local` target\n" unless @kg;
-    my $elem = ($t0->content =~ /\A\$/ && @kg == 1);
-    my @keys = map { $self->_local_key_form($_, $open, $stmt, ($open eq '[' ? 1 : undef), $elem) } @kg;
+    my $elem = ($t0->content =~ /\A\$/ && (@kg == 1 || $open eq '{'));
+    my @keys = $self->_local_key_forms(\@kg, $open, $stmt, ($open eq '[' ? 1 : undef), $elem);
     return { kind => 'elem', cl => $cl, keys => \@keys, scalar => $elem ? 1 : 0,
              macro => $open eq '{' ? 'p-local-hash-elem' : 'p-local-array-slice',
              place => _local_elem_place($open, $cl, \@keys) };
@@ -17921,9 +17935,9 @@ sub _local_target_item {
     my $open = $e->{sub}->start->content;
     my @kg = Pl::Stmt::subscript_key_groups($e->{sub});
     die "Parser2 TODO: empty subscript in a `local` target\n" unless @kg;
-    my $elem = !$e->{slice} && @kg == 1;
+    my $elem = !$e->{slice} && (@kg == 1 || $open eq '{');
     my $kctx = ($open eq '[' || $e->{slice}) ? 1 : undef;
-    my @keys = map { $self->_local_key_form($_, $open, $stmt, $kctx, $elem) } @kg;
+    my @keys = $self->_local_key_forms(\@kg, $open, $stmt, $kctx, $elem);
     my $bt = $self->_local_tmp('pcl-local-base-');
     return { kind => 'elem', cl => $bt, keys => \@keys, scalar => $elem ? 1 : 0,
              pre => [$bt, $self->_local_expr_container($e, $open, $stmt)],
