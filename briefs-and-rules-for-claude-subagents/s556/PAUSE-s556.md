@@ -1037,7 +1037,7 @@ v2-24600.
 - The owner at 07:42: continue; the machine is ours alone, use all of it.  Read with the kill: all of it means up to
   the watchdog's line, not past it.
 
-## 07:53 .. 08:05 -- THE HOLDER IS MEASURED: GNOME's file indexer `localsearch-3` (11.7 GB + 2.8 GB swap); stopped; eight batches resumed
+## 07:53 .. 07:59 -- THE HOLDER IS MEASURED: GNOME's file indexer `localsearch-3` (11.7 GB + 2.8 GB swap); stopped; eight batches resumed
 
 - **The watchdog's first six minutes named it** (`s513/MEMWATCH.log`): 07:49 the indexer at 10.5 GB + 2.2 GB swap,
   07:50 MemAvailable 200 MB and swap 0, 07:53:50 the KERNEL's OOM killer took it (anon-rss 11,977,816 kB), systemd
@@ -1050,7 +1050,7 @@ v2-24600.
   it starts again at the owner's next login.  `memwatch.pl` now also STOPS the service if it returns above 3 GB
   (stopped, not killed: a killed one is restarted at once); restarted as background id `bzm5c9zij`.
   The memory note and its index line say: check the indexer and start the watchdog at EVERY session start.
-- **FOR THE OWNER (theirs; asked in the reply of 08:0x):** the permanent setting -- the indexer limited to the
+- **FOR THE OWNER (theirs; asked in the reply of 07:59):** the permanent setting -- the indexer limited to the
   directories that are documents (`gsettings set org.freedesktop.Tracker3.Miner.Files index-recursive-directories`),
   or a `MemoryMax` drop-in on `localsearch-3.service`; and `ManagedOOMPreference=avoid` for GNOME Shell.
   WHAT I DID NOT MEASURE: whether `.trackerignore` in `~/pcl-agent-scratch` alone keeps it small (the restarted
@@ -1085,7 +1085,7 @@ v2-24600.
   processes when there are 30 or more, and writes that the table runs of that minute are void.
 - WHAT THE WATCHDOG'S LINE MISSED: many small processes.  Owed (small, mine): a line with the SUM by command.
 
-## 08:12 -- s556c2 MERGED (`ff2815ada`, test + DECIDED only; no gate of mine: the file itself 32 rows PASS on main): the #7993 scaling row is N against 8N, bound 24
+## 08:04 -- s556c2 MERGED (`ff2815ada`, test + DECIDED only; no gate of mine: the file itself 32 rows PASS on main): the #7993 scaling row is N against 8N, bound 24
 
 - s556c2 (Opus 5.6; 91,154 tokens, 11 calls, 314 s): N = 250 against 8N, `t(8N) <= 24 x t(N) + 0.02 s`.  Read with the
   row's program on a loaded box: the tree, ten runs, 7.96 to 9.43; the base `d342162df^` 59.5 / 60.0 / 62.7 (it FAILS
