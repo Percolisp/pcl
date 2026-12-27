@@ -1060,6 +1060,50 @@ resolves the referent, and `is-ref` on the wrapper is its only discriminator:
   `@a` and `eval %h` the key count — never the aggregate's stringification.
   `eval BLOCK` is a different construct and keeps the CALLER's context
   (`my @r = eval { (1,2,3) }` is the three-element list).
+- **BAREWORDS: "what is this word" has ONE answer (normative, s556s1, task
+  #7073).**  `Pl::Bareword::kind(NAME, SLOT, SITE)`; every compile-time site
+  that must know asks it, and nothing else under `Pl/` reads the sub, handle
+  or package tables for that purpose (guard `Pl/t/bareword-one-answerer-01.t`).
+  *Contract.*  SITE is where the word stands: the environment (current package,
+  declared subs with positions, imports and constants from the parse clock,
+  handles, packages) and the source token.  The answer is one of `call`
+  (the sub or builtin of that name), `string` (its own text), `class`,
+  `handle`, `label`, `not-known`.  `not-known` is an ABSENCE of knowledge and
+  is never read as evidence: the site asks the image where the slot allows it,
+  and otherwise keeps the call, which fails loudly.
+  *The slots are data*, each an ordered list of questions; the first yes
+  decides, and a guess from capitals stands behind every question of knowledge
+  (checked when the table loads):
+
+  | slot | the word stands | the order |
+  |---|---|---|
+  | `value` | as an operand, a list element | builtin, sub: call; declared BELOW, glob assigned at run time: string |
+  | `alone` | as a whole statement or array subscript | any keyword: call; then as `value` |
+  | `quoted` | left of `=>`, as a hash subscript | unqualified: string; builtin, sub: call; else string |
+  | `print` | after print / printf / say | builtin, sub: call; handle, below, CAPITALS: handle |
+  | `star` | in a builtin's `*` slot, in `print {WORD}` | `W()`, builtin, sub: call; handle, below, CAPITALS: handle |
+  | `user_star` | in a user sub's `*` slot | `W()`, builtin, sub: call; else string |
+  | `file` | after a filetest, in stat / lstat | `W()`, builtin, sub: call; in an eval string not-known; handle, below, CAPITALS: handle |
+  | `dup` | as a dup open's source | `W()`, builtin, sub: call; else handle |
+  | `class` | as the class of bless / tie | `W()`, builtin, sub: call; else class |
+  | `invocant` | left of `->` | builtin, sub stated here: call; below: class; imported: not-known; handle |
+  | `head`, `after`, `after_new` | WORD1, WORD2 of `WORD1 WORD2` | sub: call; a package perl knows: class; ... |
+  | `sort` | after sort | keyword, builtin: call; else its text names the comparator |
+  | `term` | before `/ % < x *` | a `()` sub, a constant, a FUNC0 keyword: call |
+  | `label`, `gated`, `leaf` | goto's operand; a keyword only a feature makes one; a word a parse left alone | |
+
+  "Sub" is a sub perl knows AT THE WORD: declared above it in the package the
+  name resolves in, a `use constant`, an import.  A sub of ANOTHER package is
+  none (#5124), and neither is one whose own body the word stands in, unless a
+  forward declaration stands above (#7624).  Examples: `sub F { "STDERR" }
+  fileno(F)` calls F; `package A; sub f {1} package B; print "x", f;` prints
+  "xf"; `sort k;` is the string "k"; `bless {}, Kl` with `sub Kl {"Foo"}` above
+  is a Foo.
+  *The run-time arm* is the one place the question is asked again:
+  `(p-bareword-value "NAME")`, "the sub if the image holds one, else the text",
+  stands for `not-known` in a value slot and in a `file` slot (where
+  `%p-fh-arg`'s `:expr-slot` arm reads "else the handle").  An invocant's
+  `not-known` is `(p-class-invocant "NAME")`.
 - **A BAREWORD standing alone as a whole STATEMENT is a STRING CONSTANT, not a
   call**, wherever the name is not callable at that point (normative, s473h /
   #1249(7)): perl decides at compile time under `no strict subs`, so `PERL;`
@@ -1080,7 +1124,7 @@ resolves the referent, and `is-ref` on the wrapper is its only discriminator:
   a hash or anon-constructor value, a call argument, `print`'s and `return`'s
   list, a binary operand) is `(p-bareword-value "NAME")`, the one emission the
   lone scalar position (#6148) already had (ONE place:
-  `PExpr::_mark_unplaceable_bareword`, which both value sites of
+  `PExpr::_uncalled_word_token`, which both value sites of
   `handle_subcalls` pass).  A word no sub names still prints its text
   (`print "x=", nosuch;`, `@ISA = (Exporter)`); `use strict subs` units keep
   the call reading, byte-identical.  The image answers when the word RUNS and
@@ -1103,9 +1147,8 @@ resolves the referent, and `is-ref` on the wrapper is its only discriminator:
   `bless REF, CLASSNAME` and `tie VAR, CLASSNAME` — is also positive knowledge
   and keeps the string, so the bareword and the quoted spelling emit the same
   bytes and no per-call sub resolution is emitted there:
-  `bless $r, Foo::Bar` is `(p-bless $r "Foo::Bar")`.  (perl applies the
-  ordinary bareword rule in that slot, so a DECLARED sub of that name is
-  called; PCL does not — task #2015.)
+  `bless $r, Foo::Bar` is `(p-bless $r "Foo::Bar")`.  A sub of that name known
+  at the site is CALLED there, as in any slot (#2015).
 - **The SOLE argument of a parenthesised sub or method call is the third
   `(p-bareword-value "NAME")` site** (normative, s508a, task #2664): under `no
   strict subs`, `foo(n)` / `$o->m(n)` with nothing callable named `n` at that
@@ -1144,8 +1187,8 @@ resolves the referent, and `is-ref` on the wrapper is its only discriminator:
   call died "Undefined subroutine" where perl reads the word as its string:
   `use Class::Constant ZERO, ONE;`, `use Class::Role Pronk;`, `my @x = (FOO,
   BAR)`, `my $y = Foo;`, `class Foo;`.  It is ONE decision at the one place a
-  bareword becomes a call (`Pl/PExpr.pm` `handle_subcalls`,
-  `_image_answers_bareword`); it subsumes the sole-paren-argument site above
+  bareword becomes a call (`Pl/PExpr.pm`
+  `_uncalled_word_token`); it subsumes the sole-paren-argument site above
   for the no-previous-token case.  The image leaf takes the context wrap of
   the call it stands for (`(p-scalar-ctx (p-bareword-value "FOO"))`; none in
   an inherited slot or a tail).  Not this site: a word the operator to its
@@ -3814,13 +3857,12 @@ PI * $r * $r;` → `(p-let (($area :scalar (p-* (p-* 3.14 $r) $r))))`.
 
 **`defined NAME` of a name CALLABLE there is the definedness of the call
 (normative, s543b / #4792).**  `defined NAME`, `defined(NAME)` and `defined
-NAME()` ask #266's one classifier (`PExpr::_bareword_callable_here`,
-positional by #2871's clock) first: a `use constant`, a sub declared above or
-an import is CALLED (and folded like any use), so `use constant U => undef;
-defined U` is false and `defined ON` true.  Only a name NOT callable at that
-point (STDIN, a bareword handle, a constant declared BELOW) keeps PCL's
-`(p-defined-fh 'NAME)` handle reading -- perl itself has none (it reads the
-string, task #398).  Example: `use constant ON => 1; print defined ON` →
+NAME()` read the word as any other value (slot `value`): a `use constant`, a sub
+declared above or an import is CALLED (and folded like any use), so `use
+constant U => undef; defined U` is false and `defined ON` true.  A name nothing
+declares is its own text and therefore defined (`defined STDIN`, `defined
+NEVER` are 1 without strict; perl has no handle test here, #398).  Example:
+`use constant ON => 1; print defined ON` →
 `(p-print (p-defined 1))`.
 
 The plist is what the compiler proved **under the configuration that emitted
@@ -4358,12 +4400,12 @@ reading's, and the prototype memo never holds an answer.
 **A bare name the CURRENT package records is resolved against that record
 (normative, s543b / #4795).**  When the package a bare `NAME` is compiled in
 has its own record of NAME (a `use constant`, its own `sub`, an import into
-it), the callable question (#266, `PExpr::_bareword_callable_here`) reads that
+it), the callable question (`Pl::Bareword`) reads that
 record alone: another package's `sub NAME` -- above or below -- neither makes
 NAME callable there nor makes it "declared below".  Example: `package Foo; use
 constant X => 2 + 3; sub get { X } package Bar; sub X { "b" }` -- `Foo::get()`
-is 5 (it was the string "X").  A package with NO record of the name still
-reads the file's subs package-blind (#5124).
+is 5 (it was the string "X").  A package with NO record of the name knows
+no such sub: another package's is not callable by its bare name (#5124, s556s1).
 
 **A sub head under the `signatures` feature is a SIGNATURE, whatever its shape
 (normative, s513f, task #2872):** where the feature is in force at the sub's
@@ -4800,7 +4842,7 @@ order as before.  The builtin comparators (`$a <=> $b`, `$b cmp $a`, ...) keep t
 (`%p-sort-classic`), and `sort LIST` without a comparator keeps its stable string order.  Example: `sort { $a <= $b
 } 11, 2, 34, 65, 15, 3, 0` is `65 34 11 2 15 3 0`.
 
-**After `sort`, a WORD followed by `->` starts the LIST (normative, s520a, task #3403).**  It is a class name (`sort K->new->names` sorts what `K->new->names` returns), never `SUBNAME`; one predicate (`_sort_word_is_subname`) answers for the bare and the parenthesised form.  Example: `sort(K->new->names)` with `names` returning `("b", "a")` is `("a", "b")`.
+**After `sort`, a WORD followed by `->` starts the LIST (normative, s520a, task #3403).**  It is a class name (`sort K->new->names` sorts what `K->new->names` returns), never `SUBNAME`; one predicate (`_sort_word_role`) answers for the bare and the parenthesised form.  With nothing or an infix operator behind it the word is the first ELEMENT, its own text: `sort k;`, `sort(k, @l)` with k known (#8537).  Example: `sort(K->new->names)` with `names` returning `("b", "a")` is `("a", "b")`.
 
 **After `sort`, a SCALAR is the comparator only when a TERM follows it (normative, s543x, task #5510).**  perl's `sort SUBREF LIST` is `LSTOP indirob listexpr`, and the scalar is the indirob exactly where print's would be the filehandle (§10-listop): `sort $by @l`, `sort $by 3, 1`, `sort $by (3, 1)`, `sort($by @l)`, `sort $by -1, 0` sort by `$by`; `sort $text =~ /re/g`, `sort $n > 0 ? A : B`, `sort $p, $q`, `sort $x;`, `sort $x->@*` sort a LIST that starts with the scalar.  One predicate (`_sort_scalar_is_comparator`) for the bare and the parenthesised form.  A comparator value that names no sub dies as perl's sort does -- "Not a subroutine reference" for a reference to anything but code, "Undefined sort subroutine \"PKG::NAME\" called" for a name (`p-sort-get-fn`) -- at the first comparison (perl checks at sort ENTRY: a list of fewer than two elements is sorted unchecked).  Example: `sort $n > 0 ? (3, 1, 2) : (9)` is `(p-sort (p-if …))`, `(1 2 3)`.
 
@@ -7100,29 +7142,17 @@ A `*`-prototype slot of a *user* sub receives `"FOO"` — and `"G"` even when
 `G` is an open handle, never a glob — while a name that is *callable* at
 that point is called instead.
 
-**The builtin handle slots are TWO groups, not one, and the discriminator is
-the slot's shape** (re-measured s465ba, perl 5.40.3,
-`scratch/p17-builtin-slot-rule.pl` + `p18-slot-warning-names.pl`; the earlier
-one-group claim here was wrong, and its own example was the case that
-disproves it):
-
-* **Glob slots** — `tell` `eof` `fileno` `close` `binmode` `seek` and the
-  `open` family: an ordinary declared sub does NOT displace the bareword, so
-  `sub SPATH {…}; tell SPATH` reads the *handle*, not the sub's result.
-* **EXPR slots** — `stat` `lstat` and the filetests `-X`: the operand is an
-  expression, so a declared sub IS called.  `sub SPATH {"/etc/passwd"}` makes
-  `-e SPATH` and `stat SPATH` answer for that path, with or without parens.
-
-**A `()`-prototype sub is inlined BEFORE either rule applies**, and that
-cuts across the two groups: `use constant CPATH => "YYPATH"; tell CPATH`
-warns `tell() on unopened filehandle YYPATH` — the *value* is the handle name
-— and `sub FILE1 () {42}; tell FILE1` is `-1` because the handle is named
-`42`, not because the bareword survived.  So a translator must resolve an
-inlinable constant first, then apply the group rule to what is left.
-
-PCL follows the EXPR rule for the filetests (the emitter produces the call)
-and does NOT yet follow it for `stat`'s paren-argument spelling — task
-**#1044**, whose colliding shape occurs zero times across all six populations.
+**In a BUILTIN's handle slot a sub known at that point is CALLED, and its value
+names the handle** (re-measured s556s1, perl 5.40.3, with a sub that prints when
+it runs): `sub SP { "FH" } tell SP`, `eof SP`, `fileno(SP)`, `seek SP, 0, 0`,
+`close SP`, `binmode SP`, `open(SP, ...)`, `readline(SP)` each run SP and act on
+FH, even when a handle SP is open (#1291 #5400).  The s465ba claim that the glob
+slots keep the bareword was wrong; it read -1 from an unopened handle.  A
+`()` sub and a constant are the same rule (`use constant CPATH => "YYPATH"; tell
+CPATH` asks for YYPATH).  The filetests, `stat` and `lstat` call it too, and take
+the value as a path.  `(pl-NAME)` in a handle macro is the spelling of a
+bareword NAME, so a call there is emitted wrapped: `(p-tell (progn
+(p-scalar-ctx (pl-SP))))`.
 
 **A dup-open's SOURCE is a handle DESIGNATOR, not a string** (task #513).
 `open FH, ">&", SRC` accepts every spelling the resolver accepts — a
@@ -9635,7 +9665,7 @@ clears OPpCONST_STRICT under OP_NEGATE), whether the minus is written against
 the word or is a token of its own (PPI lexes `use M 1.0 -base, ...` so).  A name
 the compiler cannot place is asked of the image, `(p-- (p-bareword-value
 "NAME"))`: a sub installed through a glob is called.  Reader:
-`PExpr::_negated_bareword_token`.
+`PExpr::_uncalled_word_token`.
 
 ### 10-db. The system-database builtins answer in perl's two SHAPES (normative, s495f, task #2093)
 
@@ -10261,13 +10291,10 @@ sub, `use constant CPATH => …` is read, and any other bareword — `-e NOPE`
 with nothing of that name anywhere — is the unopened handle NOPE, EBADF.  It
 does not matter whether some other statement in the program opened a handle
 of that name; perl asks about the *sub*, not about a handle registry.  The
-GLOB slots (`open`, `tell`, `eof`, `fileno`, `close`, `binmode`, `seek`) do
-the OPPOSITE: there the bareword is always the handle, even when a sub of the
-name is declared (`sub FILE1 () {42}; tell FILE1` is -1, the unopened handle
-named "42").  A backend compiling a STRING EVAL cannot ask the compile-time
+glob slots ask the same question (§7.5).  A backend compiling a STRING EVAL cannot ask the compile-time
 question — the fragment has no sub table — and must defer it to whatever
-stands in for "is this name a sub here" at eval time; PCL tests `fboundp` on
-the emitted call form.
+stands in for "is this name a sub here" at eval time; PCL emits
+`(p-bareword-value "NAME")` and `%p-fh-arg` asks the image.
 
 **`stat` and `lstat` answer their CONTEXT** (task #1043).  In LIST context the
 13-element list (empty on failure); in scalar and void context perl's

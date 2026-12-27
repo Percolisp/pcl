@@ -28120,31 +28120,6 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
          (string-equal (subseq name 0 3) "PL-")
          (subseq (%pcl-invert-case name) 3))))
 
-(defun %p-expr-slot-defers-to-sub (fn-sym)
-  "For an EXPR handle slot (`stat`, `lstat`, the 26 filetests): does this
-   `(pl-NAME)` call form denote a sub that is really there?
-
-   perl decides the whole question at COMPILE TIME — a declared sub in one of
-   these slots is CALLED, anything else is a filehandle NAME — and PExpr's
-   `_expr_slot_bareword_operand` answers it there for ordinary source.  It
-   CANNOT answer inside a string eval: the fragment is transpiled without the
-   enclosing program's sub table, so every bareword looks unplaceable and
-   `eval \"-e SPATH\"` would read a declared sub as an unopened handle.
-
-   This macro, though, expands INSIDE the eval, in the image where `pl-SPATH`
-   either exists or does not — which is the closest PCL gets to perl's own
-   question.  ALL-CAPS is required as well, so a genuinely mistyped sub name
-   keeps failing LOUDLY as an undefined function rather than silently as
-   EBADF (#266's asymmetry; a lower-case bareword here is accepted residue).
-   Task #1231."
-  (or (fboundp fn-sym)
-      (let ((name (%p-fh-call-name fn-sym)))
-        (or (null name)
-            (not (every (lambda (c) (or (upper-case-p c) (digit-char-p c)
-                                        (char= c #\_) (char= c #\:)))
-                        name))
-            (not (upper-case-p (char name 0)))))))
-
 (defun %p-image-bareword-handle-name (fh-form)
   "The perl NAME of an emitted `(p-bareword-value \"NAME\")` form whose NAME
    is unqualified, or NIL: the image form PExpr gives a bareword it cannot
@@ -28161,8 +28136,11 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
        (second fh-form)))
 
 (defun %p-image-bareword-names-sub-p (name)
-  "Is there a sub NAME in the image now (the EXPR-slot question of
-   %p-expr-slot-defers-to-sub, for the image form)?"
+  "Is there a sub NAME in the image now?  An EXPR slot (`stat`, `lstat`, the
+   filetests) CALLS a sub perl knew and takes any other word as a filehandle
+   NAME.  PExpr answers that for ordinary source; inside a string eval, and for
+   a word nothing places, the fragment holds no sub table and the question is
+   asked here, as the form expands in the image (tasks #1231 #6148)."
   (let ((sym (%p-resolve-sub-symbol name)))
     (and sym (fboundp sym))))
 
@@ -28338,10 +28316,10 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
   ;;               A DECLARED sub is CALLED there (`sub SPATH {"/etc/passwd"}
   ;;               -e SPATH` is TRUE, `use constant CPATH => …; -e CPATH`
   ;;               reads the constant), and anything else is a handle NAME.
-  ;;               PExpr answers that at COMPILE time for ordinary source; the
-  ;;               arm here is the STRING-EVAL horizon, where the fragment was
-  ;;               transpiled without the enclosing program's sub table — see
-  ;;               %p-expr-slot-defers-to-sub.
+  ;;               PExpr answers that at COMPILE time, so a (pl-NAME) here IS a
+  ;;               call; a word it cannot place arrives as
+  ;;               (p-bareword-value "NAME") and %p-image-bareword-names-sub-p
+  ;;               decides.
   ;;   :INSTALL    a glob slot the builtin WRITES — the openers (open, sysopen,
   ;;               opendir, pipe, socket, socketpair, accept's NEW handle).
   ;;               Everything :T means, plus: an element accessor is rewritten
@@ -28370,9 +28348,8 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
             (listp fh-form)
             (= (length fh-form) 1)
             (symbolp (car fh-form))
-            (%p-fh-call-name (car fh-form))
-            (or (not (eq call-form-is-a-handle :expr-slot))
-                (not (%p-expr-slot-defers-to-sub (car fh-form)))))
+            (not (eq call-form-is-a-handle :expr-slot))
+            (%p-fh-call-name (car fh-form)))
        ;; Recover the bareword FH name and intern the SAME symbol the direct
        ;; bareword path produces.  A direct bareword `X` becomes
        ;; (intern (%pcl-invert-case "X")) — the reader applies :invert.  Here we

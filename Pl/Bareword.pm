@@ -62,8 +62,10 @@ our %SLOT = (
   # the word after print / printf / say, before a term: "If not a declared
   # subroutine, it's an indirect object" (toke.c)
   print     => [ [weak_handle => 'handle'], [builtin => 'call'], [sub => 'call'], [handle => 'handle'], [below => 'handle'], [caps => 'handle'] ],
-  # the handle operand of a builtin, and print's `{WORD}'
+  # the handle operand of a builtin
   star      => [ [parens => 'call'], [weak_handle => 'handle'], [builtin => 'call'], [sub => 'call'], [handle => 'handle'], [below => 'handle'], [caps => 'handle'] ],
+  # print's `{WORD}': capitals are no guess there, the image is asked
+  block     => [ [weak_handle => 'handle'], [parens => 'call'], [builtin => 'call'], [sub => 'call'], [handle => 'handle'], [below => 'handle'] ],
   # the `*' slot of a user's prototype
   user_star => [ [parens => 'call'], [builtin => 'call'], [sub => 'call'], [handle => 'string'], [below => 'string'], [caps => 'string'] ],
   # the operand of a filetest, stat, lstat; in an eval string the image holds
@@ -81,11 +83,16 @@ our %SLOT = (
   # the program's sub?  (`WORD {', `WORD $x', `WORD Class')
   head      => [ [keyword => 'not-known'], [builtin => 'not-known'], [sub => 'call'],
                  [handle => 'handle'], [caps => 'handle'] ],
-  # the word after such a head: does it name a class?
-  after     => [ [keyword => 'call'], [builtin => 'call'], [sub => 'call'], [package => 'class'] ],
+  # the word after such a head: does it name a class?  (A handle takes a
+  # method as well: `m FH LIST' is FH->m(LIST), S_intuit_method's GvIO test.)
+  after     => [ [keyword => 'call'], [builtin => 'call'], [sub => 'call'], [handle => 'handle'], [package => 'class'] ],
   # ... and with a class's capital for one the compiler never saw
-  after_new => [ [keyword => 'call'], [builtin => 'call'], [sub => 'call'], [package => 'class'],
+  after_new => [ [keyword => 'call'], [builtin => 'call'], [sub => 'call'], [handle => 'handle'], [package => 'class'],
                  [caps => 'not-known'], [capital => 'class'] ],
+  # ... and behind an ALL-CAPS head, a handle's likely name: the LAST part of a
+  # qualified name must have the capital
+  after_caps => [ [keyword => 'call'], [builtin => 'call'], [sub => 'call'], [handle => 'handle'], [package => 'class'],
+                  [capital_last => 'class'] ],
   # a keyword only a feature turns on, where nothing says whether it is on: a
   # sub of that name, above or below, is what the program means
   gated     => [ [sub => 'call'], [below => 'call'] ],
@@ -94,8 +101,9 @@ our %SLOT = (
   # is the word a whole TERM, so that an operator follows it (`/ % < x *')?
   term      => [ [term => 'call'] ],
   term_caps => [ [term => 'call'], [caps => 'call'] ],
-  # a Word a parse left as a leaf: a handle's designator, or its text
-  leaf      => [ [handle => 'handle'], [any => 'string'] ],
+  # a Word a parse left as a leaf: a handle's designator, or its text (the name
+  # of the sub, for a call's head)
+  leaf      => [ [sub => 'string'], [handle => 'handle'], [any => 'string'] ],
 );
 
 # The slots whose question the run-time detector records (Pl::Environment
@@ -122,9 +130,10 @@ my %FACT = (
   run_glob => \&_run_glob,
   unseen   => sub { $_[1]{in_eval} },
   caps     => sub { _caps($_[0]) },
-  capital  => sub { $_[0] =~ /\A(?:.*::)?[\p{Lu}\p{Lt}\p{Lo}][^:]*\z/ },
+  capital  => sub { $_[0] =~ /\A[\p{Lu}\p{Lt}\p{Lo}]/ },
+  capital_last => sub { $_[0] =~ /\A(?:.*::)?[\p{Lu}\p{Lt}\p{Lo}][^:]*\z/ },
 );
-my %GUESS = map { $_ => 1 } qw(caps capital);
+my %GUESS = map { $_ => 1 } qw(caps capital capital_last);
 
 # The tables are checked once, at load: a row naming no question or no answer,
 # or a guess asked before knowledge, is a bug of this file.

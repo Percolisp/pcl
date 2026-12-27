@@ -1107,7 +1107,7 @@ sub parse {
       my $name = $e1->content;
 
       # Check if this is a known zero-arg function (e.g., constant)
-      if ($self->_word_is_term($e1)) {
+      if (!$e1->{_bareword_string} && !$e1->{_bareword_runtime} && $self->_word_is_term($e1)) {
           # Zero-arg function — a funcall node whose ONLY child is the name.
           # That is the shape the rest of this file reads back ("Zero-param
           # funcall has exactly 1 child (the function name)", the `*`
@@ -3322,7 +3322,7 @@ sub handle_subcalls {
           if $kind eq 'not-known' && $method_name eq 'import'
           && $invocant->content =~ /\A[^\W\d]\w*(?:::\w+)*\z/
           && !$_indirect_skip{$invocant->content};
-        next if $kind ne 'class';
+        next if $kind ne 'class' && $kind ne 'handle';
         # A qualified name (Foo::bar) immediately followed by parens is a
         # function call — `is UNIVERSAL::isa($x,$y)` is `is(UNIVERSAL::isa(...))`,
         # NOT the indirect-object `UNIVERSAL::isa->is(...)` -- unless perl knows
@@ -4335,6 +4335,9 @@ sub handle_subcalls {
       }
     }
 
+    # - - - Decided already, in this parse or by whoever built the token.
+    next if $now->{_bareword_string} || $now->{_bareword_runtime};
+
     # - - - The handle of a print / printf / say, and of a builtin whose first
     # operand is one: read when the function is, not here (this scan runs RIGHT
     # to LEFT; #491 #640 #6500).
@@ -4593,8 +4596,10 @@ sub handle_subcalls {
           }
           # A single word: a handle's name, or a call (#4261)
           if (@block_children == 1 && $self->is_word($block_children[0])) {
-            if ($self->word_kind($block_children[0], 'star') eq 'handle') {
-              my $fh_name_id = $self->make_node($block_children[0]);
+            my $kind = $self->word_kind($block_children[0], 'block');
+            if ($kind ne 'call') {
+              my $fh_name_id = $self->make_node($kind eq 'handle' ? $block_children[0]
+                                 : _marked_word_token($block_children[0], '_bareword_runtime'));
               $self->add_child_to_node($fh_id, $fh_name_id);
             } else {
               my $fh_expr_id = $self->parse(\@block_children);
@@ -5286,7 +5291,8 @@ sub _extract_paren_filehandle {
                  || $self->word_kind($first, 'print') ne 'handle';
     $is_fh = 1;
   }
-  elsif ($self->is_word($first) && $self->word_kind($first, 'print') eq 'handle') {
+  elsif ($self->is_word($first) && ($self->word_kind($first, 'print') eq 'handle'
+                                    || $self->_term_before_string($first, $second))) {
     $is_fh = 1;            # bareword: print(STDERR ...), print(main::STDOUT ...)
   }
   elsif ($self->_is_scalar_fh_token($first)) {
@@ -6069,7 +6075,7 @@ sub _is_known_class_word {
   my $tok = $e->[$k];
   return 0 if !$self->has_environment;
   return _class_slot_word($tok) ? 1 : 0 if ref($tok) ne 'PPI::Token::Word';
-  return $self->word_kind($tok, 'after') eq 'class' ? 1 : 0;
+  return $self->word_kind($tok, 'after') =~ /\A(?:class|handle)\z/ ? 1 : 0;
 }
 
 # THE question of both indirect-object pre-passes, asked of WORD1 WORD2 at
@@ -6111,7 +6117,7 @@ sub _is_unseen_qualified_class {
   my $tok = $e->[$k];
   return 0 if ref($tok) ne 'PPI::Token::Word' || $tok->content !~ /::\w+\z/;
   return 0 if ref($e->[$k + 1] // '') eq 'PPI::Structure::List';
-  return 0 if $self->word_kind($tok, 'after_new') ne 'class';
+  return 0 if $self->word_kind($tok, 'after_caps') ne 'class';
   return $self->_sub_yields_to_class($name, $e, $k);
 }
 
@@ -6126,6 +6132,13 @@ sub _sub_yields_to_class {
   return 0 if ref($after) eq 'PPI::Token::Operator' && $after->content =~ /\A(?:=>|->)\z/;
   my $rec = $self->environment->get_prototype($name);
   return (ref($rec) eq 'HASH' && ($rec->{proto_string} // '') =~ /\A\s*;?\s*\*/) ? 0 : 1;
+}
+
+# `print FOO "text"' where FOO is a constant or a `()' sub: a term cannot follow
+# a term, and perl reads the word as the handle FOO.
+sub _term_before_string {
+  my ($self, $tok, $next) = @_;
+  return ref($next) =~ /\APPI::Token::(?:Quote|HereDoc)/ && $self->_word_is_term($tok) ? 1 : 0;
 }
 
 # perl's rule for `print WORD (LIST)` (#2193): the WORD is a FILEHANDLE unless
@@ -6152,7 +6165,8 @@ sub _print_handle_before_list {
 # LAST: the last element of print's run.
 sub _is_print_handle_word {
   my ($self, $e, $k, $last) = @_;
-  return 0 if $self->word_kind($e->[$k], 'print') ne 'handle';
+  return $k < $last && $self->_term_before_string($e->[$k], $e->[$k + 1])
+    if $self->word_kind($e->[$k], 'print') ne 'handle';
   my $op = $k < $last ? $self->is_token_operator($e->[$k + 1]) : undef;
   return defined $op && $AFTER_A_VALUE{$op} ? 0 : 1;
 }
@@ -6240,7 +6254,8 @@ sub _uncalled_word_token {
   my $next = $src->snext_sibling;
   my $op   = $next && $next->isa('PPI::Token::Operator') ? $next->content : '';
   return _marked_word_token($tok, '_bareword_string') if $op eq '=>';
-  return undef if $op eq '->';
+  # (`foo->@*', `foo->[0]': the word is the name of a symbolic reference, #1436)
+  return undef if $op eq '->' && ref($next->snext_sibling // '') =~ /\A(?:PPI::Token::(?:Word|Symbol|Magic)|)\z/;
   my $before = $src->sprevious_sibling;
   return undef if $before && $before->isa('PPI::Token::Word')
                && $before->content =~ /\A(?:goto|last|next|redo|dump)\z/;
@@ -6340,7 +6355,7 @@ sub _read_star_slot_bareword {
     $self->get_a_node($c_ids->[0])->{_slot_call} = 1 if $slot eq 'star';
     return;
   }
-  $c_ids->[0] = $self->_handle_word_id($name_id, $name_node, $kind, $c_ids->[0]);
+  $c_ids->[0] = $self->_handle_word_id($name_id, $name_node, $kind, $slot, $c_ids->[0]);
 }
 
 # The operand id of a word in a builtin's handle slot that is not a call: the
@@ -6351,7 +6366,7 @@ sub _read_star_slot_bareword {
 # a filetest's operand is asked of the image (`-e nope' is a handle in perl,
 # under strict too).
 sub _handle_word_id {
-  my ($self, $name_id, $name_node, $kind, $id) = @_;
+  my ($self, $name_id, $name_node, $kind, $slot, $id) = @_;
   if ($kind eq 'handle') {
     delete $name_node->{_bareword_runtime};
     delete $name_node->{_bareword_string};
@@ -6360,7 +6375,7 @@ sub _handle_word_id {
       if $self->word_kind($name_node, 'leaf') ne 'handle';
     return $name_id;
   }
-  return $id;
+  return $slot eq 'file' ? $self->make_node(_marked_word_token($name_node, '_bareword_runtime')) : $id;
 }
 
 # THE two shapes a BAREWORD argument arrives in, unwrapped once: a plain Word
@@ -6414,8 +6429,8 @@ sub _bareword_slot_word {
 # A word in no capitals that nothing here knows is asked of the IMAGE: the sub
 # when one exists as the test runs, else the handle's name.  In EVAL-STRING mode
 # the compiler decides nothing (Pl::Bareword's `unseen'): the fragment does not
-# hold the program's subs, and the call form goes to `%p-fh-arg`'s `:expr-slot`
-# arm, which expands INSIDE the eval, in the image that does.
+# hold the program's subs, and `%p-fh-arg`'s `:expr-slot` arm asks INSIDE the
+# eval, in the image that does.
 #
 # The value is the operand id to use — the caller's own when nothing applies.
 sub _expr_slot_bareword_operand {
@@ -6430,7 +6445,6 @@ sub _expr_slot_bareword_operand {
     delete @$name_node{qw(_bareword_runtime _bareword_string)};
     return $name_id;
   }
-  return $operand_id if $self->has_parser && $self->parser->eval_mode;
   return $self->make_node(_marked_word_token($name_node, '_bareword_runtime'));
 }
 
