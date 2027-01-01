@@ -8,7 +8,7 @@
    "id" : "209",
    "mechanism" : "place-lowering",
    "mechanism_reason" : "substr lvalue as a sub argument is copied",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: a substr lvalue passed through @_ under `scalar` is not written back -- `sub { $_[0] = \"dea\" }->(scalar substr $str, 3, 2)` leaves $str (perl-tests/substr.t, the skip-registry row); the element / 4-arg / @_ shapes are fixed (#960)",
    "triage" : "in",
    "triage_reason" : "substr as an lvalue on an element writes nothing -- verify"

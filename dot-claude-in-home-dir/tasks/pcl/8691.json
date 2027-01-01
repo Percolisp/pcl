@@ -10,7 +10,7 @@
    "id" : "8691",
    "mechanism" : "module-loading",
    "mechanism_reason" : "which road a `use base` argument takes is decided by its spelling, and the general road meets a stash that is empty while the package loads",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD (ordinary), REGRESSION of MAIN-READY-182: `use base My::Class;` (the class as a bare word) between classes that load each other in a circle dies `Base class package \"My::Class\" is empty`",
    "triage" : "in",
    "triage_reason" : "valid perl; worked until MAIN-READY-181"

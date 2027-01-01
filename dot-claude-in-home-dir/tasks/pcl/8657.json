@@ -10,7 +10,7 @@
    "id" : "8657",
    "mechanism" : "bareword-resolution",
    "mechanism_reason" : "an indirect-object call with a parenthesised argument list whose class is another package of a loaded module",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD: `throw CLASS(ARGS)` where CLASS is a SECOND package of a loaded module calls the class name as a sub -- `use Error; throw Error::Simple(\"text\")` dies \"Undefined subroutine &Error::Simple called\"",
    "triage" : "in",
    "triage_reason" : "valid perl; loud"

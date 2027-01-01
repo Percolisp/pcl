@@ -7,7 +7,7 @@
    "id" : 4783,
    "mechanism" : "place-lowering",
    "mechanism_reason" : "parenthesised backslash of scalar copies",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "`\\(scalar($x))` -- a PARENTHESISED backslash of scalar(SCALAR / element) references a COPY; perl references the operand (#4685 residue)",
    "triage" : "in",
    "triage_reason" : "rare: `\\(scalar($x))` references a copy"

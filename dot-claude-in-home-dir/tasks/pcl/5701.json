@@ -9,7 +9,7 @@
    "id" : "5701",
    "mechanism" : "bareword-resolution",
    "mechanism_reason" : "print (WORD) reads a call",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD (rare): `print (WORD);` -- a lone unknown bareword as print's whole PARENTHESISED argument -- is called (\"Undefined subroutine &main::WORD\"), where perl reads WORD as the FILEHANDLE (prints $_ to it)",
    "triage" : "in",
    "triage_reason" : "print FILEHANDLE is core Perl 5 syntax (perlfunc print), IN by docs/supported-subset.md section 3"

@@ -10,7 +10,7 @@
    "id" : "6694",
    "mechanism" : "glob-stash-model",
    "mechanism_reason" : "no BEGIN key in the stash",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LISTED (rare): the stash view lists no `BEGIN` key -- perl's `keys %P::` holds BEGIN for a package with a BEGIN block (or a `use` inside it); Package::Stash's list_all_symbols differs; Package-Stash's own t/basic.t row 120",
    "triage" : "in",
    "triage_reason" : "a wrong answer in the stash view's key set; listed in not-supported.md ns-live-stash-hashes' key-set list"

@@ -10,7 +10,7 @@
    "id" : "8423",
    "mechanism" : "place-lowering",
    "mechanism_reason" : "the argument place question is asked per argument and a parenthesised list is one argument",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare): an ELEMENT inside a PARENTHESISED list that is an argument of a user sub is a copy: `first { $_ .= 1 } ($h{a}, $x)`, `f(($h{a}, $x))`; without the inner parens it is the element",
    "triage" : "in",
    "triage_reason" : "plain Perl 5"

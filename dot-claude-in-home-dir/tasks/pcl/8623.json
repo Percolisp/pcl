@@ -10,7 +10,7 @@
    "id" : "8623",
    "mechanism" : "eval-compile-scope",
    "mechanism_reason" : "a prototype of the package an eval text switches to is not known to the parse of the text",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: in `eval 'package T; mk { 3 }'` the prototypes of T's subs (defined in the enclosing program) are not used when the eval stands in ANOTHER package -- `mk` with (&) runs the block's body as part of the eval, `two(@a, 5)` with ($$) passes the whole array",
    "triage" : "in",
    "triage_reason" : "valid perl; silent ($@ stays empty in the form below with `return`)"

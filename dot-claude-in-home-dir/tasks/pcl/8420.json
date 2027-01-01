@@ -10,7 +10,7 @@
    "id" : "8420",
    "mechanism" : "place-lowering",
    "mechanism_reason" : "the lvalue context set for the assignment reaches its right operand",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare): the RIGHT side of an element assignment used as a place vivifies: `f($h{a} = $h{nokey})`, `\\($h{a} = $h{nokey})`, `($h{a} = $h{nokey}) .= \"x\"` create $h{nokey}",
    "triage" : "in",
    "triage_reason" : "plain Perl 5"

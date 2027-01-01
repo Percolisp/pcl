@@ -464,3 +464,28 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
   **NO NEW LAUNCH until the round has finished: the box is at load 24.**
 - TO CLOSE at the push: #8652 #8623 #8656 #8657 #8666 #5701 #8658 (s556j); #8423 #2876 #209 #8420 #4783
   (s557d); #8691 #6694 (s557h).
+
+## 19:39 -- MAIN-READY-207 .. -210 GATED TOGETHER AND GREEN: s556j (+ its fix) = -207, s557d = -208, s557h = -209, s557k = -210 `ec699f17b` (v2-26225)
+
+- s557k READY `96c38111b` after its rebase: conflicts only in two docs; identity again -- corpus-diff 111 + 6
+  identical, emission-ab 78 of 78, `cmp` 459 of 459 (48,899 operator choices against the old rule: 0 differ),
+  targeted gate 64 files / 4,016 rows.  ONE EXTRA COMMIT, read by me: s557d rewrites a finished form in place
+  (`@$form = @$new` in `Parser2::_note_tail_expr`), which makes member 3's remembered "does this form hold a
+  match" stale; the rewriter now bumps `$Pl::ExprToCL::FORM_REWRITES` and the answers are dropped.  Found by
+  reading, no wrong output seen.  The rule is a comment for the NEXT in-place rewrite: **#9181** filed (a guard,
+  or a fingerprint beside the answer so no promise is needed).  Member 2's guard row fails on the base only
+  weakly (the counted sub does not exist there).
+- **THE MERGE GATE (`review/merge-gate-210.log`, END rc=0 19:37:43) on `903380285`: gate 390 files / 14,075 rows
+  `Result: PASS` (957 s); ROSETTA 629 cold (NEW 1) then 630 NEW 0; EVERYDAY 115 (NEW 1) then 116 of 122 NEW 0.**
+  Sweep on this code: 18,863 (s557h's final-tip sweep holds s556j + fix + s557d; s557k moves no emission).
+  ir-conform 337 / 0 (my leg, before s557h, which changes no emission).
+- Calendar: `sample-cpanrd` and `sample-cpandc` passed twice their threshold with these merges (they are not
+  among the round's samples): GRACED for s557 with the reason; they are the first instruments batch after the
+  round.
+- CLOSED: #5701 #8623 #8657 #8666 #8658 (s556j); #8423 #2876 #209 #8420 #4783 (s557d); #8691 #6694 (s557h).
+  **NOT CLOSED, rows keyed: #8652 (64 cells) and #8656 (188 cells) of `causes-import-facts.tsv`** -- s557p's
+  step 0 re-runs that table on this main and edits the rows; they close then.  So the tool's count of ordinary
+  silent wrongs reads 9 (CLAUDE.md says 9): seven live (#8792 #8830 -> s557p; #8871 -> s557e; #9070 -> s557n;
+  #9080 #9085 -> s557m; #9100 -> s557q) and those two fixed-but-keyed.  #6710 (first run only) is open and
+  not in a batch.
+- IN FLIGHT (six): s556z s557e s557m s557n s557p s557q.

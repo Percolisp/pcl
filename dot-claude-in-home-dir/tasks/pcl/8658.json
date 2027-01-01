@@ -10,7 +10,7 @@
    "id" : "8658",
    "mechanism" : "bareword-resolution",
    "mechanism_reason" : "p-resolve-invocant takes the class when a package of that name exists at run time; perl decides at compile time and a known sub wins",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD: `X::Y->method` where X::Y is a sub AND a package the compiler has not seen is taken as the class -- `Types::Standard::ArrayRef->of(...)` dies \"Can't locate object method \"of\"\" once Types/Standard/ArrayRef.pm is loaded, so Types::Common::String does not load",
    "triage" : "in",
    "triage_reason" : "valid perl; loud, Type::Tiny"

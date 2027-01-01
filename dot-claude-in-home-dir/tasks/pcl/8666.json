@@ -10,7 +10,7 @@
    "id" : "8666",
    "mechanism" : "static-import-facts",
    "mechanism_reason" : "a name is known to the compiler from the EXPORT_OK prototypes of a loaded module although the program never imported it",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD: `-WORD` is compiled as a call when WORD is an exportable sub of a loaded module that was NOT imported -- `use List::Util 'sum'; use Type::Utils -all;` dies \"Undefined subroutine &main::all called\"",
    "triage" : "in",
    "triage_reason" : "valid perl; loud"

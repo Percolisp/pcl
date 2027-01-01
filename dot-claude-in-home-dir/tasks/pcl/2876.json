@@ -7,7 +7,7 @@
    "id" : 2876,
    "mechanism" : "place-lowering",
    "mechanism_reason" : "imposed-scalar argument copies: whitelist of spellings",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (residue of #2860, s513a): an argument EXPRESSION that yields a scalar lvalue still copies in two spellings -- `f($c ? $u1 : $u2)` under a `$` prototype (the imposed-scalar p-scalar wrap is a WHITELIST of spellings) and `f(scalar($t))` under any sub",
    "triage" : "out",
    "triage_reason" : "`@_` aliasing through an expression (section 4) -- the USER to confirm"
