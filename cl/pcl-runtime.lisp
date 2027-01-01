@@ -46256,8 +46256,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 (defun p-tie (box classname &rest args)
   "Perl tie - bind a scalar variable to a class implementing TIESCALAR.
    Dispatches to TIEARRAY or TIEHASH when box holds a vector or hash-table
-   (future: requires array/hash boxing for full correctness).
-   Falls back gracefully if the tie class or method is not available."
+   (future: requires array/hash boxing for full correctness)."
   (unless (p-box-p box)
     ;; An ARRAY/HASH arrives here RAW — the container itself — and is tied
     ;; through the side table (task #155); a filehandle (a glob, or the
@@ -46272,11 +46271,9 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                         ((and (vectorp current) (not (stringp current))) "TIEARRAY")
                         ((hash-table-p current) "TIEHASH")
                         (t "TIESCALAR")))
-         (tie-result (handler-case
-                         (apply #'p-method-call classname constructor args)
-                       (error (e)
-                         (warn "PCL: tie ~A->~A failed: ~A" classname constructor e)
-                         (return-from p-tie *p-undef*))))
+         ;; A constructor that is not there, or dies, is the program's die, as
+         ;; for an aggregate and a handle (#1427: it was a warning and no tie).
+         (tie-result (apply #'p-method-call classname constructor args))
          ;; Re-tying an already-tied variable REPLACES the magic; it does not
          ;; stack.  Carry the raw slot across, or the old proxy becomes the new
          ;; proxy's "raw" value and every magic-off read hands a live proxy back
