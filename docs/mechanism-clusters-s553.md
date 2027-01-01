@@ -294,3 +294,13 @@ Read by s555p on 2026-12-25 (main f911a1ada, the code of MAIN-READY-167), becaus
 **`tap-layer`** -- 17 open, 14 closed, 9 found / 13 fixed (8 / 6 over the last four sessions); design **#7671**. Ten of the 17, and #7011 of another cluster, exist only because Test::More is Lisp functions exported from the runtime's own package: names visible everywhere (3), a calling convention that does not spread arrays (2), a module that is provided and not loaded (2), one builder with no Test2 beneath (3). Six are perl operations written a second time (`cmp_ok`'s operators first). Perl's own Test2 stack has run as text since s545b, so the reason to avoid the real modules is gone except for speed, which nobody has measured; the design lays out three shapes and the one measurement that chooses.
 
 **`builtin-answers`** -- 35 open, 7 closed, 6 found / 5 fixed; design **#7672**. Flagged for its stock, and mostly a pile: nine tasks share a cause that spans builtins (the false value 4, the argument list flattened late 3, the omitted operand 2), ten are three single places (kv slice, glob, version), sixteen are single cells. Nine tasks are cells of a closed-set table already. The class table agreed as a structural step was built (s543ag) and says how a keyword parses, not what it answers; two columns in the `builtins` table (a failing call, an array argument) and #5804 are the next step, not a rewrite.
+
+## The reading of s557: `interpolation-scan`
+
+Read by s557g on 2027-01-01 (code of MAIN-READY-206); design task **#8536**, the whole of it in **`docs/interp-readers-design-s557.md`**.
+
+69 places read the text of a literal; 15 ask the one scanner for everything, 54 have rules of their own. Most of the 54 are harmless: they ask "might this text name X?" too widely on purpose, or are the only reader of an escape. The silent wrongs sit in ONE of them, the rename (`Parser2::_interp_fixer`), which applies the rule of text to code: four silent shapes, two ordinary (#9080, #9085), all invisible to the binder, which reads the same token rightly.
+
+**Structural fix.** One function gives the variables of a token with their places, read as the binder reads; the rename writes at them and its ten regexes go. **Cost:** small; a 38-line prototype equals the rename on 18,611 of 18,616 (token, name) pairs, and the five others are the rename being wrong. **Proof:** corpus-diff, rows for the shapes, a guard that counts escape lookbehinds outside the scanner.
+
+**What it does not close.** Of the 20 pending tasks one is a second reader (#8811); seven already equal perl, seven are gaps of the scanner's own tables, five are about what the found code is compiled into. That part is a long tail.

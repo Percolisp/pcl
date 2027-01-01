@@ -10,6 +10,14 @@ Append new entries at the top. One section per session.
 - **#8900**: `probe.sh` gives CMD a relay's pipe, never the caller's, so a survivor holds the caller 127 s at most; `PROBE_TAIL=N`.  A relay and not the file first designed: a file shows nothing until the end and breaks `probe.sh yes | head`.  `heavy.sh` refuses an executable LOG.  Swapped 12:59:26; the old ones are `*.s556`, the test `s513/t-probe.sh`, copies in `tools/agent-box/`.
 - Filed: #9061, #9062 (`Test::Builder->reset` in a forked child).
 
+## Session s557g (Opus 5.6 agent, 2027-01-01) -- who reads the text of a literal: a design study (#8536); no code changed
+
+`docs/interp-readers-design-s557.md`.  69 readers, 15 of them through `Pl::InterpScan` alone, 54 with rules of their own (46 at compile time, 8 at run time).  Eleven shapes where a reader disagrees with perl, nine silent,
+two ordinary: `s/(\w)/lk(\%m,$1)/ge` (#9080) and `s/X/join ",", sort keys %h/e` (#9085) read an empty variable when the file-level `my` is used inside a sub.  Both are the rename (`_interp_fixer`), which reads code as text.
+Also filed, rare: #9081 (a here-doc block over two lines), #9082 (a single-quoted string in such code is renamed), #9083 (the pass before PPI rewrites text: "the sub doesn't" becomes "doesn::t"), #9084 (the scanner counts a bracket inside a quote).
+A scratch prototype, "the variables of a token with their places", equals the rename on 18,611 of 18,616 pairs, and the five others are the rename's errors.  Step 1 is written far enough for a brief.
+Seven open tasks' reproducers equal perl today: #444 #575 #693 #1596 #3698 #5580 #7623, and #2014.
+
 ## Session s556t2 (Opus 5.6 agent, 2026-12-27) -- the import-facts table (step zero of #7300)
 
 A fact a `use` line installs x how the module installs it x where the line stands x how the module is found, each cell run cold and warm: 2,583 cells; on MAIN-READY-205 1,753 identical

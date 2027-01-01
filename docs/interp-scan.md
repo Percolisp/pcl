@@ -13,7 +13,8 @@ the `\G` name grabs, the `$#`/`$::`/punct branches and nine brace-depth
 walks — is deleted (1216 → 664 lines).  It closes divergences 3–7 below and
 tasks #420 / #422 item 1; guard rows in
 `Pl/t/interp-chained-subscript-01.t`.  **Consumer 2 (the rename machinery)
-is NOT wired — wiring plan below.**
+is NOT wired — wiring plan below; every reader of literal text, and the
+design of that step: `docs/interp-readers-design-s557.md` (s557g).**
 
 *(s382, Fable: the scanner core + intuit_more classifier + probe table —
 the ruled Fable half of #237, `docs/fable-answers-s378.md` §3 = b′, split
