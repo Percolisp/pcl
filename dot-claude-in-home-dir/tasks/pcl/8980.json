@@ -5,10 +5,10 @@
    "description" : "THE DOC: docs/raw-slot-verdict-design-s557.md.  A study; nothing under Pl/ cl/ lib/ was changed.\n\nRECOMMENDATION: a raw slot that is the base of a dereference never holds a bare undef.  The verdict already records the deref bases (`deref_base`, #2341); the parameter entry carries the fact (`:deref t`) and `%p-param-init` binds such a parameter to a fresh box when the argument is undef.  No accessor then needs to know about raw slots, and `%p-viv-slot` (#8690) can go.\n\nBATCH 1 (stand-alone, waits for nothing): (a) the `:deref` fact and the bind rule, `%p-viv-slot` removed; (b) the same rule in `p-copy-back`; (c) the marker: an operand of push / unshift / splice after the array is an rvalue, `local X = @$o` and a bare `$o->@*;` too (`_deref_is_rvalue`); (d) #8772, the one-line pin; (e) #5120 and #8982, every operand the builtin writes, asked of `arg_writing_builtin` by index.  Closes #8871 #8872 #8772 #5120 #8982.\nBATCH 2, after the first steps of #7072: the verdict and the copy-back ask `Pl::Place::roots` which variable an operand hands on (#8981, the closed rows of Q2 / Q3), and a table in tools/closed-set from the probe files (#8260 joins it).\nNOT IN IT: #8873 (dies with a boxed parameter too: the `local` macro, not the verdict), #1056 #921 #352 #8208 #7879.\n\nBAR: casts2.pl, w.pl, w2.pl, w3.pl, c2.pl, c6.pl, c8.pl of ~/pcl-agent-scratch/s557/raw-slot equal to perl but for the rows named in the doc; no sub loses p-raw-params.\nNO LONGER REPRODUCE on ca7e3c6dd, for the reviewing session to check and close: #2573 #3060 #3943.\n",
    "found_by" : "s557b (design study)",
    "id" : "8980",
-   "mechanism" : "raw-slot-verdict",
-   "mechanism_reason" : "which scalar is raw, and how anything stores back into it",
+   "mechanism" : "design",
+   "mechanism_reason" : "the design task of the cluster raw-slot-verdict (s557b); the bugs keep their own tasks",
    "status" : "pending",
-   "subject" : "DESIGN: raw slots -- an undefined parameter that is dereferenced is bound to a fresh box at the call, and every place that boxes against the verdict says so (docs/raw-slot-verdict-design-s557.md)",
-   "triage" : "decision",
-   "triage_reason" : "a design for the reviewing session to accept or change"
+   "subject" : "DESIGN: `raw-slot-verdict` -- an undefined parameter that is dereferenced is bound to a fresh box at the call, and every place that boxes against the verdict says so (docs/raw-slot-verdict-design-s557.md)",
+   "triage" : "tooling",
+   "triage_reason" : "a design, no wrong answer of its own (the convention of #7072 #7300 #7302; the brief said decision, corrected by the reviewing session: the design is ACCEPTED, batch 1 = s557e)"
 }

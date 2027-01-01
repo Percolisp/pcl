@@ -119,3 +119,29 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
   the structural batch starts now (`a096886b7d83262e2`, ids 9020-9039, v2-26100 for its commit (b)) and rebases over
   s556j before its commit (a)'s bar.  It is still the ONE structural batch in flight.
 - IN FLIGHT (seven): s556j s556t2 s556z s557a s557b s557d s557i.
+
+## 13:10 -- s557b MERGED (docs only): `docs/raw-slot-verdict-design-s557.md`, design task #8980; batch 1 = s557e
+
+- Report (Opus 5.6; 255,631 tokens, 100 calls, 2,729 s): the cluster's 37 tasks on SEVEN questions; five of them
+  are answered in two places, and Q4 ("can the slot hold undef where perl vivifies") is asked of a parameter by
+  nobody -- several holes, one of them structural.  Raw scalars are 20 - 26 % of all; boxed / raw per call 4.1 - 4.7
+  (arithmetic subs), 1.2 - 2.3 (dereferencing subs), ratios under load.  Five designs on one table (`casts2.pl`,
+  216 cells, main differs in 99): **(e) bind an undefined argument of a dereferenced raw parameter to a fresh box
+  at the call: 99 -> 10, the same 10 as everything boxed, no sub loses its raw parameters, and `%p-viv-slot`
+  (s556n, -205) goes with its compile cost.**  The marker is wrong at `push @x, @$o`, `local $_ = @$o`, a bare
+  `$o->@*;` (a call judged by its name, not the operand's position).
+- ACCEPTED as the design, with one thing I hold batch 1 to: a box holding undef must never be SEEN as a value
+  (`defined`, `ref`, `return`, a runtime function that tests its argument for undef).  The study ran 54 uses x 3
+  and no gate; the batch's brief makes the leak table its heart.
+- The study's corrections, taken: #8772's quoted spelling (`$left = $max if $left > $max`) runs right on main --
+  what dies is the statement form (`if (...) { $left = 4 }`, `$left -= 1;`, `$j++;`): still everyday code, the
+  ruling stands, the task's reason says which spelling; #8871's old table never tested a raw slot (anonymous subs
+  box their parameters); #8873 is not a raw-slot bug (dies boxed too).
+- #8980 re-registered by me as the cluster's design task in the store's convention (`mechanism: design`,
+  `triage: tooling`, subject "DESIGN: `raw-slot-verdict` -- ..."; my brief had said otherwise): the calendar's
+  `mechanism-cluster` row is OK now (10 flagged clusters, each with a design task).
+- TO THE ROWS LEG: #2573 #3060 #3943 no longer reproduce on `ca7e3c6dd` (s557b).
+- TO THE QUIET WINDOW: the exact raw / boxed timing, `heavy.sh LABEL bench LOG ~/pcl-agent-scratch/s557/raw-slot/leg3.sh`
+  (it reads `scratch/s557b` of the worktree `agent-a24ba94089348a89d`: THAT WORKTREE IS KEPT until then).
+- **s557e LAUNCHED**: batch 1 of the design (#8871 #8872 #8772 #5120 #8982), ids 9040-9059, v2-26150.
+- IN FLIGHT (seven): s556j s556t2 s556z s557a s557d s557e s557i.  NEXT FREE id (mine): 9060.
