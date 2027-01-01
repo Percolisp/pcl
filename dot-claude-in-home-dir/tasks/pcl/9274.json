@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "FOUND s557w on a62f1aced (v2-26260): what CPAN-X Bio-ConnectDots t/Parser.t shows now that #7264 no longer stops it.\n\nREPRODUCER (perl 5.40.3 | PCL):\n    sub f { my ($a1, $r, $r) = (1, 2, 3); return \"$a1$r\" } print f(), \"\\n\";            13  | dies: Execution of a form compiled with errors, a Lisp backtrace\n    sub f { my ($t, $o, $rest, $rest); ($t, $o, $rest) = (1, 2, 3); \"$t$o$rest\" }      123 | the same\n    my ($p, $q, $q) = (1, 2, 3); print \"$p$q\\n\";            (at file level)            13  | the same\n    sub f { my (@a, @a); push @a, 1; \"@a\" }                                            1   | the same\n    sub f { my ($x, undef, $x) = (1, 2, 3); $x }                                       3   | the same\n    print eval q{my ($z, $z) = (4, 5); $z}, \"\\n\";                                      5   | empty ($@ holds the error)\nRIGHT: `my ($c, $x, $x) = @_`, `my ($a1, $r); my $r = 5;`, `our ($x, $x)`, the declaration as a condition.\nNEIGHBOUR: #8771 (two DECLARATIONS of one name at file level, refused).\n",
+   "found_by" : "s557w (the rows leg)",
+   "frequency" : "rare",
+   "frequency_reason" : "a typing slip perl only warns about; one file of the samples (CPAN-X Bio-ConnectDots Parser.pm line 46)",
+   "id" : "9274",
+   "mechanism" : "lexical-cell-identity",
+   "mechanism_reason" : "the declaration makes one LET binding per name written, so a LET holds the same name twice",
+   "status" : "pending",
+   "subject" : "LOUD (rare): one `my` list that names a variable TWICE -- `my ($term, $rest, $rest);` -- dies when the sub is compiled, a Lisp backtrace (\"Execution of a form compiled with errors\"); perl warns and the last one counts",
+   "triage" : "in",
+   "triage_reason" : "perl runs it (a warning); core language, loud"
+}

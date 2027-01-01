@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "FOUND s557w on a62f1aced (v2-26260), beside #2014 (whose own shape, \"${v}\", is right).\n\nREPRODUCER (perl 5.40.3 | PCL):\n    my %tohtml = qw/> gt < lt & amp/;\n    sub to_html($) { my $s = shift; $s =~ s/([<>&])/\\&${tohtml{$1}};/g; $s }\n    print to_html(\"a<b\"), \"\\n\";                                          a&lt;b | a&;b\n    my @a = (1, 2); sub f { print \"${a[1]}|\", ${a[1]}, \"\\n\" } f();       2|2    | |\n\nWRONG: in a string, a pattern, a replacement and in CODE; array and hash; a NAMED sub only.\nRIGHT: the same spelling at file level, in an anonymous sub, of an `our` variable; \"${a}[1]\", \"@{a[0,1]}\", \"$#{a}\" in a named sub; and \"${h{a}}\" when the sub also names `$h{a}` (the variable is then a file cell).\nREAD: `./pl2cl` emits `(p-gethash %h \"a\")` in the sub above the `(p-let ((%h ...` of the file, so the two are different variables: nothing promoted %h.  #3864 taught PExpr the spelling (Pl/PExpr.pm `_block_word_subscript`); Pl/Binder.pm records no reference for it.\nBatch s557m (the rename inside literals, #9080 - #9085) was not merged when this was read: probe its tree first.\n",
+   "found_by" : "s557w (the rows leg)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "met in two distributions of the samples' dependency trees: Log-Report-Optional 1.08 (lib/Log/Report/Util.pm line 156, `to_html`, the module's own code) and Geo-Ellipsoid 1.15 (gentest/gentest_ellipsoid.pl, two subs); read by a grep of the corpora for the spelling in a sub whose file declares the name (scratch/s557w/freq.pl)",
+   "id" : "9270",
+   "mechanism" : "lexical-cell-identity",
+   "mechanism_reason" : "the Binder records no reference for the name in `${name{KEY}}`: PExpr's _block_word_subscript collapses the block into an element after the capture question was answered",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `${name{KEY}}` / `${name[I]}` (the braced element spelling) of a file-level `my` inside a NAMED sub reads empty when the sub names the variable in no other way -- `my %tohtml = ...; sub to_html { ... s/([<>\"&])/\\&${tohtml{$1}};/g }` loses every entity (Log::Report::Util)",
+   "triage" : "in",
+   "triage_reason" : "perldata: `${name[1]}` is `$name[1]`; core language, silent"
+}

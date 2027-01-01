@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "WHAT IS LEFT OF #9140 (s557v).\n\n    use constant MASK => 6; use constant KON => 5; my $x = 7;\n    my $y = KON &MASK; print \"$y\\n\";           # perl 4   PCL: statement dropped\n    $y = $x &MASK &KON; print \"$y\\n\";          # perl 4   PCL: statement dropped\n    $y = do { 7 } &MASK; print \"$y\\n\";         # perl 6   PCL: statement dropped\n\n`Pl::Parser::_behind_value` says yes only where it is certain that a value has ended.  (1) Behind a WORD it needs to know that the word is a sub with an empty prototype: `foo &f` is a call with an argument.  The document pass runs before the subs are known; `Pl::Bareword` answers it later.  (2) Behind a BLOCK: `do { }` and `eval { }` end a term, `map { } &f`, `grep`, `sort`, `print {$fh} &f` and a (&;@) sub do not; the word before the block decides (an easy arm: do / eval).  Also left, by the same rule: an anonymous array `[...]`, a regex literal.  The closed-set table `term` holds the `eval { } &id(3)` cell, keyed ROW:term-after-a-block.\nTHE BREAKING CASES: Pl/t/amp-call-proto-01.t `amp-not-behind-a-value`.\n",
+   "found_by" : "s557v (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "#9140's grep: no value followed by &WORD in the installed CPAN distributions, perl 5.40.3 lib, lib/, everyday/",
+   "id" : 9260,
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "PPI decides operator against sigil without knowing that a term ended",
+   "status" : "pending",
+   "subject" : "LOUD: `&NAME` behind a constant's name or a `do { }` / `eval { }` block (`KON &MASK`, `$x &MASK &KON`, `do { } &MASK`) is still a dropped statement",
+   "triage" : "in",
+   "triage_reason" : "the bitwise and of two values: core language"
+}

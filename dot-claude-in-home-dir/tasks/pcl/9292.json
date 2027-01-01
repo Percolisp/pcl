@@ -2,7 +2,7 @@
    "blockedBy" : [],
    "blocks" : [],
    "created" : "2027-01-01",
-   "description" : "PRE-EXISTING (84cca80e0 the same), perl 5.40.3: perl nulls the nextstate of a one-statement block (op_scope), so a call in it is made at the line of the enclosing statement; PCL writes (p-line N) for it.  Inside a STRING perl does give the block's line (there the cast block has one), and PCL agrees.\n\n    $_ = \"abc\"; s{b}{\n      join(\"\", map { c(1) } 1)\n    }e;                      # line 1: perl 1, PCL 2\n\nPCL's answer is the more exact one; it differs from perl.",
+   "description" : "PRE-EXISTING (84cca80e0 the same), perl 5.40.3: perl nulls the nextstate of a one-statement block (op_scope), so a call in it is made at the line of the enclosing statement; PCL writes (p-line N) for it.  Inside a STRING perl does give the block's line (there the cast block has one), and PCL agrees.\n\n    $_ = \"abc\"; s{b}{\n      join(\"\", map { c(1) } 1)\n    }e;                      # line 1: perl 1, PCL 2\n\nPCL's answer is the more exact one; it differs from perl.\n\nThe same rule: `if (\"t\\n...\" . f()) { g() }` on line 3 with the body on line 4 calls g at 3 in perl, at 4 in PCL (18 `cond` cells of s557x`s table).",
    "found_by" : "s557x (neighbour probe, the cell table of #9200)",
    "frequency" : "rare",
    "frequency_reason" : "it shows only where a call in a one-statement block on a later line asks for its line; the answer is off by the few lines of one statement",

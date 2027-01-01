@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "FOUND s557w on a62f1aced (v2-26260), beside #5580.\n\nREPRODUCER (perl 5.40.3 | PCL):\n    $Foo::s = 4; @Foo::y = (3, 4);\n    print $::Foo::s // \"u\", \" \", $main::Foo::s // \"u\", \" \", $::Foo::y[0] // \"u\", \"\\n\";     4 4 3 | u u u\n    print \"$main::Foo::s @::Foo::y\\n\";                                                      4 3 4 | (empty)\n    $::Foo::t = 5; print $Foo::t // \"u\", \"\\n\";                                              5     | u\n    sub Foo::f { \"f\" } print ::Foo::f(), \"\\n\";                                              f     | dies: Undefined subroutine &main::Foo::f\n\nRIGHT: every SYMBOLIC spelling (`*{\"::x\"}`, `&{\"::f\"}`; ir-spec 7.6, s537a), and `$::x`, `$main::x`.\n",
+   "found_by" : "s557w (the rows leg)",
+   "frequency" : "rare",
+   "frequency_reason" : "the corpora hold `$::Meta::VERSION`, `$::Mail::Header...`, `$main::Class::MOP...` in dependency trees, each name used in that one spelling; it is wrong only when both spellings meet",
+   "id" : "9271",
+   "mechanism" : "symbol-name-mapping",
+   "mechanism_reason" : "a static qualified name keeps its leading `main::` / `::`; the run-time splitter %p-split-symbolic-name drops it (ir-spec 7.6)",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a name that spells main's stash in front of another package -- `$main::Foo::s`, `$::Foo::s`, `@::Foo::y`, `%::Foo::h` -- is a variable of its own; perl: the same variable as `$Foo::s`; `::Foo::f()` dies \"Undefined subroutine &main::Foo::f\"",
+   "triage" : "in",
+   "triage_reason" : "core language, silent"
+}

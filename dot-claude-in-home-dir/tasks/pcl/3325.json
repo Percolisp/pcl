@@ -2,12 +2,14 @@
    "blockedBy" : [],
    "blocks" : [],
    "created" : "Fri Oct 16 00:38:46 2026",
-   "description" : "FILED s517a (Opus, 2026-10-16), found probing -M (scratch/s517a/pr/age.pl);\nPRE-EXISTING on dc87c403 (same death there).\n\n    my $f = \"/etc/passwd\";\n    print join(\",\", map { $_ < 0 ? \"neg\" : \"nn\" } -M $f, -A $f), \"\\n\";\n\nperl 5.40.3: prints two words.  PCL: dies \"Undefined subroutine &main::M\ncalled\" -- after a map BLOCK, a `-M` filetest is read as unary minus applied to\na call of a sub named M.  (`my @b = (-M _, -A _)` and `-M $f` alone are fine.)\nProbably the map-block argument position misses the filetest-operator check\n(_is_print_term_start's `-X` rule, #372) -- grep the sibling.\n",
+   "description" : "FILED s517a (Opus, 2026-10-16), found probing -M (scratch/s517a/pr/age.pl);\nPRE-EXISTING on dc87c403 (same death there).\n\n    my $f = \"/etc/passwd\";\n    print join(\",\", map { $_ < 0 ? \"neg\" : \"nn\" } -M $f, -A $f), \"\\n\";\n\nperl 5.40.3: prints two words.  PCL: dies \"Undefined subroutine &main::M\ncalled\" -- after a map BLOCK, a `-M` filetest is read as unary minus applied to\na call of a sub named M.  (`my @b = (-M _, -A _)` and `-M $f` alone are fine.)\nProbably the map-block argument position misses the filetest-operator check\n(_is_print_term_start's `-X` rule, #372) -- grep the sibling.\n\n\n=== READ s557w (the rows leg, 2027-01-01, on a62f1aced (v2-26260) and again on f4652d1be (main e6cef4d3c + this batch, v2-26300)) ===\nFIXED ON MAIN (before MAIN-READY-99; the filetest rows of s527b): the filed subject without parentheses -- `map { } -M $f, -A $f`, every filetest letter, grep and sort, a `(&@)` sub, `first`, `-e` of $_, stacked tests, and a minus that IS a minus (7 programs equal perl).\nLEFT:\n    my $f = \"/etc/passwd\"; print map({ $_ ? 1 : 0 } -f $f), \"\\n\";       perl 1   PCL dies: Undefined subroutine &main::f called   (-M -e -d the same; grep the same)\n    print map({ $_ ? 1 : 0 } -s $f), \"\\n\";                               perl 1   PCL dies: a regex error, the text after `-s` was read as s///\nRIGHT: `(map { ... } -f $f, -d $f)`, `map({ ... } (-f $f))`, `sort({ $a <=> $b } -3, 2)`, `map({ $_ } -$x)`.\n",
+   "frequency" : "rare",
+   "frequency_reason" : "the filetest must be the first list item after a block inside parentheses; a probe's shape",
    "id" : "3325",
    "mechanism" : "operand-grammar",
-   "mechanism_reason" : "filetest after a block read as minus a call",
+   "mechanism_reason" : "after a block inside `map( )` a minus and a letter are not read as a filetest",
    "status" : "pending",
-   "subject" : "map BLOCK -M $f, ... : the filetest after a map block is read as minus a call to sub M (Undefined subroutine &main::M)",
+   "subject" : "LOUD (rare): a filetest right after the block of a PARENTHESISED map / grep -- `map({ $_ ? 1 : 0 } -f $f)` -- is read as minus a call (\"Undefined subroutine &main::f\"), `map({ ... } -s $f)` as the operator s///",
    "triage" : "in",
    "triage_reason" : "rare: a filetest after a map block"
 }

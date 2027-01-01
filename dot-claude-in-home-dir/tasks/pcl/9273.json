@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "FOUND s557w on a62f1aced (v2-26260): what is left of the closed-set cell `builtins` select s06a, which #5814 held (`select STDOUT . \"Z\"` selects the handle STDOUTZ on both sides now).\n\nREPRODUCER (perl 5.40.3 | PCL):\n    select(NOPE); my $r = print \"lost\\n\"; select(STDOUT); print defined $r ? \"r=$r\\n\" : \"r=undef\\n\";\n    perl: r=undef      PCL: lost / r=1\n`select()` answers the right name on both sides (main::STDOUTZ for the filed cell).\n",
+   "found_by" : "s557w (the rows leg)",
+   "frequency" : "rare",
+   "frequency_reason" : "needs select() of a name nothing opened: a misspelt handle",
+   "id" : "9273",
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "the selected handle's name is kept, and a print with no handle falls back to STDOUT when that name has no stream",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): after `select(NAME)` of a handle that was never opened, `print` / `printf` write to STDOUT and answer 1; perl writes nothing and answers undef",
+   "triage" : "in",
+   "triage_reason" : "perlfunc select; core language, silent"
+}

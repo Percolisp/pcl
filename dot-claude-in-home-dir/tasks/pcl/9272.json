@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "FOUND s557w on a62f1aced (v2-26260), beside #7623.\n\nREPRODUCER (perl 5.40.3 | PCL):\n    our @k = (1, 2, 3);\n    my $n = $#::k; print \"$n\\n\";       2   | PCL: statement dropped -- Missing case: Token::Magic<$#>, Token::Word<::k>\n    print $#::k, \"\\n\";                 2   | an unbound variable |$#|, a Lisp backtrace\n    print \"[$#::k]\\n\";                 [2] | [$#::k]\n    $#::k = 0;  for (0 .. $#::k) { }       | dropped statements\nRIGHT: `$#main::k`, `$#{::k}`, \"$#{::k}\", `$::k[1]`, \"@::k\".\n",
+   "found_by" : "s557w (the rows leg)",
+   "frequency" : "rare",
+   "frequency_reason" : "in the sample corpora only B-DeparseTree's test data (generated deparse text) holds the spelling",
+   "id" : "9272",
+   "mechanism" : "ppi-lexing",
+   "mechanism_reason" : "PPI lexes `$#::k` as the magic `$#` + the word `::k`; `$#main::k` and `$#{::k}` are right",
+   "status" : "pending",
+   "subject" : "LOUD (rare): `$#::name`, the last index of a main array written with the empty package, is a dropped statement or an unbound `$#`; in a string, \"$#::name\" is left as text (SILENT)",
+   "triage" : "in",
+   "triage_reason" : "core language; stops the program in code, silent in a string"
+}

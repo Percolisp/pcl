@@ -2,7 +2,7 @@
    "blockedBy" : [],
    "blocks" : [],
    "created" : "2026-12-23",
-   "description" : "FILED s553t (2026-12-23, claude-opus-5-6), found by tools/closed-set/; probed perl 5.40.3 vs PCL generation v2-20900 (tree 37a241dd), and vs the unmerged s553e / s553f trees: the same there.\n\n    my $x = \"abcd\"; my $r = chop(substr($x, 0, 2)); print \"$r $x\\n\";     # perl b acd   PCL \" abcd\"\n    $x = \"abcd\"; undef substr($x, 0, 2);            print \"$x\\n\";        # perl cd      PCL abcd\n    $x = \"abcd\"; open(my $o, \">\", \\substr($x, 0, 2)); print $o \"hi\"; close $o; print \"$x\\n\";   # perl hicd   PCL abcd\n\nCells: places rows substr, vec; columns chop undef memhandle open opendir sysopen.\n\nVERIFIED s555t (2026-12-25, code aa698badb): LIVE as filed\nREPRODUCER: scratch/s555t/t7095/ (perl 5.40.3 vs PCL). FIRST DIFFERENCE: t7095/a.pl line 1: perl `b acd`, PCL ` abcd`\n",
+   "description" : "FILED s553t (2026-12-23, claude-opus-5-6), found by tools/closed-set/; probed perl 5.40.3 vs PCL generation v2-20900 (tree 37a241dd), and vs the unmerged s553e / s553f trees: the same there.\n\n    my $x = \"abcd\"; my $r = chop(substr($x, 0, 2)); print \"$r $x\\n\";     # perl b acd   PCL \" abcd\"\n    $x = \"abcd\"; undef substr($x, 0, 2);            print \"$x\\n\";        # perl cd      PCL abcd\n    $x = \"abcd\"; open(my $o, \">\", \\substr($x, 0, 2)); print $o \"hi\"; close $o; print \"$x\\n\";   # perl hicd   PCL abcd\n\nCells: places rows substr, vec; columns chop undef memhandle open opendir sysopen.\n\nVERIFIED s555t (2026-12-25, code aa698badb): LIVE as filed\nREPRODUCER: scratch/s555t/t7095/ (perl 5.40.3 vs PCL). FIRST DIFFERENCE: t7095/a.pl line 1: perl `b acd`, PCL ` abcd`\n\n\n=== READ s557w (the rows leg, 2027-01-01, on a62f1aced (v2-26260) and again on f4652d1be (main e6cef4d3c + this batch, v2-26300)) ===\nFIXED ON MAIN: open and sysopen into a substr / vec (4 of the 11 closed-set cells; causes-places.tsv 11 -> 7).  FIXED BY: see the line below.  LEFT, all silent: chop, undef and the memory handle for substr and vec, opendir for vec, as filed; `chomp(substr($x, 0, 3))` too (\"ab\\ncd\" keeps its newline).\nFIXED BY: s556s1 (wrong on the tree before MAIN-READY-199, right on it: the four cells were run on nine trees).\n",
    "found_by" : "s553t (closed-set tables)",
    "frequency" : "rare",
    "frequency_reason" : "these operators on part of a string; the ordinary writers (`=`, OP=, ++, s///, tr, 4-argument substr, foreach, `\\`) work",
@@ -11,7 +11,7 @@
    "mechanism_reason" : "substr / vec as the operand of chop, undef, open",
    "priority" : "low",
    "status" : "pending",
-   "subject" : "SILENT WRONG (rare): a `substr` or `vec` lvalue as the operand of chop, undef, open / opendir / sysopen or `open(..., \\substr(...))` is not written -- `chop(substr($x, 0, 2))` changes nothing",
+   "subject" : "SILENT WRONG (rare): a `substr` or `vec` lvalue as the operand of chop, chomp, undef, opendir (vec) or `open(..., \\substr(...))` is not written -- `chop(substr($x, 0, 2))` changes nothing",
    "triage" : "in",
    "triage_reason" : "core language (perlfunc substr: an lvalue), silent"
 }
