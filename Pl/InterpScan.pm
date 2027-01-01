@@ -517,21 +517,26 @@ sub _match_bracket {
   my $end  = $depth == 0 ? $i : 0;
   my $code = substr($text, $pos, $i - $pos);
   return $end if $code !~ $LITERAL
-              || $code =~ /\A\{\s*[^\w\s]\s*\}\z/ && substr($text, 0, $pos) =~ /(?<!->)[\$\@#]\z/;   # `${'}' is a name
+              || $code =~ /\A\{\s*[^\w\s]\s*\}\z/ && _before($text, $pos) =~ /(?<!->)[\$\@#]\z/;   # `${'}' is a name
   $code =~ s/'[^'\\\[\]{}]*'|"[^"\\\[\]{}]*"/0/g;                             # a quote without a bracket
   return $end if $code !~ $LITERAL;
-  return _lexed_close($text, $pos, $close) // $end;
+  return _lexed_close($text, $pos, $close, 2 * ($i - $pos) + 200) // $end;
 }
 
-# The same by PPI's tokenizer, which reads on only as far as it is asked; undef
-# when it finds no close.  What stands before the bracket goes with it: PPI reads
-# `/' and a word by what is on their left.
+# The (at most) three characters before $pos.
+sub _before { return $_[1] > 3 ? substr($_[0], $_[1] - 3, 3) : substr($_[0], 0, $_[1]) }
+
+# The same by PPI's tokenizer; undef when it finds no close.  It is given a piece
+# of the text, and twice as much until it finds one (the tokenizer cuts all it
+# gets into lines: a text of N blocks would cost N x N).  What stands before the
+# bracket goes with it: PPI reads `/' and a word by what is on their left.
 sub _lexed_close {
-  my ($text, $pos, $close) = @_;
+  my ($text, $pos, $close, $size) = @_;
+  $size = length($text) - $pos if $size > length($text) - $pos;
   require Pl::VendorPPI;
   require PPI::Document;                     # (lazy: most units never come here)
-  my ($lead) = substr($text, 0, $pos) =~ /(\$#|[\$\@])\z/ ? $1 : '$x';
-  my $src = $lead . substr($text, $pos);
+  my ($lead) = _before($text, $pos) =~ /(\$#|[\$\@])\z/ ? $1 : '$x';
+  my $src = $lead . substr($text, $pos, $size);
   my $lex = eval { PPI::Tokenizer->new(\$src, keep_line_endings => 1) } or return undef;
   my ($at, $depth, $bodies) = (0, 0, 0);
   while (my $t = eval { $lex->get_token }) {
@@ -546,9 +551,10 @@ sub _lexed_close {
     next if !$t->isa('PPI::Token::Structure');
     $depth++ if $c =~ /\A[\[{(]\z/;
     next if $c !~ /\A[\]})]\z/ || --$depth;
-    return $c eq $close && substr($src, $at - 1, 1) eq $close ? $pos + $at - length $lead : undef;
+    return $pos + $at - length $lead if $c eq $close && substr($src, $at - 1, 1) eq $close;
+    last;
   }
-  return undef;
+  return $size < length($text) - $pos ? _lexed_close($text, $pos, $close, 2 * $size) : undef;
 }
 
 # ONE "read the NAME after a sigil and build its event" (#387 family 38 — the
