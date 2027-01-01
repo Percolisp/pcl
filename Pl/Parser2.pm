@@ -4171,10 +4171,8 @@ sub _block_captures_name {
 # $f (so callers can scan one segment or the whole file):
 #   decl_count{bare}   — count of my/state declarations of the bare name;
 #   scalar_decl{bare}  — the `my $x` single-scalar declaration STATEMENTS
-#                        outside named subs (rename candidates);
-#   disq{bare}         — names unrenameable by Symbol-token content: used in
-#                        array/hash family form (@x, %x, $#x, $x[…], $x{…})
-#                        or interpolated in a string/regex/heredoc.
+#                        outside named subs (rename candidates).
+#
 # Every STATEMENT in a fact set that declares the scalar `$bare` as its own
 # lexical: the single-scalar form (`my $x [= …]`, recorded in scalar_decl) and
 # the plain LIST form (`my ($x, $y)`, recorded per name in mlist_decl).  perl
@@ -4199,8 +4197,8 @@ sub _scalar_decl_stmts {
 
 sub _scan_lex_facts {
   my ($self, $stmts, $f) = @_;
-  $f->{$_} //= {} for qw(decl_count canon_decl_count scalar_decl disq
-                         container_decl interp family mlist_decl);
+  $f->{$_} //= {} for qw(decl_count canon_decl_count scalar_decl
+                         container_decl mlist_decl);
   for my $stmt (@$stmts) {
     my @vstmts = $stmt->isa('PPI::Statement::Variable') ? ($stmt) : ();
     push @vstmts, @{ $stmt->find('PPI::Statement::Variable') || [] };
@@ -4257,37 +4255,6 @@ sub _scan_lex_facts {
       # promotion (index.t's tie-handler STORE).  Harmless for ordinary sub
       # locals: promotion requires capture by a named sub inside the extent.
     }
-    # Any symbol whose canonical form is @x / %x (incl. $x[…] / $x{…} element
-    # access, whose ->symbol resolves to the container) disqualifies bare `x`.
-    for my $s (@{ $stmt->find('PPI::Token::Symbol') || [] }) {
-      my $canon = $s->symbol;
-      (my $bare = $canon) =~ s/^[\$\@\%]//;
-      if (substr($canon, 0, 1) ne '$') {
-        $f->{disq}{$bare}   = 1;
-        $f->{family}{$bare} = 1;   # family-form use, independent of interp
-      }
-    }
-    for my $ai (@{ $stmt->find('PPI::Token::ArrayIndex') || [] }) {
-      (my $bare = $ai->content) =~ s/^\$#//;
-      $f->{disq}{$bare}   = 1;
-      $f->{family}{$bare} = 1;
-    }
-    # A name INTERPOLATED inside a string/regex/heredoc is not a Symbol token,
-    # so a token rewrite can't reach it.  Recorded in BOTH `disq` (the scalar
-    # path's blanket blocker) and `interp` (the container path, which treats
-    # container-family uses as renameable and so cannot use `disq` — it checks
-    # interpolation on its own).
-    my %ih;
-    _interp_names($stmt, \%ih);
-    for my $n (keys %ih) { $f->{disq}{$n} = 1; $f->{interp}{$n} = 1; }
-    # A CONTAINER also interpolates as @x / @{x} / @x{…} — NOT caught by the
-    # scalar-sigil scan above, and a token rewrite cannot reach inside a string.
-    # Record it in `interp` (the container-promotion guard) so a name used that
-    # way is never renamed; leave `disq` (the scalar guard) untouched so the
-    # scalar path's behaviour — and its byte-for-byte output — is unchanged.
-    my %ah;
-    _interp_names($stmt, \%ah, '\@');
-    for my $n (keys %ah) { $f->{interp}{$n} = 1 }
   }
 }
 
@@ -5349,9 +5316,6 @@ sub _rewrite_var_uses {
 #   - the decl is the sole HARD (same-level) my/state declaration of the bare
 #     name in its extent — deeper-nested re-decls are distinct shadows whose
 #     scopes the rewrite skips (M-C);
-#   - scalars: the name is never used in array/hash family form (@x, %x, $#x,
-#     $x[…], $x{…}) — one bare name would denote >1 variable; nobody uses the
-#     deref-block form (${x}), which token rewrites can't reach;
 #   - the name is referenced inside some named sub body AFTER the decl.
 sub _rename_captured_file_lexicals {
   my ($self, $seg) = @_;
@@ -5392,8 +5356,7 @@ sub _rename_captured_file_lexicals {
   # index over these @subs and $stmts (_post_decl_subs).
   my $pidx = _post_decl_index($stmts, \@subs);
 
-  # Tally declarations (my/state, by bare name) and disqualify any bare name
-  # ever used in array/hash family form.
+  # Tally declarations (my/state, by bare name) and the facts of each declaration.
   my $f = {};
   $self->_scan_lex_facts($stmts, $f);
   my %scalar_decl    = %{ $f->{scalar_decl}    };
@@ -10633,27 +10596,9 @@ sub _enclosing_sub_body {
   return undef;
 }
 
-# Mark (in %$disq) every bare name that appears interpolated ($name / ${name})
-# inside an interpolating token (double-quote, qq, backtick/qx, interpolating
-# heredoc, or a regex match/substitution) anywhere under $node.  Single quotes,
-# q(), qw(), and tr/// do not interpolate and are skipped.
-sub _interp_names {
-  my ($node, $disq, $sigils) = @_;
-  $sigils //= '\$';   # default: scalar-sigil forms ($name, ${name}, $name[…])
-  for my $t (@{ $node->find('PPI::Token') || [] }) {
-    my $c = _interp_token_text($t);
-    next unless defined $c;
-    $c = Pl::InterpScan::ungap($c);                             # `$ {x}`, #7402
-    # the name's characters are the ONE scanner's (#5470)
-    my $w = Pl::InterpScan::ident_char_rx();
-    while ($c =~ /(?<!\\)[$sigils]\{?\s*([A-Za-z_](?:$w)*)/g) { $disq->{$1} = 1 }
-  }
-  return;
-}
-
 # The interpolating TEXT of one token, or undef when the token does not
 # interpolate.  ONE answer to "which tokens interpolate, and what is their
-# text": _interp_names (bare-name facts) and _scan_pkg_global_spellings
+# text": _scan_pkg_global_spellings
 # (#470, the qualified-name scan) both ask it, and a shape added here is
 # seen by both.  Single quotes, q(), qw() and tr/// are not on the list.
 sub _interp_token_text {
