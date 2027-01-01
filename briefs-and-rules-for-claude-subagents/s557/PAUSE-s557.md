@@ -686,3 +686,22 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
 - s557x: sweep 18,859 on a tree with s557e (its own check of the four rows), gate running.  s557y: a whole
   op-matrix table (one `sysopen` cell matched perl only because PCL died).  s557s: third tip `2896d68e0`.
 - IN FLIGHT (nine): s556z s557p r s u v x y aa.  MY NEXT FREE ID 9184.
+
+## 00:45 -- s557w PUSHED (`cba02e2eb`); s557v ON LOCAL MAIN (`fb172bec9`, NOT PUSHED, v2-26600), waiting for a sweep that holds it with s557e
+
+- s557w pushed 00:3x (records + rows; no number); its worktree archived and removed.  CI of that push: to read.
+- s557v READY `d00c57301`: registry row 83 in `Pl/PPIBugs.pm` (no `fixed_in`; repair named), the checker's
+  `code-for-bitand` row says 83, section 83 says what PPI must lex; #9260 filed for the three loud leftovers;
+  on its rebased tip the calendar reads merge-rosetta / merge-everyday ok 0 of 1 for -214; light bars 10 files /
+  666 rows PASS, registry canary 84 rows PASS, corpus-diff and emission-ab identical.  Its sweep (`cd75b8e55`)
+  held s557n / q / m, NOT s557e.  Rebased by me over s557w (one conflict: `docs/session-log.md`, both sections
+  kept), ff-merged; quick guards on merged main PASS.
+- **THE SWEEP FOR s557v COMES FROM s557x**: told (00:5x) to rebase over main after its gate and run one sweep there
+  (= s557e + s557v + s557x).  Then ONE merge gate: -215 = s557v, -216 = s557x.  To close then: #9181 #9182 #9140;
+  #9200 (+ #9290 #9291 if it fixed them).
+- Told s557s and s557y: main moved (s557e; s557v's `Pl::CLForm::rewrite` is the ONLY in-place rewrite of a form
+  and `Pl/t/form-rewrite-01.t` scans for others -- s557s's kept generators go through it); final sweep on a tip
+  rebased over it.
+- s557u: #9270 BUILT in its files (`f7209e0f5`: `Parser2::brace_name_of`, the one brace-name reader, accepted
+  only a lone name; it now asks `PExpr::word_subscript_of`); 11 guard rows; a 612-cell table queued.
+- IN FLIGHT (eight): s556z s557p r s u x y aa; s557v done, on local main.
