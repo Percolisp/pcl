@@ -1,0 +1,21 @@
+# s557q -- #9100 (ORDINARY, SILENT, old; found today by s557k): `f($c ? 1 : ($d ? 2 : (3)))` passes `ARRAY(0x1)` where perl passes 3; `print $x ? 1 : ($y ? 2 : (0))` prints an array too.  Label `s557q`, task ids 9190-9199, generation v2-26260.
+
+**Your frame is `briefs-and-rules-for-claude-subagents/s556/fix-frame-r1.md`: read it WHOLE first; everything in it is yours** -- with these changes: the box's MEMORY rules are the ones of `s556/resume-after-kill.md` "The frame" (the bullet "MEMORY IS THE LIMIT OF THIS BOX"; every probe through `~/pcl-agent-scratch/s513/probe.sh CMD`, ONE at a time; a leg through `HEAVY_BOUNDED=1 ~/pcl-agent-scratch/s513/heavy.sh s557q-NAME leg LOG CMD`, LOG before CMD; never an exclusive leg), you are a NEW batch in a fresh worktree, and main is named in your launch message.
+
+## The one member: #9100 (read the task WHOLE)
+
+    my ($x, $y) = (0, 0); sub f { scalar(@_) . ":@_" }
+    print f($x ? 1 : ($y ? 2 : (3))), "\n";      # perl 1:3     PCL 1:ARRAY(0x1)
+    print $x ? 1 : ($y ? 2 : (0)), "|\n";         # perl 0|      PCL ARRAY(0x1)|
+    # EMISSION: (p-if (p-== $x 1) 1 (vector (p-if (p-== $x 2) 2 (vector 0))))
+
+- **The task's reading (read, not proved -- prove it first):** `Pl/ExprToCL.pm` `_flat_list_operand_form` keeps the raw `(vector ...)` when `_list_operand_is_scalar` says every element is one scalar; that predicate accepts a ternary whose arm is `(ONE scalar)`, but in list context that arm is itself lowered to a `(vector ...)`, so the outer vector HOLDS an array.  **A detector and its lowering disagree about one shape**: the fix is at the place where they can be made to share ONE answer (rule 11; the standing rule "a detector, its rewriter and its promoter share ONE resolver") -- either the predicate asks the SAME function that decides how the arm is lowered, or the arm's lowering is told it stands where one scalar is wanted.  NOT a second whitelist entry beside the first.
+- **Count the paths first**: every caller of `_list_operand_is_scalar` and every lowering that can wrap a parenthesised single scalar in a vector (a paren list of one element as a ternary arm, as an `||` / `//` / `&&` operand, as a `do { }` tail, as the operand of `scalar`, nested twice `((3))`, inside `print`'s list, a call's argument list, a `return` list, a list assignment's right side, an array constructor `[ ... ]`, a hash constructor, `push`, `join`, `map`'s block tail).  ONE table, 40+ lines, perl / main / tree -- the lines main has right say where the working path is; `($y ? 2 : (3, 4))`, `(@a)`, `()` and the unparenthesised forms must NOT move.
+- **The weight of being wrong the other way**: an arm that really is a list (`(3, 4)`, `(@a)`, `(f())`, `(wantarray-sensitive call)`) must stay a list: `f($c ? (1) : (f2()))` with `f2` returning two values passes both -- a row each.
+- **It is a context question** (`docs/wantarray-context.md`, `docs/ctx-bind-fallback-analysis-s510.md`: read before touching a context decision; CLAUDE.md rule 8).
+- Guard rows in an existing `Pl/t` file of the area (where the comment above `_flat_list_operand_form` has its rows: grep the task id it cites), failing on main, compared by VALUE with perl.
+- **corpus-diff**: say which files move and why; a file that moves for another reason is a bug of the fix.
+- **Other batches in flight on `Pl/ExprToCL.pm`** and merging before you: s557d (the argument's place; it is on main or about to be), s557e (raw slots), s557m (the rename in literals), s557n (the term reducer's steps), s557h, s557p.  Rebase with `git -C "$W" -c rerere.enabled=false rebase main` and CHECK YOUR GENERATION LINE after every rebase.  Your sweep must hold every batch merged before you.
+- Bars as the frame says on your final rebased tip (FULL sweep, FULL gate, ir-conform, everyday on the second run, closed sets `--quick`) AND `tools/rosetta-corpus run` (ONE leg, NEW 0: a batch's own bars missed a regression today that only the held-out corpus saw).  Records: `docs/ir-spec.md` if it states when a list operand is one scalar, one line in `docs/DECIDED.md`, `## Session s557q` in `docs/session-log.md`.
+
+Final message SHORT, `TRAIN-READY: <sha>` first (or `NOT READY` / `QUESTION:`): the cause proved, the one place, the table's counts, the corpus-diff files, the bars with their numbers, what you did NOT do.
