@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "PRE-EXISTING (84cca80e0 the same), perl 5.40.3.  10 of the 18 `code' cells of s557x's table differ for it (map, grep/sort, do, a do with an if).\n\n    sub c { my @c = caller; print \"$_[0]: $c[2]\\n\"; 1 }\n    c(1, join(\"\", map { my $v = $_;\n       \"$v\" } 1, 2));       # line 2: perl 2, PCL 3\n\nperl leaves the block with LEAVE, which puts PL_curcop back.  PCL's block writes (p-line N) per statement and nobody restores.  A literal does since s557x: ExprToCL::_loc_saved puts (p-loc-save ...) around the code.  The same wrapper around an argument-position block whose lines differ from the statement's is the lead; measure the cost (two reads, a compare) on a map in a hot loop, and mind shapes other passes match (Pl/ClassicSort.pm).  Emission of every multi-line map / do block moves.",
+   "found_by" : "s557x (neighbour probe, the cell table of #9200)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "`is_deeply([ map { ...; ... } @x ], ...)' over several lines is ordinary test code: the failure is reported at the wrong line",
+   "id" : "9291",
+   "mechanism" : "location-caller-warnings",
+   "mechanism_reason" : "the emitted line register is not put back after a nested block",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: in plain CODE the line register is not restored after a block of several lines in the same statement -- `f(join \"\", map { a();\\n b() } @x)` calls f at the block's last line (perl: the statement's)",
+   "triage" : "in",
+   "triage_reason" : "caller / die lines are a promise of the supported subset since s543a"
+}

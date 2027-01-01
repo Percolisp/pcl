@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "PRE-EXISTING (84cca80e0 the same), perl 5.40.3: perl nulls the nextstate of a one-statement block (op_scope), so a call in it is made at the line of the enclosing statement; PCL writes (p-line N) for it.  Inside a STRING perl does give the block's line (there the cast block has one), and PCL agrees.\n\n    $_ = \"abc\"; s{b}{\n      join(\"\", map { c(1) } 1)\n    }e;                      # line 1: perl 1, PCL 2\n\nPCL's answer is the more exact one; it differs from perl.",
+   "found_by" : "s557x (neighbour probe, the cell table of #9200)",
+   "frequency" : "rare",
+   "frequency_reason" : "it shows only where a call in a one-statement block on a later line asks for its line; the answer is off by the few lines of one statement",
+   "id" : "9292",
+   "mechanism" : "location-caller-warnings",
+   "mechanism_reason" : "the line register of a one-statement block",
+   "status" : "pending",
+   "subject" : "a map / grep block of ONE statement on a later line than its statement writes its own line (perl: the statement's) -- `map {\\n f($_) } @x`, also inside an s///e replacement",
+   "triage" : "in",
+   "triage_reason" : "caller / die lines are a promise of the supported subset since s543a"
+}

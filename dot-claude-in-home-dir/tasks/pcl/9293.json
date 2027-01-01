@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "PRE-EXISTING (84cca80e0 the same), perl 5.40.3.\n\n    use feature 'signatures';\n    sub c { my @c = caller; print \"$_[0]: $c[2]\\n\"; \"\" }\n\n    sub f ($x = do { c(1); c(2); 1 }) { $x }  f();      # line 4: perl 4 4, PCL 1 1\n\nWHERE: Pl/Parser.pm _compile_default_expr parses the default's text with fragment_doc and no place.  Since s557x fragment_doc takes `at => [TOKEN, LINES]': hand it the signature token and the newlines before the default.  The text of a default has come through _signature_param_specs, which keeps no offset: that is the work.",
+   "found_by" : "s557x (neighbour probe, the cell table of #9200)",
+   "frequency" : "rare",
+   "frequency_reason" : "a block of several statements as a default is rare; known from a probe",
+   "id" : "9293",
+   "mechanism" : "location-caller-warnings",
+   "mechanism_reason" : "the emitted line register of a statement that stands in a fragment",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a statement of a block in a signature DEFAULT has its line in the default's text -- `sub f ($x = do { a(); b() })` on line 4 calls a at line 1",
+   "triage" : "in",
+   "triage_reason" : "caller / die lines are a promise of the supported subset since s543a"
+}

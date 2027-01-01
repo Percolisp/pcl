@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "PRE-EXISTING (84cca80e0 the same), perl 5.40.3.\n\n    sub c { my @c = caller; print \"$_[0]: $c[2]\\n\"; \"\" }\n    $x = \"a\n    @{[ c(1) ]}\";          # perl 3, PCL 2\n\nperl's `@{ }' / `${ }' in text is a block with a line of its own; the same for a here-doc (`<<E': the body's line), a pattern, a plain replacement.  PCL writes no (p-line) for a lone expression, so the register keeps the statement's.\nSINCE s557x the place is known (fragment_doc's `at', src_location): the fix is one (p-line N) in front of the expression when N is not the statement's line, and _loc_saved then restores.  It was left out on purpose: the brief of #9200 wanted a string without a statement block byte-identical.  Inside s///e CODE perl keeps the statement's line for a lone expression: do not write one there.",
+   "found_by" : "s557x (neighbour probe, the cell table of #9200)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "a here-doc template with `@{[ f() ]}' on a later line is ordinary; it shows when f croaks or asks caller",
+   "id" : "9290",
+   "mechanism" : "location-caller-warnings",
+   "mechanism_reason" : "no line is written for the expression of a cast block in text",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: one expression in a literal that spans lines reports the STATEMENT's line -- `\"a\\nb\\n@{[ f() ]}\"` on line 2 calls f at line 4 in perl, at line 2 in PCL",
+   "triage" : "in",
+   "triage_reason" : "caller / die lines are a promise of the supported subset since s543a"
+}
