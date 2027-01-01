@@ -4175,37 +4175,7 @@ sub _wrap_statement_modifier {
   if ($modifier eq 'for' || $modifier eq 'foreach') {
     $cl_modifier = 'foreach';
     # The list must be in LIST_CTX (= 1) so split() returns elements not count
-    # An all-single-scalar list takes the `(vector …)` shape at every k, not
-    # the run-time flattener — Parser.pm's _foreach_scalar_elements has the
-    # rule.  Same decision as the block-form site in Parser2, one resolver.
-    my @el = _foreach_scalar_elements(\@cond_parts);
-    my $cond_cl;
-    if (@el > 1) {
-      # Each element run is lowered exactly once; the whole list never is.
-      # Alias VERDICTS come off the untouched tokens BEFORE any lowering
-      # (PExpr's cleanup mutates them), then map onto the lowered elements
-      # by position — the sole-element rewrite, applied k times.
-      my @hd = map { [ _foreach_alias_rewrite($_) ] } @el;
-      my @forms;
-      for my $i (0 .. $#el) {
-        my $f = $self->_parse_expression($el[$i], $stmt, 1);
-        $f =~ s/^[ \t]+// if defined $f;
-        $f = _apply_alias_head($f, @{ $hd[$i] })
-          // die "foreach alias: element head "
-               . $hd[$i][0] . " not outermost in: $f\n"
-          if @{ $hd[$i] };
-        push @forms, $f;
-      }
-      $cond_cl = '(vector ' . join(' ', @forms) . ')';
-    }
-    else {
-      $cond_cl = $self->_parse_expression(\@cond_parts, $stmt, 1);
-      $cond_cl =~ s/^[ \t]+// if defined $cond_cl;
-      # `$_ = "w" for ($h{k})` aliases the live element exactly as the block
-      # form does — same rewrite, same helper (#263).
-      $cond_cl = _apply_foreach_alias_rewrite($cond_cl, \@cond_parts);
-      $cond_cl = "(vector $cond_cl)" if @el;
-    }
+    my $cond_cl = $self->_foreach_list_text(\@cond_parts, $stmt);
     return "(p-foreach (\$_ $cond_cl)$dyn_arg $expr_cl)";
   }
 
@@ -6773,8 +6743,8 @@ sub _process_c_style_for {
 
 # The wrappers a foreach LIST can arrive in, peeled down to the significant
 # tokens of its sole element.  ONE resolver, shared by every pass that reasons
-# about the list's shape: the alias rewrite below, the single-scalar wrap
-# (_foreach_single_scalar_p) and VarAnnotator's raw-slot veto.  The spelling
+# about the list's tokens: the run of bare arrays below and VarAnnotator's
+# raw-slot veto.  The spelling
 # decides the wrapper — the block form hands over the list's PPI::Statement
 # children, the statement-MODIFIER form hands over the parens themselves — and
 # when the passes disagreed about which wrappers to peel, the modifier spelling
@@ -6793,160 +6763,19 @@ sub _foreach_list_unwrap {
   return @sig;
 }
 
-# Apply the aliasing rewrite (if any) to an already-lowered foreach LIST
-# string.  The one place v1 turns the AST verdict into emission, so both v1
-# lowering sites — block form and statement modifier — go through it.
-sub _apply_foreach_alias_rewrite {
-  my ($list_cl, $list_parts) = @_;
-  my @hd = _foreach_alias_rewrite($list_parts);
-  return $list_cl unless @hd;
-  # A FAILED ANCHOR IS ALWAYS A COMPILER SELF-INCONSISTENCY, never a benign
-  # decline (ruled s371, task #274): _foreach_alias_rewrite predicted this head
-  # from the AST, so if the lowered text's outermost call is not that head then
-  # either (a) the verdict was right and the swap is being skipped — the write
-  # lands on a copy, which IS the #262/#263 silent-wrong — or (b) the verdict
-  # was wrong about the lowering, in which case boxing would be wrong too and
-  # the two functions disagree about the same tokens.  Both halves are bugs;
-  # neither may pass silently.  Same wording as the multi-element site.
-  return _apply_alias_head($list_cl, @hd)
-    // die "foreach alias: element head $hd[0] not outermost in: $list_cl\n";
+# The foreach LIST as text: each item as the place it is (the ONE reading,
+# ExprToCL::foreach_list_form; Parser2's block foreach asks it too).
+sub _foreach_list_text {
+  my ($self, $parts, $stmt) = @_;
+  my $form = $self->_parse_expression_form($parts, $stmt, 1, as_items => { written => sub { 0 } });
+  return Pl::CLForm::to_flat($form) =~ s/^[ \t]+//r;
 }
 
-# The ONE text head-swap for an already-lowered foreach element (the v1 seam's
-# counterpart to Parser2::_alias_box_form, which works on the CLForm tree).
-# ANCHORED at the outermost call, allowing the `(vector ` wrap that one site
-# applies before this runs and the other after.  The head the AST predicted
-# must BE the outermost one: if it is not, boxing some INNER call would hand
-# p-gethash a box where it expects a container — a silent wrong in place of a
-# missed alias — so a failed anchor returns undef and BOTH callers die on it
-# (s371: the k=1 and k>1 paths are the same rule, see the sole-element site).
-sub _apply_alias_head {
-  my ($list_cl, $from, $to) = @_;
-  return undef unless $list_cl =~ s/\A(\s*(?:\(vector\s+)?)\(\Q$from\E /$1($to /;
-  return $list_cl;
-}
-
-# If a foreach list is a single aliasable lvalue, return (FROM-HEAD, TO-HEAD) so
-# the caller can rewrite the generated call head to its box-returning form, making
-# the loop variable alias the live container (write-through).  Otherwise ().
-# Three shapes are recognised (AST-level, per the codegen-style preference —
-# inspect the PPI nodes, don't pattern-match the generated CL):
-#   - a magic-lvalue builtin call: substr(...) / pos(...) / vec(...)
-#     -> p-substr -> p-substr-lvalue-cell, etc.  (Word + argument-List)
-#   - a single hash/array ELEMENT of a NAMED container: $h{k} / $a[i]
-#     -> p-gethash -> p-gethash-box  /  p-aref -> p-aref-box  (Symbol + Subscript)
-#   - the same element THROUGH A REFERENCE: $r->{k} / $r->[i] / $$r{k} / $$r[i]
-#     -> p-gethash-deref -> p-gethash-deref-box  /  p-aref-deref -> …-deref-box
-#     (the two spellings lower to the same head, so one entry covers both)
-# The element shapes are matched as a two- or three-token TERM, which is also
-# what guards against multi-element lists like `for (substr(...), $y)`.
-# Slices (@a[...], @h{...}) and `values %h` are intentionally NOT handled here —
-# they flatten through the shared copy machinery; see docs/foreach-aliasing.md.
-# A list of SEVERAL elements is a known gap in both spellings (task #267): one
-# head swap cannot rewrite N element forms, and picking them apart needs the
-# per-element lowering the seam does not do.
-# The magic-lvalue builtin a foreach element IS, or undef (one predicate for
-# the head swap here and VarAnnotator's force-box of the scalar argument).
-# `substr(...)` / `pos(...)` / `vec(...)` is Word + argument-List.  The
-# PAREN-LESS call is the same element (#4308): `substr` and `vec` are list
-# operators, so `substr $s, 0, 1` swallows the rest of the element up to a
-# low-precedence `or` / `and` / `xor` (perl dies on a fifth argument), and
-# `pos` is a named unary that takes exactly one scalar (`pos $s`).  t/op/
-# magic.t builds every caret name through `for (substr $v, 0, 1) { $_ = ... }`.
-sub _magic_lvalue_call_head {
-  my ($sig) = @_;
-  return undef unless @$sig >= 2 && ref($sig->[0]) eq 'PPI::Token::Word';
-  my %head = (substr => 'p-substr', pos => 'p-pos', vec => 'p-vec');
-  my $name = $sig->[0]->content;
-  my $h = $head{$name} or return undef;
-  if (ref($sig->[1]) eq 'PPI::Structure::List') {
-    return @$sig == 2 ? $h : undef;
-  }
-  if ($name eq 'pos') {
-    return (@$sig == 2 && ref($sig->[1]) eq 'PPI::Token::Symbol'
-            && $sig->[1]->content =~ /^\$/) ? $h : undef;
-  }
-  return undef unless ref($sig->[1]) eq 'PPI::Token::Symbol'
-                   || ref($sig->[1]) eq 'PPI::Token::Magic';
-  for my $t (@{$sig}[1 .. $#$sig]) {
-    return undef if ref($t) eq 'PPI::Token::Operator'
-                 && $t->content =~ /^(?:or|and|xor|not)$/;
-  }
-  return $h;
-}
-
-sub _foreach_alias_rewrite {
-  my ($list_parts) = @_;
-  my @sig = _foreach_list_unwrap($list_parts);
-  return () unless @sig;
-
-  # Magic-lvalue builtin call: Word + argument-List, or the PAREN-LESS call.
-  my $mh = _magic_lvalue_call_head(\@sig);
-  return ($mh, "$mh-lvalue-cell") if $mh;
-
-  # Otherwise: any SINGLE-SCALAR term that ENDS in a subscript is an element
-  # access, whatever its spelling — `$h{k}`, `$r->{k}`, `$$r{k}`, `${$r}{k}`,
-  # `$h{a}{b}`, `$r->{a}[0]`, `$a[0][1]`.  The term shape is the sibling
-  # predicate's decision (one resolver), so anything it rejects — a slice, a
-  # bare `$x`, `\@a` — never reaches here.
-  return () unless ref($sig[-1]) eq 'PPI::Structure::Subscript'
-                && _foreach_single_scalar_p(\@sig);
-  # Which HEAD the outermost access emitted follows from what it reads FROM:
-  # a scalar REFERENCE (`$r->{k}` / `$$r{k}` / `${$r}{k}`) lowers to the
-  # -deref head, a named container or an intermediate value (any chain of two
-  # or more subscripts, whose base is the previous access's VALUE) to the
-  # plain one.  Only the LAST bracket picks hash vs array.
-  my $nsub = grep { ref($_) eq 'PPI::Structure::Subscript' } @sig;
-  my $through_ref =
-       (ref($sig[0]) eq 'PPI::Token::Cast' && $sig[0]->content eq '$')
-    || (@sig > 1 && ref($sig[1]) eq 'PPI::Token::Operator'
-        && $sig[1]->content eq '->');
-  my $suffix = ($nsub == 1 && $through_ref) ? '-deref' : '';
-  my $sub = $sig[-1]->content;
-  return ("p-gethash$suffix", "p-gethash$suffix-box") if $sub =~ /^\{/;
-  return ("p-aref$suffix",    "p-aref$suffix-box")    if $sub =~ /^\[/;
-  return ();
-}
-
-# The foreach LIST split into its DEPTH-0 elements, but ONLY when EVERY one of
-# them is a single-scalar operand (_foreach_single_scalar_p).  Returns the list
-# of significant-token runs (one arrayref per element), or () when the list does
-# not qualify — a mixed list (`for ($x, @a)`), a `$x or $y` expression, a
-# call-shaped element, an empty slot from a trailing comma.
-#
-# WHY the whole list and not just the sole element: the N=1 rule below IS the
-# N=k rule (ruled s369).  A list whose every element is a single scalar has a
-# STATICALLY known length k — perl-side flattening is impossible — so
-# `(p-flatten-args (list …))` and `(vector E1 … Ek)` are extensionally identical
-# on this population, and only the vector form can carry BOXES (a box handed to
-# p-flatten-args is indistinguishable from an @array box and gets spread: the
-# #262/#263 silent-wrong, one level up).  Callers therefore switch the wrapper
-# for the whole list, never per element.
-#
-# The split is the SHARED low-precedence one (#140/#138,
-# Pl::PExpr::TokenUtils::lowprec_idx) — never a private comma scan.  It also
-# splits `=>`, which is right here: `for ($a => $b)` is a two-element list.  An
-# `or`/`and`/`xor` at depth 0 means the parens hold ONE expression, not a list,
-# and the run declines (as it does today — the operator is not a `->`).
-#
-# PAIRED WITH Pl::VarAnnotator::_ev_foreach_alias_list, which walks the same
-# list for commas a second time (deliberately TWO walks, ruled s371 §3 — read
-# that comment too before touching either).  The invariant that makes two
-# walks safe:
-#   (a) On every list that QUALIFIES here — only `,`/`=>` at depth 0, both
-#       walkers fed the same _foreach_list_unwrap output — the two walks
-#       partition the tokens IDENTICALLY, so the hazard shape (this function
-#       hands out a vector + boxes while the veto missed a raw `$name` slot)
-#       cannot occur.
-#   (b) On lists that do NOT qualify the veto is deliberately a SUPERSET: it
-#       keeps splitting past `or`/`and`/`xor` and vetoes slots this function
-#       rejected, because `for ($x, @a)` still aliases `$x` through
-#       p-flatten-args.  A superset is the only safe direction for a veto.
-# A THIRD comma walk in this family reopens the shared-primitive question.
-# The foreach list's DEPTH-0 comma elements, or () when it is not a plain
-# comma list.  ONE splitter (rule 11): the scalar-element resolver below and
-# the bare-array-run resolver beside it differ only in the PER-ELEMENT test,
-# and a second copy of this loop is how the two would drift.
+# The foreach list's DEPTH-0 comma elements, or () when it is not a plain comma
+# list, split by the SHARED low-precedence splitter (#140/#138,
+# Pl::PExpr::TokenUtils::lowprec_idx).  For the run of bare arrays below, a
+# question about the SPELLING; what place an item is says the tree
+# (ExprToCL::foreach_list_form).
 sub _foreach_split_elements {
   my ($list_parts) = @_;
   my @sig = _foreach_list_unwrap($list_parts);
@@ -6962,32 +6791,6 @@ sub _foreach_split_elements {
   }
   push @elems, [ @sig[$from .. $#sig] ];
   return @elems;
-}
-
-sub _foreach_scalar_elements {
-  my ($list_parts) = @_;
-  my @elems = _foreach_split_elements($list_parts) or return ();
-  for my $e (@elems) {
-    return () unless @$e
-      && (_foreach_single_scalar_p($e)
-          || (@elems > 1 && _foreach_magic_call_elem_p($e)));
-  }
-  return @elems;
-}
-
-# A magic-lvalue CALL as one element of a SEVERAL-element foreach list (#4581):
-# `substr(...)` / `vec(...)` / `pos(...)` / `pos $x` is exactly ONE value, so
-# the list keeps its static length and each element gets its write-through
-# cell from the per-element alias rewrite, as the sole element does (the k=1
-# rule IS the k=k rule, s369).  The PAREN-LESS `substr $s, 0, 1` / `vec ...`
-# is a list operator that swallows the rest of the list, so the comma split
-# does not see its elements and the list declines (the flattener, as before).
-# The SOLE call keeps the whole-list lowering and its alias swap, unchanged:
-# a cell needs no `(vector …)` wrap -- it never holds a vector to spread.
-sub _foreach_magic_call_elem_p {
-  my ($e) = @_;
-  return 0 unless _magic_lvalue_call_head($e);
-  return ref($e->[1]) eq 'PPI::Structure::List' || $e->[0]->content eq 'pos';
 }
 
 # `for my $x (@a, @b)` — the ORDERED array names when the foreach list is
@@ -7035,94 +6838,6 @@ sub _foreach_bare_arrays {
     push @names, $c;
   }
   return @names;
-}
-
-# Is this foreach LIST exactly ONE SCALAR-valued operand — `$x`, `$h{k}`,
-# `$$r`, `${$r}`, `$obj->{k}`?
-#
-# perl flattens a foreach list, but a SCALAR contributes exactly one element
-# even when it holds an ARRAY or HASH ref.  PCL's box model cannot tell those
-# apart at RUNTIME: `\@a` and `[1,2]` are both "a p-box wrapping a vector",
-# which is also how an @array box arrives, and there is no ref-kind slot
-# (rejected by measurement, ruled s335).  So `%p-flatten-for-list` spread the
-# REFERENT: `for ($r) {…}` ran once per element of @$r (probed s361 against
-# perl: 3 iterations instead of 1, and the loop var was an element, not the
-# ref — a silent wrong for a common idiom).  Since s543e (#1955) the runtime
-# takes a BOX as one element (an aggregate VALUE is never boxed), which also
-# fixes the shapes no sigil can see (`for (mk())`); this rule stays as the
-# statically-sized emission.
-#
-# The EMITTER knows the sigil, so the decision belongs here — and the fix is
-# to route the single scalar through the SAME `(vector …)` shape a
-# multi-element list already uses (`for ($r, $h)` was always correct).  Only
-# unambiguously-one-value shapes qualify: a `$`-cast run, a `$`-sigil Symbol
-# or `${…}` block primary, then subscripts / `->` subscripts.  A `->` WORD is
-# a method call (may return a list) and a bare `@`/`%` symbol is a real list —
-# both decline, keeping today's behaviour.
-sub _foreach_single_scalar_p {
-  my ($list_parts) = @_;
-  # A sole element arrives wrapped: PPI::Statement (block form) or the
-  # parens themselves (statement-modifier form, `EXPR for ($r)`).
-  my @sig = _foreach_list_unwrap($list_parts);
-  return 0 unless @sig;
-
-  my $i = 0;
-  my $casts = 0;
-  # A LEADING `\` makes the whole thing one reference — `\@a`, `\%h`, `\&f`
-  # are single scalars.  (`\(@a)` is perl's DISTRIBUTED form, a list of refs;
-  # it declines below because its primary is a List, not a Symbol.)
-  my $refcast = 0;
-  if ($i < @sig && ref($sig[$i]) eq 'PPI::Token::Cast'
-      && $sig[$i]->content eq '\\') {
-    $refcast = 1;
-    $i++;
-  }
-  while ($i < @sig && ref($sig[$i]) eq 'PPI::Token::Cast') {
-    return 0 unless $sig[$i]->content eq '$';   # @$r / %$r are real lists
-    $casts++;
-    $i++;
-  }
-  return 0 unless $i < @sig;
-  my $prim = $sig[$i];
-  # isa, not ref-eq: `$_[0]` (@_'s element, #4086) starts with a
-  # PPI::Token::Magic `$_`, a Symbol subclass -- an exact-class test sent
-  # `for ($_[0]) { s/// }` down the copying flattener.
-  if ($prim->isa('PPI::Token::Symbol')) {
-    # Without a cast the sigil must be '$'; after a '$' cast the symbol is
-    # the ref being dereferenced ($$r), and after `\` any sigil is fine
-    # (the reference, not the aggregate, is the value).
-    return 0 unless $casts || $refcast || $prim->content =~ /^\$/;
-  } elsif (ref($prim) eq 'PPI::Structure::Block') {
-    return 0 unless $casts || $refcast;         # only as ${ EXPR } / \{…}
-  } elsif (ref($prim) eq 'PPI::Structure::Constructor') {
-    # An ANONYMOUS constructor — `[LIST]` or `{LIST}` — is exactly ONE value,
-    # a reference, and the sigil-free spelling is the one the k>1 path has
-    # always got right (`for ([1],[2])` iterates twice).  At k=1 the missing
-    # arm sent the constructor through the run-time flattener, which cannot
-    # tell a box wrapping a vector from an @array box, so `for ([1,2]) {…}`
-    # ran ONCE PER ELEMENT with `$_` bound to the element (task #1954).
-    # A `$`-cast in front (`${[…]}`) is a deref, not a single value.
-    return 0 if $casts;
-  } else {
-    return 0;
-  }
-  $i++;
-  # `\@a[0,1]` / `\@h{a,b}` are SLICES — perl distributes the ref over the
-  # elements, so they are lists.  A `\`-cast term takes no postfix here.
-  return 0 if $refcast && $i < @sig;
-
-  while ($i < @sig) {
-    if (ref($sig[$i]) eq 'PPI::Structure::Subscript') { $i++; next }
-    if (ref($sig[$i]) eq 'PPI::Token::Operator'
-        && $sig[$i]->content eq '->'
-        && $i + 1 < @sig
-        && ref($sig[$i + 1]) eq 'PPI::Structure::Subscript') {
-      $i += 2;
-      next;
-    }
-    return 0;
-  }
-  return 1;
 }
 
 # Process foreach-style loop: for/foreach VAR (LIST) { }
@@ -7186,7 +6901,7 @@ sub _process_foreach_loop {
   }
 
   my $list_cl = @list_parts
-    ? ($self->_parse_expression(\@list_parts, $stmt, 1) // "(list)")  # 1 = LIST_CTX
+    ? $self->_foreach_list_text(\@list_parts, $stmt)
     : "(list)";
 
   # Convert (progn ...) to (vector ...) for foreach list context
@@ -7200,18 +6915,6 @@ sub _process_foreach_loop {
   if ($list_cl !~ /^\s*\(/ && $list_cl !~ /^[@%]/) {
     $list_cl = "(vector $list_cl)";
   }
-
-  # foreach-aliasing of a single lvalue: `for (substr($x,1,3)) { $_ = ... }` or
-  # `for ($h{k}) { $_ = ... }` must bind $_ to the live lvalue (substr window /
-  # hash or array slot) so writing $_ writes through — matching how `for (@a) {
-  # $_ = ... }` aliases array elements.  A plain rvalue form ((p-substr ...) /
-  # (p-gethash ...)) yields a VALUE in a fresh box, so the write is lost.  Detect
-  # the shape at the AST level and rewrite the (one) generated call head to its
-  # box-returning form; %p-flatten-for-list keeps the single box and p-foreach
-  # binds $_ to it.  The outer call appears before its args, so the first
-  # occurrence is the right one; the trailing space avoids matching e.g.
-  # (p-substr-ref / (p-gethash-box .
-  $list_cl = _apply_foreach_alias_rewrite($list_cl, \@list_parts);
 
   # Build label argument if present
   my $label_arg = $label ? ' :label ' . cl_sym($label) : "";
@@ -12784,6 +12487,8 @@ sub _parse_expression_form {
   # emitter's ONE key rule (_hash_key_form, #3865 / #4062) -- the structured
   # `local $h{KEY}` (s533c) asks it, as _parse_expression_internal's AS_KEY does.
   my $as_key = delete $opt{as_key};
+  # as_items: the expression is a foreach's LIST (ExprToCL::foreach_list_form).
+  my $as_items = delete $opt{as_items};
   # keep: a slot for the generator and the root node (Parser2::_note_tail_expr)
   my $keep = delete $opt{keep};
 
@@ -12793,7 +12498,9 @@ sub _parse_expression_form {
     my ($node_id) = $expr_o->parse_expr_to_tree($parts);
     $expr_o->annotate_contexts($node_id, $context);
     my $gen = $self->_expr_generator($expr_o, %opt);
-    $form = $as_key ? $gen->_hash_key_form($node_id) : $gen->gen_node_form($node_id);
+    $form = $as_key   ? $gen->_hash_key_form($node_id)
+          : $as_items ? $gen->foreach_list_form($node_id, $as_items->{written})
+          :             $gen->gen_node_form($node_id);
     $$keep = [$gen, $node_id] if $keep;
   };
 

@@ -186,15 +186,6 @@ test_cl('a ref element stays ONE iteration, not spread (#267 inverse)',
     q{my $r=[1,2,3]; my $s=[4,5]; my $n=0; for ($r, $s) { $n++ } print "$n\n";},
     "2\n");
 
-# --- #274 (s371 §2): the ANCHOR contract both callers now die on.
-# _apply_alias_head swaps the head only when the head the AST predicted IS the
-# outermost call in the emission (the `(vector ` wrap either site may add is
-# allowed).  Anything else returns undef, and BOTH callers — k=1 and k>1 — turn
-# that undef into a die, because a failed anchor is always a compiler
-# self-inconsistency: either the verdict was right and the write silently lands
-# on a copy (the #262/#263 silent-wrong), or the verdict and the lowering
-# disagree about the same tokens.  These two rows pin the undef half; the die
-# half is one line at each caller.  Pure perl — no SBCL, no transpile.
 # --- #1954: an ANONYMOUS CONSTRUCTOR in the foreach list is ONE value.
 # `[LIST]` / `{LIST}` are references, and the sigil is compile-time knowledge,
 # exactly as for `$x` / `$$r` above.  Before the fix a one-element list holding
@@ -304,13 +295,16 @@ test_cl('a TERNARY as a foreach / map / grep item is the element its chosen arm 
     my @r = map { defined $_ ? 1 : 0 } $c ? $h{zz} : $h{yy}; @r = (@r, map { $_ } $c ? @a : ()); print "3 @r ", join(",", sort keys %h), "\n";},
     "1 2 2 1f 2g\n2 2m 2v 1fm 2gv\n3 0 1fm 2gv j,k,zz\n");
 
+# --- #274: NO ITEM IS SILENTLY COPIED.  A foreach list's item is written from
+# its place record by a table (ExprToCL::place_form); a kind of place the table
+# has no cell for dies, it never falls back to the value.  (Until s557s the
+# token scan predicted a call head and the emitted text had to begin with it.)
 {
   local @INC = ($project_root, @INC);   # the compiler modules, not the shims
-  require Pl::Parser;
-  is(Pl::Parser::_apply_alias_head('(p-aref $a 0)', 'p-gethash', 'p-gethash-box'),
-     undef, 'a head that is not outermost returns undef (#274 anchor contract)');
-  is(Pl::Parser::_apply_alias_head('(vector (p-gethash %h "k"))',
-                                   'p-gethash', 'p-gethash-box'),
-     '(vector (p-gethash-box %h "k"))',
-     'the outermost head swaps through a (vector …) wrap (#274)');
+  require Pl::ExprToCL;
+  is(eval { Pl::ExprToCL->place_form({ kind => 'nosuch', via => [] }, 'item'); 1 }, undef,
+     'an item of a kind the table does not hold is refused (#274)');
+  like($@, qr/no cell for a place of kind 'nosuch' and the need 'item'/, '... by name');
+  is_deeply([grep { !$Pl::ExprToCL::PLACE_FORM{$_}{item} } keys %Pl::ExprToCL::PLACE_FORM], [],
+     'and every kind has its cell for an item');
 }

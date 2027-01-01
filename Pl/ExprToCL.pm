@@ -2775,6 +2775,10 @@ sub _is_glob_slot_node {
 #                `writes_args', the resolver that also boxes a caller's variable):
 #                an element behind a reference or an operator is its value, which
 #                costs no cell in the container
+#   item         an item of a foreach list
+#   item_below   the same below an operator that hands it on, in a loop that writes
+#   item_macro   an item of a map / grep / sort list: the read; the run time's
+#                macro finds the place in the form (%p-aliasing-slice-form)
 # and ONE: 1 in a `$' prototype slot, which imposes scalar CONTEXT and nothing
 # else (#2860): one scalar place stands there as it is, anything else is read
 # through p-scalar.
@@ -2800,7 +2804,15 @@ our %PLACE_FORM = (
   const   => { alias => 'copy' },
   value   => { alias => 'copy' },               # scalar(LIST) too, where perl hands on the last one: #9020
 );
-for my $row (values %PLACE_FORM) { $row->{$_} //= $row->{alias} for qw(alias_ro alias_fixed) }
+for my $row (values %PLACE_FORM) {
+  $row->{$_} //= $row->{alias} for qw(alias_ro alias_fixed);
+  $row->{item_macro} = { form => \&_place_as_written, gap => ['#7072 found by the run time'] };
+  $row->{$_} = $row->{item_macro} for qw(item item_below);
+}
+$PLACE_FORM{elem}{item}       = \&_place_elem_box;
+$PLACE_FORM{$_}{item_below}   = \&_place_item_cell for qw(elem lslice);
+$PLACE_FORM{magic}{item}      = \&_place_magic_cell;
+$PLACE_FORM{$_}{item_below}   = \&_place_handed_on for qw(ternary either call);
 
 sub place_form {
   my ($self, $p, $need, $one) = @_;
@@ -2863,6 +2875,34 @@ sub _place_scalar {
 }
 
 sub _place_elem_cell { my ($self, $p) = @_; return $self->_place_under($p, 'argbox') }
+
+# The element's box itself: a foreach creates a missing element as its list is
+# built (perl's OP_GREPSTART).  The head of the READ is changed, so the container
+# chain above it stays as a read has it.
+sub _place_elem_box {
+  my ($self, $p) = @_;
+  my $form = $self->_place_as_written($p);
+  return $self->_one_scalar_item_p($p) ? _write_through_form($form) : $form;
+}
+
+sub _place_as_written { my ($self, $p) = @_; return $self->gen_node_form($p->{top}) }
+
+# ... below an operator: the lazy cell.
+sub _place_item_cell {
+  my ($self, $p) = @_;
+  my $form = $self->_place_as_written($p);
+  my $box  = grep({ $_ eq 'scalar' || $_ eq 'comma' } @{ $p->{via} }) ? undef : _write_through_form($form);
+  return $form if !$box || $box->[0] !~ /-box\z/;
+  return [$box->[0] =~ s/-box\z/-argbox/r, @{$box}[1 .. $#$box]];
+}
+
+# An operator that hands its operands on, in a foreach list whose body writes.
+sub _place_handed_on {
+  my ($self, $p, $need, $one) = @_;
+  my @ids = $p->{kind} eq 'call' ? ($p->{fn} // '') =~ /\A(?:sort|reverse)\z/ ? @{ $p->{args} } : () : @{ $p->{arms} };
+  return $self->_place_as_written($p) if !@ids || !_bare_item_p($p);
+  return $self->_place_arms($p, 'item_below', 0, @ids);
+}
 
 sub _place_elem_cell_ro {
   my ($self, $p) = @_;
@@ -2992,6 +3032,42 @@ sub _user_arg_form {
   my ($self, $kid, $callee) = @_;
   return $self->place_form($self->_place_of($kid), $self->_arg_need($callee));
 }
+
+# A foreach's LIST, from its root node.  A list whose every item is ONE scalar has
+# a length the compiler knows and is `(vector ITEM ...)'; anything else is
+# flattened as it runs.  WRITTEN->(): does the body write the loop variable?
+sub foreach_list_form {
+  my ($self, $id, $written) = @_;
+  my $p = $self->_place_of($id);
+  my @item = $p->{kind} eq 'list' ? map { $self->_place_of($_) } @{ $p->{items} } : ($p);
+  my $one = @item && !grep { !$self->_one_scalar_item_p($_) && !(@item > 1 && $_->{kind} eq 'magic' && !$_->{many}) } @item;
+  return ['vector', map { $self->place_form($_, 'item') } @item] if $one;
+  return $self->gen_node_form($id) if @item != 1;
+  return $self->place_form($p, $p->{kind} =~ /\A(?:ternary|either|call)\z/ && $written->() ? 'item_below' : 'item');
+}
+
+# Is the item P exactly one scalar by its shape: a `$' variable, an element or a
+# dereference that starts at a variable, a reference `\X', `[...]', `{...}'?
+sub _one_scalar_item_p {
+  my ($self, $p) = @_;
+  return 0 if !_bare_item_p($p);
+  my $elem = $p->{kind} eq 'elem';
+  $p = $self->_place_of($p->{base}) while $p->{kind} eq 'elem';
+  my $k = $p->{kind};
+  return 1 if $k eq 'scalar' || $k eq 'deref' && $p->{sigil} eq '$' || $elem && $k eq 'agg';
+  my $n = $self->expr_o->get_a_node($p->{id});
+  return 0 if $elem || $k ne 'value' || !$self->expr_o->is_internal_node_type($n);
+  return 1 if $n->{type} eq 'arr_init' || $n->{type} eq 'hash_init';
+  return 0 if $n->{type} ne 'prefix_op';
+  my $kid = $self->expr_o->get_node_children($p->{id});
+  return 0 if $self->expr_o->get_a_node($kid->[0])->content ne '\\';
+  my $o = $self->_place_of($kid->[1]);
+  return 0 if @{ $o->{via} };
+  return $o->{kind} eq 'deref' ? $o->{sigil} eq '$' : ref($self->expr_o->get_a_node($o->{id})) =~ /\APPI::Token::(?:Symbol|Magic)\z/;
+}
+
+# The item itself: nothing but parentheses stand around it.
+sub _bare_item_p { my ($p) = @_; return !grep { $_ ne 'paren' } @{ $p->{via} } }
 
 # Does FORM, the argument P as NEED renders it, stand in a `$' slot as it is?
 sub _is_one_scalar {
@@ -3640,7 +3716,7 @@ sub gen_funcall_form {
                           $first_arg_node->{type} eq 'anon_sub');
     if (!$is_lambda_form) {
       my $expr_form = $self->gen_node_form($kids->[1]);
-      my @rest = map { $self->gen_node_form($kids->[$_]) } 2 .. $#$kids;
+      my @rest = map { $self->place_form($self->_place_of($kids->[$_]), 'item_macro') } 2 .. $#$kids;
       # each element's EXPR is a match scope, as the block form's body is
       # (#684; Pl::Parser2::_match_scoped's gate)
       $expr_form = ['p-match-scope', $expr_form]
@@ -3942,6 +4018,7 @@ sub gen_funcall_form {
     local $self->{_hash_walk_operand} = $kid if $func_name =~ /^(?:CORE::)?(?:keys|values|each)\z/;
     my $arg = defined $dup_src ? $dup_src
             : $place           ? $self->place_form($place, $need, $impose_scalar)
+            : $i > 1 && $cl_func =~ /\Ap-(?:map|grep|sort)\z/ ? $self->place_form($self->_place_of($kid), 'item_macro')
             :                    $self->gen_node_form($kid);
     $self->lvalue_context($saved_lvalue);
     # A CORE builtin's `$` slot (its prototype: core_arg_context, the reading

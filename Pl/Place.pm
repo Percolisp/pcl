@@ -34,7 +34,7 @@ package Pl::Place;
 #           incdec    `++T' `--T' (target)
 #           decl      `my' `our' `state' `local' as an operator (target)
 #           do        `do { }'
-#           call      a sub, method or code call, and every builtin not above
+#           call      a sub, method or code call, and every builtin not above (fn, args)
 #           const     a literal (plain 0: a number with a point, a radix, an exponent)
 #           value     an operator that answers a temporary
 #   top     the node asked about
@@ -146,7 +146,7 @@ sub _funcall {
     my $b = $xo->get_a_node($k->[1]);
     return { kind => 'do', many => 1, block => $k->[1] } if $xo->is_internal_node_type($b) && $b->{block_arg};
   }
-  return { kind => 'call', fn => $nm, many => 1 };
+  return { kind => 'call', fn => $nm, many => 1, args => [@$k[1 .. $#$k]] };
 }
 
 sub _operator {

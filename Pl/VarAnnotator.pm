@@ -1749,24 +1749,12 @@ sub _if_cond_uctx {
 # it (probed s361 against perl: `alias=orig`, perl says `alias=written`).  Veto
 # the raw slot of every bare `$name` operand — an element or a deref (`$h{k}`,
 # `$$r`) needs nothing here, it already arrives as a live box.  BOTH lowering
-# sites build the list the same way (see Pl::Parser::_foreach_single_scalar_p
-# for the one-operand wrap), so both must veto the same way.
+# sites build the list the same way (ExprToCL::foreach_list_form), so both must veto the same way.
 #
-# PAIRED WITH Pl::Parser::_foreach_scalar_elements, the qualifier that decides
-# the `(vector …)` wrapper and walks the same list for commas with the SHARED
-# #138 splitter.  Two walks in one family is deliberate (ruled s371 §3 — read
-# that function's comment too before touching either):
-#   (a) On every list that QUALIFIES there — only `,`/`=>` at depth 0, both
-#       walkers fed the same _foreach_list_unwrap output — the two walks
-#       partition the tokens IDENTICALLY, so a qualifying list can never get
-#       the vector + boxes while this veto missed one of its raw `$name` slots.
-#   (b) This veto is deliberately a SUPERSET on lists that do NOT qualify: it
-#       keeps splitting past `or`/`and`/`xor` (where the qualifier declines the
-#       whole list) and vetoes slots the qualifier rejected, because
-#       `for ($x, @a)` still aliases `$x` through p-flatten-args.  A superset
-#       is the only safe direction for a veto — routing this through the
-#       qualifier would silently drop those vetoes.
-# A THIRD comma walk in this family reopens the shared-primitive question.
+# This veto is a SUPERSET of what the list's emission needs (ExprToCL::
+# foreach_list_form reads the tree): it splits past `or' / `and' / `xor', and
+# `for ($x, @a)' vetoes `$x', which p-flatten-args still aliases.  A superset is
+# the only safe direction for a veto.
 # A magic-lvalue foreach alias — `for (substr($x,…))` / pos / vec — binds the
 # loop var to a write-through cell (p-substr-lvalue-cell), so a write to the
 # loop var mutates the SCALAR ARG $x.  VarAnnotator otherwise sees no write to
@@ -1775,13 +1763,42 @@ sub _if_cond_uctx {
 # slot walk of _ev_foreach_alias_list below, for every spelling: the sole
 # element (the paren-less `substr $x, …` included, #4308), one of several
 # single values (#4581), one element of a list the flattener spreads (#4684:
-# the runtime's %p-aliasing-slice-form gives that one its cell).  The call is
-# the predicate the lowering's head swap asks
-# (Pl::Parser::_magic_lvalue_call_head); its target is the first Symbol
+# the runtime's %p-aliasing-slice-form gives that one its cell).  The call's
+# target is the first Symbol
 # inside the parens, or the token right after the Word.
+# Is this slot a magic-lvalue call?  (The list itself is written from the tree:
+# ExprToCL::foreach_list_form.)
+# `substr(...)` / `pos(...)` / `vec(...)` is Word + argument-List.  The
+# PAREN-LESS call is the same element (#4308): `substr` and `vec` are list
+# operators, so `substr $s, 0, 1` swallows the rest of the element up to a
+# low-precedence `or` / `and` / `xor` (perl dies on a fifth argument), and
+# `pos` is a named unary that takes exactly one scalar (`pos $s`).  t/op/
+# magic.t builds every caret name through `for (substr $v, 0, 1) { $_ = ... }`.
+sub _magic_lvalue_call_head {
+  my ($sig) = @_;
+  return undef unless @$sig >= 2 && ref($sig->[0]) eq 'PPI::Token::Word';
+  my %head = (substr => 'p-substr', pos => 'p-pos', vec => 'p-vec');
+  my $name = $sig->[0]->content;
+  my $h = $head{$name} or return undef;
+  if (ref($sig->[1]) eq 'PPI::Structure::List') {
+    return @$sig == 2 ? $h : undef;
+  }
+  if ($name eq 'pos') {
+    return (@$sig == 2 && ref($sig->[1]) eq 'PPI::Token::Symbol'
+            && $sig->[1]->content =~ /^\$/) ? $h : undef;
+  }
+  return undef unless ref($sig->[1]) eq 'PPI::Token::Symbol'
+                   || ref($sig->[1]) eq 'PPI::Token::Magic';
+  for my $t (@{$sig}[1 .. $#$sig]) {
+    return undef if ref($t) eq 'PPI::Token::Operator'
+                 && $t->content =~ /^(?:or|and|xor|not)$/;
+  }
+  return $h;
+}
+
 sub _ev_foreach_magic_slot {
   my ($ctx, $slot) = @_;
-  return unless Pl::Parser::_magic_lvalue_call_head($slot);
+  return unless _magic_lvalue_call_head($slot);
   my $inner = $slot->[1]->isa('PPI::Structure::List') ? $slot->[1] : undef;
   my $arg = $inner ? $inner->find_first('PPI::Token::Symbol')
           : $slot->[1]->isa('PPI::Token::Symbol') ? $slot->[1] : undef;

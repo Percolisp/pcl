@@ -154,8 +154,8 @@ my %ALLOWED = (
   'Pl/ExprToCL.pm'                  => [39, 31],
   'Pl/Manifest.pm'                  => [6, 1],
   'Pl/PExpr/StringInterpolation.pm' => [2, 0],
-  'Pl/Parser.pm'                    => [0, 4],
-  'Pl/Parser2.pm'                   => [0, 11],
+  'Pl/Parser.pm'                    => [0, 2],
+  'Pl/Parser2.pm'                   => [0, 10],
   'Pl/VarAnnotator.pm'              => [9, 0],
 );
 sub code_lines {

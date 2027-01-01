@@ -14416,19 +14416,6 @@ sub _lower_foreach_stmt {
   my $cl_name = Pl::ExprToCL::qualified_var_to_cl($name, $self->environment);
   # The LIST is evaluated in the OUTER scope (the loop var is not yet bound).
   my @list_parts = @{ $c->{list_parts} };
-  # A single aliasable lvalue ELEMENT (`for ($a[i])`, `for ($h{k})`) must bind
-  # the loop var to a box that WRITES THROUGH to the live container.
-  # _foreach_alias_rewrite gives (FROM-HEAD, TO-HEAD), AST-guarded on the
-  # sole-element shape; swap the lowered element's call head to its box-
-  # returning form (v1's mechanism, docs/foreach-aliasing.md).  The container
-  # (%h/@a) is already a box, so no extra VarAnnotator work is needed.
-  #
-  # The MAGIC-lvalue shape (`for (substr($s,..))` / pos / vec) additionally
-  # needs the scalar arg force-boxed and is used only by substr.t — which also
-  # over-taxes the compiler's default heap through the per-statement void-wrap
-  # (a v2-wide issue, CLAUDE.md #8 / s285).  Keep it gated to v1 until both are
-  # addressed (E2 void-wrap hoist).
-  my @alias_hd = Pl::Parser::_foreach_alias_rewrite(\@list_parts);
   # A list that is EXACTLY one range (`for $v (A..B)`) lowers to the
   # counting-loop macro p-foreach-range: endpoints evaluated once, numeric
   # ranges never materialize the vector (perl's own foreach-range
@@ -14452,7 +14439,7 @@ sub _lower_foreach_stmt {
   # emission off (task #1213).  The SPLIT is a pure shape test over the
   # untouched tokens; only the lowering below is destructive, and that stays
   # behind the gate.
-  my @range = @alias_hd ? () : _foreach_range_split(\@list_parts);
+  my @range = _foreach_range_split(\@list_parts);
   my $range_fact = @range ? 1 : 0;
   @range = () unless Pl::Passes::enabled('foreach-range');
   if (@range) {
@@ -14484,46 +14471,9 @@ sub _lower_foreach_stmt {
   }
   my $list_form;
   unless (defined $to_form) {
-    # A list whose every DEPTH-0 element is a single SCALAR operand has a
-    # statically known length, so it must not go through the run-time
-    # flattener: until s543e (#1955) %p-flatten-for-list took a box wrapping
-    # a vector for an @array box and spread the referent (`for ($r)` ran
-    # once per element of @$r; a box is now ONE element).  The sigil is compile-time
-    # knowledge — emit the `(vector …)` shape instead, which keeps each
-    # box as one element (so `for ($x) { $_ = 1 }` writes through).  Same
-    # rule at k=1 and k>1; resolver + rationale:
-    # Pl::Parser::_foreach_scalar_elements.
-    my @el = Pl::Parser::_foreach_scalar_elements(\@list_parts);
-    if (@el > 1) {
-      # Each element's token run is lowered EXACTLY ONCE and the whole
-      # list never is — PExpr's cleanup mutates the shared tokens
-      # destructively (same discipline as the range split above).  The
-      # alias VERDICTS are therefore taken over the untouched tokens,
-      # BEFORE any lowering runs; the head swap then maps onto the lowered
-      # elements BY POSITION.  This is the sole-element rewrite applied per
-      # element — one verdict function, one head-swapper, k of them.
-      my @hd = map { [ Pl::Parser::_foreach_alias_rewrite($_) ] } @el;
-      my @forms;
-      for my $i (0 .. $#el) {
-        my $f = $self->_lower_expr($el[$i], $stmt, 1);
-        $f = _alias_box_form($f, @{ $hd[$i] })
-          // die "Parser2 TODO: foreach over an aliasable lvalue element\n"
-          if @{ $hd[$i] };
-        push @forms, $f;
-      }
-      $list_form = ['vector', @forms];
-    }
-    else {
-      $list_form = $self->_lower_expr(\@list_parts, $stmt, 1);
-      if (@alias_hd) {
-        $list_form = _alias_box_form($list_form, @alias_hd)
-          // die "Parser2 TODO: foreach over an aliasable lvalue element\n";
-      }
-      elsif (my $f = _alias_handed_on_form($list_form)) {
-        $list_form = $f if Pl::PExpr::TokenUtils::nodes_write_var([$block], $var ? $name : '$_');
-      }
-      $list_form = ['vector', $list_form] if @el;
-    }
+    # Each item as the place it is (ExprToCL::foreach_list_form).
+    $list_form = $self->_lower_expr(\@list_parts, $stmt, 1, undef, as_items =>
+                   { written => sub { Pl::PExpr::TokenUtils::nodes_write_var([$block], $var ? $name : '$_') } });
   }
   # The loop variable is scoped to the BODY only: register it, lower the
   # body (and a continue block, which sees the loop var), then restore
@@ -14789,80 +14739,6 @@ sub _topic_raw_tokens_ok {
     return 0;             # a builtin nobody cleared
   }
   return 1;
-}
-
-# A foreach LIST that hands its operand's ALIAS on -- a ternary, a
-# short-circuit operator, reverse, sort -- with every element in such a place
-# as its lazy cell; undef when there is none.
-my %ALIAS_OPERANDS = (qw(p-if 2 p-|| 1 p-// 1 p-&& 1 p-or 1 p-and 1 p-reverse 1 p-sort 1 p-list-ctx 1));
-sub _alias_handed_on_form {
-  my ($form, $inner) = @_;
-  return undef if ref($form) ne 'ARRAY' || !@$form || ref $form->[0];
-  return ["$form->[0]-argbox", @{$form}[1 .. $#$form]]
-    if $inner && $form->[0] =~ /^p-(?:aref|gethash)(?:-deref)?\z/;
-  my $from = $ALIAS_OPERANDS{ $form->[0] } or return undef;
-  my @copy = @$form;
-  my $any = 0;
-  for my $i ($from .. $#copy) {
-    my $f = _alias_handed_on_form($copy[$i], $form->[0] ne 'p-list-ctx' || $inner) or next;
-    $copy[$i] = $f; $any = 1;
-  }
-  return $any ? \@copy : undef;
-}
-
-# Rewrite a lowered foreach-list element's call head FROM → TO (its box-
-# returning form) so the loop var aliases the live container slot.  The two
-# representations `_lower_expr` produces for these shapes:
-#   - native list form `['p-gethash', @args]` / `['p-aref', @args]` — pure
-#     AST head-swap (the box head takes the identical args);
-#   - a Raw seam chunk for substr/pos/vec (wrapped in a `(let ((*wantarray* t))
-#     …)`) — swap the FIRST `(FROM ` head token, exactly as v1 does (the outer
-#     call precedes its args in prefix notation, so the first is the right one).
-# Returns undef if the lowering was neither shape (the AST check disagreed with
-# the emission) so the caller can gate cleanly rather than miscompile.
-sub _alias_box_form {
-  my ($form, $from, $to) = @_;
-  # #5642: inside `use bytes` the lowered head is the call's byte twin
-  # (`p-substr-bytes`); its cell is the twin's, by the same rewriter.
-  my $twin = $Pl::ExprToCL::BYTES_TWIN{$from};
-  if (ref($form) eq 'ARRAY' && @$form && !ref $form->[0] && $twin
-      && $form->[0] eq $twin && $to eq "$from-lvalue-cell") {
-    my $cell = Pl::ExprToCL::_write_through_form($form);
-    return $cell if defined $cell;
-  }
-  if (ref($form) eq 'ARRAY' && @$form && !ref $form->[0] && $form->[0] eq $from) {
-    # A magic-lvalue builtin (substr / pos / vec) becomes its write-through
-    # CELL with its TARGET argument a place -- `(p-gethash %h "k")` is the
-    # element's VALUE, and the cell's setter had nowhere to write (#4309:
-    # `for (substr($h{k}, 0, 1)) { $_ = "h" }` died read-only).  The one
-    # rewriter `\substr(...)` and a sub argument already use (ExprToCL's
-    # _write_through_form, rule 11), never a second.
-    if ($to eq "$from-lvalue-cell") {
-      my $cell = Pl::ExprToCL::_write_through_form($form);
-      return $cell if defined $cell;
-    }
-    return [$to, @{$form}[1 .. $#$form]];
-  }
-  if (Pl::CLForm::is_raw($form)) {
-    my $text = $$form;
-    return undef unless $text =~ s/\(\Q$from\E /($to /;
-    return Pl::CLForm::raw($text);
-  }
-  # Since the E2.final root flip the seam returns TREES, so the call head for
-  # substr/pos/vec sits NESTED under the (let ((*wantarray* t)) …) context
-  # wrap.  Preorder, leftmost-first descent = v1's first-text-occurrence swap
-  # in prefix notation.  Rebuilds only the spine above the swapped call.
-  if (ref($form) eq 'ARRAY') {
-    for my $i (1 .. $#$form) {
-      next unless ref $form->[$i];
-      my $sub = _alias_box_form($form->[$i], $from, $to);
-      next unless defined $sub;
-      my @copy = @$form;
-      $copy[$i] = $sub;
-      return \@copy;
-    }
-  }
-  return undef;
 }
 
 # `:label NAME` pair for the loop macros' parse-loop-keys (must come first in
@@ -15715,7 +15591,8 @@ sub _embed_hook {
 # native/fallback census went with it.
 sub _lower_expr {
   # %opt: as_key => 1 compiles a hash ELEMENT's subscript by the emitter's key
-  # rule (Pl::Parser::_parse_expression_form; the structured `local`, s533c).
+  # rule (Pl::Parser::_parse_expression_form; the structured `local`, s533c);
+  # as_items => { written } compiles a foreach's LIST (ExprToCL::foreach_list_form).
   my ($self, $parts, $stmt, $ctx, $rvalue, %opt) = @_;
   my @parts = _strip_semi(@$parts);
   die "Parser2: empty expression" unless @parts;
@@ -15769,6 +15646,7 @@ sub _lower_expr {
         lexicals   => $self->{_let_bound_vars} // {},
         var_facts  => $self->{_cur_vi} // {})),
       ($opt{as_key} ? (as_key => 1) : ()),
+      ($opt{as_items} ? (as_items => $opt{as_items}) : ()),
       ($self->{_tail_expr} ? (keep => \$gen) : ()));
   };
   die "Parser2: expression fallback failed for: " . join(' ', map { $_->content } @parts)
