@@ -245,3 +245,15 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
   checker, no emission change) queues behind place-lowering.
 - s557t: all four members committed; its last leg (`prove tools/t` whole, with the container test) still running.
 - IN FLIGHT (eight): s556j s556z s557d s557e s557t s557f s557g s557h.  NEXT FREE id (mine): 9100.
+
+## 14:17 -- s557k LAUNCHED: the transpiler's last three superlinear walks (#5661 #6742 #7572), emission identical
+
+- The owner asked which of the quadratic fixes wait on a decision.  Answered: the three transpiler walks do NOT
+  (a refactor of a walk with unchanged emission is no generated-code-shape change: DECIDED "code generator /
+  generated-code shape / who decides") -- launched as s557k `aea0411bfa46a13b6`, ids 9100-9119, no generation,
+  model s552f, bar = corpus-diff IDENTICAL + a `cmp` leg over 300 held files and `perl-tests/`, the full gate once.
+  What WAITS ON THE OWNER: `p-chain` (#6760, with #7992 and the fate of the five devices), #6593's remaining half,
+  #213 (the nesting of the emitted text), #6725 -- each a shape of generated code.
+- Also answered: readability is NOT p-chain's main cost (rule 2: speed wins); its costs are a run-time cost where a
+  counter crosses a cut, a checker on four unexported SBCL accessors, and the size of the change to the emitter.
+- IN FLIGHT (nine): s556j s556z s557d s557e s557t s557f s557g s557h s557k.  NEXT FREE id (mine): 9120.
