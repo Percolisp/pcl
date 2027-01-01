@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "Found by s557e's tables (probed, perl 5.40.3; the same on main and with PCL_OPT=-raw-slot, so it is not the raw slot):\n\n    sub id { } my $o; id($$o); print ref($o) || 'u', \"\\n\";     # perl SCALAR   PCL u\n    my $p; my $r = \\$$p; $$r = 5; print $$p, \"\\n\";            # perl 5        PCL (empty)\n    my $q; (substr($$q, 0, 0), my $z) = ('a', 1); print $$q;    # perl a        PCL (empty)\n\nA plain store (`$$o = 1`, `$$o++`, `.=`) vivifies.  `p-cast-$` is a reader: in a place context (an alias item, an argument, a backslash) nothing asks for the cell.  The array and hash casts do (`:strict-lv` / no marker).\nRows: casts2 n078 s078, t4s `$$o` under for / map / grep / id / sprintf.\nBeside it, the same tables' other leftovers, each rare and on main too: `push @{+do { $o }}, 1`; `keys(%$o) = 8` of an undef $o; `\\(@$o)` under strict; `$o->{k} =~ tr/a/b/` stores '' where perl leaves undef.",
+   "found_by" : "s557e (the tables of batch 1 of docs/raw-slot-verdict-design-s557.md)",
+   "frequency" : "rare",
+   "frequency_reason" : "an undefined scalar reference is dereferenced through an alias before anything is stored",
+   "id" : "9040",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "the cast in a place context has no cell accessor",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a SCALAR dereference of an undefined variable never vivifies it -- `$_ = 1 for $$o`, `f($$o)`, `map { $_ } $$o`, `\\$$o`, `defined $$o`, `lock $$o`, `sprintf(\"%s\", $$o)` leave $o undef where perl makes it a reference to a fresh scalar",
+   "triage" : "in",
+   "triage_reason" : "valid perl, silent"
+}
