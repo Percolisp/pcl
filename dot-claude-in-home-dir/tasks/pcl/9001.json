@@ -10,7 +10,7 @@
    "id" : "9001",
    "mechanism" : "tooling",
    "mechanism_reason" : "the generator of the closed-set table tap",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "TOOLING: the `alias' cells of the closed-set table `tap' test nothing when they run alone: `%N%' becomes empty and the alias is called `my', so `ret(my(@a))' declares an array",
    "triage" : "tooling",
    "triage_reason" : "an instrument's cell, no program meets it"

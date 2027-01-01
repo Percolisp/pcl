@@ -10,7 +10,7 @@
    "id" : "9060",
    "mechanism" : "tooling",
    "mechanism_reason" : "the review calendar",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "TOOLING: the calendar row `merge-rosetta` reads DUE (1 of 1 merges) right after every merge -- the history row names the CODE commit, whose subject does not carry the MAIN-READY number; the number first appears in the commit that records the row",
    "triage" : "tooling",
    "triage_reason" : "the calendar tool"

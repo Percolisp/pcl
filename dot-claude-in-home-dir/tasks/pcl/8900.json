@@ -9,7 +9,7 @@
    "id" : "8900",
    "mechanism" : "tooling",
    "mechanism_reason" : "the probe wrapper and the agent pipe",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "TOOLING: a probe whose child outlives the pipe hangs the agent that ran it (three times in two sessions: s555 four hours, s556m two hours, s556g 21 minutes) -- probe.sh should own the output file and print its tail itself",
    "triage" : "tooling",
    "triage_reason" : "an agent that hangs costs hours of a batch and is seen only by a manual check"

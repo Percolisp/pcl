@@ -257,3 +257,29 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
 - Also answered: readability is NOT p-chain's main cost (rule 2: speed wins); its costs are a run-time cost where a
   counter crosses a cut, a checker on four unexported SBCL accessors, and the size of the change to the emitter.
 - IN FLIGHT (nine): s556j s556z s557d s557e s557t s557f s557g s557h s557k.  NEXT FREE id (mine): 9120.
+
+## 14:22 -- s557t MERGED (tools + four lines of `Pl/PPIExpect.pm`; no number): #9060 #9001 #9000 #8900; and THE OWNER POSTPONES the generated-code decisions
+
+- **THE OWNER (2027-01-01, in two messages after my answers on the quadratic problems): the decisions are pushed
+  forward -- they need a long talk and consideration.**  So: nothing is started on `p-chain` (#6760), #7992,
+  #6593's other half, #213, #6725; they are NOT re-asked each session; they come up when the owner opens the subject.
+  Memory STATE line says so.  s557k (the three transpiler walks, emission identical) is not among them and runs.
+- s557t's report (Opus 5.6; 306,279 tokens, 62 calls, 5,580 s), MERGE-READY `72ee56a1d`, on main as `80422ee54`:
+  - #9060: the calendar counts a history row as merge N by the `MAIN-READY-N:` commit that recorded it;
+    `merge-rosetta` DUE 1 of 1 -> ok 0 of 1 (22 due -> 21), no other row moves.
+  - #9001: a closed-set cell run alone gets `_0` for `%N%`; the alias cells of `tap` pass their arguments
+    directly.  `tap` whole 724 of 752 (was 725; the one mover is `new_ok-alias_fail`), NEW 0; the eight failing
+    `new_ok` cells are keyed to the new #9061 (rare: the error text names a line of PCL's own Test/More.pm), none to
+    #8301 any more.  Filed too: #9062 (rare: `Test::Builder->reset` in a forked child exits 254).
+  - #9000: `Pl/PPIExpect.pm` names sections 72 and 74 (two table rows, two predicates).  My three conditions, each
+    shown: the compiler does not load it (my own grep: only `Pl/PPIBugs.pm` names it, in comments and data); 0 rows
+    move over 1,139 corpus files on both PPIs; both tests pass.
+  - #8900: `probe.sh` cannot hang its caller (a relay pipe; at most about 127 s; `PROBE_TAIL=N`), `heavy.sh`
+    refuses an executable LOG (exit 64).  SWAPPED in `~/pcl-agent-scratch/s513/` at 12:59:26 (old copies
+    `*.s556`); repo copies `tools/agent-box/`.  Two intended differences: KILL of `probe.sh` now stops its
+    command; the caller's `PERL*` variables come last.  NOT done: the liveness check as one command.
+  - Its bars: `prove tools/t/` whole 34 files / 2,099 tests PASS (container and installer included; before the
+    last rebase); `run-all --quick` 7,686 of 8,943 over thirteen tables, NEW 0.  No full gate (tools; the brief
+    allows it).
+- TO CLOSE at the records commit: #9060 #9001 #9000 #8900, and #8301 (fixed by s555aa; its cells re-keyed).
+- IN FLIGHT (eight): s556j s556z s557d s557e s557f s557g s557h s557k.

@@ -10,7 +10,7 @@
    "id" : "9000",
    "mechanism" : "tooling",
    "mechanism_reason" : "a tool test of the PPI expectation checker",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "TOOLING: tools/t/ppi-expect-check.t rows 124-125 fail on main -- the expect-state checker no longer flags sections 72 and 74 (percent-as-modulo) on the installed PPI 1.291",
    "triage" : "tooling",
    "triage_reason" : "a tool test"
