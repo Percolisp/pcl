@@ -6628,6 +6628,13 @@
       r
       (p-scalar r)))
 
+(defun %p-overload-bad-handler (self)
+  "SELF's class gave an overload key a value that is no handler (a number,
+   undef, a reference to something else): perl dies when the operator meets it
+   (gv.c Gv_AMupdate), and so does this (#1427)."
+  (%p-die-error nil "Can't resolve method \"???\" overloading in package \"~A\""
+                (to-string (p-ref self))))
+
 (defun p-call-overload (handler self other reversedp &optional op-str)
   "Call a use overload handler with Perl's three-argument convention:
    handler(self, other, reversed).  REVERSEDP is true when the blessed
@@ -6693,7 +6700,7 @@
           (let ((inner (unbox handler)))
             (cond
               ((not (functionp inner))
-               (error "use overload: boxed handler is not a function: ~S" inner))
+               (%p-overload-bad-handler self))
               (op-str (call4 inner))
               (t      (call3 inner)))))
          ((stringp handler)
@@ -6701,7 +6708,7 @@
           (if op-str
               (p-method-call self handler other-val reversed-val (make-p-box op-str))
               (p-method-call self handler other-val reversed-val)))
-         (t (error "use overload: invalid handler ~S for ~S" handler self)))))))
+         (t (%p-overload-bad-handler self)))))))
 
 ;;; ------------------------------------------------------------
 ;;; THE DEREFERENCE OVERLOADS `@{}' / `%{}' (task #4305)
