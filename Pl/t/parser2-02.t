@@ -1255,4 +1255,43 @@ EOF
   cmp_ok($elems, '<', 5 * 203, '#6720: a block\'s plain statements are lowered by iteration, not by one recursion and one copy of the rest per statement');
 }
 
+# s557k (#213, #7572): the printer asks whether a form fits on one line with a
+# reading that stops at the line's width; it used to render every subtree whole
+# at every level (400 levels: the base reads 242,881 atoms, now a few
+# hundred).  The text is the same: the base printed this md5.
+{
+  require Pl::CLForm; require Digest::MD5;
+  my $atoms = 0;
+  my $orig  = \&Pl::CLForm::_no_flat;
+  no warnings 'redefine';
+  local *Pl::CLForm::_no_flat = sub { $atoms++; return $orig->(@_) };
+  my $form = '0';
+  $form = ['p-if', ['p-==', '$x', $_], $_, $form] for 1 .. 400;
+  my $text = Pl::CLForm::to_string($form, 0);
+  is(Digest::MD5::md5_hex($text), 'd9129eaca64146cbe9a4c4a20129fd19', 's557k: a form nested 400 deep prints as it did');
+  cmp_ok($atoms, '<', 20 * 400, 's557k: the printer does not render a subtree once per level above it');
+}
+
+# s557k (#7572): "does this parenthesised operand hold a match" is read off the
+# form and remembered, not asked of the operand's whole text at every level.
+{
+  my $flat = 0;
+  my $orig = \&Pl::CLForm::to_flat;
+  no warnings 'redefine';
+  local *Pl::CLForm::to_flat = sub { $flat++; return $orig->(@_) };
+  my $n   = 24;
+  my $src = 'my $x = 9; my @r = ' . join('', map { "\$x == $_ ? $_ : (" } 1 .. $n) . '$x =~ /9/' . (')' x $n) . ";\n";
+  my $out = eval { Pl::Parser2->parse_code($src) } // '';
+  like($out, qr/\(p-list-ctx\s+\(p-=~/, 's557k: a match in nested parens keeps its list context');
+  cmp_ok($flat, '<', 30 * $n, 's557k: nested parens do not print their operand once per level');
+}
+
+# s557k: the blanking of string and comment text, whose cases a run-wise
+# reader can get wrong (the expected texts are the character loop's).
+{
+  my @case = (['a "b;c" d', 'a "   " d'], ["\"x\\\ny\" z", "\"  \n \" z"], ['#\\" "q" ; r', '#\\" " "    '],
+              ['|$\\|| "q"', '|$\\|| " "'], ["(f) ; c \"\n\"d", "(f)      \n\" "], ['"ab\\', '"   ']);
+  is(Pl::Parser2::_blank_string_innards($_->[0]), $_->[1], "s557k: blanked: $_->[0]" =~ s/\n/~/gr) for @case;
+}
+
 done_testing();

@@ -10951,36 +10951,36 @@ sub _assemble_eval_mode {
 # `@phantomary` as package globals out of the eval TEXT — the very hazard the
 # paragraph above says this function exists to prevent — and op/write.t's
 # `format` picture line `"@0##"` minted a phantom `@0`.
+# Read run by run, not character by character: a list of one-character strings
+# is 50 times the text, and a deeply nested unit's text is megabytes of
+# indentation (#7572).
 sub _blank_string_innards {
   my ($text) = @_;
-  my @c = split //, $text;
-  my ($in_str, $in_pipe) = (0, 0);
-  for (my $i = 0; $i < @c; $i++) {
-    my $ch = $c[$i];
-    if ($in_str) {
-      if ($ch eq '\\') {
-        $c[$i] = ' ';
-        if ($i + 1 < @c) { $c[$i+1] = ' ' if $c[$i+1] ne "\n"; $i++ }
-        next;
+  my $out = '';
+  pos($text) = 0;
+  while (1) {
+    $out .= $1 if $text =~ /\G([^"|#;]++)/gc;
+    if ($text =~ /\G"/gc) {
+      $out .= '"';
+      while (1) {
+        if ($text =~ /\G([^"\\]++)/gc) { (my $s = $1) =~ tr/\n/ /c; $out .= $s }
+        elsif ($text =~ /\G\\(.?)/gcs) { $out .= ' ' . ($1 eq "\n" || $1 eq '' ? $1 : ' ') }
+        else { $out .= '"' if $text =~ /\G"/gc; last }
       }
-      if ($ch eq '"') { $in_str = 0; next }
-      $c[$i] = ' ' if $ch ne "\n";
-      next;
-    }
-    if ($in_pipe) {
-      if ($ch eq '\\') { $i++ if $i + 1 < @c; next }   # \| stays inside (#1655)
-      $in_pipe = 0 if $ch eq '|';
-      next;
-    }
-    if ($ch eq '"') { $in_str = 1; next }
-    if ($ch eq '|') { $in_pipe = 1; next }
-    if ($ch eq '#' && $i + 1 < @c && $c[$i+1] eq '\\') { $i += 2; next }
-    if ($ch eq ';') {
-      while ($i < @c && $c[$i] ne "\n") { $c[$i] = ' '; $i++ }
-      next;
+    } elsif ($text =~ /\G\|/gc) {
+      $out .= '|';
+      while (1) {
+        if ($text =~ /\G([^|\\]++|\\.?)/gcs) { $out .= $1 }     # \| stays inside (#1655)
+        else { $out .= '|' if $text =~ /\G\|/gc; last }
+      }
+    } elsif ($text =~ /\G(#(?:\\.?)?)/gcs) {
+      $out .= $1;
+    } elsif ($text =~ /\G(;[^\n]*+)/gc) {
+      $out .= ' ' x length $1;
+    } else {
+      return $out;                                               # the end
     }
   }
-  return join '', @c;
 }
 
 # THE VARIABLE-TOKEN CLASS the free-global scan below recognises, in ONE place

@@ -6753,6 +6753,37 @@ sub _gen_backslash_multi_term_form {
 # Structuring regex emission is a separate roadmap item — until then this
 # single grep is the faithful bridge.)  Empty () now emits (vector)/(progn)
 # — the text twin's trailing space, normalized away (task #78 E2.final).
+# Does $form's text hold a match, `(p-=~ ...)`, at any depth (a string that
+# spells one counts)?  Read off the form, and remembered for every form asked
+# about, so that the parenthesised level around it reads only what it adds:
+# printing the whole child for the question at every level made nested parens
+# quadratic (#7572).  A finished form is never rewritten (the one in-place
+# edit, Parser2's `p-=` head -> `p-my-=`, is neither side of this test); the
+# entry holds its form, so an address is never another form's.
+sub _holds_match_op {
+  my ($self, $form) = @_;
+  my $seen = $self->{_match_op_seen} //= {};
+  my $answer = 0;
+  my @todo = ($form);
+  while (@todo) {
+    my $f = pop @todo;
+    next if !defined $f;
+    if (!ref $f || Pl::CLForm::is_raw($f)) {
+      $answer = 1 if (ref $f ? $$f : $f) =~ /\(p-=~\s/;
+    } elsif (Pl::CLForm::is_raw_wrap($f)) {
+      push @todo, Pl::CLForm::raw($f->{open}), @{ $f->{body} };
+    } elsif (my $s = $seen->{ Scalar::Util::refaddr($f) }) {
+      $answer = $s->[1];
+    } else {
+      $answer = 1 if @$f > 1 && $f->[0] eq 'p-=~';
+      push @todo, @$f;
+    }
+    last if $answer;
+  }
+  $seen->{ Scalar::Util::refaddr($form) } = [$form, $answer] if ref $form;
+  return $answer;
+}
+
 sub gen_tree_val_form {
   my ($self, $node, $node_id, $kids) = @_;
 
@@ -6777,7 +6808,7 @@ sub gen_tree_val_form {
     my $child_is_list = ($ctx == LIST_CTX) && $self->_is_list_node_for_refgen($kids->[0]);
     my $child = $self->gen_node_form($kids->[0]);
     if ($ctx == LIST_CTX) {
-      if (Pl::CLForm::to_flat($child) =~ /\(p-=~\s/) {
+      if ($self->_holds_match_op($child)) {
         return Pl::CLForm::ctx_bind('t', $child);
       }
       return $child_is_list ? $child : ['vector', $child];
