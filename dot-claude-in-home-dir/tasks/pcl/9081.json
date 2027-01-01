@@ -10,7 +10,7 @@
    "id" : "9081",
    "mechanism" : "interpolation-scan",
    "mechanism_reason" : "the rename asks the scanner about a piece of the text",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare): a here-doc whose `@{[ ... ]}` block spans two lines -- a whole HASH named on a later line (`sort keys %h ]}`) is not renamed and reads empty",
    "triage" : "in",
    "triage_reason" : "valid perl; silent"

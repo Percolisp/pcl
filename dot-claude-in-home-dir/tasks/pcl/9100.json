@@ -10,7 +10,7 @@
    "id" : "9100",
    "mechanism" : "context-propagation",
    "mechanism_reason" : "a list-context arm is wrapped as a list temp at each paren level, and the 'provably one scalar' reading keeps the inner temp as one element",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: a parenthesised ternary arm whose own last arm is a parenthesised scalar -- `f($c ? 1 : ($d ? 2 : (3)))` -- passes ARRAY(0x..) instead of 3",
    "triage" : "in",
    "triage_reason" : "a nested ternary as a call argument: core language"

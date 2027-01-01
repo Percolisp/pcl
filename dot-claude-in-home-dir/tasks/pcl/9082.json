@@ -10,7 +10,7 @@
    "id" : "9082",
    "mechanism" : "interpolation-scan",
    "mechanism_reason" : "the rename reads literal text by its own regexes",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare): a single-quoted string inside the code of an interpolation or of s///e is renamed -- `\"@{[ join '$n', 1, $n ]}\"` prints the cell name `$n__file__0`",
    "triage" : "in",
    "triage_reason" : "valid perl; silent, and the output shows an internal name"

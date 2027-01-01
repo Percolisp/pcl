@@ -40,7 +40,7 @@ if [ $excl = 0 ]; then for a in "$@"; do if [ -f "$a" ] && grep -q 'run-perl-sui
 # ONE slot inside the 4G fence although its text names the companion runner.  Never for a timing, never for --jobs > 1.
 if [ "${HEAVY_BOUNDED:-0}" = 1 ] && [ "$kind" != bench ]; then excl=0; fi
 # s543 (#5191): an exclusive leg's queue line says how many bounded legs hold a slot now (= what it waits for).
-running() { local k n=0; for k in 1 2 3 4 5 6; do grep -q " slot $k: " "$D/HEAVY.holder.$k" 2>/dev/null && n=$((n + 1)); done; printf '%s' "bounded legs running: $n"; grep -q ' slot 1+2+3' "$D/HEAVY.holder.1" 2>/dev/null && printf '; an exclusive leg is running'; }
+running() { local k n=0; for k in 1 2 3 4 5 6 7 8; do grep -q " slot $k: " "$D/HEAVY.holder.$k" 2>/dev/null && n=$((n + 1)); done; printf '%s' "bounded legs running: $n"; grep -q ' slot 1+2+3' "$D/HEAVY.holder.1" 2>/dev/null && printf '; an exclusive leg is running'; }
 printf '%s %s waiting since %s%s: %s\n' "$label" "$kind" "$(date +%H:%M:%S)" "$([ $excl = 1 ] && echo " (exclusive) [$(running)]")" "$1" >> "$D/HEAVY.queue"
 # s530: the exclusive-waiting marker holds its waiter's pid; a marker whose pid is dead is STALE and ignored (+ removed)
 #   -- a killed waiter used to block slots 2 and 3 for everyone (04:0x, 19 min).
@@ -63,6 +63,8 @@ exec 7> "$D/HEAVY.lock3"     # slot 3 (s530)
 exec 6> "$D/HEAVY.lock4"     # slot 4 (s536)
 exec 5> "$D/HEAVY.lock5"     # slot 5 (s553: taken only on measured memory, see below)
 exec 4> "$D/HEAVY.lock6"     # slot 6 (s555, 2026-12-25: taken only on measured memory, see below)
+exec 11> "$D/HEAVY.lock7"    # slot 7 (s557, 2027-01-01: taken only on measured memory, see below)
+exec 12> "$D/HEAVY.lock8"    # slot 8 (s557: the same)
 deadline=$((SECONDS + 10800))   # s553: three hours (was one: nine batches on five slots, a gate waited 60 minutes and gave up)
 slot=""
 if [ $excl = 1 ]; then
@@ -73,7 +75,7 @@ if [ $excl = 1 ]; then
   trap 'rm -f "$mk"; if [ -n "$fp" ]; then kill "$fp" 2>/dev/null; fi' EXIT; trap 'exit 143' TERM INT HUP
   echo $$ > "$mk"
   xlock() { local t=$((deadline - SECONDS)) r; flock -w "$t" "$1" & fp=$!; wait "$fp"; r=$?; fp=""; return $r; }
-  if xlock 8 && xlock 9 && xlock 7 && xlock 6 && xlock 5 && xlock 4; then slot="1+2+3+4+5+6"; fi
+  if xlock 8 && xlock 9 && xlock 7 && xlock 6 && xlock 5 && xlock 4 && xlock 11 && xlock 12; then slot="1+2+3+4+5+6+7+8"; fi
   rm -f "$mk"; trap - EXIT TERM INT HUP
 else
   # s553 (2026-12-23, the reviewing session): bounded legs take a slot IN THE ORDER THEY QUEUED.  Each waiter holds a ticket
@@ -105,6 +107,12 @@ else
     #   slot, taken only while MemAvailable is at least HEAVY_SLOT6_MIN_KB (default 8.5 GB).  Five slots were full with two legs waiting at load 5-8
     #   of 16 cores and 9.9 GB available (eight agents; the legs were one-file and confined runs).  An exclusive leg locks all six.
     if [ "$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)" -ge "${HEAVY_SLOT6_MIN_KB:-8500000}" ] && ! excl_waiting && ! grep -q 'slot 1+2+3' "$D/HEAVY.holder.1" 2>/dev/null && flock -n 4; then slot=6; break; fi
+    # s557 (2027-01-01, the reviewing session; the owner asked whether the box was really full: it was not): a SEVENTH and an EIGHTH bounded
+    #   slot, each taken only on MEASURED memory: MemAvailable at least HEAVY_SLOT7_MIN_KB (default 9.5 GB) / HEAVY_SLOT8_MIN_KB (default 10.5 GB).
+    #   Six slots were full with two legs waiting at load 12 of 16 cores and 9.9 GB available (nine agents; most legs one-file, table and confined runs).
+    #   The thresholds rise with the slot: each open leg may still grow to 3 GB.  An exclusive leg locks all eight.
+    if [ "$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)" -ge "${HEAVY_SLOT7_MIN_KB:-9500000}" ] && ! excl_waiting && ! grep -q 'slot 1+2+3' "$D/HEAVY.holder.1" 2>/dev/null && flock -n 11; then slot=7; break; fi
+    if [ "$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)" -ge "${HEAVY_SLOT8_MIN_KB:-10500000}" ] && ! excl_waiting && ! grep -q 'slot 1+2+3' "$D/HEAVY.holder.1" 2>/dev/null && flock -n 12; then slot=8; break; fi
     sleep 5
   done
   rm -f "$tk"; trap - EXIT TERM INT HUP
@@ -121,18 +129,18 @@ if [ "$kind" = bench ]; then
     sleep 10
   done
 fi
-holders() { cat "$D"/HEAVY.holder.[123456] 2>/dev/null | sort -u > "$D/HEAVY.holder.tmp.$$"; mv -f "$D/HEAVY.holder.tmp.$$" "$D/HEAVY.holder"; }
+holders() { cat "$D"/HEAVY.holder.[12345678] 2>/dev/null | sort -u > "$D/HEAVY.holder.tmp.$$"; mv -f "$D/HEAVY.holder.tmp.$$" "$D/HEAVY.holder"; }
 line="$label $kind since $(date +%H:%M:%S) pid $$ slot $slot: $1"
 case "$slot" in
-  1+2+3+4+5+6) for k in 1 2 3 4 5 6; do printf "%s\n" "$line" > "$D/HEAVY.holder.$k"; done;;
+  1+2+3+4+5+6+7+8) for k in 1 2 3 4 5 6 7 8; do printf "%s\n" "$line" > "$D/HEAVY.holder.$k"; done;;
   *)   printf '%s\n' "$line" > "$D/HEAVY.holder.$slot";;
 esac
 holders
 echo "=== heavy.sh $label $kind START slot $slot $(date '+%F %T') $(uptime)" >> "$log"
 if [ $excl = 0 ] && systemd-run --user --scope -q -p MemoryMax=1G true 2>/dev/null; then
-  systemd-run --user --scope -q -p MemoryMax=4G -p MemorySwapMax=1G "$@" 4>&- 5>&- 6>&- 7>&- 8>&- 9>&- < /dev/null >> "$log" 2>&1
+  systemd-run --user --scope -q -p MemoryMax=4G -p MemorySwapMax=1G "$@" 4>&- 5>&- 6>&- 7>&- 8>&- 9>&- 11>&- 12>&- < /dev/null >> "$log" 2>&1
 else
-  "$@" 4>&- 5>&- 6>&- 7>&- 8>&- 9>&- < /dev/null >> "$log" 2>&1
+  "$@" 4>&- 5>&- 6>&- 7>&- 8>&- 9>&- 11>&- 12>&- < /dev/null >> "$log" 2>&1
 fi
 rc=$?
 if [ $rc -ne 0 ] && [ $excl = 0 ]; then
@@ -140,7 +148,7 @@ if [ $rc -ne 0 ] && [ $excl = 0 ]; then
 fi
 echo "=== heavy.sh $label $kind END rc=$rc $(date '+%F %T') $(uptime)" >> "$log"
 case "$slot" in
-  1+2+3+4+5+6) rm -f "$D/HEAVY.holder.1" "$D/HEAVY.holder.2" "$D/HEAVY.holder.3" "$D/HEAVY.holder.4" "$D/HEAVY.holder.5" "$D/HEAVY.holder.6";;
+  1+2+3+4+5+6+7+8) rm -f "$D/HEAVY.holder.1" "$D/HEAVY.holder.2" "$D/HEAVY.holder.3" "$D/HEAVY.holder.4" "$D/HEAVY.holder.5" "$D/HEAVY.holder.6" "$D/HEAVY.holder.7" "$D/HEAVY.holder.8";;
   *)   rm -f "$D/HEAVY.holder.$slot";;
 esac
 holders

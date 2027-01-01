@@ -10,7 +10,7 @@
    "id" : "9080",
    "mechanism" : "interpolation-scan",
    "mechanism_reason" : "the rename reads literal text by its own regexes, with the rule of text where the scanner says code",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: a backslash before a variable in the CODE of an interpolation or of s///e hides it from the rename -- `s/(\\w)/lk(\\%m,$1)/ge`, `\"${\\$c}\"`, `\"@{[ f(\\@l) ]}\"` read an empty variable when the lexical became a file cell",
    "triage" : "in",
    "triage_reason" : "valid perl; silent in a program and in a module, loud with `state`"

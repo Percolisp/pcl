@@ -10,7 +10,7 @@
    "id" : "9085",
    "mechanism" : "interpolation-scan",
    "mechanism_reason" : "the rename does not know that an s///e replacement is code; the binder does",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: a whole HASH named in the code of s///e reads empty when the hash became a file cell -- `my %h; sub f { ... s/X/join \",\", sort keys %h/e }`",
    "triage" : "in",
    "triage_reason" : "valid perl; silent in a program and in a module, loud with `state`"

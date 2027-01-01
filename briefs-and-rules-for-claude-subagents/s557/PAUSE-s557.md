@@ -579,3 +579,35 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
   after) changes when every module's fasl is made, first-run cost up to +37 % measured on one module; the owner
   sees the cost before it starts.  TO RAISE.
 - IN FLIGHT (nine): s556z s557e s557m s557p s557r s557s s557v s557w; s557q done, on local main.  MY NEXT FREE ID 9183.
+
+## 21:41 -- THE STACK MERGED: s557q = MAIN-READY-212, s557m = MAIN-READY-213 `db76b3f9d` (v2-26300); s557e ACCEPTED, rebasing over it; EIGHT SLOTS; s557u launched
+
+- s557m READY `6aeaf7423` on `9fa20b85b`: THE STACK'S SWEEP (s557n + s557q + s557m) TOTAL passing 18,863, 0 new,
+  0 FIXED, no LOST, DROPS 5, GATE clean; light bars green (36 files / 1,905 rows; corpus-diff 111 identical; lib 78
+  the same; ir-conform 337 / 0).  Filed by it: #9120 .. #9124 (five rare leftovers; #9122 is a sibling of #7994
+  #7962: an operand read too early -- best fixed together).
+- **THE MERGE GATE (`review/merge-gate-213.log`, END rc=0 21:40:33): gate 392 files / 14,273 rows PASS (928 s);
+  ROSETTA 629 cold (NEW 1) then 630 NEW 0; EVERYDAY 116 of 122 twice.**  `use-base-phase-01.t` row 3 (the row that
+  printed nothing once in s557m's gate) passed.
+- CLOSED: #9100 (s557q); #9080 #9081 #9082 #9085 (s557m).  The tool: 6 ordinary silent wrongs (CLAUDE.md says 6).
+- **THE LEG RUNNER HAS EIGHT SLOTS** (`~/pcl-agent-scratch/s513/heavy.sh`, swapped 21:10 by `mv`; the six-slot
+  copy is `heavy.sh.six-slot-s557`; the repo copy `tools/agent-box/heavy.sh` updated): slots 7 and 8 open only
+  at MemAvailable >= 9.5 / 10.5 GB (`HEAVY_SLOT7_MIN_KB`, `HEAVY_SLOT8_MIN_KB`).  Why: at 21:05 six slots were
+  full with two legs waiting at load 12 and 9.9 GB available.  An exclusive leg locks all eight (an OLD-script
+  exclusive leg would lock six: none is queued; the quiet window uses the new script).
+- **s557u** `aa2c0d4750cb9636b` LAUNCHED 21:1x: the interpolation tail (#9084; the punctuation variables as one
+  table #2741 #5232 #7650 #8400; #6639; step 2 #9083 on tokens, NOTHING under vendor/PPI; #9123 #9121 #9124 where a
+  member passes); ids 9240-9259, v2-26550.
+- s557e (Opus 5.6; 350,137 tokens) TRAIN-READY `b9e60affc` on `903380285`, v2-26240: sweep 18,859 = main - 4 (the
+  four rows of `ref.t` 42 43 / `postfixderef.t` 65 66 passed on a wrongly vivified `$ref`; in fail-baseline, keyed
+  #1823: READ AND AGREED); gate 391 / 14,103 PASS; Rosetta 630 on a re-run (624 at load 18-23, six timeouts equal
+  alone); everyday 116 twice; corpus-diff 23 of 111 files, each explained; a 1,640-cell operator table, no cell
+  worse than main, 106 better, 330 still wrong (mostly #753).  Two mistakes of its earlier tip found and fixed by
+  itself (`f($c || @$o)`, `\` / `scalar` / `defined` over `(@$o) x 2` vivified).  MY PROBE
+  (`scratchpad/p214/b.pl`, 26 lines): tree = perl on 25, main dies at line 2; the one left is wrong on main too:
+  **#9183 filed** (`\(@$o)` with `$o` undef dies in perl, lives in PCL; rare; place step 3).
+  ASKED: rebase onto main (the stack), its tables and guards, corpus-diff, ir-conform, ONE full sweep (expected
+  18,859), the cost-flag line word for word.  Its rebase was clean (21:3x).  At merge: -214, close #8871 #8872
+  #8772 #5120 #8982, the cost-flag line into REFERENCE, pass-baseline's four rows.
+- s557v: identity leg done, says a sweep follows (member 3 moves emission: it takes v2-26600).
+- IN FLIGHT (eight): s556z s557e s557p s557r s557s s557u s557v s557w.  MY NEXT FREE ID 9184.
