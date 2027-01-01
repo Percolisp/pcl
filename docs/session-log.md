@@ -20,7 +20,7 @@ Bars: `place-cross` 4,823 -> 4,969 SAME (146 of its 170 moved cells; 24 more are
 
 ## Session s557n (Opus 5.6 agent, 2027-01-01) -- one reader of a term, steps 1 to 3 of #7670; generation v2-26350
 
-- **Step 0**: the closed-set table `term`, 3,948 cells, recorded on the base: 2,716 equal, 1,076 loud, 156 silent.
+- **Step 0**: the closed-set table `term`, 3,948 cells, recorded on the base: 2,716 equal, 1,076 loud, 156 silent; over s556j 2,731 before and 3,164 after the three steps.
 - **Step 1** (#9070 #8202): a cast is part of the term.  47 cells; `do.t` `join.t` `or.t` move, one `++` / `--` through a reference each.  The repair in `ExprToCL.pm` (21 lines) is gone.  5 million `$$r++`: 1.06 s user on base and tree.
   #7571 stays open: the design said the step closes it, and it does so for `++` and `--` only (`chomp $$$q`, `for ($$$q)`, `f($$$q)` hand over a copy; #7072's step 5).
 - **Step 2** (#8053 #6309 #3838): `_call_args_end` in three places.  230 cells; no emission of the corpus or of `lib/` moves.  `$c ? new Foo : 0`, `new Foo || die`, `f { } || x` work.  `new C * 2` and `f { } * 2` stay dropped statements: a glob to perl.

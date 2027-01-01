@@ -2,7 +2,7 @@
 # KEY <TAB> FIELD=REGEX[;FIELD=REGEX] <TAB> class <TAB> CELLS (how many differing cells the line stands for) ; the FIRST matching line wins.
 # A cell's NAME is `TABLE row', its SHAPE is `TABLE column'.  Keys: an open task (#N), NS:<id>, ROW:<slug>.
 # A ROW is a rare cause that is listed and not filed:  # ROW:slug <TAB> frequency <TAB> reproducer <TAB> perl prints <TAB> PCL prints <TAB> what it is
-# ROW:print-to-an-unknown-word	rare	$_ = "x"; print Foo; print "ok\n"	ok	Foook	a word that names no handle PCL has seen is read as a value or as a call in print's handle slot (`print Foo "x"' dies "Undefined subroutine"); perl takes it as the handle, here one nobody opened, and prints nothing.  Pl::Bareword's slot `print' answers not-known
+# ROW:print-to-an-unknown-word	rare	$_ = "x"; print Foo || 5; print "ok\n"	ok	Foook	a word that names no handle PCL has seen is read as a value or as a call in print's handle slot (`print Foo "x"' dies "Undefined subroutine"); perl takes it as the handle, here one nobody opened, and prints nothing. A lone word, `print Foo;', is right since s556j (#5701).  Pl::Bareword's slot `print' answers not-known
 # ROW:print-handle-then-operator	rare	open GG, ">&", \*STDOUT; $_ = "x\n"; print GG || 5	x	GG	an operator that cannot begin a term stands behind the handle: perl prints $_ to it, PCL prints the word; `print({$fh} - 1)' and `print(GG - 1)', only inside parentheses, lose the handle too (perl: the term -1)
 # ROW:sort-code-reference-first	rare	$c = sub { $b <=> $a }; print scalar(@r = sort $c, 9), "\n"	2	1	a code reference that is the first ELEMENT of sort's list is taken for the comparator: decided at run time (%p-sort-classic), where perl reads the comma
 # ROW:sort-call-with-a-blank	rare	sub f { $b <=> $a } print sort(f (1)), "\n"	1	0	`sort(NAME (LIST))' with a blank before the list: perl's comparator NAME, PCL's call of it
@@ -28,5 +28,5 @@ ROW:sort-code-reference-first	name=^handle sort.*\$;shape=^handle , 9$	RUNTIME	6
 ROW:sort-call-with-a-blank	name=^handle sort\(a sub name	SLOT	1
 ROW:sort-package-word	name=^handle sort Class::	SLOT	1
 ROW:print-handle-then-operator	name=^handle print.?(handle|\{ E)	SLOT	5
-ROW:print-to-an-unknown-word	name=^handle print.?(unseen |lower |Q::|caps )?Class|^handle print.?(lower|caps|STDERR-like)	WORD	130
+ROW:print-to-an-unknown-word	name=^handle print.?(unseen |lower |Q::|caps )?Class|^handle print.?(lower|caps|STDERR-like)	WORD	115
 ROW:term-after-a-block	name=^after ;shape=^after ([*%] 2|&id\(3\))$	PPI	12
