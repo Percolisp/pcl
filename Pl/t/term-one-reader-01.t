@@ -234,6 +234,59 @@ EOP
   [ refused => 'nosuch { 1; $x } 3' ],
 );
 
+# ── step 5: the slot of a list operator, `LSTOP indirob listexpr' (#5621 #5622)
+compare(<<'EOP',
+our $buf = ""; open our $fh, ">", \$buf or die; our ($x, $y) = (5, 3); our @l = (3, 1, 2); our %h = (r => \$fh); our $ok = 1;
+our $sub = sub { $b <=> $a }; our $rf = \$fh; our $rrf = \$rf; our $rs = \$sub; our $rx = \$x; our $ar = [7, 8]; our $p = "/bin/sh"; our $rp = \$p;
+sub f { $a <=> $b } sub g { reverse @_ } sub out { close $fh; my $r = $buf; open $fh, ">", \$buf; $r }
+sub sel { my $c = shift; my $q = select($fh); eval { $c->() }; select($q); out() } sub ex { $? >> 8 }
+{ package Ob; sub new { my $c = shift; bless { v => "new(@_)" }, $c } sub v { $_[0]{v} } sub m { shift; join ",", map { ref || $_ } @_ }
+  package De; our @ISA = "Ob"; sub h { $_[0]->SUPER::m({ a => 1 }) } sub i { my $s = shift; SUPER::m { $s, 1, 2 } } }
+EOP
+  [ handle  => 'print $$rf "a", "b"; out()' ],
+  [ handle  => 'print ${$rf} "a", "b"; out()' ],
+  [ handle  => 'print $$$rrf @l; out()' ],
+  [ handle  => 'print($$rf "a", "b"); out()' ],
+  [ handle  => 'print(${$rf} ("a", "b")); out()' ],
+  [ handle  => 'printf $$rf "%s-%s", 1, 2; out()' ],
+  [ handle  => 'print ${ $h{r} } "t"; out()' ],
+  [ handle  => 'print ${fh} "t"; out()' ],
+  [ handle  => 'print $$_ "q" for \$fh; out()' ],
+  [ same    => 'print $fh @l; out()' ],
+  [ same    => 'print {$ok ? $fh : *STDERR} "x"; out()' ],
+  [ same    => 'my %t = (o => $fh); print { $t{o} } "x"; out()' ],
+  [ same    => 'printf STDOUT "%s", ""; print STDOUT (""); 1' ],
+  [ same    => 'print $fh -1; out()' ],
+  [ same    => 'print $fh (1, 2); print($fh 3); out()' ],
+  # no handle there: an operator, a subscript, a comma or nothing behind the scalar
+  [ item    => '(sel(sub { print $x - 1 }), sel(sub { print $x-1 }), sel(sub { print($x - 1) }))' ],
+  [ item    => '(sel(sub { print $x, $y }), sel(sub { print $x . $y }), sel(sub { print $x for 1, 2 }))' ],
+  [ item    => '(sel(sub { print $$rx - 1 }), sel(sub { print $$rx, 1 }), sel(sub { print $$rx }), sel(sub { print $$rx x 2 }))' ],
+  [ item    => '(sel(sub { print $$ar[0] }), sel(sub { print ${$ar}[0] - 1 }), sel(sub { print $$rx ? 1 : 2 }))' ],
+  # THE BREAKING CASE: behind `$$x' a glued sign is binary; behind `$x' it is not
+  [ item    => '(sel(sub { print $$rx -1 }), sel(sub { print ${$rx} -$y }), sel(sub { print $$rx +$y, 1 }))' ],
+  [ item    => 'join ",", sort $$rx -1, 2' ],
+  [ sort    => 'join "", sort $$rs @l' ],
+  [ sort    => 'join "", sort ${$rs} 1, 2, 3' ],
+  [ sort    => 'join "", sort($$rs @l)' ],
+  [ sort    => 'join ",", (1 ? sort $$rs @l : 0), 9' ],
+  [ same    => '(join("", sort $sub @l), join("", sort($sub @l)), join(",", sort $x, $y), join(",", sort($x, $y)))' ],
+  [ same    => '(join("", sort f @l), join("", sort f (@l)), join("", sort f(@l)), join("", sort(f @l)))' ],
+  [ same    => 'join "", sort(g(@l))' ],
+  [ same    => '(join("", sort { $a <=> $b } @l), join("", sort({ $b <=> $a } @l)), join(",", sort $$ar[1], $$ar[0]))' ],
+  [ program => 'system $p "sh", "-c", "exit 3"; ex()' ],
+  [ program => 'system $$rp "sh", "-c", "exit 3" and 1; ex()' ],
+  [ program => 'system(${$rp} "sh", "-c", "exit 3"); ex()' ],
+  [ program => 'CORE::system($p "sh", "-c", "exit 3"); ex()' ],
+  [ program => 'my $pid = fork; if (!$pid) { exec $p "sh", "-c", "exit 6" } waitpid $pid, 0; ex()' ],
+  [ same    => 'my @a = ("sh", "-c", "exit 4"); system { $p } @a; ex()' ],
+  [ same    => 'my @a = ("/bin/sh", "-c", "exit 6"); my $pid = fork; if (!$pid) { exec { $a[0] } @a } waitpid $pid, 0; ex()' ],
+  [ same    => 'my $c = "exit"; system $c . " 5"; my $r = ex(); $c = "exit 4"; system $c; ($r, ex())' ],
+  [ same    => 'my $c = "exit 4"; (system $c) == 0 or 1; (ex(), system($p, "-c", "exit 2") >> 8)' ],
+  [ same    => '(new Ob(1)->v, (new Ob)->v, (new Ob - 1)->v)' ],
+  [ same    => '(De->new->h, De->new->i)' ],
+);
+
 # ── Part 2: the guard ───────────────────────────────────────────────────────
 # A question that has moved has one function.  Each count below is the code
 # lines of Pl/PExpr.pm that ask it themselves; a later step lowers it, nothing
@@ -246,6 +299,8 @@ my @COUNTS = (
   [ 'looks for xor as an end',                qr/eq 'xor'/,                 3 ],
   [ 'tests for a Cast token',                 qr/PPI::Token::Cast\b(?!->new)/, 34 ],
   [ 'takes one statement off a group itself',  qr{schildren if @\w+ == 1 && \$\w+\[0\]->isa\('PPI::Statement'\)}, 1 ],
+  [ 'reads the word of a slot',               qr{->_(?:is_print_handle_word|sort_word_role)\(}, 3 ],
+  [ 'asks whether a term follows the scalar', qr{->_is_print_term_start\(},  3 ],
 );
 sub askers {
   my ($text, $re) = @_;

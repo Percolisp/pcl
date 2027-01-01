@@ -4953,34 +4953,10 @@ sub _default_filetest_operand {
   }
 }
 
-# A SCALAR VARIABLE in the filehandle slot of print/printf/say — the other
-# half of the `print $fh LIST` decision, whose second half is
-# _is_print_term_start (does what follows begin a new term?).  ONE predicate,
-# two call sites: the operator-loop print path and the paren form
-# `print($fh LIST)` (#466).  (The third, the `print $fh -e $f` filetest repair,
-# is gone since s527b: PCL's own PPI lexes the filetest -- vendor/PPI, group N.)
-#
-# perl's grammar is `listop: LSTOP indirob listexpr` with
-# `indirob: WORD | scalar | block`, and `scalar` is ANY scalar variable — a
-# punctuation or digit one as readily as a named one.  Probed 5.40.3:
-# `local $_ = \*STDOUT; print $_ "x\n"` writes x to STDOUT, `$0 = "STDOUT";
-# print $0 "x\n"` writes through the symbolic handle named by $0, and
-# `print $, "x\n"` is the same reading.  PPI hands the punctuation/digit/caret
-# spellings over as PPI::Token::Magic, which IS a subclass of
-# PPI::Token::Symbol — so the old exact-class `ref eq 'PPI::Token::Symbol'`
-# test answered "not a scalar" for every one of them, no filehandle was
-# extracted, and the leftover `$_ "x\n"` run had no operator between its two
-# terms: the WHOLE statement was dropped ("Bug. Fell through. Missing case").
-# Test::Builder::NoOutput's `print $_ @_ for @$self;` is the wild case.
-# ->isa is the test; the `$` guard is what keeps `@_`/`%ENV` out, and
-# $#array is a PPI::Token::ArrayIndex (not a Symbol subclass), so it stays out
-# by construction.
-sub _is_scalar_fh_token {
-  my ($self, $tok) = @_;
-  return 0 unless ref($tok) && $tok->isa('PPI::Token::Symbol');
-  return $tok->content =~ /^\$/ ? 1 : 0;
-}
-
+# Does TOKEN, behind a scalar in the slot of a list operator, begin a new term --
+# so that the scalar is the slot's (`print $fh LIST', `sort $by LIST': _indirob)?
+# ANY scalar may stand there, `$_', `$0', `$,' too (perl: `print $_ "x\n"' writes
+# to the handle $_ holds).  A stacked filetest asks it as well.
 sub _is_print_term_start {
   my ($self, $token) = @_;
   my $ref = ref($token);
@@ -6434,8 +6410,12 @@ sub _indirob {
     $kind = 'block' if $site eq 'program'
       || $site eq 'handle' && ref($t) eq 'PPI::Structure::Block'
          && (!$paren || $after && $self->_is_print_term_start($after));
-  } elsif ($self->_is_scalar_fh_token($t)) {
-    $kind = 'scalar' if $site ne 'program' && $after && $self->_is_print_term_start($after);
+  } elsif (defined(my $q = $self->_dynamic_method_end($e, $k))) {      # $x, $$x, ${ E }
+    # Behind a plain `$x' a glued sign starts a term (`print $x -1'); behind
+    # `$$x' and `${ E }' perl's lexer has lost the list operator, and it is binary.
+    ($kind, $end) = ('scalar', $q)
+      if $q < $last && $self->_is_print_term_start($e->[$q + 1])
+         && !($q > $k && ref($e->[$q + 1]) =~ m{\APPI::Token::(?:Operator|Number)} && $e->[$q + 1]->content =~ /\A[-+]/);
   }
   # ... which is its text
   ($e->[$k], $end) = (_marked_word_token($t, '_bareword_string'), $k - 1) if $kind eq 'element';
@@ -6458,7 +6438,7 @@ sub _handle_node {
       $self->add_child_to_node($id, $self->_block_value($t));
     }
   } else {
-    $self->add_child_to_node($id, $self->make_node($t));
+    $self->add_child_to_node($id, $slot->{kind} eq 'word' ? $self->make_node($t) : $self->parse([ @{ $slot->{toks} } ]));
     $self->_mark_lone_print_word($node, $t) if $lone;
   }
   return $id;
@@ -6489,7 +6469,7 @@ sub _slot_call {
   } else {
     # never the shell, and the list's first element is argv[0] (#2082)
     $node->{indirect_program} = 1;
-    $self->add_child_to_node($id, $self->_block_value($t));
+    $self->add_child_to_node($id, $slot->{kind} eq 'block' ? $self->_block_value($t) : $self->parse([ @{ $slot->{toks} } ]));
   }
   return ($node, $id);
 }
