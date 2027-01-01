@@ -418,3 +418,26 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
   `casts2`, the place tables and Rosetta again -> review -> -210.
 - TO LAUNCH when the fix is on main: s557p (imports: #8830 #8792), and a small fix batch for #9100.
 - IN FLIGHT (five): s556j (fix) s556z s557h s557m s557n.  WAITING FOR MAIN: s557d s557k s557e.
+
+## 18:17 -- s556j's FIX and s557d ARE ON LOCAL MAIN (`0b6a8e9d4`, then s557d: v2-26225); s557k rebasing; s557p and s557q LAUNCHED; NOT PUSHED YET
+
+- s556j's fix READY `7c4e132e8` -> main `0b6a8e9d4`: Rosetta 630 of 650 NEW 0 (its first run at `--jobs 4`, load
+  18, read 626 with four TIMEOUTs -- 0072 0112 0193 0346 take 37-76 s alone: EXPECT THEM IN A GATE UNDER LOAD; a
+  `--jobs 2` run read 630); corpus-diff against `b2cead3df` identical, lib 78 of 78; targeted gate 27 files /
+  1,354 rows; everyday 115 then 116; ir-conform 337 / 0.  Population: 461 files (383 core `.pm` with a version or
+  list import + 78 lib), `4c1914cee` against the tree: 335 the same, 126 moved, all by the ORIGINAL batch (122
+  only rows of the detector's table; four -- Archive::Tar, ::File, IO::Uncompress::Gunzip, ::RawInflate -- one
+  constant now looked up at run time, the #8666 rule; their programs give perl's output).  Lookups that miss in
+  main because the name is another package's: 0 in 461 files (2 on `b2cead3df`, Math::Trig).  No generation
+  change.  Not guarded: the two `local` splits.
+- My check on merged main: `use Math::Trig; deg2rad(90)` runs.
+- s557d rebased and ff-merged (generation lines read v2-26225 in the runtime and the three artifacts).
+- s557k resumed: rebase over both, the identity bars again at the front of the queue, then I merge and run ONE
+  gate (-207 s556j, -208 s557d, -209 s557k) and push.  My own leg: `tools/ir-conform --jobs 2` on merged main
+  (`review/ir-conform-208.log`; s557d's leg had one uncaptured failure).
+- s557e resumed: rebase over s557d, generation v2-26240, every bar again, Rosetta at `--jobs 2`, and the four
+  leaving pass-baseline rows explained row by row.
+- LAUNCHED: **s557p** `a20faaa556ed25b49` (imports: #8830 #8792, steps 5 / 3 / the rest of 2 of #7300; ids
+  9160-9179; v2-26400) and **s557q** `a2ee9ee9d2c9feed0` (#9100; ids 9190-9199; v2-26260).
+- IN FLIGHT (nine): s556z s557e s557h s557k s557m s557n s557p s557q; s556j is DONE (its worktree stays until the
+  push).  NEXT FREE id (mine): 9181.
