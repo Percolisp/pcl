@@ -112,3 +112,10 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
   within two minutes; the study takes a bounded interleaved ratio instead, the exact timing is owed to the quiet
   window.  A STUDY BRIEF ON A FULL BOX NEVER OFFERS AN EXCLUSIVE LEG.
 - #9000 is MINE although s557i's range is 9000-9019 (a slip: I filed it after giving the range away; the agent saw it and files from 9001).  NEXT FREE id (mine): 9040 (s557d gets 9020-9039).
+
+## 12:30 -- s557d LAUNCHED (place-lowering step 1), not held for s556j after all
+
+- Read s556j's diff against its base: ONE four-line hunk inside `gen_funcall_form`; two heavy slots were free.  So
+  the structural batch starts now (`a096886b7d83262e2`, ids 9020-9039, v2-26100 for its commit (b)) and rebases over
+  s556j before its commit (a)'s bar.  It is still the ONE structural batch in flight.
+- IN FLIGHT (seven): s556j s556t2 s556z s557a s557b s557d s557i.
