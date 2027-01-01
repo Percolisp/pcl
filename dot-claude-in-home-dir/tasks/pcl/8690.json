@@ -10,7 +10,7 @@
    "id" : "8690",
    "mechanism" : "raw-slot-verdict",
    "mechanism_reason" : "the verdict keeps a scalar raw whose element is aliased by foreach / map / grep, and the lowering vivifies through it",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD (ordinary), REGRESSION of MAIN-READY-178: `sub f { my ($opt) = @_; for ($opt->{k}) { ... } }` called without the argument dies \"Can't use an undefined value as a HASH reference\" -- foreach / map / grep over an element of an undef parameter; `Algorithm::Diff->new` is dead by it",
    "triage" : "in",
    "triage_reason" : "valid perl, a widely used module does not work"
