@@ -56,6 +56,7 @@ use Pl::OpcodeTree;
 use Pl::PExpr::Config;
 use Pl::PExpr::TokenUtils;
 use Pl::Bareword ();
+use Pl::Stmt ();
 use Pl::InterpScan ();
 use Pl::PExpr::StringInterpolation;
 
@@ -848,7 +849,11 @@ sub parse {
         for (@$x) { $self->add_child_to_node($top_id, $_) }
         return $top_id;
       }
-      return $self->_block_value($e1);
+      # Behind a cast it is the cast's block.  Behind a word (`foo { S; E }',
+      # perl's indirect object, or no Perl) it is one expression or refused.
+      my $before = $e1->sprevious_sibling;
+      return $before && $before->isa('PPI::Token::Cast')
+        ? $self->_block_value($e1) : $self->parse([ $e1->children ]);
     }
 
     say "parse: ///// Just 1! Ref: ", ref($e1)     if 1 & DEBUG;
@@ -3070,13 +3075,41 @@ sub _brace_tokens {
 # Asked after the questions of the braces themselves: a name (`${ name }'), a hash.
 sub _block_value {
   my ($self, $block) = @_;
-  return $self->parse([ $block->children ]);
+  my $one = Pl::Stmt::block_sole_expr($block);
+  return $self->parse($one // [ $block->children ]) if $one || !$self->has_parser;
+  my (undef, $id) = $self->_do_block_node($block, PPI::Token::Word->new('do'));
+  return $id;
+}
+
+# The nodes of `do BLOCK' (WORD is its `do'): a call of an INLINE lambda
+# (funcall (lambda () (progn ...))), never a named defun, whose emission would
+# land between the branches of a surrounding p-if when the do{} sits in an
+# elsif condition.  The progn (not (block nil)) keeps it loop-transparent: an
+# unlabeled last/next/redo inside escapes to the enclosing loop, as in perl.
+# The parser answers with the whole lambda form.
+sub _do_block_node {
+  my ($self, $block, $word) = @_;
+  my ($top_node, $top_id) = $self->make_node_insert('funcall');
+  $self->add_child_to_node($top_id, $self->make_node($word));
+  my ($ref_node, $ref_id) = $self->make_node_insert('func_ref');
+  $ref_node->{lambda_form} = $self->_embedded_block($block, 'do');
+  # The BLOCK mark: only this func_ref is the block of `do {}`.  `do sub { ... }` /
+  # `eval sub { ... }` are do / eval EXPR with a code ref (do FILE / eval STRING of
+  # its string, the sub is never called) and reach ExprToCL as a func_ref too (#3945).
+  $ref_node->{block_arg} = 1;
+  # its one expression, for a call that hands its value on (#1008)
+  my $home = $self->has_parser && $self->parser ? $self->parser->lex_home : undef;
+  $ref_node->{block_tail} = delete $home->{_do_tail} if $home;
+  $self->add_child_to_node($top_id, $ref_id);
+  return ($top_node, $top_id);
 }
 
 # ... and its LIST, for a slot that takes one (`SUPER::m { $self, @args }').
 sub _block_list {
   my ($self, $block) = @_;
-  my @t = _brace_tokens($block) or return ();
+  return () if !_brace_tokens($block);
+  my $one = Pl::Stmt::block_sole_expr($block) or return $self->_block_value($block);
+  my @t = @$one == 1 && $one->[0]->isa('PPI::Statement') ? $one->[0]->schildren : @$one;
   return @{ $self->parse_list($self->cleanup_for_parsing(\@t)) };
 }
 
@@ -3912,6 +3945,12 @@ sub handle_subcalls {
         $next->{_pcl_hash_brace} = 1;
       }
 
+      # do { }: its block is the only argument; what follows stays in the stream.
+      if ($func_name eq 'do' && $self->has_parser) {
+        splice @$e, $i, 2, ($self->_do_block_node($next, $now))[0];
+        next;
+      }
+
       if ($func_name eq 'grep' || $func_name eq 'map' || $func_name eq 'sort'
           || $func_name eq 'eval' || $func_name eq 'do' || $has_block_proto) {
 
@@ -3947,24 +3986,6 @@ sub handle_subcalls {
             $lambda_node->{body_form} = $body_form if $body_form;
             $lambda_node->{for_func} = $func_name;
             $self->add_child_to_node($top_id, $lambda_id);
-          } elsif ($func_name eq 'do') {
-            # do { } : an INLINE lambda (funcall (lambda () (progn …))) — never
-            # a named defun, whose emission would land between the branches of
-            # a surrounding p-if when the do{} sits in an elsif condition.  The
-            # progn (not (block nil)) keeps it loop-transparent: an unlabeled
-            # last/next/redo inside the do{} escapes to the enclosing loop, as
-            # in perl.  The parser answers with the whole lambda form.
-            my($ref_node, $ref_id) = $self->make_node_insert('func_ref');
-            $ref_node->{lambda_form} = $self->_embedded_block($next, 'do');
-            # The BLOCK mark: only this func_ref is the block of `do {}`.
-            # `do sub { ... }` / `eval sub { ... }` are do / eval EXPR with a
-            # code ref (do FILE / eval STRING of its string, the sub is never
-            # called) and reach ExprToCL as a func_ref too (#3945).
-            $ref_node->{block_arg} = 1;
-            # its one expression, for a call that hands its value on (#1008)
-            my $home = $self->has_parser && $self->parser ? $self->parser->lex_home : undef;
-            $ref_node->{block_tail} = delete $home->{_do_tail} if $home;
-            $self->add_child_to_node($top_id, $ref_id);
           } else {
             # A &-prototype sub (e.g. try/catch, first/reduce) receives the
             # block as an anonymous sub: it must accept call arguments via @_,

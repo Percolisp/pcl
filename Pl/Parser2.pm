@@ -15099,7 +15099,7 @@ sub _lower_embedded_body {
   # the sub-body :void regime does not reach in here (v1 clears
   # wa_void_active the same way).
   my $tail_ctx = $for_func eq 'map' ? 1 : 'inherit';
-  my $kept = $for_func eq 'do' && @stmts == 1 ? {} : undef;
+  my $kept = $for_func eq 'do' ? {} : undef;
   my $forms = eval {
     local $self->{_tail_expr} = $kept;
     local $env->{wa_void_active} = 0;
@@ -15128,8 +15128,10 @@ sub _lower_embedded_body {
     _ppi_state_restore($ppi_snap);
     return undef;
   }
-  $self->{_do_tail} = $kept && $kept->{form} && ref $forms->[-1] && $forms->[-1] == $kept->{form} ? $kept : undef
-    if $for_func eq 'do';
+  if ($for_func eq 'do') {
+    $self->{_do_tail} = $kept->{form} && _is_tail_form($forms->[-1], $kept->{form}) ? $kept : undef;
+    $kept->{many} = 1 if @stmts > 1;
+  }
   # a map / grep / sort / do block is a match scope, per element / call (#684)
   $forms = [$self->_match_scoped(@$forms)] if $for_func =~ /\A(?:map|grep|sort|do)\z/;
   return [['let', ['list', ['list', '*pcl-current-package*', '*pcl-current-package*']],
@@ -15659,27 +15661,41 @@ sub _lower_expr {
   return $form;
 }
 
-# THE ONE EXPRESSION A `do' BLOCK IS, kept so that a call which hands the
-# block's value on can write it as the place it is (#1008, ExprToCL::_place_do):
+# Is TAIL the value of FORM: FORM itself, or the last form of the scopes it is?
+sub _is_tail_form {
+  my ($form, $tail) = @_;
+  while (ref $form eq 'ARRAY') {
+    return 1 if $form == $tail;
+    return 0 if ref $form->[0] || $form->[0] !~ /\A(?:p-let|let|progn|p-scope-close)\z/;
+    $form = $form->[-1];
+  }
+  return 0;
+}
+
+# THE LAST EXPRESSION OF A `do' BLOCK, kept so that a consumer of the block's
+# value can write it as the place it is: a call which hands on the ONE
+# expression (#1008, ExprToCL::_place_do; MANY marks a block of several
+# statements), a dereference (ExprToCL::_do_deref_base):
 # { gen, id } -- the generator and the root node it was lowered from -- FORM, the
-# form in the block's lambda, and RENDER(NEED, ONE), which writes it anew into it.
-# ROOT_RV: whether that root is read (_deref_rvalue_root); the consumer's own
-# answer is in force when RENDER runs.
+# form in the block's lambda, and RENDER(NEED, ONE) / WRITE(CODE), which write it
+# anew into it.  ROOT_RV: whether that root is read (_deref_rvalue_root); the
+# consumer's own answer is in force when they run.
 sub _note_tail_expr {
   my ($self, $kept, $form, $root_rv) = @_;
   my ($gen, $id) = @$kept;
   my %lb = %{ $self->{_let_bound_vars} // {} };
   weaken(my $weak = $self);
+  my $write = sub {
+    local $weak->fallback_parser->lex_home->{_deref_rvalue_root} = $root_rv;
+    my $new = $_[0]->();
+    die "PCL internal: a place of a do block is no form\n" if ref($new) ne 'ARRAY';
+    local $weak->{_let_bound_vars} = \%lb;
+    $weak->_seam_lex_assign_fix($new);
+    Pl::CLForm::rewrite($form, $new);
+  };
   %{ $self->{_tail_expr} } = ref($form) ne 'ARRAY' ? () : (
-    gen => $gen, id => $id, form => $form,
-    render => sub {
-      local $weak->fallback_parser->lex_home->{_deref_rvalue_root} = $root_rv;
-      my $new = $gen->place_form($gen->_place_of($id), @_);
-      die "PCL internal: a place of a do block is no form\n" if ref($new) ne 'ARRAY';
-      local $weak->{_let_bound_vars} = \%lb;
-      $weak->_seam_lex_assign_fix($new);
-      Pl::CLForm::rewrite($form, $new);
-    });
+    gen => $gen, id => $id, form => $form, write => $write,
+    render => sub { my @need = @_; $write->(sub { $gen->place_form($gen->_place_of($id), @need) }) });
   return;
 }
 
@@ -17048,7 +17064,7 @@ sub _local_plan_globdyn {
   my $nw = $rec->{nonws};
   my $name = defined $rec->{punct} ? Pl::ExprToCL::cl_string_literal($rec->{punct})
            : ref($nw->[1]) eq 'PPI::Token::Symbol' ? $self->_lower_expr([$nw->[1]], $stmt)
-           : $self->_lower_expr([Pl::Stmt::flat_children($nw->[1])], $stmt);
+           : $self->_lower_expr([Pl::Stmt::cast_block_parts($nw->[1])], $stmt);
   my $rhs = Pl::Stmt::local_rhs_after($nw, defined $rec->{punct} ? 1 : 2);
   my $test = $rec->{mod} ne '' ? $self->_local_cond_form($rec->{mod}, $rec->{cond}, $stmt) : undef;
   my $val = $rhs ? $self->_lower_expr($rhs, $stmt, undef, 1) : ':none';
@@ -17088,7 +17104,8 @@ sub _local_plan_elem {
   # is evaluated ONCE, after the right side and before the localization --
   # perl's order -- into a temporary (the element macros read their container
   # more than once); a condition is then read more than once too.
-  my $expr = $rec->{ebase} eq 'expr';
+  # So is a cast's BLOCK of several statements.
+  my $expr = $rec->{ebase} eq 'expr' || $rec->{base_expr} && !Pl::Stmt::block_sole_expr($rec->{nonws}[1]);
   my (@opens, @inner, $test, $value, $craw);
   if ($mod ne '' && $self->{_local_valued}) {
     # a valued tail (#5334): the raw condition, then the test over it
@@ -17212,7 +17229,7 @@ sub _local_elem_container {
   return ['unbox', $self->_lower_expr([$nw->[0]], $stmt)] if $rec->{ebase} eq 'arrow';
   my $base = ref($nw->[1]) eq 'PPI::Token::Symbol'
     ? $self->_lower_expr([$nw->[1]], $stmt)
-    : $self->_lower_expr([Pl::Stmt::flat_children($nw->[1])], $stmt);
+    : $self->_lower_expr([Pl::Stmt::cast_block_parts($nw->[1])], $stmt);
   return Pl::ExprToCL::_cast_form($open eq '{' ? 'p-cast-%' : 'p-cast-@', $base);
 }
 
@@ -17672,7 +17689,7 @@ sub _local_glob_item {
   }
   return undef unless @$g == 2 && ref($t0) eq 'PPI::Token::Cast' && $t0->content eq '*';
   return [dynamic => $self->_lower_expr([$t1], $stmt)] if ref($t1) eq 'PPI::Token::Symbol';
-  return [dynamic => $self->_lower_expr([Pl::Stmt::flat_children($t1)], $stmt)]
+  return [dynamic => $self->_lower_expr([Pl::Stmt::cast_block_parts($t1)], $stmt)]
     if ref($t1) eq 'PPI::Structure::Block';
   return undef;
 }

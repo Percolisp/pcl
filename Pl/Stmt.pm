@@ -386,6 +386,29 @@ sub flat_children {
   return @out;
 }
 
+# The ONE EXPRESSION a block in term position is (`@{ E }'), as the token run
+# Pl::PExpr::parse takes, or undef: several statements, a compound one, a label,
+# a statement modifier, a declaration with more behind it -- a BLOCK, lowered as
+# `do BLOCK' is.  `{ E; }' is `{ E }': a place stays the place it names.
+sub block_sole_expr {
+  my ($block) = @_;
+  my @st = grep { !$_->isa('PPI::Statement::Null') } $block->schildren;
+  return \@st if !grep { $_->isa('PPI::Statement') } @st;
+  return undef if @st > 1 || $st[0]->isa('PPI::Statement::Compound');
+  my @t = $st[0]->schildren;
+  my @e = strip_semi(@t);
+  return undef if defined((split_modifier(\@e))[1]);
+  return \@st if @e == @t;
+  return ref($st[0]) =~ /\APPI::Statement(?:::Expression)?\z/ ? \@e : undef;
+}
+
+# The same question as the run a statement lowering evaluates.
+sub cast_block_parts {
+  my ($block) = @_;
+  my $one = block_sole_expr($block) or return (PPI::Token::Word->new('do'), $block);
+  return @$one == 1 && $one->[0]->isa('PPI::Statement') ? flat_children($block) : @$one;
+}
+
 # A subscript's key groups: its flattened tokens split on top-level commas
 # (`{a, b}` two keys, `[1..3]` one group).
 sub subscript_key_groups {
@@ -571,10 +594,17 @@ sub local_delete_shape {
 sub _local_delete_target {
   my ($parts) = @_;
   my ($d, $l, $s, $x, $y) = @$parts;
+  my $sub = 'PPI::Structure::Subscript';
+  # `delete local ${ E }{k}' / `$$r{k}': the container is the reference.
+  if ($l && $l->content eq 'local' && ref($s) eq 'PPI::Token::Cast' && $s->content eq '$' && ref($y) eq $sub) {
+    my @ref = ref($x) eq 'PPI::Structure::Block' ? cast_block_parts($x) : ($x);
+    return { lk => 'delete', parts => $parts, sub => $y,
+             expr => { ebase => 'expr', cont => \@ref, cont_elem => 0, sub => $y, sub_idx => 2, slice => 0 } }
+      if subscript_key_groups($y);
+  }
   return { lk => 'seam', why => 'delete-local-other' }
     unless $l && ref($l) eq 'PPI::Token::Word' && $l->content eq 'local'
         && $s && ref($s) eq 'PPI::Token::Symbol' && $x;
-  my $sub = 'PPI::Structure::Subscript';
   # An EXPRESSION container (`delete local $h{a}{b}`, #540): the one reading
   # the `local` statement takes (local_expr_elem_base).
   my $e = local_expr_elem_base([@$parts[2 .. $#$parts]]);

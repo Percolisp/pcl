@@ -328,7 +328,8 @@ sub _escaped_delims {
 # this call (task #414).  Returns a node id, or undef when PPI/PExpr cannot
 # read the fragment.
 sub _interp_reparse {
-  my ($self, $parser, $src, $from, $array_subscript) = @_;
+  my ($self, $parser, $src, $from, $as) = @_;      # $as: 'block', 'array-subscript'
+  $as //= '';
   # Lazy: this file is loaded FROM Pl::Parser, so a compile-time
   # `use` would be circular; a runtime require is a %INC lookup once loaded.
   require Pl::Parser;
@@ -337,13 +338,16 @@ sub _interp_reparse {
   $self->_anchor($doc);
   my $stmt = $doc->find_first('PPI::Statement');
   return undef unless $stmt;
-  my @parts = $stmt->children();
+  # The inside of a cast's braces is a BLOCK: one expression, or what `do' runs.
+  my $one = $as eq 'block' ? Pl::Stmt::block_sole_expr($doc) : [$stmt];
+  return $self->_interp_reparse($parser, "do {$src\n}", $from) if !$one;
+  my @parts = @$one == 1 && $one->[0] == $stmt ? $stmt->children() : @$one;
   return undef unless @parts;
   # An ARRAY subscript that is one bareword ("$b[length]", "$b[nosuch]") is
   # read by the code path's ONE rule (PExpr::_array_subscript_word_node,
   # #5463), at the string's own position -- this path used to parse every
   # such word as a call and died on a name it could not place.
-  if ($array_subscript) {
+  if ($as eq 'array-subscript') {
     my @sig = grep { !$_->isa('PPI::Token::Whitespace') } @parts;
     if (@sig == 1 && ref($sig[0]) eq 'PPI::Token::Word') {
       my $id = $parser->_array_subscript_word_node($sig[0], $self->{_site_tok});
@@ -491,7 +495,7 @@ sub _interp_array {
       my $id = $self->_interp_reparse($parser, _ev_src($content, $ev), Pl::InterpScan::ref_at($ev));
       return ($self->_interp_join($parser, $id), $end);
     }
-    my $id = $self->_interp_reparse($parser, $guts, $gs);
+    my $id = $self->_interp_reparse($parser, $guts, $gs, 'block');
     return ($self->_interp_join($parser, $id), $end);
   }
 

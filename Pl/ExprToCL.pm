@@ -2987,12 +2987,49 @@ sub _place_do {
   return $self->_place_read($p);
 }
 
+# A DEREFERENCE OF THE BLOCK'S VALUE, `push @{ S; $h{k} }, 1' (and of a `do'
+# block's): the last expression is the place the dereference creates in, as it
+# is without the block (perl: doref() walks into the block).  Its elements are
+# written anew where the operand NODE_ID is asked for as an lvalue, and behind a
+# subscript, which creates its container on a read too.
+sub _do_deref_base {
+  my ($self, $node_id, $t) = @_;
+  my $xo = $self->expr_o;
+  return if !grep { $_->{kind} eq 'elem' } Pl::Place::handed_on($t->{gen}->expr_o, $t->{id});
+  my ($id, $up, $n) = ($node_id);
+  while (defined($up = $self->_expr_parent($id))) {
+    $n = $xo->get_a_node($up);
+    last if !$xo->is_internal_node_type($n);
+    my $k = $xo->get_node_children($up);
+    my $plus = $n->{type} eq 'prefix_op' && $xo->get_a_node($k->[0])->content eq '+';
+    last if !$plus && !($n->{type} eq 'tree_val' && @$k == 1);
+    $id = $up;
+  }
+  return if !defined $up || !$xo->is_internal_node_type($n);
+  my $k = $xo->get_node_children($up);
+  my $type = $n->{type};
+  my $elem = $type =~ /\A[ah]_ref_acc\z/ && $k->[0] == $id;
+  my $cast = $type eq 'prefix_op' && ref($xo->get_a_node($k->[0])) eq 'PPI::Token::Cast'
+          || $type =~ /slice_/ && $k->[0] == $id;
+  return if !$elem && !($cast && $self->lvalue_context);
+  my $gen = $t->{gen};
+  $t->{write}->(sub {
+    my $saved = $gen->lvalue_context;
+    $gen->lvalue_context(1);
+    my $form = $gen->gen_node_form($t->{id});
+    $gen->lvalue_context($saved);
+    return $form;
+  });
+  return;
+}
+
 # The place a `do' block's one expression is, where it is handed on.  A substr /
 # pos / vec there is read in the block (probed: no LV leaves it), a plain
 # variable may be in a raw slot.
 sub _do_tail_place {
   my ($self, $p) = @_;
-  my $t = $self->expr_o->get_a_node($p->{block})->{block_tail} or return undef;
+  my $t = $self->expr_o->get_a_node($p->{block})->{block_tail};
+  return undef if !$t || $t->{many};
   my $q = $t->{gen}->_place_of($t->{id});
   return undef if $q->{kind} eq 'scalar'
     || grep { $_->{kind} eq 'magic' || $_->{kind} eq 'arylen' } Pl::Place::handed_on($t->{gen}->expr_o, $t->{id});
@@ -3681,6 +3718,7 @@ sub gen_funcall_form {
     my $arg_node = $self->expr_o->get_a_node($kids->[1]);
     if ($self->expr_o->is_internal_node_type($arg_node)) {
       if ($arg_node->{type} eq 'func_ref' && $arg_node->{block_arg}) {
+        $self->_do_deref_base($node_id, $arg_node->{block_tail}) if $arg_node->{block_tail};
         my $func_ref = $self->gen_node_form($kids->[1]);
         my $ctx = $self->expr_o->get_node_context($node_id);
         return ['funcall', $func_ref] if $ctx == INHERIT_CTX;
