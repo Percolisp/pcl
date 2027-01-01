@@ -1179,7 +1179,7 @@ EOF
   cmp_ok($keys, '<', 20 * 40, '#6740: 40 `use constant` lines compute each fact\'s shape key once, not once per later registration');
 }
 
-# s552f: the postderef_qq reader (StringInterpolation::_includes_before) reads
+# s552f: the postderef_qq reader (StringInterpolation::_children_before) reads
 # the `use` / `no` statements before a string from a list made ONCE per
 # enclosing block and checked at each lookup, not by walking every earlier
 # sibling for every string (quadratic: 31 % of a 2,000-line `print "x$_\n"`
@@ -1198,6 +1198,24 @@ EOF
   my $out = eval { Pl::Parser2->parse_code($src) } // '';
   like($out, qr/x100 /, 's552f: 100 interpolating prints transpile');
   cmp_ok($sig, '<', 5 * 100, 's552f: the postderef_qq reader does not walk the earlier siblings once per string');
+}
+
+# s557k (#5661, #6743): the package of a named sub is read from the same kept
+# list, not by walking every statement before the sub, per sub (quadratic in a
+# file's subs: 46 % of a 1,200-sub module).  60 subs under a `package`: about
+# 3,600 sibling steps per question asked before, none now.  No clock.
+{
+  our $in_eff = 0;
+  my $steps = 0;
+  my $orig = \&Pl::Parser2::_effective_pkg;
+  my $osib = \&PPI::Element::sprevious_sibling;
+  no warnings 'redefine';
+  local *Pl::Parser2::_effective_pkg = sub { local $in_eff = 1; return $orig->(@_) };
+  local *PPI::Element::sprevious_sibling = sub { $steps++ if $in_eff; goto &$osib };
+  my $src = "package EffP;\n" . join('', map { "sub ef$_ { return $_ }\n" } 1 .. 60) . "1;\n";
+  my $out = eval { Pl::Parser2->parse_code($src) } // '';
+  like($out, qr/ef60/, 's557k: 60 named subs under a package statement transpile');
+  cmp_ok($steps, '<', 60, 's557k: the package of a named sub is not found by walking the statements before it');
 }
 
 # #6742 step one (s552f): PExpr's reduction loop reads a term's op_info once

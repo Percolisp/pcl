@@ -11289,7 +11289,9 @@ sub _sub_name_for_emission {
 # ancestor, or the nearest PRECEDING statement-form `package X;` sibling at
 # any ancestor level (a statement-form switch scopes to the remainder of its
 # enclosing block).  Used by the pre-pass, which runs before lowering and so
-# cannot read the Environment's live package stack.
+# cannot read the Environment's live package stack.  The siblings come from the
+# per-parent list the postderef_qq reader keeps (#6743): walking them for every
+# sub was quadratic in a file's subs (46 % of a 1,200-sub module's transpile).
 sub _effective_pkg {
   my ($self, $elem, $default) = @_;
   for (my $n = $elem; $n && !$n->isa('PPI::Document'); $n = $n->parent) {
@@ -11297,8 +11299,9 @@ sub _effective_pkg {
         && $n->parent->isa('PPI::Statement::Package')) {
       return $n->parent->namespace // $default;
     }
-    for (my $p = $n->sprevious_sibling; $p; $p = $p->sprevious_sibling) {
-      next unless $p->isa('PPI::Statement::Package');
+    my $up = $n->parent or next;
+    for my $p (reverse Pl::PExpr::StringInterpolation::_children_before(
+                         $up, $n, 'PPI::Statement::Package')) {
       next if grep { $_->isa('PPI::Structure::Block') } $p->schildren;
       return $p->namespace // $default;
     }
