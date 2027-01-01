@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "{ my %h = (b=>1,a=>2); sub f { return <<E } } print f();\nKeys: @{[ join \",\",\n  sort keys %h ]}\nE\nperl: Keys: a,b      PCL: Keys:       (with `state %h` the transpile dies: \"cannot reach its use\")\nOn one line, or in a \"...\" over two lines, it is right.\n\nCAUSE: Parser2::_fix_interp_token hands a here-doc to the fixer LINE BY LINE, so a block that opens on one line and closes on the next is an interpolation in neither.\nStep 1 of the design closes this by construction.\n\nDESIGN: docs/interp-readers-design-s557.md.  Probed perl 5.40.3 vs PCL on the code of MAIN-READY-206 (31744bcf0).",
+   "found_by" : "s557g (study)",
+   "frequency" : "rare",
+   "frequency_reason" : "no here-doc of this shape over a renamed hash in perl-tests, lib, everyday, the Rosetta corpus or 1,609 CPAN modules",
+   "id" : "9081",
+   "mechanism" : "interpolation-scan",
+   "mechanism_reason" : "the rename asks the scanner about a piece of the text",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a here-doc whose `@{[ ... ]}` block spans two lines -- a whole HASH named on a later line (`sort keys %h ]}`) is not renamed and reads empty",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

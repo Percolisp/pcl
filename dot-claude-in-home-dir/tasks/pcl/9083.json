@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "print qq{the sub doesn't exist\\n};              # PCL: the sub doesn::t exist\nprint \"x\" if \"a sub doesn't\" =~ /sub doesn't/;  # PCL: no match\nprint \"for my Dog \\$x\\n\";                        # PCL: for my $x   (even in a plain \"...\")\nIn a here-doc \"0x1p3\" prints 8 and \"sub John's\" prints sub John::s; the text behind __DATA__ is rewritten the same way.\n\nCAUSE: Parser::_preprocess_source rewrites the raw source by regex for four things PPI did not read (hex floats, `sub x'y`, `for my TYPE $x`, `CORE::my`).  Three of them step over '...', \"...\" and comments only; `for my TYPE` steps over nothing.\nFIX: PPI is vendored: read each on the `pcl` branch, or rewrite TOKENS after PPI (step 2 of the design).\n\nDESIGN: docs/interp-readers-design-s557.md.  Probed perl 5.40.3 vs PCL on the code of MAIN-READY-206 (31744bcf0).",
+   "found_by" : "s557g (study)",
+   "frequency" : "rare",
+   "frequency_reason" : "searched in the sample corpora: the phrases stand in comments, POD and \"...\" or '...' strings, which three of the four rewrites step over; no literal that is hit was found",
+   "id" : "9083",
+   "mechanism" : "ppi-lexing",
+   "mechanism_reason" : "a pass before the parser reads source text by its own regexes and does not know all literals",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): the source pass before PPI rewrites the TEXT of qq{}, here-docs, patterns and __DATA__ -- \"the sub doesn't exist\" becomes \"doesn::t\", \"for my Dog $x\" loses Dog, \"0x1p3\" becomes 8",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

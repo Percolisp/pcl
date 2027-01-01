@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "{ my $n = 3; sub f { \"@{[ join '$n', 1, $n ]}\" } } print f(), \"\\n\";     # perl 1$n3   PCL 1$n__file__03\n{ my $n = 4; sub f { my $s = shift; $s =~ s/x/q{$n} . qw($n)[0] . $n/e; $s } } print f(\"x\"), \"\\n\";   # perl $n$n4   PCL $n__file__0$n__file__04\nIn a module the cell number is a long hash, printed too.\n\nCAUSE: Parser2::_interp_fixer does not know that the code of an interpolation has literals of its own.\nStep 1 of the design closes this by construction.\n\nDESIGN: docs/interp-readers-design-s557.md.  Probed perl 5.40.3 vs PCL on the code of MAIN-READY-206 (31744bcf0).",
+   "found_by" : "s557g (study)",
+   "frequency" : "rare",
+   "frequency_reason" : "needs a sigil in a single-quoted literal inside interpolated code, and a renamed variable of that name; none in 1,609 CPAN modules, 644 Rosetta programs, perl-tests or lib",
+   "id" : "9082",
+   "mechanism" : "interpolation-scan",
+   "mechanism_reason" : "the rename reads literal text by its own regexes",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a single-quoted string inside the code of an interpolation or of s///e is renamed -- `\"@{[ join '$n', 1, $n ]}\"` prints the cell name `$n__file__0`",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent, and the output shows an internal name"
+}

@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "print \"@{[ join '{', 1, 2 ]}|\\n\";                # perl 1{2|      PCL prints the source text\nprint \"@{[ join '}', 1, 2 ]}|\\n\";                # perl 1}2|      PCL dies at run time (quote-like literal: ')\nmy $s = \"a}b\"; print \"@{[ $s =~ /\\}/ ? 1 : 0 ]}\\n\";  # perl 1     PCL drops the statement\nmy %h = (\"}\" => \"R\"); (my $t = \"x}\") =~ s/(\\})/$h{'}'}/;   # perl xR   PCL dies\nA here-doc block with a comment line `# a brace } here` before `42`: perl 42, PCL \" here\", \"42\", \"]}\".\n\nCAUSE: InterpScan::_match_bracket counts one bracket pair and knows no quote, comment or pattern; its header and docs/interp-scan.md say so.  This is the SCANNER's own gap, not a second reader.\nFIX: step over the literals and comments of the code: PPI's tokenizer on the rest of the text, taken only when the span holds a quote character, a slash or a `#`.\n\nDESIGN: docs/interp-readers-design-s557.md.  Probed perl 5.40.3 vs PCL on the code of MAIN-READY-206 (31744bcf0).",
+   "found_by" : "s557g (study)",
+   "frequency" : "rare",
+   "frequency_reason" : "818 distinct lines with `@{[` in the Rosetta, PWC and CPAN-R corpora: none has an unbalanced bracket in a quote",
+   "id" : "9084",
+   "mechanism" : "interpolation-scan",
+   "mechanism_reason" : "the scanner finds the extent of a block by counting brackets",
+   "status" : "pending",
+   "subject" : "SILENT / LOUD (rare): a bracket inside a QUOTE, a comment or a pattern in the code of an interpolation ends (or never ends) the block -- `\"@{[ join '{', 1, 2 ]}\"` stays text, `join '}'` dies, a comment `# a brace }` cuts it short",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent for an opening bracket and for a comment, loud otherwise"
+}

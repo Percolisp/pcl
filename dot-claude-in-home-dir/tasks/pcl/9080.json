@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "{ my %m = (a=>1); sub lk { $_[0]{$_[1]} // \"-\" } sub f { my $s = shift; $s =~ s/(\\w)/lk(\\%m,$1)/ge; $s } } print f(\"ab\"), \"\\n\";   # perl 1-   PCL --\n{ my $c = 0; sub show { \"count ${\\$c}, @{[ inc(\\$c) ]}\" } sub inc { ++${$_[0]} } } print show(), \"\\n\";   # perl \"count 1, 1\"   PCL \"count , 1\"\n\nThe same in a module: any file-level `my` a named sub captures.  With `state %m` the same text is LOUD: \"the rename of `%m` to %m__state__0 cannot reach its use\".  Plain code `lk(\\%m,$s)` is right.\n\nCAUSE: Parser2::_interp_fixer guards every arm with a \"no backslash before it\" lookbehind, the rule for TEXT.  In code a backslash makes a reference.  The binder reads the code as code and has the use; the rename does not reach it, and only the state rename checks that it did (_rename_binding_use dies, _rewrite_var_uses does not).\nFACE 2 (loud, rare): a sigil as the literal's own delimiter with a renamed variable, `qq$v=\\$n$`.\nStep 1 of the design closes this by construction.\n\nDESIGN: docs/interp-readers-design-s557.md.  Probed perl 5.40.3 vs PCL on the code of MAIN-READY-206 (31744bcf0).",
+   "found_by" : "s557g (study)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "String::Sprintf (CPAN-R) line 34 hands `\\@values` to a call inside s///ge; perlref and perlfaq4 show `${\\ ... }` and `@{[ ... ]}`.  Of 1,609 CPAN modules read, that is the one with the shape, and there the variable is a sub's own, so it is not wrong today: it goes wrong when the variable is a file-level `my` used in a sub",
+   "id" : "9080",
+   "mechanism" : "interpolation-scan",
+   "mechanism_reason" : "the rename reads literal text by its own regexes, with the rule of text where the scanner says code",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: a backslash before a variable in the CODE of an interpolation or of s///e hides it from the rename -- `s/(\\w)/lk(\\%m,$1)/ge`, `\"${\\$c}\"`, `\"@{[ f(\\@l) ]}\"` read an empty variable when the lexical became a file cell",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent in a program and in a module, loud with `state`"
+}
