@@ -513,3 +513,21 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
   tree it has; I stack the ready ones on main in one order and ONE full sweep runs on the stack's tip.
 - IN FLIGHT (five): s556z s557e s557m s557p s557q.  Steps 4 + 5 of the term reducer (the block, the slot) are the
   next batch of that design; step 6 after place-lowering's next step.  Neither is cut yet (the box).
+
+## 20:36 -- -211 PUSHED (`be0f29ab1`); s557q ACCEPTED ON REVIEW, rebasing as the FIRST OF THE STACK; the round still in `cpanx`
+
+- -211 pushed; s557n's worktree archived and removed.  CI of that push: NOT READ YET (read before the next merge).
+- s557q (Opus 5.6; 198,101 tokens, 109 calls) TRAIN-READY `d41811698` on -210, v2-26260: #9100 fixed in ONE place,
+  `_flat_list_operand_form` (`Pl/ExprToCL.pm`) now also asks the form the lowering BUILT
+  (`_form_hands_on_list_temp`); its table 88 lines, 42 differ on main, 0 on the tree; corpus-diff no file moves;
+  gate 390 / 14,076 PASS, Rosetta 630 (629 cold), everyday 116, ir-conform 337 / 0, sweep 18,863 0 new -- the
+  sweep held s556j + fix + s557d, NOT s557h / s557k / s557n.  Guard: row 4 of `Pl/t/anon-array-flatten-01.t`.
+  Its note: `substr.t`'s shortfall reads 46 -> 45 in `baselines/row-shortfall.tsv` (untraced, not edited).
+- MY PROBE (`scratchpad/p212/a.pl`, 26 lines: call / method arguments, join, push, hash, map, grep, sort, splice,
+  alias through `@_`, `||` `&&` `//`, unary plus, die, printf, for, reverse, `x`, eval STRING): the tree equals perl
+  on all; main (-211) differs on 17.
+- ASKED of s557q: rebase over -211 keeping v2-26260, regenerate the artifacts, LIGHT bars (its table, corpus-diff
+  and emission-ab against main, targeted gate, ir-conform); no sweep.  THEN: ff onto local main, unpushed; s557e
+  and s557m rebase onto that as they report; the LAST of the stack runs the one full sweep; one merge gate; push.
+- The round s556z: its agent stopped at 18:45 with a progress note while its `cpanx` leg (since 18:54) runs; it is
+  re-notified when the leg ends.  NO NEW LAUNCH until then.
