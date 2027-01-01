@@ -325,3 +325,34 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
   the owner at 13:5x that I read it so -- no objection since.  The build is cut on that reading.
 - For the rows leg: reproducers equal to perl now -- #671 #3325.
 - IN FLIGHT (eight): s556j s556z s557d s557e s557h s557k s557m s557n.  NEXT FREE id (mine): 9160.
+
+## 16:43 -- s556j ON LOCAL MAIN (`b2cead3df`, v2-26200), NOT PUSHED: the merge gate found a REGRESSION (Rosetta 630 -> 628)
+
+- Its report (363,930 tokens, 174 calls): READY `15e9faf04`; gate 388 / 13,891, sweep 18,862 0 new, corpus-diff 5
+  of 111, emission-ab 13 of 78 lib files, everyday 116 (second run), ir-conform 337 / 0, barewords table 3,056 of
+  3,241 (main 3,038).  Its first full gate had found four rows: a module's subs recorded under the wrong package
+  after a `use overload ... => sub {}` between two packages; an un-imported `()` constant called without strict.
+- MY REVIEW: (a) `Exporter` in `%IMPORT_READ_BY_COMPILER` ACCEPTED -- the compiler implements that module's import
+  statically (12 mentions on main already), the batch DELETES a skip list of nine module names in the same place;
+  the mechanism-keyed alternative (an overlay whose `sub import` carries an attribute) goes to #7300.  (b) four
+  changed expectations, each read: two were wrong against perl (`w {..}` in a package that has no `w` is
+  `do {..}->w` in perl; `print Foo::nob;` is a print to a handle) and are stronger now, each with a guard row;
+  two are PCL's own manifest (`dep:Exporter`).  (c) my probe `scratchpad/p207/a.pl`, 18 lines: tree = perl 18 of
+  18; main dies at line 1.
+- **THE MERGE GATE (`review/merge-gate-207.log`, END rc=1 16:40:49): gate 388 files / 13,891 rows PASS; EVERYDAY
+  115 then 116 of 122; ROSETTA 628 of 650 TWICE, NEW 2**: 0598-Haversine-formula and 1468-Trigonometric-functions
+  die `Undefined subroutine &Math::Trig::pi2mmmm...`.  Reduced: `use Math::Trig;` alone.  Math/Trig.pm line 58
+  `sub _DR () { pi2/360 }`: `pi2` (imported by `use Math::Complex 1.59 qw(... :pi ...)`, a version number and a
+  tag) is no longer a known `()` constant inside Math::Trig, so the slash opens a pattern.
+- DECISION: fix forward, not a rewind (five batches were told -207 is on main and rebase onto it).  s556j resumed
+  (16:4x) with the reproducer: one commit on top, a guard row, a population leg over perl's core `.pm` files with
+  `use X VERSION LIST` / a tag (base `4c1914cee` against tree, `cmp`), Rosetta 630 NEW 0.  **MAIN IS NOT PUSHED
+  until that lands and my gate reads Rosetta 630.**  The gate committed its history rows (Rosetta 628 on
+  `ec23f9204`... the row stands: it is what was measured).
+- LESSON: the fix frame's bars (sweep, gate, everyday) do not hold a core module that re-exports through a tag;
+  Rosetta does.  s557p's brief carries Rosetta and a core-`.pm` population leg as bars.
+- s557p (the import record: #8830 first; brief `s557/s557p-prompt.md`, ids 9160-9179, v2-26400) is WRITTEN, NOT
+  LAUNCHED: it builds on s556j's record and starts when the fix is on main; and the box is at load 20-23.
+- The round (interim, twice): CPAN-R2 96 of 127 (was 95), no cause row moved; 13 NEW files are one distribution
+  (`UTF2`) at the 60 s limit under load -- a CPU-seconds comparison -179 / -197 follows its last sample.
+- IN FLIGHT (eight): s556j (fix) s556z s557d s557e s557h s557k s557m s557n.  NEXT FREE id (mine): 9180.
