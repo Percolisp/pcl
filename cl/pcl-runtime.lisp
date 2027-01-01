@@ -26301,8 +26301,8 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
    `\"<:utf8\"` and `\"< :utf8\"` are one and the same open, all three probed
    5.40.3.  Splitting at the colon made the first and third `Unknown open
    mode`.  A mode with NO sigil at all (`\"utf8\"`, `\":utf8\"`) is perl's
-   fatal `Unknown open() mode`; PCL keeps its own warn-and-fail for that, so
-   the whole string stays the base and the diagnostic still names it.
+   fatal `Unknown open() mode` (%p-die-open-mode), so the whole string stays
+   the base and the message names it.
 
    FOURTH value is the first layer name PCL does not know: perl fails the open
    on one (`open($fh,'<:nosuch',$f)` is false with $! = ENOENT, probed), which
@@ -26322,6 +26322,11 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
                          *p-default-out-ef*))
       (declare (ignore popped))
       (values base layers ef bad spelling))))
+
+(defun %p-die-open-mode (mode-str)
+  "perl's fatal for a mode no open has (doio.c), a file's and a scalar's
+   alike (#1427: it was a warning and a false open, so the program went on)."
+  (%p-die-error nil "Unknown open() mode '~A'" mode-str))
 
 (defun %p-open-memory (fh mode target-box)
   "Open an in-memory string filehandle over TARGET-BOX (the scalar behind \\$s).
@@ -26369,7 +26374,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
           ((string= mode-str "<")
            (%p-install-fh fh (layered (make-instance 'p-string-input-stream :target box)))
            t)
-          (t (warn "Unsupported in-memory open mode: ~A" mode-str) (%p-fail :undef)))))))
+          (t (%p-die-open-mode mode-str)))))))
 
 ;;; --- Fork-pipe opens: open FH, "|-" / "-|" [, CMD] (#70) -------------------
 ;;; (*p-pipe-pids* is declared up with the standard-handle helpers, which have
@@ -27888,9 +27893,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
              ;; it (task #513).
              (return-from %p-open-impl
                (%p-open-dup fh mode-str file-str three-arg-p filename)))
-            (t
-             (warn "Unknown open mode: ~A" mode-str)
-             nil))))
+            (t (%p-die-open-mode mode-str)))))
     ;; The layer SPELLING of a fresh descriptor handle (task #3515): what its
     ;; suffix applied, never a standard stream's (the "-" spellings).
     (when (and stream (sb-sys:fd-stream-p (%p-stream-target stream))
@@ -28042,14 +28045,15 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
 
 (defun %p-sysopen-direction (flags)
   "The CL stream direction for an O_* FLAGS word: perl reads the access mode
-   out of the low two bits and so does this.  A value of 3 is not a legal
-   access mode (rule 12: say so rather than pick one)."
-  (case (logand flags 3)
+   out of the low two bits and so does this.  3 is no POSIX mode, but perl
+   hands it to open(2) like any other and lets the system answer (Linux: a
+   descriptor that can neither read nor write, EBADF at the first use; probed
+   5.40.3), so the handle is made for both directions and the reads and writes
+   fail where perl's do (#1427)."
+  (ecase (logand flags 3)
     (0 :input)
     (1 :output)
-    (2 :io)
-    (t (error "PCL: sysopen: illegal access mode ~D in flags ~D"
-              (logand flags 3) flags))))
+    ((2 3) :io)))
 
 (defun %p-sysopen-impl (fh path flags &optional perms)
   "Perl sysopen: open(2) with an O_* bitmask, install the handle, return 1 on
