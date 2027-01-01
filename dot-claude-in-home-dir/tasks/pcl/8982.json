@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "FOUND s557b (2027-01-01) on ca7e3c6dd.  LABEL: silent, rare.  The sibling of #5120: `arg_writing_builtin(NAME, NARGS, IDX)` answers for the three masks of select and both handles of pipe, and `_tw_walk` does not ask it by index.\n\n    sub t { pipe(my $R, my $W); my $n = chr(1 << fileno $R) . \"\"; select($n, undef, undef, 0); unpack 'b*', $n }  print t();   # perl 00000000   PCL 00000100\n\nRIGHT: `vec($n, fileno $R, 1) = 1` (boxes $n), `select(my $m = $n, ...)`, PCL_OPT=-raw-slot.  PROBES: ~/pcl-agent-scratch/s557/raw-slot/w2.pl t06.\n",
+   "found_by" : "s557b (design study)",
+   "frequency" : "rare",
+   "frequency_reason" : "the bit mask must be built by an expression; the usual vec() = 1 and `my $rout = $rin` spellings are right",
+   "id" : "8982",
+   "mechanism" : "raw-slot-verdict",
+   "mechanism_reason" : "the tree walk does not mark the masks of select; arg_writing_builtin knows them",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): 4-argument select does not write its masks back into a raw slot -- `my $n = chr(1 << fileno $R) . \"\"; select($n, undef, undef, 0)` leaves $n as it was",
+   "triage" : "in",
+   "triage_reason" : "valid perl; a silent wrong value"
+}
