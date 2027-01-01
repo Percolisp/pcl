@@ -73,6 +73,7 @@ cpanxb/PHP-Include/t/015.deepstructure.t	DIFF	2	LOUD	NS:ns-source-filters -- Fil
 cpanxb/Rope/t/44-each.t	DIFF	2	LOUD	#7443 -- goto &each in a class with its own each; origin new; in-xs-twin no; own-code yes
 cpanxb/Rope/t/61-handles-hash-extended.t	DIFF	3	LOUD	#7443 -- goto &each in a class with its own each; origin new; in-xs-twin no; own-code yes
 cpanxb/Template-Extract/t/1-basic.t	DIFF	4	LOUD	NS:ns-regex-code-blocks -- the extraction is a pattern of code blocks built at run time (stripped without a word); origin listed; in-xs-twin no; own-code yes
+cpanxb/WWW-PGXN/t/dist.t	DIFF	61	SILENT	#1206 -- `ok $dist->_merge_meta, NAME`: the sub ends in a hash-slice assignment, whose value where a scalar is wanted is the list, not the count, and its second element becomes the name; old, shown since MAIN-READY-197 (Test::More with its prototypes); origin old; in-xs-twin no; own-code yes
 cpanxb/WWW-PGXN/t/search.t	DIFF	5	LOUD	NS:ns-unicode-semantics -- utf8::is_utf8 answers 1 for a byte string, so URI encodes its query twice (#1389); origin listed; in-xs-twin no; own-code yes
 cpanxb/WebService-Async-CustomerIO/t/rate_limiter.t	DIFF	1	MODULE-MISSING	NS:ns-xs -- core Devel::Peek is XS; origin listed; in-xs-twin no; own-code yes
 cpanxb/WebService-Slack-IncomingWebHook/t/post.t	DIFF	1	LOUD	#5778 -- HTTP::Server::PSGI (Plack) imports alarm from Time::HiRes; origin open-key; in-xs-twin no; own-code yes

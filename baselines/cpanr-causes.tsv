@@ -153,6 +153,8 @@ cpanr/Simple-Accessor/t/01-basic.t	DIFF	2	LOUD	NS:ns-first-run -- a module's fir
 cpanr/Simple-Accessor/t/02-test-builder.t	DIFF	2	LOUD	NS:ns-first-run -- a module's first build runs its import twice: "attribute already defined"
 cpanr/Simple-Accessor/t/06-strict-constructor.t	DIFF	2	LOUD	NS:ns-first-run -- a module's first build runs its import twice: "attribute already defined"
 cpanr/Simple-Accessor/t/10-inline-role.t	DIFF	7	LOUD	NS:ns-first-run -- a module's first build runs its import twice: "attribute already defined"
+cpanr/Template-Direct/t/00-load.t	DIFF	2	LOUD	#8691 -- `use base Template::Direct::Base;` (a bare word) between classes that load each other in a circle: "Base class package is empty" (since MAIN-READY-182)
+cpanr/Template-Direct/t/01-templating.t	DIFF	2	LOUD	#8691 -- `use base Template::Direct::Base;` (a bare word) between classes that load each other in a circle: "Base class package is empty" (since MAIN-READY-182)
 cpanr/Test-Harness/t/nofork.t	DIFF	1	LOUD	#1924 -- tied(%Config) is undef: PCL's %Config is a plain hash, so t/lib/NoFork.pm dies at load
 cpanr/Test-Harness/t/parse.t	DIFF	269	LOUD	#6263 -- calling an undef as a code reference dies `Undefined subroutine &PKG:: called`, the test matches perl's `Can't use` (row 268 of 294) [re-keyed s548c from #6141]
 cpanr/Text-Template-Compact/t/01_fromtext.t	DIFF	21	SILENT	UNREDUCED #6401 -- rows 20 22 32: a `${%evalperl "..." tmp}` template whose result is non-ASCII prints mojibake (the module compiles since s550c)
