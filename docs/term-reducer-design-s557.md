@@ -292,11 +292,19 @@ Symbol in `Pl::Parser::_canonical_spaced_symbols`, which both document entries p
   at run time is not known at the slot; the detector (#2610) announces it, and the function must not guess in its place.
 - **6**: `$h{x}(1)` against `$x (1)`; `"$x->[0]"` is `InterpScan`'s, which builds tokens and comes back through the same function; `$x->method {`; `$x->@*` beside `$x->@ *y`.  `_fold_terms` skips a Block after a word on purpose (an argument, not a subscript).
 
+**Step 4 BUILT, s557r** (v2-26450).  What differed: (1) one statement WITH a `;` keeps today's nodes too (`@{ $r; }`), else `push @{ $q{x}; }, 1` would lose the place.  (2) The many-statement block is the nodes of `do BLOCK`, not only its
+lambda, so Place, the context pass and the emitter needed nothing new, save one thing the design did not see: perl's `doref()` walks INTO the block, so `push @{ S; $h{k} }, 1` creates `$h{k}` (`ExprToCL::_do_deref_base`; it cures
+`push @{ +do { $h{k} } }, 1`, silent before).  (3) The readers outside PExpr had to ask too: a string, a pattern, the `local` targets (`Pl::Stmt::cast_block_parts`), and the `delete local ${ E }{k}` they share.  (4) The `;` of `${; ... }` was deleted by a
+pre-pass that rewrote a lone word behind it into a call; it stays now, and the rewrite is gone.  (5) Three census rows of `goto.t` also needed `study ++X`.  A word before a block of several statements (`nosuch { S; E }`) is refused, as before: perl's indirect object.
+
+**Step 5 BUILT, s557r.**  `_indirob` returns `{kind, toks, end}` for the sites `handle`, `comparator`, `program`.  The object keeps its two pre-passes, which share `_head_word_calls_sub` and `_call_args_end` since step 2, and `SUPER::m { }` is a LIST of the block
+(`_block_list`), no slot.  The parenthesised print no longer prunes its handle out of the source tree and puts it back.  **The breaking case the design did not have**: behind `$$x` or `${ E }` perl's lexer has lost the list operator (`PL_oldoldbufptr`), so a glued sign is binary.
+
 ### 5e. The guard, `Pl/t/term-one-reader-01.t`
 
 Model: `Pl/t/bareword-one-answerer-01.t`.  Each step lowers a count and nothing raises it.  Code lines of `Pl/PExpr.pm` on this commit that:
 
-**BUILT, s557n**, with the counts measured after step 3: a test for `PPI::Token::Cast` 34, not 3: the other 31 are A3-A5, B4-B6 and B9, which steps 1 to 3 do not touch (steps 4 to 6 do).  `xor` as an end 3.  The `{kind, end}` half waits for step 6, when there is such a table.
+**BUILT, s557n**, with the counts measured after step 3: a test for `PPI::Token::Cast` 34, not 3: the other 31 are A3-A5, B4-B6 and B9, which steps 1 to 3 do not touch (steps 4 to 6 do).  `xor` as an end 3.  **s557r**: after step 4 one place takes a statement off a group (`_brace_tokens`), from 17; `PPI::Token::Cast` stays 34; after step 5 the slots have one reader.  The `{kind, end}` half waits for step 6, when there is such a table.
 
 | count | now | after |
 |---|---|---|
@@ -304,6 +312,7 @@ Model: `Pl/t/bareword-one-answerer-01.t`.  Each step lowers a count and nothing 
 | ask `is_arrow_op` or compare with `'->'` | 26 | the table, after 6 |
 | look for `xor` as the end of something | 5 | 2 after step 2 |
 | unwrap "one `PPI::Statement`" | 20 | 4 after step 4 (the paren lists) |
+| ask `_is_print_term_start` / read a slot's word themselves (s557r) | 4 / 4 | 3 / 3 after step 5 |
 
 Part 1 of the guard is the answers: a token run to `{kind, end}`, and a made-up kind dies naming itself.
 

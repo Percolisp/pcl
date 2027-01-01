@@ -59,6 +59,12 @@ not-supported.md → only then probe.*
 - **the next operator PExpr reduces** (keywords: precedence, associativity, tie, `_next_op`, `_run_changed`): the rule is stated once, above `Pl::PExpr::_op_facts`; every splice of the run in that loop is reported to `_run_changed` -> `docs/scaling-review-s552.md` section 8.
 - **`Pl::CLForm` remembers nothing on a form** (its layout asks `_flat_within`, which stops at the line's width), so a form may still be changed after it was printed; the indentation (#213's other half) is the owner's -> the same.
 
+## s557r (2027-01-01, Opus 5.6 agent) -- one reader of a term, steps 4 and 5 (#7670); generation v2-26450
+- **A BLOCK IN TERM POSITION** (keywords: `${ S; E }`, `@{ ... }`, cast block, `print { S; $fh }`, `#138` drop; #1952 #2096): what stands in a brace group is `Pl::PExpr::_brace_tokens`, its value `_block_value`; whether it is ONE expression is `Pl::Stmt::block_sole_expr`.  One expression: the nodes it always had.  Anything else: the nodes of `do BLOCK`, in code, a string, a pattern, a `local` target and a slot alike -> `docs/term-reducer-design-s557.md` 5d.
+- **a cast's block KEEPS its leading `;`** (`${; do { ... } }` is a block, `${ do { ... } }` is `$do{...}`, `@{; name }` calls `name`): the readers of a braced NAME ask `_brace_name_tokens` -> the same.
+- **THE SLOT OF A LIST OPERATOR** (keywords: indirob, filehandle, `print $$fh "x"`, `sort $$by @l`, `system $prog LIST`; #5621 #5622): one reader, `_indirob`, for print / printf / say, sort, system and exec, with and without parentheses; it knows no names (`Pl::Bareword::kind` does).  A glued sign behind `$x` begins a term (`print $x -1`), behind `$$x` and `${ E }` it is binary (`print $$x -1` prints a difference) -> the same.
+- a prefix `++` / `--` begins the operand of a named unary (`lc ++$n`): `_is_binary_only_op`, no second table.
+
 ## s557n (2027-01-01, Opus 5.6 agent) -- one reader of a term, steps 1 to 3 (#7670); generation v2-26350
 - **a deref cast is part of the TERM, no operator** (`$$r ** 2`, `$$r++`, `$#$a--`; #9070 #8202, half of #7571): precedence 93 in `op_info`, above `++`; `\` alone stays an operator (90) -> `docs/term-reducer-design-s557.md` 5a.
 - **where the arguments of a call end when its head is an object or a `&` block**: `Pl::PExpr::_call_args_end`, one function (#8053 #6309 #3838).  `* % & < << / //` right behind such a head begin a TERM in perl (`new C * 2` is the glob `*2`): PCL drops the statement, loud, and must never compute the product -> the same, 5b.

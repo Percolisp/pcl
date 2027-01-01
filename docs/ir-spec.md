@@ -4421,6 +4421,12 @@ however often it is named.  Guards: `Pl/t/place-one-answerer-01.t`,
 as an ARGUMENT (#8981), an assignment as the target of
 another (#8421), a list assignment (#7850).
 
+**A block in term position (s557r, #1952).**  The block of a cast, of print's handle and of the program of
+`system` / `exec` is `do BLOCK` when it is not one expression: `${ S; \$x }` is
+`(p-cast-$ (p-scalar-ctx (funcall (lambda () (progn ...)))))`, run ONCE, its `my` and pragmas ending with it.
+Where the cast creates its target (an lvalue, `push`, a subscript), the block's LAST expression is written as
+the place it is, as without the block: `push @{ S; $h{k} }, 1` creates `$h{k}`.
+
 **`keys`, `values` and `each` create the hash they walk (normative, s555y,
 #3720):** the operand of `%{ELEM}` directly under one of them carries the
 `p-viv-container` marker (§3.2c): `keys %{ $r->{x} }` emits
