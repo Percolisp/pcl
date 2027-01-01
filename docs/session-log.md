@@ -2,6 +2,13 @@
 
 Append new entries at the top. One section per session.
 
+## Session s557f (Opus 5.6 agent, 2027-01-01) -- design: one reader of a term (#7670); no fix
+
+`docs/term-reducer-design-s557.md`: 36 places read a term, a cast run, a block or an object slot in `Pl/PExpr.pm`, 10 of them silent on a shape they do not know.  perl's rules as 4,407 cells run beside perl:
+2,975 equal, 1,016 loud, 148 silent (93 of them grammar); 9 rules nobody answers, 9 answered more than once.  The parse comparer calls 111 of 140 silent cells equal, and 12 of the 26 open tasks are drops it never reaches.
+New, silent and ordinary: #9070, `$$r ** 2` gives undef (a cast has precedence 90, `**` 91); one number repairs it, #8202 and #7571.  Six steps; three were built in scratch and make 341 cells equal.
+The reproducers of #671 and #3325 equal perl today.
+
 ## Session s557t (Opus 5.6 agent, 2027-01-01) -- four small tool faults (#9060 #9001 #9000 #8900); no compiler, runtime or shim code
 
 - **#9060**: the calendar counts a history row as of merge N when the commit that recorded it is `MAIN-READY-N: ...` and N is the next number after the row's sha.  `merge-rosetta` reads 0 of 1; no other row moved.
