@@ -7467,12 +7467,12 @@ sub _command_body {
   my ($tok) = @_;
   if (ref($tok) eq 'PPI::Token::QuoteLike::Backtick') {
     my ($body) = $tok->content =~ /^`(.*)`\z/s;
-    return ($body // '', 1);
+    return (Pl::InterpScan::undelimit($body // '', '`', '`'), 1);
   }
   my $sec = $tok->{sections} && $tok->{sections}[0]
     or die "PCL internal: qx token without a section: " . $tok->content . "\n";
+  return (Pl::PExpr::TokenUtils::literal_section($tok, 0), 1) if ($sec->{type} // '') ne q{''};
   my $body = substr($tok->content, $sec->{position}, $sec->{size});
-  return ($body, 1) if ($sec->{type} // '') ne q{''};
   return (Pl::InterpScan::single_quoted_value($body, q{'}, q{'}), 0);
 }
 

@@ -12,6 +12,7 @@ use warnings;
 use Moo;
 use Scalar::Util ();
 use Pl::PExpr::Config ();
+use Pl::InterpScan ();
 
 sub is_atomic {
   my $self      = shift;
@@ -72,15 +73,7 @@ sub is_string {
 
   # Handle qq{} and other Quote::Interpolate forms
   if (ref($stmt) eq 'PPI::Token::Quote::Interpolate') {
-    # ->string, not a hand-strip: `qq {…}` (whitespace before the delimiter)
-    # made the old `s/^qq.//` take the SPACE as the delimiter and leave the
-    # braces in the content — see the note in StringInterpolation.pm.
-    my $content = $stmt->can('string') ? $stmt->string : do {
-      my $c = $stmt->content();
-      $c =~ s/^qq.//;
-      $c =~ s/.$//;
-      $c;
-    };
+    my $content = literal_section($stmt, 0) // '';
 
     # Return 2 if interpolation needed, 1 if plain
     (my $tmp = $content) =~ s/\\\\/\x00\x00/g;
@@ -1160,6 +1153,20 @@ sub operand_slots {
   return grep { @$_ } @slot;
 }
 
+# Section I of a quote-like token (the pattern of m// qr// s///, a replacement,
+# a tr/// list, the body of qq{} qx{}) as perl reads it -- the delimiters are
+# PPI's section record, the rule is Pl::InterpScan::undelimit.  undef when the
+# token has no such section.
+sub literal_section {
+  my ($t, $i) = @_;
+  my $sec = ($t->{sections} || [])->[$i] or return undef;
+  my ($c, $from, $size) = ($t->content, $sec->{position}, $sec->{size});
+  my $pattern = $i == 0 && ($t->isa('PPI::Token::Regexp') || $t->isa('PPI::Token::QuoteLike::Regexp'))
+             && !$t->isa('PPI::Token::Regexp::Transliterate');
+  return Pl::InterpScan::undelimit(substr($c, $from, $size), substr($c, $from - 1, 1),
+                                   substr($c, $from + $size, 1), keep_brackets => $pattern);
+}
+
 # The interpolating texts of a token: [text, 'dq'|'regex'|'code'].  Raw
 # heredocs, single-quote delimiters (m'' s''' qr'' qx'') and tr/// do not
 # interpolate.  An s///e replacement is CODE.
@@ -1169,16 +1176,15 @@ sub interp_texts {
     return () if heredoc_is_raw($t);
     return ([join('', $t->heredoc), 'dq']);
   }
-  if ($t->isa('PPI::Token::Quote::Double') || $t->isa('PPI::Token::Quote::Interpolate')) {
-    return ([$t->string, 'dq']);
-  }
+  return ([literal_section($t, 0), 'dq']) if $t->isa('PPI::Token::Quote::Interpolate');
+  return ([Pl::InterpScan::undelimit($t->string, '"', '"'), 'dq']) if $t->isa('PPI::Token::Quote::Double');
   if ($t->isa('PPI::Token::QuoteLike::Readline')) {
     (my $s = $t->content) =~ s/^<|>\z//g;
     return ([$s, 'dq']);
   }
   if ($t->isa('PPI::Token::QuoteLike::Backtick')) {
     (my $s = $t->content) =~ s/^`|`\z//g;
-    return ([$s, 'dq']);
+    return ([Pl::InterpScan::undelimit($s, '`', '`'), 'dq']);
   }
   if ($t->isa('PPI::Token::QuoteLike::Command')
       || $t->isa('PPI::Token::QuoteLike::Regexp') || $t->isa('PPI::Token::Regexp::Match')
@@ -1187,12 +1193,11 @@ sub interp_texts {
     return () unless @$secs;
     return () if ($secs->[0]{type} // '') eq "''";
     my $regex = !$t->isa('PPI::Token::QuoteLike::Backtick') && !$t->isa('PPI::Token::QuoteLike::Command');
-    my $content = $t->content;
-    my @out = ([substr($content, $secs->[0]{position}, $secs->[0]{size}), $regex ? 'regex' : 'dq']);
+    my @out = ([literal_section($t, 0), $regex ? 'regex' : 'dq']);
     if ($t->isa('PPI::Token::Regexp::Substitute') && $secs->[1]) {
       my %mod = %{ $t->get_modifiers || {} };
-      my $rep = substr($content, $secs->[1]{position}, $secs->[1]{size});
-      push @out, [$rep, $mod{e} ? 'code' : 'dq'] unless ($secs->[1]{type} // '') eq "''" && !$mod{e};
+      push @out, [literal_section($t, 1), $mod{e} ? 'code' : 'dq']
+        unless ($secs->[1]{type} // '') eq "''" && !$mod{e};
     }
     return @out;
   }

@@ -30,7 +30,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 22;
+plan tests => 24;
 
 sub run_cl {
     my ($code) = @_;
@@ -276,4 +276,38 @@ a{b|c}d|a\\b|a\'b|\n|a!b|c\d
 9a)b=7,x=8
 c'd\$1\n xy
 \' \\ \}
+OUT
+
+# #8810: a literal's text is read without the backslash before its own
+# delimiter (Pl::InterpScan::undelimit, every quote-like operator alike), and
+# only then is it a pattern, a replacement, code or a list; a PATTERN in
+# brackets keeps it.
+test_cl('a pattern is read without the backslash of its own delimiter', <<'PL', <<'OUT');
+my ($v, %h) = ("q", 'a/b' => 'Z');
+print qr/a\/b/, qr!a\!b!, qr|a\|b|, qr'a\'b', qr xa\xbx, qr/a\\\/b/, qr/[\/x]/, qr/$v\/z$v/, qr!\Qa\!b.c!, "\n";
+print qr{a\}b\{c}, qr{a\|b\/c}, qr(a\)b), qr<a\>b>, "\n";
+print join("|", join(",", split m|\||, "a|b"), join(",", split /\//, "a/b/c"), join(",", split /\|/, "a|b")), "\n";
+print join("|", map { $_ ? 1 : 0 } scalar("a?b" =~ m?^a\?b$?), "a|b" =~ m{^a\|b$}, "aa" =~ m+^a\+$+, "anb" =~ m na\nbn,
+  "b" =~ m-[a\-c]-, 'a\\/b' =~ /^a\\\/b$/, "a" =~ m#^a\#b$#x, "Z" =~ m/^$h{'a\/b'}$/, "3" =~ /^@{[ 6\/2 ]}$/), "\n";
+PL
+(?^:a/b)(?^:a!b)(?^:a|b)(?^:a'b)(?^:axb)(?^:a\\/b)(?^:[/x])(?^:q/zq)(?^:a\!b\.c)
+(?^:a\}b\{c)(?^:a\|b\/c)(?^:a\)b)(?^:a\>b)
+a,|,b|a,b,c|a,b
+0|1|1|1|1|1|1|1|1
+OUT
+
+test_cl('a replacement, its /e code, a tr list, qq and qx are read so too', <<'PL', <<'OUT');
+my ($x, $y, %y) = (2, "S", k => "E"); my @a = (1, 2, 3);
+my @r = map { my ($in, $f) = @$_; local $_ = $in; $f->(); $_ }
+  [ "a+b", sub { s+a\+b+x\+y+ } ], [ "aab", sub { s+a\+b+x\+y+ } ], [ "8 4", sub { s/(\d+)/$1\/$x/ge } ],
+  [ "8", sub { s/(\d+)/'$1\/2'/ee } ], [ "ab", sub { s/b/'\/'/e } ], [ "x", sub { s{x}{ "\{a\}" . '\}' }e } ],
+  [ "x", sub { s{x}{$y\{k\}} } ], [ "x", sub { s/x/$a[4\/2]/ } ], [ "x8x", sub { s{(8)}/$1\/4/e } ],
+  [ "x", sub { s/x/\"$y\"/ } ], [ "x", sub { s"x"\"$y\"" } ], [ "axb", sub { s/(x)/\/$1\// } ], [ "xax", sub { s{a}'b\'c' } ],
+  [ "abc-", sub { tr-a\-c-X- } ], [ "anb", sub { y na\nnXn } ], [ "a/b", sub { tr/\//|/ } ];
+print join("|", @r), "\n";
+print join("|", qq na\nbn, qq!a\!b!, qq{a\}b\{c}, qq 1a\1b1, qx!echo a\!b!, qx necho "a\nb$x"n);
+PL
+a+b|x+y|4 2|4|a/|{a}}|E|3|x2x|"S"|"S"|a/x/b|xb'cx|XXX-|XXb|a|b
+anb|a!b|a}b{c|a1b|a!b
+|anb2
 OUT

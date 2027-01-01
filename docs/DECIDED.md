@@ -23,6 +23,9 @@ not-supported.md → only then probe.*
 - **PLACE-LOWERING** (keywords: lvalue, alias, `lvalue_context`, `p-setf`, `%p-aliasing-slice-form`): the asker list, the kind x need matrix, the order of the six steps and the guard -> `docs/place-lowering-design-s557.md`; until step 1 lands a new wrapper or consumer is still taught to each asker of its section 1.
 - **A MISSING element handed on as an alias** (probed): a list, `x` and a ternary create it on the write; `||` `&&` `//`, `do { }` and a list slice hand on a read-only undef and the write dies -> the same, 4a.
 
+## s557a (2027-01-01, Opus 5.6 agent) -- the backslash before a literal's own delimiter; generation v2-26050
+- **`\/` in `/.../`, `\|` in `m|...|`, `$1\/2` in `s/.../.../e`** (#8810): every quote-like operator drops the backslash before its own delimiter while the literal is READ (a PATTERN in brackets keeps it) -- ONE function `Pl::InterpScan::undelimit`, a token's section through `TokenUtils::literal_section`; never `get_match_string` / `get_substitute_string` for a VALUE -> ir-spec 3.2g4.
+
 ## s556k (2026-12-27, Opus agent) -- four small ones of draw round 1; generation v2-25850
 - **a backslashed delimiter inside `q{}`, `qw`, `qx''`** (#8620): the value of a single-quoted body is `Pl::InterpScan::single_quoted_value(BODY, OPEN, CLOSE)` and nothing else (its inverse `single_quoted_source` writes a text as `'...'`); a here-doc `<<'E'` and a pattern have no such rule -> ir-spec 3.2g3; a PATTERN's or an `s///e` code's escaped non-bracket delimiter is #8810.
 - **`caller` / Carp name a sub by the name `set_subname` gave it, a NAMED sub too** (#8653), at no cost per call: the frame's name string is the key to the sub (`%p-rename-sub`, `*p-renamed-frame-names*`) -> caller-implementation.md.

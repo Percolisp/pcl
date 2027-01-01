@@ -2822,6 +2822,17 @@ without the backslash, and backslash-NEWLINE is one of them: `"a\<newline>b"`
 is `a<newline>b` (s499k, task #2470; a single-quoted string keeps the
 backslash).
 
+**3.2g4 The text of a delimited literal (normative, s557a, #8810).**  The
+backslash before a literal's OWN delimiter is dropped while the literal is
+READ: before interpolation, before any escape, before the pattern is a pattern
+or `/e` code is code.  It holds for `m` `qr` `s` (both halves, `/e` too) `tr`
+`y` `q` `qq` `qw` `qx`, `"..."`, `'...'`, backticks.  Of a bracketed literal
+both brackets lose it, except in a PATTERN, which keeps it.  A backslash pair is
+never split.  Example: `m|a\|b|` is the alternation `a|b`, `s/(\d+)/$1\/2/e`
+divides, `qr/a\/b/` prints `(?^:a/b)`, `qr{a\|b}` keeps its literal bar.  The one
+reader is `Pl::InterpScan::undelimit` (a token's section:
+`Pl::PExpr::TokenUtils::literal_section`); a here-doc has no delimiter.
+
 **3.2g3 A single-quoted body (normative, s556k, #8620).**  In `'...'`, `q`, the
 words of `qw`, `qx'...'` and an `s'''` replacement a backslash is dropped
 before the construct's OWN opening and closing delimiter and before a
@@ -2831,8 +2842,8 @@ escapes at all.  The one reader is `Pl::InterpScan::single_quoted_value`.
 
 A REGEX literal runs the same modifier machine (Pl::CaseMods, s521b, task
 #3510) where the literal is compiled, never at run time: a group covers the
-pattern's RAW text (`\n` `\.` stay escapes, which `\Q` then quotes) with an
-escaped non-bracketing delimiter undone, plus the run-time VALUE of each
+pattern's text as read (3.2g4; `\n` `\.` stay escapes, which `\Q` then
+quotes), plus the run-time VALUE of each
 interpolated reference; a `'` delimiter turns the modifiers off, and a
 backslash-Q in pattern TEXT built at run time is the letter Q.  Example:
 `/\Q$e\E/` with `$e = "a.b\n"` is `(p-quotemeta $e)`, and `/\Qa.b/` is the native

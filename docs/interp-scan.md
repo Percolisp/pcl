@@ -41,6 +41,13 @@ implemented in `Pl/InterpScan.pm` or not at all.
   and must decide "is this sigil escaped?" the same way — `Pl::VarAnnotator`'s
   quote-leaf USE scan, where an escaped `\$name` had been licensing the B-str
   raw-slot freeze.  §8 applies to the escape rule too: one definition.
+- `undelimit($text, $open, $close, %opt)` (s557a, #8810) — the text of a
+  delimited literal as perl reads it (toke.c scan_str), the step BEFORE any
+  scan: what `scan` is given by the emission and by the binder
+  (`TokenUtils::literal_section`, `interp_texts`) is this text.  The rename side
+  (`_interp_fixer`, `_name_reads`) and `VarAnnotator`'s quote-leaf scan still
+  walk the SOURCE text, whose offsets they need; `escape_skip` hides the same
+  characters there.
 - `Pl/t/interp-scan-01.t` — 180 assertions, three layers over one row table:
   the PROBE TABLE re-derives every recorded verdict from the running perl at
   test time (a perl drift fails loudly), the classifier must match each
@@ -270,9 +277,8 @@ differ goes to the dq path.
 - **The feature reader is ONE function (s543k, #5252)**:
   `StringInterpolation::postderef_qq_active_for($tok)`.  The s/// REPLACEMENT
   is compiled through a manufactured `"…"` token with no position, so
-  `parse_interpolated_string` takes the s/// token as a separate
-  `feature_tok` (the fake stays the ORIGIN: its `\"` are the escaped
-  delimiters); `VarAnnotator::_tw_scan_quote_leaf` passes the reader's answer
+  `parse_interpolated_string` takes the s/// token as its ORIGIN (s557a,
+  #8810: the text is raw, a `\"` in it is the text's own escape); `VarAnnotator::_tw_scan_quote_leaf` passes the reader's answer
   to `scan_one(postderef_qq => …)` and reads a postderef event as a
   dereference of its base; a string eval's site sends it as the pseudo-feature
   `postderef_qq`, which the eval text's document level answers

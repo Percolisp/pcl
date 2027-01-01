@@ -302,14 +302,30 @@ sub escape_skip {
   return (!$opt{in_regex} && substr($text, $pos + 1, 1) eq 'c') ? 3 : 2;
 }
 
+# THE TEXT of a delimited literal as perl READS it (toke.c scan_str; #8810,
+# #2704): the backslash before the literal's own delimiter goes while the
+# literal is read -- before interpolation, before any escape, before the
+# regex compiler -- so `m|\||' is an alternation and `s/x/$y\/2/e' divides.
+# Every other backslash pair stays as written (`\\' included: `/a\\\/b/' is
+# a\\/b).  Of a BRACKETED literal both brackets lose it, except in a PATTERN
+# (keep_brackets => 1: `qr{a\}b}' is a\}b), where the regex compiler reads it.
+# Not a here-doc's: it has no delimiter.
+sub undelimit {
+  my ($text, $open, $close, %opt) = @_;
+  return $text if index($text, '\\') < 0 || $open eq '\\';
+  return $text if $opt{keep_brackets} && $open ne $close;
+  $text =~ s/\\(.)/$1 eq $open || $1 eq $close ? $1 : "\\$1"/gse;
+  return $text;
+}
+
 # THE VALUE of a single-quoted body (`'…'', `q{…}', a word of `qw', `qx'…'',
-# an s''' replacement): perl takes the backslash from the construct's own
-# delimiters and from a backslash, and keeps every other one (toke.c scan_str,
-# then tokeq; #8620).  A NESTED unescaped bracket pair is text as it stands.
-# Not a here-doc's (`<<'E'' has no escapes) and not a pattern's.
+# an s''' replacement): the text as read, then a backslash pair is one
+# backslash and every other backslash stays (toke.c tokeq; #8620).  A NESTED
+# unescaped bracket pair is text as it stands.  Not a here-doc's (`<<'E'' has
+# no escapes) and not a pattern's.
 sub single_quoted_value {
-  my ($body, $open, $close) = @_;
-  $body =~ s/\\([\\\Q$open$close\E])/$1/g;
+  my $body = undelimit(@_[0 .. 2]);
+  $body =~ s/\\\\/\\/g;
   return $body;
 }
 

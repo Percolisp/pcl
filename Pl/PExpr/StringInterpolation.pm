@@ -57,23 +57,18 @@ sub parse_interpolated_string {
   # (postderef_qq) is looked up from this token's document position; a
   # detached synthetic token without an origin simply gets no features.
   my $origin_tok = shift // $str_token;
-  # Optional: the token whose POSITION decides the lexical features when it is
-  # not the origin -- an s/// replacement arrives as a manufactured `"…"`
-  # whose origin must stay itself (its `\"` are the escaped delimiters), and
-  # the replacement's feature state is the s/// token's (#5252, s543k).
-  my $feature_tok = shift // $origin_tok;
 
   # postderef_qq ("$ref->@*" interpolation) is lexically scoped in Perl;
   # resolve it once per string from the token's enclosing blocks.
-  $self->{_postderef_qq} = _postderef_qq_active_for($feature_tok);
+  $self->{_postderef_qq} = _postderef_qq_active_for($origin_tok);
   # The token whose document POSITION a bareword subscript's declaration order
   # is read at (#5463): the fragments parsed below belong to no document.
-  local $self->{_site_tok} = $feature_tok;
+  local $self->{_site_tok} = $origin_tok;
   # Which characters of this construct's source are ESCAPED DELIMITERS?  Only
   # the ORIGINAL token can say (task #694) — a heredoc/backtick/glob arrives
   # here wrapped in a synthetic `"…"` over RAW text.  The escapes are undone
   # on the whole body below, before anything is scanned (task #2704).
-  my $delims = _escaped_delims($origin_tok);
+  my @delims = _escaped_delims($origin_tok);
 
   my $content   = $str_token->content();
 
@@ -101,7 +96,7 @@ sub parse_interpolated_string {
   # BEFORE the body is scanned for variables (toke.c scan_str), so `"$\""` is
   # `$"` and `qq<$\>>` is `$>` -- not `$\` followed by the delimiter.  Every
   # other backslash pair stays as written for the escape processing below.
-  $content = _undelimit($content, $delims) if length $delims;
+  $content = Pl::InterpScan::undelimit($content, @delims) if @delims;
 
   my $pos = 0;
 
@@ -281,11 +276,7 @@ sub _ev_braced {
 # Without this the `"` closed the fragment's string early and the leftovers —
 # including the block's own `}` — landed inside it: `s/A/${\ "L"}/` emitted
 # `(p-cast-$ (p-backslash (p-backslash "L\"})))`, which SBCL cannot even READ,
-# so the whole file died at load.  (The s/// replacement reaches this the same
-# way: _gen_interp_replacement wraps it in a manufactured `"…"` token, escaping
-# the quotes exactly as a dq token has them.)  The delimiter handled here is
-# `"`; `\}` in a `qq{…}` block is the same rule with another character and has
-# no case yet.
+# so the whole file died at load.
 #
 # **IT IS THE ORIGINAL CONSTRUCT'S DELIMITER THAT DECIDES, NOT THE TOKEN THIS
 # FILE IS HANDED** (task #694).  A heredoc, a backtick command and a `<…>` glob
@@ -311,46 +302,25 @@ sub _ev_braced {
 # (probed 5.40.3).  So parse_interpolated_string undelimits the body once, up
 # front, and every fragment lifted out of it is already un-escaped.
 #
-# The delimiter characters of TOK as a string ('' when nothing is escaped).
+# The opening and closing delimiter of TOK, () when its text is raw.  The rule
+# itself is Pl::InterpScan::undelimit (#8810).  An s/// replacement comes with
+# the s/// token as its origin: its text was read by literal_section already.
 sub _escaped_delims {
   my ($tok) = @_;
-  return '' unless ref $tok;
-  return '"' if $tok->isa('PPI::Token::Quote::Double');          # "…", and the
-                                                                 # manufactured
-                                                                 # s/// wrapper
+  return () unless ref $tok;
+  return ('"', '"') if $tok->isa('PPI::Token::Quote::Double');
   if ($tok->isa('PPI::Token::Quote::Interpolate')
       && $tok->content =~ /\Aqq\s*(\S)/) {                       # qq{…} qq"…"
     my %close = ('{' => '}', '(' => ')', '[' => ']', '<' => '>');
-    return $1 . ($close{$1} // '');
+    return ($1, $close{$1} // $1);
   }
-  return '';
-}
-
-sub _undelimit {
-  my ($src, $delims) = @_;
-  return $src if index($src, '\\') < 0;
-  my $out = '';
-  my $i = 0;
-  my $n = length $src;
-  while ($i < $n) {
-    my $c = substr($src, $i, 1);
-    if ($c eq '\\' && $i + 1 < $n) {
-      my $next = substr($src, $i + 1, 1);
-      if (index($delims, $next) >= 0) { $out .= $next; $i += 2; next }
-      $out .= $c . $next;            # every other escape stays a PAIR
-      $i += 2;
-      next;
-    }
-    $out .= $c;
-    $i++;
-  }
-  return $out;
+  return ();
 }
 
 # Compile one fragment of Perl source through the ordinary expression
 # pipeline — the move `_parse_postfix_deref` and ExprToCL's regex consumer
 # (`_compile_ref_text_form`) already make.  The fragment is un-escaped first
-# (_undelimit) by parse_interpolated_string, before the body is cut into
+# (undelimit) by parse_interpolated_string, before the body is cut into
 # fragments (see _escaped_delims).  The document is ANCHORED, not
 # cloned: PPI's DESTROY empties every descendant, so the tokens must outlive
 # this call (task #414).  Returns a node id, or undef when PPI/PExpr cannot

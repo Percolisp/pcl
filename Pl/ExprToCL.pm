@@ -1121,7 +1121,9 @@ sub _parse_regex_content {
   # instead of inventing a pattern the program then matches against.  perl's
   # own text, because it is free here and it is the accurate diagnosis.
   die "Search pattern not terminated\n" if $end_pos <= $prefix_len;
-  my $pattern = substr($content, $prefix_len + 1, $end_pos - $prefix_len - 1);
+  my $pattern = Pl::InterpScan::undelimit(
+    substr($content, $prefix_len + 1, $end_pos - $prefix_len - 1),
+    $open_ch, $close_ch, keep_brackets => 1);
   my $flags = substr($content, $end_pos + 1);
   return ($pattern, $flags, $open_ch);
 }
@@ -1246,8 +1248,8 @@ sub _replacement_case_shifts {
 # 11); what is regex-specific is the TEXT a group covers: the literal pieces
 # are the pattern's RAW source (`\.` `\n` `\x{..}` stay two-or-more
 # characters, which quotemeta then quotes: perl `/\Qa\nb/` matches a
-# backslash and an n), with only an escaped non-bracketing DELIMITER undone
-# first (`m!\Qa\!b!` quotes `a!b`), and an interpolated reference is its
+# backslash and an n), the text as READ (`m!\Qa\!b!` quotes `a!b`:
+# Pl::InterpScan::undelimit), and an interpolated reference is its
 # run-time value.  A group over ASCII literal text folds here, so `/\Qa.b/`
 # stays a native literal `a\.b`; anything else is a run-time p-quotemeta /
 # p-uc / ... over the parts.
@@ -1259,10 +1261,8 @@ sub _regex_case_mod_pattern {
   return undef if !_delim_interpolates($delim) || !_regex_has_case_escape($pattern);
   # the case-mapping REGIME of a run-time \U \L \F \u \l (ir-spec §3.2h)
   my $u = $self->_unicode_strings_here($tok) ? 1 : 0;
-  my %pairs = ('{' => 1, '(' => 1, '[' => 1, '<' => 1);
-  my $undelim = (defined $delim && length $delim && !$pairs{$delim}) ? $delim : undef;
   my $cm = Pl::CaseMods->new(
-    group => sub { _rx_case_group($_[0], $_[1], $undelim, $u) },
+    group => sub { _rx_case_group($_[0], $_[1], $u) },
     char  => sub { _rx_case_char($_[0], $_[1], $u) },
   );
   my $events = _has_regex_interpolation($pattern, $x)
@@ -1296,7 +1296,7 @@ sub _regex_has_case_escape {
 }
 
 # Feed one stretch of RAW pattern text to the machine: literal runs as
-# {lit, raw} parts, each case escape as an escape.  `\cX` is one unit (so
+# {lit} parts, each case escape as an escape.  `\cX` is one unit (so
 # `\c\` cannot pair with what follows), every other backslash pair is copied.
 sub _rx_case_literal {
   my ($cm, $text) = @_;
@@ -1306,7 +1306,7 @@ sub _rx_case_literal {
     if ($c eq '\\' && $i + 1 < $n) {
       my $d = substr($text, $i + 1, 1);
       if (Pl::CaseMods::is_escape($d)) {
-        $cm->add({ lit => $buf, raw => 1 }) if length $buf;
+        $cm->add({ lit => $buf }) if length $buf;
         $buf = '';
         $cm->escape($d);
         $i += 2;
@@ -1320,17 +1320,16 @@ sub _rx_case_literal {
     $buf .= $c;
     $i++;
   }
-  $cm->add({ lit => $buf, raw => 1 }) if length $buf;
+  $cm->add({ lit => $buf }) if length $buf;
   return;
 }
 
-# Adjacent literal parts merge (a merged part is raw only if both were).
+# Adjacent literal parts merge.
 sub _rx_merge_lits {
   my @out;
   for my $p (@_) {
     if (exists $p->{lit} && @out && exists $out[-1]{lit}) {
-      $out[-1] = { lit => $out[-1]{lit} . $p->{lit},
-                   raw => ($out[-1]{raw} && $p->{raw}) ? 1 : 0 };
+      $out[-1] = { lit => $out[-1]{lit} . $p->{lit} };
     } else {
       push @out, $p;
     }
@@ -1359,12 +1358,8 @@ sub _rx_fold_text {
 }
 
 sub _rx_case_group {
-  my ($mode, $parts, $undelim, $u) = @_;
-  my @parts = map {
-    ($mode eq 'Q' && defined $undelim && exists $_->{lit} && $_->{raw})
-      ? { lit => _rx_undelimit($_->{lit}, $undelim) } : $_
-  } @$parts;
-  @parts = _rx_merge_lits(@parts);
+  my ($mode, $parts, $u) = @_;
+  my @parts = _rx_merge_lits(@$parts);
   return { lit => '' } if !@parts;
   if (@parts == 1 && exists $parts[0]{lit} && $parts[0]{lit} !~ /[^\x00-\x7f]/) {
     return { lit => _rx_fold_text($mode, $parts[0]{lit}) };
@@ -1375,7 +1370,7 @@ sub _rx_case_group {
 sub _rx_case_char {
   my ($c, $part, $u) = @_;
   if (exists $part->{lit} && $part->{lit} !~ /[^\x00-\x7f]/) {
-    return { lit => _rx_fold_text($c, $part->{lit}), raw => $part->{raw} };
+    return { lit => _rx_fold_text($c, $part->{lit}) };
   }
   return { form => _rx_case_call($c, $u, _rx_parts_form($part)) };
 }
@@ -1387,15 +1382,6 @@ sub _rx_case_call {
   my @call = ("p-$RX_CASE_FN{$mode}", $form);
   push @call, ":u" if $u && $mode ne "Q";
   return \@call;
-}
-
-# Undo an escaped non-bracketing delimiter in raw pattern text (pairs-aware:
-# `\\` stays a pair).
-sub _rx_undelimit {
-  my ($text, $d) = @_;
-  my $q = quotemeta $d;
-  $text =~ s/\\(\\|$q)/$1 eq $d ? $d : "\\\\"/ge;
-  return $text;
 }
 
 # Build a CLForm that evaluates to the interpolated pattern string: a "…"
@@ -2522,8 +2508,7 @@ sub _rhs_writes_match_target {
   my $mods = eval { $n->get_modifiers } || {};
   return 0 if $mods->{r};
   if ($r eq 'PPI::Token::Regexp::Transliterate') {
-    my $from = eval { $n->get_match_string };
-    my $to   = eval { $n->get_substitute_string };
+    my ($from, $to) = map { Pl::PExpr::TokenUtils::literal_section($n, $_) } 0, 1;
     return 1 unless defined $from && defined $to;
     $to = $from if $to eq '' && !$mods->{d};
     return 0 if $to eq $from && !$mods->{d} && !$mods->{s} && !$mods->{c};
@@ -7210,8 +7195,7 @@ sub gen_substitution_form {
   my $self = shift;
   my $node = shift;
 
-  my $match = $node->get_match_string;
-  my $subst = $node->get_substitute_string;
+  my ($match, $subst) = map { Pl::PExpr::TokenUtils::literal_section($node, $_) } 0, 1;
   my $mods  = $node->get_modifiers;
   # `use re '/FLAGS'` in force here ORs its default modifiers in (#4042) --
   # into a COPY: the hash is PPI's own.  The letters are single (PPI collapses
@@ -7404,34 +7388,31 @@ sub _template_reads_right {
 # correct, so normalise into that path instead of teaching the copy new
 # tricks.  The ONE thing a replacement has that a dq string does not is
 # \1..\9 as backrefs, so those are rewritten to $1..$9 first.
-# $site is the s/// token: the manufactured `"…"` has no position, so the
-# lexical features (postderef_qq: `s/A/$r->$*/`) are read at the s/// token's
-# (#5252, s543k) -- the ONE reader the dq path uses, at the real site.
+# $site is the s/// token, the ORIGIN of the manufactured `"…"`: the lexical
+# features (postderef_qq: `s/A/$r->$*/`) are read at its position (#5252,
+# s543k), and the text is raw -- its delimiters are gone (literal_section) and
+# a `\"` in it is an escape of the text, not the wrapper's delimiter (#8810).
 sub _gen_interp_replacement {
   my ($self, $str, $site) = @_;
 
   my $norm = _subst_backrefs_to_dollars($str);
-  # PPI needs a well-formed "..." token; a trailing odd backslash would eat
-  # the closing quote.  That shape cannot be interpolated meaningfully anyway,
-  # so leave it to the simple path rather than hand PPI something broken.
+  # A replacement as read cannot end in a lone backslash (it would have escaped
+  # the delimiter).
   my $trailing = ($norm =~ /(\\+)\z/) ? length($1) : 0;
   die "PCL internal: s/// replacement ends in an odd run of backslashes, "
     . "which cannot be quoted for the dq-string parser: '$str'\n"
     if $trailing % 2;
-  my $q = $norm;
-  $q =~ s/"/\\"/g;
   my $form = eval {
     require PPI::Token::Quote::Double;
     require Pl::PExpr;
-    my $fake = PPI::Token::Quote::Double->new(qq{"$q"});
+    my $fake = PPI::Token::Quote::Double->new(qq{"$norm"});
     my $outer = $self->expr_o;
     my $expr_o = Pl::PExpr->new(
       e => [$fake],
       ($self->environment ? (environment => $self->environment) : ()),
       (($outer && $outer->has_parser) ? (parser => $outer->parser) : ()),
     );
-    my $id = $expr_o->str_interpol->parse_interpolated_string($expr_o, $fake, $fake,
-                                                              $site);
+    my $id = $expr_o->str_interpol->parse_interpolated_string($expr_o, $fake, $site);
     my $gen = Pl::ExprToCL->new(
       expr_o       => $expr_o,
       environment  => $self->environment,
@@ -7678,8 +7659,7 @@ sub gen_transliteration_form {
   my $self = shift;
   my $node = shift;
 
-  my $from = $node->get_match_string;
-  my $to   = $node->get_substitute_string;
+  my ($from, $to) = map { Pl::PExpr::TokenUtils::literal_section($node, $_) } 0, 1;
   my $mods = $node->get_modifiers;
 
   # Process tr escape sequences to actual characters, then build safe CL
@@ -8052,6 +8032,7 @@ sub quote_text {
   my %closer = ('{' => '}', '(' => ')', '[' => ']', '<' => '>');
   return undef if $close ne ($closer{$open} // $open);
   return Pl::InterpScan::single_quoted_value($content, $open, $close) if $op eq 'q';
+  $content = Pl::InterpScan::undelimit($content, $open, $close);
 
   # Escapes and the case-changing escapes, in ONE scan of the source (#2441)
   return _apply_case_escapes($content,
