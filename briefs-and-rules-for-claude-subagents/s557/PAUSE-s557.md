@@ -84,7 +84,7 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
   call pushes no frame"), and the unanswered heap cap.  NO ANSWER YET to either.
 - NEXT FREE id (mine): 9000.
 
-## 12:50 -- s557c MERGED (docs only, no number): `docs/place-lowering-design-s557.md`, the design of #7072
+## 12:27 -- s557c MERGED (docs only, no number): `docs/place-lowering-design-s557.md`, the design of #7072
 
 - Report (Opus 5.6; 310,280 tokens, 113 calls, 2,056 s): **62 askers** of "what kind of lvalue is this form" (40
   compile time, 22 run time), **52 silent on an unknown shape**; the kind x need matrix 85 cells, 14 empty, 46 with
@@ -111,4 +111,4 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
   leg from starting (six batches would have stalled behind the round's sample chain).  Withdrawn on my message
   within two minutes; the study takes a bounded interleaved ratio instead, the exact timing is owed to the quiet
   window.  A STUDY BRIEF ON A FULL BOX NEVER OFFERS AN EXCLUSIVE LEG.
-- NEXT FREE id (mine): 9001 (s557d gets 9020-9039).
+- #9000 is MINE although s557i's range is 9000-9019 (a slip: I filed it after giving the range away; the agent saw it and files from 9001).  NEXT FREE id (mine): 9040 (s557d gets 9020-9039).
