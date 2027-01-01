@@ -2,7 +2,7 @@
    "blockedBy" : [],
    "blocks" : [],
    "created" : "2026-12-26",
-   "description" : "sub inc { $_[0]++ } my %h; inc(1 ? $h{a} = 1 : $h{b}); print $h{a};   # perl 2   PCL 1\nmy %l; (($l{a} = 1) = 2) = 3; print $l{a};                            # perl 3   PCL dies (read-only) with 2 stored: LOUD\n\nThe residue of #7742 (s556b), older than it.  The first: ExprToCL::_ternary_place_arg answers 0 for an arm that computes; an arm that is _elem_assign_target_p would need the box context for itself alone.  The second: p-list-='s list value for a target that is no named box is the source VALUE (collect-src).\n",
+   "description" : "sub inc { $_[0]++ } my %h; inc(1 ? $h{a} = 1 : $h{b}); print $h{a};   # perl 2   PCL 1\nmy %l; (($l{a} = 1) = 2) = 3; print $l{a};                            # perl 3   PCL dies (read-only) with 2 stored: LOUD\n\nThe residue of #7742 (s556b), older than it.  The first: ExprToCL::_ternary_place_arg answers 0 for an arm that computes; an arm that is _elem_assign_target_p would need the box context for itself alone.  The second: p-list-='s list value for a target that is no named box is the source VALUE (collect-src).\n\n=== s557d (2027-01-01, generation v2-26100) ===\nthe FIRST shape (an arm that assigns, as an argument) is fixed; `(($h{a} = 1) = 2)` as an argument and the third store are LEFT (28 argument cells asgasg.*): step 4\n",
    "found_by" : "s556b (neighbour probe)",
    "frequency" : "rare",
    "frequency_reason" : "two unusual shapes, known from a probe only",
