@@ -12,7 +12,7 @@ authoritative doc first, then the line.*
 not-supported.md → only then probe.*
 
 ## s556t2 (2026-12-27, Opus agent) -- the import-facts table, step zero of #7300
-- **what does PCL know of what a `use` line installs, and by which door**: the closed-set table `import-facts` (`tools/closed-set/import-facts.pl`; 2,583 cells, 990 differ, all keyed); FOUR doors, the learned sidecar does not exist (#3024); the order of merging is in #7300; a missing record of "this name is exported" loses more than a missing prototype; `docs/closed-set-reads-s543.md` "s556t2".
+- **what does PCL know of what a `use` line installs, and by which door**: the closed-set table `import-facts` (`tools/closed-set/import-facts.pl`; 2,583 cells, 830 differ on MAIN-READY-205, all keyed); FOUR doors, the learned sidecar does not exist (#3024); the order of merging is in #7300; a missing record of "this name is exported" loses more than a missing prototype; `docs/closed-set-reads-s543.md` "s556t2".
 - **a closed-set run leaves no transpile server behind**: a cell with its own `PCL_CACHE_DIR` runs without one, and `ClosedSet::run_batched` owns the servers of its own call (one a worker), not the program that calls it.
 
 ## s557b (2027-01-01, Opus 5.6 agent) -- raw slots, a design study (#8980)

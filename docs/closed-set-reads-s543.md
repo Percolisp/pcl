@@ -608,15 +608,18 @@ programs.  The cut: every fact x every how; every fact x every place and every w
 and the other three pairs of dimensions for three witnesses, `($)`, `(&@)` and `()`.  So every PAIR of values of two dimensions that can be built is there.  Left out: a rare fact installed in a
 rare way at a rare place.  `warnings` has no row: PCL does not model `use warnings` (#221), so no cell could tell whether the import was read.
 
-**The run** (the code of MAIN-READY-199, v2-25650; 2,637 cells, perl refuses 54):
+**The run** (2027-01-01, the code of MAIN-READY-205, `7aa741af2` = main `8ebe94417` + this table, v2-25950; 2,637 cells, perl refuses 54):
 
 | | cells |
 |---|---|
-| identical on the first run | 1,593 of 2,583 |
+| identical on the first run | 1,753 of 2,583 |
 | identical only on the second run, or only on the first | 0 |
-| wrong, then right with `--ask-perl-about-imports` | 183 |
-| wrong with it too | 807 |
-| of the 990 wrong: announced by the run-time detector / silent / dies / dropped statement | 443 / 336 / 186 / 25 |
+| wrong, then right with `--ask-perl-about-imports` | 207 |
+| wrong with it too | 623 |
+| of the 830 wrong: announced by the run-time detector / silent / dies / dropped statement | 395 / 346 / 68 / 21 |
+
+The first run, on MAIN-READY-199 (2026-12-27), had 1,593 identical.  Between the two s556g closed #8659 (a `use` inside a `use`) and #3201 (`$FindBin::Bin`): 163 cells turned.
+Three went the other way: with `$FindBin::Bin` the module was not found and PCL's guess was right; it is found now, and they fail as the same cells do with `use lib DIR`.
 
 **There is no sidecar door.**  #7300 counts five doors, one of them "the learned sidecar".  It does not exist: #3024 is open, and the module cache keeps
 what the text scan found and nothing a run learned.  The table says the same: not one cell of 2,583 changes between the cold and the warm run.
@@ -643,10 +646,10 @@ reads `$x->f, 5`.
 What it says, by how the module installs the fact:
 
 - **Known to the scan**: `@EXPORT`, `@EXPORT_OK`, a tag, `use Exporter 'import'`, a BEGIN-block or string-eval definition with a literal name, a stub for AUTOLOAD, PCL's own shims.
-- **Seen, then dropped** (88 cells): a hand-written `import` that assigns a glob, a glob at file level, `our @EXPORT = @Other::EXPORT`.  The scan holds the prototype, but nothing
+- **Seen, then dropped** (97 cells): a hand-written `import` that assigns a glob, a glob at file level, `our @EXPORT = @Other::EXPORT`.  The scan holds the prototype, but nothing
   records that the name is exported, and the merge lets only some prototypes through (a `$`, `@`, `%`, a reference, a block, `()`).  "This is a sub", `(_)`, `(*)` and every
   replaced builtin are lost there.  Asking perl is no cure for the last two forms: the line counts as resolved, so perl is never asked.
-- **Never seen** (195 cells): a glob loop, `export_to_level`, an `import` that calls another module's, a package inside another file, `set_prototype`.  Asking perl cures the first three.
+- **Never seen** (209 cells): a glob loop, `export_to_level`, an `import` that calls another module's, a package inside another file, `set_prototype`.  Asking perl cures 84 of the 100 cells of the first three.
 - **Refused by NAME**: a user's `IO::*`, `File::*`, `Carp::*`, `Exporter::*` module (#8656); `List::*` and `POSIX::*` are read.  These are not asked about either:
   `use_unresolved_reason` answers "resolved" for a skipped module.
 
@@ -654,46 +657,45 @@ And by the place of the line (all hows):
 
 | place | identical | silent | announced | dies or dropped | why |
 |---|---|---|---|---|---|
-| top | 720 of 1,105 | 85 | 283 | 17 | the map above |
-| in a block / after `no M` | 106 of 142 each | 6 | 29 | 1 | as at the top |
-| after `package` | 92 of 142 | 5 | 29 | 16 | as at the top; a word before `$x` dies there |
-| BEGIN { require; import } | 103 of 142 | 10 | 27 | 2 | replaced builtins (#2053) and `utf8` are not read there |
+| top | 768 of 1,105 | 80 | 242 | 15 | the map above |
+| in a block / after `no M` | 108 of 142 each | 6 | 27 | 1 | as at the top |
+| after `package` | 95 of 142 | 5 | 27 | 15 | as at the top; a word before `$x` dies there |
+| BEGIN { require; import } | 105 of 142 | 10 | 25 | 2 | replaced builtins (#2053) and `utf8` are not read there |
 | the call in a string eval below | 128 of 142 | 14 | 0 | 0 | replaced builtins do not reach the eval |
 | the `use` itself in a string eval | 56 of 142 | 86 | 0 | 0 | the eval's compile looks in PERL5LIB only, not in the program's `use lib` or -I |
-| inside another `use`'s argument | 6 of 142 | 6 | 0 | 130 | #8659 |
-| the call in another package | 27 of 98 | 33 | 36 | 2 | #8652 |
+| inside another `use`'s argument | 108 of 142 | 21 | 0 | 13 | as at the top, but the detector does not speak there |
+| the call in another package | 26 of 98 | 33 | 37 | 2 | #8652 |
 | `use M ()`, bare call | 99 of 130 | 0 | 2 | 29 | without strict an unknown word before an operator |
-| `use M ()`, `M::f ...` | 116 of 134 | 5 | 8 | 5 | as at the top |
-| `require M;` `M::f ...` | 34 of 122 | 80 | 0 | 8 | the reverse error: PCL HAS the fact, perl does not (#4324) |
+| `use M ()`, `M::f ...` | 118 of 134 | 4 | 8 | 4 | as at the top |
+| `require M;` `M::f ...` | 34 of 122 | 81 | 0 | 7 | the reverse error: PCL HAS the fact, perl does not (#4324) |
 
-`use lib "$FindBin::Bin/..."` (#3201): 60 of 162 identical; `-I` and PERL5LIB as `use lib DIR`.
+`use lib "$FindBin::Bin/..."`, `-I` and PERL5LIB: 121, 121 and 123 of 162 identical; the way the module is found no longer matters.
 
-**Where "not known" is silent.**  Of the 990 wrong cells 443 are announced.  The detector never speaks in a string eval (100 cells), nor for a missing hint, a replaced
+**Where "not known" is silent.**  Of the 830 wrong cells 395 are announced.  The detector never speaks in a string eval (100 cells), nor inside the argument of a `use` line, nor for a missing hint, a replaced
 builtin installed under `CORE::GLOBAL`, `-WORD`, or a word before `$x`.
 
-**The causes** (`causes-import-facts.tsv`, 990 cells, none without a key):
+**The causes** (`causes-import-facts.tsv`, 830 cells, none without a key):
 
 | key | cells | of them silent | what |
 |---|---|---|---|
-| #8656 | 184 | 44 | modules skipped by name |
-| NS:ns-begin-installed-parse | 148 | 0 | installed by running code; every one announced |
-| #8659 | 136 | 6 | `use` inside `use` |
-| #4324 | 88 | 80 | `require` merges the module's facts |
-| #3201 | 83 | 13 | `$FindBin::Bin` |
-| #2610 | 70 | 0 | `set_prototype` |
-| ROW:eval-use-of-an-unfound-module | 70 | 70 | rare |
-| #8652 | 62 | 26 | the other package |
-| ROW:unseen-sub-before-scalar | 37 | 14 | rare: `(note $x, 5)` is read as `$x->note` |
-| #6698 | 28 | 28 | `-WORD` |
-| ROW:unknown-word-before-an-operator | 23 | 0 | rare |
-| #6697 | 22 | 22 | strict from an import |
-| #781 | 15 | 15 | a replaced named unary takes one argument |
+| #8656 | 188 | 48 | modules skipped by name |
+| NS:ns-begin-installed-parse | 161 | 0 | installed by running code; every one announced |
+| #4324 | 88 | 81 | `require` merges the module's facts |
+| #2610 | 76 | 0 | `set_prototype` |
+| ROW:eval-use-of-an-unfound-module | 72 | 72 | rare |
+| #8652 | 64 | 27 | the other package |
+| ROW:unseen-sub-before-scalar | 39 | 15 | rare: `(note $x, 5)` is read as `$x->note` |
+| #6698 | 32 | 32 | `-WORD` |
+| ROW:unknown-word-before-an-operator | 24 | 0 | rare |
+| ROW:use-line-without-the-detector | 21 | 12 | rare: a running-code prototype inside a `use` line's argument |
+| #6697 | 24 | 24 | strict from an import |
+| #781 | 17 | 17 | a replaced named unary takes one argument |
 | #2053, ROW:eval-without-the-overrides | 8, 8 | 3, 8 | replaced builtins |
 | **#8830** | 4 | 3 | new, ORDINARY: a used module's `*CORE::GLOBAL::time = ...` (the mock-clock idiom) |
 | two more ROW: lines | 4 | 4 | rare |
 
 Which merges first is in #7300.  **The instrument:** `import-facts.pl doors DIR RUN OUT` prints the map again; `run-all` does not ask perl.  A cell compiles its modules
-anew, so the table costs about two seconds of one core a cell: 1,955 s at `--jobs 4` on a busy box, about a third of that with `--quick`.  All thirteen tables, run whole on 2026-12-27: 22,280 of 26,109 cells identical, 2,722 s at `--jobs 4`.
+anew, so the table costs about two seconds of one core a cell: 1,955 s at `--jobs 4` on a busy box, about a third of that with `--quick`.  All thirteen tables, run whole on 2027-01-01 on MAIN-READY-205: 22,451 of 26,109 cells identical, NEW 0, 2,663 s at `--jobs 4`.
 
 **An accident of the instrument.**  A cell's cache directory is part of the name of its transpile server (`PCL_XSERVER`), so the first full run left one server of 50 MB per
 cell alive, 139 before it was stopped.  A twice-run cell now has no server, and every `run_batched` call ends the servers it started.

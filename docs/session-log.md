@@ -4,9 +4,9 @@ Append new entries at the top. One section per session.
 
 ## Session s556t2 (Opus 5.6 agent, 2026-12-27) -- the import-facts table (step zero of #7300)
 
-A fact a `use` line installs x how the module installs it x where the line stands x how the module is found, each cell run cold and warm: 2,583 cells, 1,593 identical,
-990 differing on 18 causes (443 announced, 336 silent, 186 die, 25 dropped).  No cell changes on the second run: the "learned sidecar" of #7300 is not built.  Asking perl cures 183.
-One ordinary cause is new, #8830: a used module's `*CORE::GLOBAL::time = ...` does not reach the file that uses it.  Six rare ones are ROW: lines.  Nothing of PCL changed.
+A fact a `use` line installs x how the module installs it x where the line stands x how the module is found, each cell run cold and warm: 2,583 cells; on MAIN-READY-205 1,753 identical
+(1,593 on -199, before s556g), 830 differing on 17 causes (395 announced, 346 silent, 68 die, 21 dropped).  No cell changes on the second run: the "learned sidecar" of #7300 is not built.  Asking perl cures 207.  All thirteen tables: 22,451 of 26,109, NEW 0.
+One ordinary cause is new, #8830: a used module's `*CORE::GLOBAL::time = ...` does not reach the file that uses it.  Seven rare ones are ROW: lines.  Nothing of PCL changed.
 The first full run left one transpile server alive per cell (139, 5.8 GB) because a cell's cache directory is part of the server's name; fixed in `ClosedSet.pm`, with a row in `tools/t/closed-set.t`.
 
 ## Session s557b (Opus 5.6 agent, 2027-01-01) -- which scalar is raw: a design study (#8980); no code changed
