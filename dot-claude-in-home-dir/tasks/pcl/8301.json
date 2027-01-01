@@ -10,7 +10,7 @@
    "id" : "8301",
    "mechanism" : "location-caller-warnings",
    "mechanism_reason" : "three messages carry a fixed location instead of asking for the current one",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD, wrong place: \"Can't locate object method ... (perhaps you forgot to load ...?)\" always says \"at - line 1.\"",
    "triage" : "in",
    "triage_reason" : "an error names its place (docs/not-supported.md lists no exception for it)"
