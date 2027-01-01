@@ -1286,6 +1286,18 @@ EOF
   cmp_ok($flat, '<', 30 * $n, 's557k: nested parens do not print their operand once per level');
 }
 
+# ... and the remembered answer is dropped when a form is rewritten in place (a
+# `do` block written anew as the place it is, Parser2::_note_tail_expr).
+{
+  my $gen   = bless {}, 'Pl::ExprToCL';
+  my $inner = ['p-gethash', '%h', '$k'];
+  my $outer = ['progn', $inner];
+  is($gen->_holds_match_op($outer), 0, 's557k: a form without a match');
+  @$inner = ('p-gethash', '%h', ['p-=~', '$s', 'x']);
+  $Pl::ExprToCL::FORM_REWRITES++;
+  is($gen->_holds_match_op($outer), 1, 's557k: the same form, rewritten to hold one');
+}
+
 # s557k: the blanking of string and comment text, whose cases a run-wise
 # reader can get wrong (the expected texts are the character loop's).
 {

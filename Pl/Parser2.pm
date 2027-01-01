@@ -16015,6 +16015,7 @@ sub _note_tail_expr {
       local $weak->{_let_bound_vars} = \%lb;
       $weak->_seam_lex_assign_fix($new);
       @$form = @$new;
+      $Pl::ExprToCL::FORM_REWRITES++;      # answers read off it are stale
     });
   return;
 }

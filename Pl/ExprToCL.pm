@@ -6757,12 +6757,19 @@ sub _gen_backslash_multi_term_form {
 # spells one counts)?  Read off the form, and remembered for every form asked
 # about, so that the parenthesised level around it reads only what it adds:
 # printing the whole child for the question at every level made nested parens
-# quadratic (#7572).  A finished form is never rewritten (the one in-place
-# edit, Parser2's `p-=` head -> `p-my-=`, is neither side of this test); the
-# entry holds its form, so an address is never another form's.
+# quadratic (#7572).  The entry holds its form, so an address is never another
+# form's.  A FORM REWRITTEN IN PLACE makes the answers stale: whoever does that
+# counts it in $FORM_REWRITES (Parser2::_note_tail_expr's render), and the
+# answers are dropped.  (Parser2's `p-=` head -> `p-my-=` is neither side of
+# this test and is not counted.)
+our $FORM_REWRITES = 0;
 sub _holds_match_op {
   my ($self, $form) = @_;
-  my $seen = $self->{_match_op_seen} //= {};
+  if (($self->{_match_op_at} // -1) != $FORM_REWRITES) {
+    $self->{_match_op_at}   = $FORM_REWRITES;
+    $self->{_match_op_seen} = {};
+  }
+  my $seen = $self->{_match_op_seen};
   my $answer = 0;
   my @todo = ($form);
   while (@todo) {
