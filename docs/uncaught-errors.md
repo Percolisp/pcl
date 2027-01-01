@@ -77,7 +77,7 @@ an uncaught error of ANY kind is one line and the backtrace sits behind
 - **Two readers key on the TEXT** `Unhandled ...` / `debugger invoked`, to name
   a crash: `tools/sweep-perl-tests.pl` and `tools/run-perl-suite.pl`.  Neither
   decides a verdict by it.
-- **How many rows show it**: SWEEPROWS; the companion's blessed run 1 of 528
+- **How many rows show it**: the sweep 0 rows of 108 files (no CRASH; 9 PARTIAL files); the companion's blessed run 1 of 528
   files (a stack exhaustion, which has its own path); Rosetta 0 of 650; the
   eleven other samples of round s556z 14 programs, 5 of them sites converted
   here, which leaves 9 (4 unbound variables, 2 type errors, 2 argument counts,
