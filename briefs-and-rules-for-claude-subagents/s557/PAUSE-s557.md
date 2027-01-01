@@ -531,3 +531,26 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
   and s557m rebase onto that as they report; the LAST of the stack runs the one full sweep; one merge gate; push.
 - The round s556z: its agent stopped at 18:45 with a progress note while its `cpanx` leg (since 18:54) runs; it is
   re-notified when the leg ends.  NO NEW LAUNCH until then.
+
+## 20:50 -- s557q ON LOCAL MAIN (`9fa20b85b`, NOT PUSHED, v2-26260); s557m ACCEPTED ON REVIEW, rebasing onto it and running THE STACK'S SWEEP
+
+- CI of the -211 push: GREEN.
+- s557q READY `04837b45e` on -211 (conflicts: the generation line + the artifacts' line 1 only): its table 0 differ,
+  corpus-diff identical 111 + 6, emission-ab 77 SAME 0 DIFF, targeted gate 92 files / 5,297 rows PASS, ir-conform
+  337 / 0.  Rebased over my notes commit and ff-merged: local main `9fa20b85b`.  **Main's generation line reads
+  v2-26260 now (below -211's v2-26350: reserved numbers, kept across the rebase).**
+- s557m (Opus 5.6; 364,882 tokens, 301 calls) TRAIN-READY `ef1710158` on `903380285`, v2-26300: `TokenUtils::
+  interp_uses(TOKEN)`, the binder's refs and every rename in a literal from it (`Parser2::_interp_renamed`);
+  `_interp_fixer` and five more readers gone (515 lines out, 427 in).  The old rename beside the new at every
+  rename the compiler makes: 3,269 files, 1,534 pairs, all equal, every file emits identically; corpus-diff no
+  file moves.  Guard `Pl/t/interp-one-reader-01.t` counts 8 lines (was 18); `interp-rename-sections-01.t` 27 new
+  rows, 15 fail on the base.  Bars on `ef1710158`: sweep 18,863 0 new, gate 391 / 14,168 PASS ON THE SECOND RUN
+  (`use-base-phase-01.t` row 3 printed nothing once; alone and 43 repeats right; cause unknown -- WATCH that row
+  in my merge gate), ir-conform 337 / 0, everyday 116.  Compile cost under 1 % (ONE pass, not two).
+  Its sweep held s556j + fix, s557d, s557h, s557k; NOT s557n, s557q.
+- MY PROBE (`scratchpad/p213/a.pl`, 20 numbered lines): tree = perl on all but line 02 (`"count ${\$c}, @{[ inc(\$c)
+  ]}"` prints the old `$c`; wrong on main too: perl joins after every piece has run); main differs on 9.
+- ASKED of s557m: file its five leftovers (ids 9120-9139; duplicates first), rebase onto `9fa20b85b`, light bars,
+  then ONE full sweep on that tip = the sweep of s557n + s557q + s557m together.  Then: ff, ONE merge gate
+  (-212 = s557q, -213 = s557m), push.  Close then: #9100; #9080 #9081 #9082 #9085.
+- s557e: still in its own bars (gate3 leg); it joins the stack only if its report is here before that gate.
