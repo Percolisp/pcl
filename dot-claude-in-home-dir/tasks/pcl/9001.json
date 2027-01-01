@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "FOUND s557i (2027-01-01), on ca7e3c6dd: use_ok-alias reads `UNSTABLE (LOUD in its batch, SAME alone)', and new_ok-alias_fail was SAME in the whole run on -199 and is LOUD now.\n\nTHE CAUSE: tools/closed-set/tap.pl line 110 writes `*{\"my%N%\"} = \\&F ... ret(my%N%(@a))'.  In a batch `%N%' is `_47' and the cell calls the alias; alone ClosedSet.pm (line 141) makes it empty, and the cell reads\n\n    BEGIN { no strict 'refs'; *{\"my\"} = \\&new_ok } my @a = (\"Nope\"); ret(my(@a));\n\nwhich is a `my' declaration: perl and PCL both print `ret ' and the cell is SAME whatever the function does.  Every NEW alias cell is run alone before it is reported, so a real difference on the alias route is reported as UNSTABLE, never as NEW.\n\nREAD WITH A REAL NAME (my_1, run alone): both cells call the function and fail as in perl; what differs is text on stderr only.  No bug of PCL is hidden today.\n\nDIRECTION: another stem in that one line (`al%N%'), then the count of the new_ok line of causes-tap.tsv goes from 7 to 8 or stays, as the whole run says.  The sibling stems of the file (`h%N%', `t%N%') are not keywords.",
+   "found_by" : "bar (s557i, the closed-set tables --quick)",
+   "frequency" : "rare",
+   "frequency_reason" : "no program meets it",
+   "id" : "9001",
+   "mechanism" : "tooling",
+   "mechanism_reason" : "the generator of the closed-set table tap",
+   "status" : "pending",
+   "subject" : "TOOLING: the `alias' cells of the closed-set table `tap' test nothing when they run alone: `%N%' becomes empty and the alias is called `my', so `ret(my(@a))' declares an array",
+   "triage" : "tooling",
+   "triage_reason" : "an instrument's cell, no program meets it"
+}
