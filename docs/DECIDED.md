@@ -15,7 +15,9 @@ not-supported.md → only then probe.*
 - **which characters behind `$` or `@` are a variable in a literal**: InterpScan's `%PUNCT_NAME`, one table per sigil and kind of text, nowhere else; standing check `tools/closed-set/run-all interp-punct` -> `docs/interp-scan.md` "The punctuation variables".
 - **where does the code of an interpolation end**: `_match_bracket` counts; PPI's tokenizer decides only when the code holds a literal or a comment (`_lexed_close`) -> `docs/interp-scan.md` divergence 11.
 - **code inside a pattern or a replacement is given its contexts** (`annotate_contexts`), like the block of a string (#6639).
-- **`0x1.8p-1`, `CORE::my`, `for my TYPE $x`, `sub a'b` are respelled on TOKENS** (`_decimal_hex_floats`, `_canonical_spellings`), never in the source; binary and octal floats and `sub x'y` stay there until PPI reads them as one token (#9083 says which).
+- **`0x1.8p-1`, `CORE::my`, `for my TYPE $x`, `sub a'b` are respelled on TOKENS** (`_decimal_hex_floats`, `_canonical_spellings`), never in the source; binary and octal floats, `0x1.p0` (a bare point) and `sub x'y` stay there until PPI reads them as one token (#9083 says which).
+- **`${h{k}}`, `@{a[0,1]}` are a USE of the container `h` / `a`** for the binder and every rename, in code and in a literal (#9270): `Parser2::brace_name_of` over `Pl::PExpr::word_subscript_of`, the one reading.  In a literal the braces close the reference: `"${h{k}}[1]"` is the element and the text `[1]`.
+- **there is no "brace-deref" refusal any more** (#6662; `ns-seam-shadow-brace`): a CODE brace of a shadowed or a `state` name is renamed like any other use.
 
 ## s558x (2027-01-02, Opus 5.6 agent) -- the second fresh draw of kind 5, CPAN-X3: the wall lower than the second walk, 79 of 99; tooling and records only, no generation
 
