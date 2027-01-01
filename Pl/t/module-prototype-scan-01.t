@@ -45,7 +45,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 27;
+plan tests => 30;
 
 my $libdir = tempdir(CLEANUP => 1);
 
@@ -288,4 +288,40 @@ both_agree(<<"PL", '#8666: a () sub of a used module that this file did not impo
 use lib '$libdir';
 use My::Def;
 my \$x = LIM; my \@l = (LIM, 1); print "\$x \@l ", (10 == LIM ? "same" : "other"), " ", My::Def::LIM, "\\n";
+PL
+# s557: a pass over the whole document (the token repairs, the `local' splits) runs
+# before any `package' is entered; it asks for the package the WORD stands in, not
+# main.  `use Math::Trig' died of it: `pi2/360' became `pi2 m/...'.
+# INVERSE: each row fails on b2cead3df.
+{
+    my %file = (
+        'My/Pi.pm' => q{package My::Pi; use Exporter 'import'; our $VERSION = 2; my @pi = qw(pia pib);
+            our @EXPORT = qw(pid); our @EXPORT_OK = (@pi, 'pil'); our %EXPORT_TAGS = (pi => [@pi]);
+            sub pia () { 4 } sub pib () { 2 * pia } sub pil () { 3 } sub pid () { 5 } 1;},
+        'My/Trig.pm' => q{package My::Trig; use My::Pi 1.5; use My::Pi 1.5 qw(:pi); use Exporter 'import'; our @EXPORT = qw(dr rd);
+            sub dr () { pib/360 }
+            sub rd () { 360/pib } 1;},
+    );
+    for my $f (sort keys %file) {
+        open my $fh, '>', "$libdir/$f" or die $!;
+        print $fh $file{$f}, "\n";
+        close $fh;
+    }
+}
+both_agree(<<"PL", 'a () sub imported by a :tag after a VERSION, in a module\'s own package: the / after it divides');
+use lib '$libdir'; use My::Trig; print dr, " ", rd, "\\n";
+PL
+both_agree(<<"PL", '... by an \@EXPORT_OK name, by \@EXPORT, and in a `package NAME {}\' block');
+use lib '$libdir';
+package T1; use My::Pi 'pil';
+print "", pil/360, " ", 360/pil, "\\n";
+package T2; use My::Pi;
+print "", pid/360, " ", 360/pid, "\\n";
+package T3 { use My::Pi 1.5 ':pi'; print "", pia/8, " ", 8/pia, "\\n"; }
+PL
+both_agree(<<"PL", '... and the x, the % and the glob < after it are the operators');
+use lib '$libdir';
+package T1; use My::Pi 'pil'; sub x { "X" }
+my \@a = (pil x 2, 1); print "\@a\\n"; my \$m = pil %.5e1; print "\$m\\n";
+print "less\\n" if pil <4; print "more\\n" if 4> pil;
 PL

@@ -6689,7 +6689,9 @@ sub _rename_lexical_subs {
 
   # The ONE oracle for "is this bareword a term" the operator-position
   # question needs (constants, `()` subs, 0-ary builtins — the repairs' own).
-  my $word_is_term = sub { $self->_word_is_term($_[0], $doc, 1) };
+  # AT: the use that is rewritten -- a word of interpolated code stands where its
+  # string does.
+  my $word_is_term = sub { $self->_word_is_term($_[0], $doc, 1, $_[1]) };
   my %call;   # refaddr of a Word this pass made a `()` CALL — it ends a term
   for my $t ($doc->tokens) {
     my ($name, $sigil) = _lexsub_use_name($t);
@@ -6709,7 +6711,7 @@ sub _rename_lexical_subs {
       $ren{$nm} = { d => $win, new => _lexsub_spelling($win, $t) };
     }
     next if !%ren;
-    _fix_interp_token($t, sub { _fix_lexsub_interp($_[0], \%ren, $word_is_term) });
+    _fix_interp_token($t, sub { _fix_lexsub_interp($_[0], \%ren, sub { $word_is_term->($_[0], $t) }) });
   }
   return;
 }
@@ -6795,7 +6797,7 @@ sub _word_in_operator_position {
   return 0 if !$pv->isa('PPI::Token::Word');
   return 1 if $call->{ refaddr $pv };
   return 0 if Pl::PExpr::Config::is_statement_modifier_word($pv);
-  return $word_is_term->($pv->content) ? 1 : 0;
+  return $word_is_term->($pv) ? 1 : 0;
 }
 
 # Interpolated CODE — `"@{[ f() ]}"`, `"${\ f() }"`, the same inside a heredoc
@@ -8608,7 +8610,7 @@ sub _local_rhs_may_read {
         return 1 if $none;
         next;
       }
-      next if $self->_word_is_term($w, $t->top, 1);
+      next if $self->_word_is_term($t, $t->top, 1);
       next if Pl::PExpr::Config::is_statement_modifier_word($t);
       return 1;
     }
@@ -8813,8 +8815,10 @@ sub _word_takes_list {
   return 0 if $n->isa('PPI::Token::Operator') && $n->content !~ /^(?:\\|!)$/;
   my $pe = $self->{_local_term_pexpr} ||= Pl::PExpr->new(
     environment => $self->environment, parser => $self->fallback_parser, analysis_only => 1);
+  # this pass runs before any package is entered (_word_is_term)
+  local $self->environment->package_stack->[-1] = $self->_package_of_element($w);
   return 0 if $pe->is_named_unary($w->content, $w);
-  return 0 if $self->_word_is_term($w->content, $w->top, 1);
+  return 0 if $self->_word_is_term($w, $w->top, 1);
   return 1;
 }
 
@@ -9325,7 +9329,7 @@ sub _repair_punct_hash_name {
     my ($c) = $m->content =~ /\A%([^\w\s{])\z/ or next;   # %X, X punctuation
     my $prev = _prev_sig_token($m);
     next unless $prev && $prev->isa('PPI::Token::Word')
-             && $self->_word_is_term($prev->content, $doc);
+             && $self->_word_is_term($prev, $doc);
     $m->set_content("% $c");
     $repaired = 1;
   }
@@ -9407,7 +9411,7 @@ sub _repair_word_match_pass {
     my $pw = $i >= 2 ? $tok[$i - 2] : undef;
     my $print_slot = $pw && $pw->isa('PPI::Token::Word')
                   && $pw->content =~ /\A(?:print|printf|say)\z/;
-    next if $self->_word_is_term($prev->content, $doc, !$print_slot);
+    next if $self->_word_is_term($prev, $doc, !$print_slot);
     # A match needs a closing delimiter; without one this is not the shape and
     # the statement is left to the ordinary error path to name.
     next unless _match_close_after(\@tok, $i);
@@ -9630,7 +9634,7 @@ sub _repair_glob_pattern_cascade_pass {
     my $prev = _prev_sig_token($lt);
     next if _ends_term($prev);
     next if $prev && $prev->isa('PPI::Token::Word')
-                  && $self->_word_is_term($prev->content, $doc);
+                  && $self->_word_is_term($prev, $doc);
     my ($pat, $close, @blank) = ('', undef);
     for (my $t = $lt->next_token; $t; $t = $t->next_token) {
       my $c = $t->content;
@@ -9710,7 +9714,7 @@ sub _repair_word_x_call {
     # as a constant is a FILEHANDLE here (`print STDOUT x(), …`), and a handle
     # is not an operand, so perl reads the `x` as the call.  A declared
     # constant (`use constant FOO => "-"; print FOO x 3`) keeps the operator.
-    next if $self->_word_is_term($prev->content, $doc);
+    next if $self->_word_is_term($prev, $doc);
     $t->set_content('+x');
     $repaired = 1;
   }
@@ -9722,9 +9726,14 @@ sub _repair_word_x_call {
 # the document finds (a repair runs before any statement has a position).  CAPS:
 # read an ALL-CAPS word as a constant (`DBL_MAX / 2`, an import a scan cannot
 # see); without it, where such a word is more likely a filehandle (`print
-# STDOUT x()`).
+# STDOUT x()`).  A record is its package's (#8652) and the repairs run over the
+# whole document before any package is entered, so the question is asked in the
+# package AT stands in (the word itself by default): `package T; use M 'pi2';
+# pi2/360` read from main found no record, and the `/' became a match's.
 sub _word_is_term {
-  my ($self, $name, $doc, $caps) = @_;
+  my ($self, $word, $doc, $caps, $at) = @_;
+  my $name = $word->content;
+  local $self->environment->package_stack->[-1] = $self->_package_of_element($at // $word);
   my $site = { env => $self->environment, terms => $self->_doc_term_words($doc) };
   return Pl::Bareword::kind($name, $caps ? 'term_caps' : 'term', $site) eq 'call' ? 1 : 0;
 }
