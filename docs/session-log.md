@@ -2,7 +2,7 @@
 
 Append new entries at the top. One section per session.
 
-## Session s557r (Opus 5.6 agent, 2027-01-01) -- one reader of a term, steps 4 and 5 of #7670; generation v2-26450
+## Session s557r (Opus 5.6 agent, 2027-01-01) -- one reader of a term, steps 4 and 5 of #7670; generation v2-26625
 
 - **Step 4, a block in term position** (#1952, the first half of #2096, member 2 of #938).  (a) sixteen places that took "one statement" off a brace group by hand ask `_brace_tokens`, the value is `_block_value`'s.  (b) what is not one expression is `do BLOCK`, in code, a string,
   a pattern, a `local` target and the slots.  184 cells of `term`; of 932 files only `goto.t`, `lex.t` and `parser.t` of perl's t/ move.  Census: three rows out (8 statements).  `comp/parser.t` no longer stops at line 432: 51 ok / 47 not ok -> 106 / 78.
