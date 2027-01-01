@@ -37,6 +37,10 @@ A gate that fails because a day passed is wrong: nothing changed.  One that fail
   lacks 25 of them, the session log six, HISTORY two), and the highest number so read equals the one `CLAUDE.md` states at
   157 of the last 160 commits that touched it.  A merge without a number (tools, docs) is not counted.  A run recorded inside
   a batch before its merge reads one merge older than it is.
+- **The merge gate's own rows** are run on the batch's code tip, whose history knows only the merge before, and recorded by
+  the commit `MAIN-READY-N: ...`.  Such a row is merge N's, unless a commit between the two names a number in between: one
+  gate may carry several merges (MAIN-READY-207 .. -210, #9182), but a run on an older merge recorded later stays as old
+  as its commit.
 - **DUE** at the threshold, **SOON** at 75 % of it, and the guard fails at **twice** it.
 
 ## A row

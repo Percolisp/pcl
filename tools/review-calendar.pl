@@ -239,8 +239,10 @@ sub measure {
 # in a batch's worktree names a sha the rebase left behind: then the commit
 # that brought the row in stands for it.  The merge gate measures a batch's code
 # tip, whose history knows the merge BEFORE, and records the row in the commit
-# `MAIN-READY-N: ...` (#9060): that N is the run's, but only when it is the next
-# number -- a run on an older merge recorded later stays as old as its sha.
+# `MAIN-READY-N: ...` (#9060): that N is the run's, but only when no commit
+# between the two names a number in between -- one gate may carry several merges
+# at once (#9182), while a run on an older merge recorded later stays as old as
+# its sha.
 sub measure_history {
     my ($r, @arg) = @_;
     return broken('trigger history takes one file') if @arg != 1;
@@ -258,7 +260,11 @@ sub measure_history {
     my (undef, $in) = git('log', '--reverse', '--format=%H%x09%s', "-S$date\t$sha", '--', $file);
     my ($by, $subject) = $in =~ /^(\w+)\t(.*)/;
     my $run = merge_number($at // $by // 'HEAD');    # HEAD: a row not committed yet
-    $run++ if defined $at && ($subject // '') =~ /^MAIN-READY-(\d+):/ && $1 == $run + 1;
+    if (defined $at && ($subject // '') =~ /^MAIN-READY-(\d+):/ && $1 > $run) {
+        my $n = $1;
+        my (undef, $between) = git('log', '--format=%s', "$at..$by^");
+        $run = $n if !grep { $_ > $run && $_ < $n } $between =~ /MAIN-READY-(\d+)/g;
+    }
     return (measured($r, merge_number('HEAD') - $run, 'merges'), last => "run $sha");
 }
 

@@ -141,6 +141,29 @@ git('checkout -q --detach HEAD~1');
 like(line_of((tool())[1], 'h-gate'), qr/^ok .* 0 of 1 merges; last run $tip;/, 'history: right after the merge the gate\'s row is not due');
 git('checkout -q -f main');
 
+# ONE gate for several merges (#9182): main stood at 46, the numbers 47 .. 49
+# were never on it alone, and the gate's two rows are recorded by commits named
+# 50, whichever of the two comes first
+$tip = commit('s112y: the code of the last of four batches');
+put('baselines/four-history.tsv', "D5\t$tip\tg\n");
+commit('MAIN-READY-50: the Rosetta history row');
+put('baselines/four-b-history.tsv', "D5\t$tip\tg\n");
+my $c50 = commit('MAIN-READY-50: the everyday history row');
+# the same numbers, but one of them was on main before the row was recorded
+put('baselines/late-history.tsv', "D6\t$c50\tg\n");
+commit('s112 merged = MAIN-READY-51');
+commit('MAIN-READY-53: a row that was run on 50');
+git('checkout -q --detach HEAD~2');
+table(row('h-four', 'history baselines/four-history.tsv', 1, '-'), row('h-four-b', 'history baselines/four-b-history.tsv', 1, '-'));
+($rc, $out) = tool();
+like(line_of($out, 'h-four'),   qr/^ok .* 0 of 1 merges; last run $tip;/, 'history: one gate for four merges, its row is of the last of them');
+like(line_of($out, 'h-four-b'), qr/^ok .* 0 of 1 merges; last run $tip;/, 'history: ... and so is the second row of that gate, run on the same tip');
+git('checkout -q -f main');
+put('baselines/late-history.tsv', "D7\t$c50\tg\n");
+commit('MAIN-READY-53: the row again');
+table(row('h-late', 'history baselines/late-history.tsv', 9, '-'));
+like(line_of((tool())[1], 'h-late'), qr/^ok .* 3 of 9 merges; last run $c50;/, 'history: a number between them was on main: the run stays as old as its sha');
+
 # ── cluster, an absent instrument, event, never dated ───────────────────────
 my @c = (row('c', 'cluster', 1, '-'), row('w', 'sessions', 1, 's109', where => 'docs/a.md; ?tools/not-built-yet --quick'),
          row('e', 'event before a tag', '-', '-'), row('u', 'sessions', 1, 'unknown'));
