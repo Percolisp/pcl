@@ -2099,17 +2099,17 @@ sub _tw_walk {
                : $HANDLE_VIV_FN{$fname}   ? 'handle-viv-arg'
                : $TIE_FN{$fname}          ? 'tie-target'
                : $fname eq 'pos'          ? 'pos-arg'
-               : ($fname eq 'substr' && @$kids == 5)
-                                          ? 'mutating-builtin-arg'  # 4-arg
+               : arg_writing_builtin($fname, $#$kids)
+                                          ? 'mutating-builtin-arg'  # 4-arg substr / select
                :                            undef;
       if ($mark) {
-        # handle-viv/tie/pos/4-arg-substr write only their FIRST argument
-        # (the mode/list/expression args are reads); chomp/chop/undef/read/
-        # sysread/recv can write any/later args → mark them all.
-        my @args = $MUTATING_FN{$fname} ? @$kids[1 .. $#$kids]
-                 :                        ($kids->[1] // ());
-        # each is an lvalue: `chomp $h{$k}` writes the ELEMENT (#995)
-        _tw_mark_lvalue($ctx, $xo, $_, $mark) for @args;
+        # The operands it writes, by position (arg_writing_builtin): both
+        # handles of `pipe' / `socketpair' (#5120), the masks of a 4-argument
+        # select (#8982), the first of the other openers, tie, pos and
+        # 4-argument substr, any of chomp/chop/undef/read/sysread/recv.
+        # Each is an lvalue: `chomp $h{$k}` writes the ELEMENT (#995).
+        _tw_mark_lvalue($ctx, $xo, $kids->[$_], $mark)
+          for grep { arg_writing_builtin($fname, $#$kids, $_ - 1) } 1 .. $#$kids;
       }
       # #189: a KNOWN user sub whose body writes through @_ aliases EVERY
       # argument, exactly as chomp aliases its own — same marking, same

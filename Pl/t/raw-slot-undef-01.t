@@ -262,7 +262,7 @@ for my $i (1 .. $n) {
 }
 PL
 
-# ---- a boxed `my' of a head -----------------------------------------------
+# ---- a boxed `my' of a head, and the operands a builtin writes --------------
 
 both_ways('#8772 a `my` of a loop or if condition is changed in the body', <<'PL');
 sub a { my $n = 0; while (my $j = 2 - $n) { $j++; $n++ } $n }
@@ -278,6 +278,13 @@ sub j { my $i = 0; my $c = 0; until (my $i = ($i > 2)) { $i++; last if $c++ > 5 
 for my $n ('a' .. 'j') { print "$n ", eval { &$n() } // "D $@", "\n" }
 PL
 
+both_ways('#5120 #8982 pipe, socketpair and select write every handle and mask', <<'PL');
+use Socket;
+{ my $r; my $w; pipe $r, $w or die "pipe"; print $w "x\n"; close $w; print scalar <$r>; }
+sub p { my $a1; my $b1; socketpair($a1, $b1, AF_UNIX, SOCK_STREAM, PF_UNSPEC) or die; syswrite $b1, "sp\n"; sysread $a1, my $l, 3; $l } print p();
+sub s4 { pipe(my $R, my $W); my $n = chr(1 << fileno $R) . ""; my $e = $n . ""; my $k = select($n, undef, $e, 0); $k . unpack('b*', $n) . unpack('b*', $e) } print s4(), "\n";
+sub so { my $h; open $h, '<', $0 or die; my $l = <$h>; length($l) > 3 ? "open\n" : "no\n" } print so();
+PL
 
 # ---- the IR -------------------------------------------------------------------
 
