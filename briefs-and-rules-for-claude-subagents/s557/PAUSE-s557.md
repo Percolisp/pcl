@@ -166,3 +166,25 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
   when run alone), #9000, #8900 (`probe.sh` owns its output; `heavy.sh` refuses an executable LOG; both swapped by
   `mv` under the running batches, copies into `tools/agent-box/`).
 - IN FLIGHT (seven): s556j s556t2 s556z s557a s557d s557e s557t.
+
+## 13:12 -- s556t2 MERGED (tools + docs, no number): the thirteenth closed-set table, `import-facts`
+
+- Report (the resumed Opus 5.6; 169,666 tokens, 26 calls, 4,950 s): tip `5f3a7dc00` on main's tip, ten commits,
+  nothing under `Pl/` `cl/` `lib/`.  `tools/prove-core` 388 / 13,865 PASS on its rebase over -204 (not repeated on
+  -205: no compiled file differs); `run-all --jobs 4` WHOLE on -205: **22,451 of 26,109, NEW 0** (2,663 s on the
+  busy box).  The table: 2,583 counted cells, **1,753 identical, 830 differ, all keyed** (395 announced by the
+  detector, 346 silent, 68 die, 21 dropped statements); asking perl cures 207; no cell moves cold to warm.
+- THE DOORS OF #7300 by the cells each can turn: (1) no refusal by module name 188 (#8656: s556j has it);
+  (2) the record keyed by package AND name, `require` writing only the module's own package 152, 108 of them
+  silent (#8652, #4324); (3) "this name is exported" as a fact of its own 97; (4) one search path for a string
+  eval's compile 72 (silent, rare); (5) a replaced builtin as a fact in the record 20 (#8830 #2053); (6) only
+  then "not known" as an answer 209 (perl asked cures 84).  -> the import structural batch is cut from doors 2, 3
+  and 5 when s556j has merged (door 1 and half of door 2 are its ground).
+- Fast-forwarded; CLAUDE.md and REFERENCE say thirteen tables / `N of 26109`; six guard files + `tools/t/closed-set.t`
+  PASS on merged main.  AFTER s556j MERGES the table runs again (its 188 cells).
+- TO THE ROWS LEG (stale FIXED counts in main's cause files, not edited by the batch): builtins #5814 2 -> 1,
+  #5400 2 -> 1; places #7095 11 -> 7.
+- s557t asked (13:00) whether it may edit `Pl/PPIExpect.pm` for #9000 (the checker's own table still attributes
+  sections 72 / 74 to 24 since s543f): YES for that one file -- the limit was my brief's and meant the compiler; the
+  module is loaded by the checker tool and two tests only (grepped).
+- IN FLIGHT (six): s556j s556z s557a s557d s557e s557t.

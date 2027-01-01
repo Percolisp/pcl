@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "FOUND s557t (2027-01-01), on 87d44bc90 -- split from #8301 (fixed since d6e6d9ce2), which held these cells of the closed-set table `tap' before.\n\n    use Test::More; new_ok('Nope'); done_testing;\n\nSTDOUT and the exit status equal perl's.  On STDERR the line `#     Error was:  Can't locate object method \"new\" via package \"Nope\" (perhaps you forgot to load \"Nope\"?) at FILE line N.' ends in the place inside the module that called `new': perl's own lib/5.40.3/Test/More.pm line 741, PCL's lib/Test/More.pm line 206 (the sub new_ok).  Each names its real place: PCL ships another Test::More.\n\nIt can only become perl's text if PCL runs perl's own Test/More.pm (the design #7671) or the shim names a place that does not exist.  DIRECTION: none of its own; close with #7671 or list it beside ns-tap-layer-rare.  The cells are keyed here: tools/closed-set/causes-tap.tsv.\n",
+   "found_by" : "s557t (bar: the closed-set table tap)",
+   "frequency" : "rare",
+   "frequency_reason" : "a failing new_ok whose class does not exist, and only a path and a line on STDERR differ; known from a closed-set cell",
+   "id" : "9061",
+   "mechanism" : "tap-layer",
+   "mechanism_reason" : "Test::More is PCL's own module, so a place inside it is not perl's",
+   "status" : "pending",
+   "subject" : "LOUD, rare: the diagnostic of a failed new_ok() (`Error was: Can't locate object method \"new\" ...') names PCL's shipped lib/Test/More.pm line 206 where perl names its own Test/More.pm line 741",
+   "triage" : "in",
+   "triage_reason" : "text on STDERR of a failing test; no entry of docs/not-supported.md covers it"
+}

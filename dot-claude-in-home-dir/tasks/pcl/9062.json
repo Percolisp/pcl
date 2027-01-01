@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "FOUND s557t (2027-01-01), on 87d44bc90: the cell `tb reset' of the closed-set table `tap' is LOUD in its batch (every cell runs in a forked child) and SAME alone; run-all prints it as UNSTABLE on every whole run.\n\n    use Test::More;\n    my $p = fork;\n    if (!$p) { ok(1); Test::More->builder->reset; ok(1, \"again\"); exit 0 }\n    waitpid $p, 0; print \"child $?\\n\";\n    ok(1); done_testing;\n\nperl: `child 0', nothing on STDERR.  PCL: `child 65024' (254) and the line on STDERR.  Without the `reset' both children are quiet (the other cells of the batch).  DIRECTION (not measured): reset takes the child's process id as the owner of the run, so the ending at exit runs there; perl's ending stays the first process's.\n",
+   "found_by" : "s557t (bar: the closed-set table tap)",
+   "frequency" : "rare",
+   "frequency_reason" : "reset in a forked child; known from a closed-set cell only",
+   "id" : "9062",
+   "mechanism" : "tap-layer",
+   "mechanism_reason" : "which process owns the ending after reset",
+   "status" : "pending",
+   "subject" : "LOUD, rare: a forked child that calls Test::Builder->reset exits 254 and prints `Tests were run but no plan was declared' -- perl's child prints nothing and exits 0",
+   "triage" : "in",
+   "triage_reason" : "Test::Builder's documented method; no entry of docs/not-supported.md covers it"
+}
