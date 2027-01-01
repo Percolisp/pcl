@@ -1,0 +1,4 @@
+# causes-interp-punct.tsv -- the cause of each differing cell of tools/closed-set/interp-punct.pl (batch s557u).
+# KEY <TAB> FIELD=REGEX[;FIELD=REGEX] <TAB> class <TAB> CELLS ; the FIRST matching line wins; CELLS = how many
+# differing cells the line stands for (more = NEW, fewer = FIXED in run-all).  Keys: an open task (#N), NS:<id>
+# (docs/not-supported.md), DECIDED:<topic>.  Edited by hand, row by row, citing the batch.

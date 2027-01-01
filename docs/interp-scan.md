@@ -138,13 +138,22 @@ probe-and-guard (fix) or by clamping to the event subset it consumes today.
    `$`, `{` or `::` dereferences; before anything else `$$` is the pid
    (`_cast_at`).  The event is form `deref`, named after the INNERMOST scalar;
    `casts` counts the dereferences.  A braced NAME closes the reference there
-   too (`"$${s}[0]"` is `$$s . "[0]"`).  Left: a run that ends in the pid
-   itself (`"$$$ "`, perl derefs `$$`: empty) still reads pid + `$` (#7650).
+   too (`"$${s}[0]"` is `$$s . "[0]"`).  A run that ends in the pid itself
+   (`"$$$ "`, `"@$$|"`) dereferences `$$` since s557u (#7650): form `expr` over the
+   inner `$$`.  (Its VALUE is still the pid where perl reads the variable named
+   by it, empty: `${$n}` of a number, in code as well: #551.)
 10. **`@x[1][0]`** — a bracket after a slice is a perl COMPILE error
     ("syntax error near ]["); scanner takes the slice and leaves `[0]`
     unconsumed.  No legal program is affected.
-11. **Bracket-guts balance counting ignores quoting** (`$h{'}'}`
-    miscounts) — StringInterpolation's rule, kept byte-for-byte.
+11. **Bracket-guts balance counting ignored quoting** (`$h{'}'}`, `join '}'`).
+    **CLOSED s557u (#9084)**: `_match_bracket` still COUNTS first.  Only when
+    the code it found holds the mark of a literal or a comment (a quote, a
+    backtick, `/`, `#`, `<<`, a quote-like word), and not merely a simple quote
+    without a bracket, `_lexed_close` reads the rest of the text with PPI's
+    tokenizer and returns the first bracket TOKEN that closes; a here-doc's body
+    counts as read.  Code the tokenizer cannot read keeps the counted answer.
+    `"@{[ f($x) ]}"` never leaves the count.  `${'}` is a name, not a literal.
+    StringInterpolation's own copy of the count is gone.
 12. **Regex-mode non-goals (v1)**: `(?{...})` code blocks are scanned as
     plain text (events inside them are still emitted); `@'foo` / `$pkg'var`
     (perl-4 separator) unsupported.  Postderef `%`-forms never interpolate
@@ -171,7 +180,36 @@ probe-and-guard (fix) or by clamping to the event subset it consumes today.
     expression of its own; the rename writes at the event's `name_span`
     (`TokenUtils::interp_uses`).  Not after `@`,
     not in a pattern (`$ ` is the anchor).  Left: `"@$ x"` is the array `@$` and
-    text in perl (#8400).
+    text in perl, and here since s557u (#8400).
+
+## The punctuation variables
+
+(s557u; #2741 #5232 #7650 #8400)  Which single character behind a sigil is a
+NAME is ONE table, `%PUNCT_NAME`, keyed by the sigil and the kind of text.  It
+replaced seven places that each listed some of the characters.  Read from toke.c
+5.40.3 and probed for every character: the standing table is
+`tools/closed-set/interp-punct.pl` (31 characters x 2 sigils x 17 places).
+
+| sigil | text | pattern |
+|---|---|---|
+| `$` | every graphic ASCII character but `{` (and the word characters, which start a name) | the same without `(` `)` and the bar: before those, and at the end, `$` is the anchor |
+| `@` | `:` `$` `'` `+` `-` | `:` `$` `'` |
+| `$#` | `$` `:` `+` `-` `@` | the same |
+
+- **S_scan_const** decides whether the text is interrupted at all, **S_scan_ident**
+  what the name is.  A `$` interrupts a text before anything but its end; a name
+  before white space is #7402's gap.
+- **A subscript binds behind every one of them**: `"$,[1]"` is an element of `@,`
+  and `"$;{k}"` of `%;`.  `"$*[1]"` and `"$#[1]"` are legal where `"$*"` is not.
+- **`$^`** takes one more character when it is a control character's letter,
+  `[A-Z[\]^_?]`; before anything else it is a name.  So `"$^[1]"` is `$^[` and `1]`.
+- **`'` and `::` behind the sigil** start a name of package main when an
+  identifier follows (`"$'xy"` is `$main::xy`); else `$'` is the POSTMATCH.
+- **`$$`** is a cast when a name, a digit, `$`, `{` or `::` follows, else the pid.
+- The scalars perl names but gives no meaning (`$}`, `$^B`, ...) are owned by the
+  runtime like the arrays and hashes of #506: a read nobody declared is a dead file.
+- Compiled as a TOKEN, never as source text: PPI cannot read `$}` or `@$` in code.
+
 
 ## Wiring plan (the Opus half)
 

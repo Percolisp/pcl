@@ -62,7 +62,7 @@ which nobody reads), `_index_token` with `_text_uses` (5206), `_eval_operand_may
 
 | reader | line | looks for | unknown text |
 |---|---|---|---|
-| `Parser::_preprocess_source` | 312 | hex floats, `sub x'y`, `for my TYPE $x`, `CORE::my` in the RAW SOURCE | **silent**: rewrites any literal it does not step over (#9083) |
+| `Parser::_preprocess_source` (s557u: two narrow rewrites left) | 312 | hex floats, `sub x'y`, `for my TYPE $x`, `CORE::my` in the RAW SOURCE | **silent**: rewrites any literal it does not step over (#9083) |
 | `Parser::_source_says_use_utf8`, `_canonical_spaced_symbols` | 297, 462 | `use utf8`; `$ x` | passes |
 | `Parser::word_list_glob_words`, `_literal_list_items`, `eval_text_sub_facts`, `_regex_gap_hits` | 822, 10368, 11667, 12675 | words of a list, subs in an eval text, `(?{` and verbs | passes |
 | `PExpr::_command_body` | 7466 | the text between backticks | takes it as it stands |
@@ -153,7 +153,7 @@ asks only for tokens the use index names, so the cost of step 1 is not known to 
 |---|---|---|---|
 | 0 | delete `_interp_names` and the facts `{disq}`, `{interp}` (dead) | -- | corpus-diff IDENTICAL |
 | **1** | C1 onto `interp_uses`; `_name_reads` (3 subs) and `_rename_hash_in_code` go: 167 lines out | #9080 #9081 #9082 #9085, consumer 2 of #388 | corpus-diff: IDENTICAL, or only the shapes of section 2 |
-| 2 | the source pass: each of its four rewrites on the PPI branch, or on tokens after PPI | #9083 | corpus-diff IDENTICAL |
+| 2 | **BUILT in part (s557u, below)** the source pass: each of its four rewrites on the PPI branch, or on tokens after PPI | #9083 | corpus-diff IDENTICAL |
 | 3 | the five "does it interpolate" gates onto one `TokenUtils::interpolates` | none | corpus-diff IDENTICAL |
 | 4 | C2 and `_tw_code_uses` onto `interp_uses` | none | diffs only where a freeze is lifted; the generated code may get faster |
 
@@ -199,9 +199,25 @@ That lookbehind is the mark of a reader that decides "is this sigil escaped?", w
 
 ## 5. The rest is a long tail: three fixes worth doing
 
+**ALL THREE ARE BUILT (s557u, v2-26550)**; `docs/interp-scan.md` (divergence 11, "The punctuation variables") has the rules.
+
 1. **#9084**, brackets inside quotes and comments: one function (`_match_bracket`), and the next wrong it makes will be loud or silent by chance.
 2. **The punctuation variables in one table** (#2741 #5232 #7650 #8400): which character after `$` or `@` is a name, per text kind, read from toke.c as the closed set it is.
 3. **#6639**, a comma list inside a block in a PATTERN gets scalar context: silent, and the same block in a string is right, so the working path exists.
+
+For 3 the pattern needed no other path: `ExprToCL::_compile_ref_text_form`, which compiles a pattern's variable, never ran the context pass over the code it had parsed, so
+every call inside read its default.  One call (`annotate_contexts`) for the pattern, one for an s/// replacement, which had the same hole.
+
+### Step 2, the source pass (s557u)
+
+| rewrite | now | what is left |
+|---|---|---|
+| hex float `0x1.8p-1` | one Number token to PPI; `_decimal_hex_floats` writes the decimal (inside `_canonical_spaced_symbols`) | nothing |
+| `for my TYPE $x`, `CORE::my` | tokens (`_canonical_spellings`, an arm of the existing spelling pass); the document is read again, its statements were built wrong | nothing |
+| `sub a'b` | the same | a first part that is a quote-like operator or `x` (`sub x'y`): PPI reads a quote |
+| binary and octal float `0b1.1p0`, `010.1p0` | still the source | PPI splits them into several tokens |
+
+What PPI would have to read for the two that stay is written in #9083.
 
 ## 6. What was not measured
 
