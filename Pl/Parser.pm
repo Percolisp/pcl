@@ -1028,13 +1028,22 @@ sub _ppi_parse {
 # re-serialises token TEXT and drops comments.  These passes cannot change what
 # it produces (they preserve text exactly), so routing it would buy nothing and
 # cost a walk on a guarded path.
+#
+# at => [TOKEN, LINES]: WHERE THE FRAGMENT STANDS (#9200).  The text was lifted
+# out of TOKEN and its first line is LINES below the token's.  A fragment
+# counts its lines from 1; Pl::Environment::src_location, the one reading of a
+# node's location, adds the place, so every statement in it has its line in
+# the FILE.  TOKEN may stand in a fragment itself.  LINES is a number, or a sub
+# that counts them: most fragments hold no statement and are never asked.
 sub fragment_doc {
   # ALWAYS through _ppi_new (#1999): the `$)` source repair lives there, and a
   # fragment that built its own document would take PPI's mis-lex — the same
   # shape #435 fixed for the three token passes below.
   my ($src, %opt) = @_;
+  my $at  = delete $opt{at};
   my $doc = _ppi_new($src, %opt);
   return undef unless $doc;
+  $doc->{pcl_at} = $at if $at;
   _canonical_spaced_symbols($doc, $src);
   _reclassify_bare_vwords($doc);
   return $doc;

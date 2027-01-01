@@ -1179,6 +1179,30 @@ sub _placed {
   return ($text, [$base, map { [$_, 1] } @$cuts]);
 }
 
+# How many lines below the token T the line stands on which its interpolating
+# text begins (I: the section, 1 = a replacement), and how many below it the
+# character AT of that TEXT (as read: reading drops no newline).  What a
+# fragment lifted out of the text is given as its place (fragment_doc's `at').
+sub text_lines_down {
+  my ($t, $i, $text, $at) = @_;
+  my $down = substr($text, 0, $at) =~ tr/\n//;
+  return $down + _heredoc_lines_down($t) if $t->isa('PPI::Token::HereDoc');
+  my (undef, $place) = _section_read($t, $i);       # none: a "...", its text starts on its own line
+  return $place ? $down + (substr($t->content, 0, $place->[0]) =~ tr/\n//) : $down;
+}
+
+# A here-doc's body starts on the line after its token's, below the bodies of
+# the here-docs opened before it on that line (one inside a quote included).
+sub _heredoc_lines_down {
+  my ($t) = @_;
+  my $down = 1;
+  for (my $p = $t->previous_token; $p; $p = $p->previous_token) {
+    $down += $p->isa('PPI::Token::HereDoc') ? $p->heredoc + 1 : @{ $p->{_heredoc_lines} || [] };
+    last if $p->content =~ /\n/;
+  }
+  return $down;
+}
+
 # The source position of character I of a text with that place.
 sub _source_at {
   my ($place, $i) = @_;

@@ -2,6 +2,12 @@
 
 Append new entries at the top. One section per session.
 
+## Session s557x (Opus 5.6 agent, 2027-01-01) -- the line of a statement inside a literal (#9200); generation v2-26650
+
+A block of statements in a string, a here-doc, a pattern or a replacement is compiled from a fragment, and its `(p-line N)` was the line in the fragment; the wrong line stayed until the next statement.  Now `fragment_doc` takes the fragment's place (`at => [TOKEN, LINES]`), `src_location` adds it, and a part of a literal whose code writes lines stands in `(p-loc-save ...)`, so what follows it is at the statement's line.  Several statements of an `s///e` replacement each write their line.
+Table: 720 cells (37 places a literal can stand in, 18 blocks, 9 more spellings of a block on six of them; `caller`, `die`, `warn`, `__LINE__`, inside and after).  Equal to perl: 75 on the base, 622 on the tree.  The 98 that differ: 49 one expression on a later line of a literal (#9290), 10 plain code, where the same restore is missing (#9291), 21 a one-statement block whose statement's line perl keeps (#9292: 6 map blocks, 15 `if` bodies), 18 the cast block of several statements that is still dropped (#1952): equal too with s557r merged, 640 of 720.
+Emission: 2 of the corpus's 111 files move (eval.t, pack.t: an `s///e` of two statements, a `@{[ map { } ]}`); `lib/` byte-identical.  Found beside it and filed: #9290 - #9293.
+
 ## Session s557 (Fable, the reviewing session, 2027-01-01 11:42 .. 2027-01-02 03:15) -- MAIN-READY-205 .. -216; four designs and their first steps; the round s556z landed; ended by the owner
 
 **The start.**  From `session-start.md` and `s556/resume-after-stop.md`.  The owner's word: run as many subtasks as

@@ -684,4 +684,17 @@ sub embed_unsafe {
   return 0;
 }
 
+# Does F hold a form headed HEAD, at any depth (raw text included)?
+sub holds_form {
+  my ($f, $head) = @_;
+  return 0 if !defined $f;
+  return $f !~ /\A"/ && $f =~ /\(\Q$head\E[\s)]/ ? 1 : 0 if !ref $f;
+  return $$f =~ /\(\Q$head\E[\s)]/ ? 1 : 0 if is_raw($f);
+  return 1 if is_raw_wrap($f) && $f->{open} =~ /\(\Q$head\E[\s)]/;
+  my @in = is_raw_wrap($f) ? @{ $f->{body} } : @$f;
+  return 1 if ref $f eq 'ARRAY' && defined $in[0] && !ref $in[0] && $in[0] eq $head;
+  for my $sub (@in) { return 1 if holds_form($sub, $head) }
+  return 0;
+}
+
 1;

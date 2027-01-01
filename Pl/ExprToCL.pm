@@ -1278,7 +1278,7 @@ sub _regex_case_mod_pattern {
     my ($s, $e) = @{ $ev->{span} };
     _rx_case_literal($cm, substr($pattern, $pos, $s - $pos));
     $pos = $e;
-    $cm->add({ form => $self->_interp_ref_form(Pl::InterpScan::ref_text($pattern, $ev), $ev) });
+    $cm->add({ form => $self->_interp_ref_form($pattern, $ev, $tok) });
   }
   _rx_case_literal($cm, substr($pattern, $pos));
   my @parts = _rx_merge_lits($cm->finish);
@@ -1436,13 +1436,22 @@ sub _gen_interp_regex_pattern {
     $literal .= substr($pattern, $pos, $s - $pos);
     $pos = $e;
     $flush->();
-    push @parts, $self->_interp_ref_form(Pl::InterpScan::ref_text($pattern, $ev), $ev);
+    push @parts, $self->_interp_ref_form($pattern, $ev, $node);
   }
   $literal .= substr($pattern, $pos);
   $flush->();
   return @parts == 0 ? '""'
        : @parts == 1 ? $parts[0]
        : ['p-string-concat', @parts];
+}
+
+# CODE INSIDE A LITERAL (FORM) whose statements write their lines gives the
+# enclosing statement its location back (#9200, ir-spec 6.3b): the literal may
+# span lines, and what follows it in the statement is at the statement's line.
+# Code that writes none (one expression) is FORM unchanged.
+sub _loc_saved {
+  my ($form) = @_;
+  return Pl::CLForm::holds_form($form, 'p-line') ? ['p-loc-save', $form] : $form;
 }
 
 # One scanner event → the CLForm producing its interpolated text.  A plain
@@ -1453,9 +1462,11 @@ sub _gen_interp_regex_pattern {
 # ordinary code, so the one expression pipeline answers what each shape means
 # instead of a second lowering table drifting beside it (rule 11).  An
 # '@'-sigil reference yields a list and joins with $", exactly as
-# gen_string_concat does for the same reference in dq text.
+# gen_string_concat does for the same reference in dq text.  NODE is the
+# PATTERN's token: the reference's place in the file comes from it (#9200).
 sub _interp_ref_form {
-  my ($self, $src, $ev) = @_;
+  my ($self, $pattern, $ev, $node) = @_;
+  my $src = Pl::InterpScan::ref_text($pattern, $ev);
   # `->@*` / `->@[..]` / `->@{..}` yield a list, joined with $" as in dq text.
   my $list = $ev->{sigil} eq '@'
           || ($ev->{postderef} && $ev->{postderef}{what} =~ /^\@/);
@@ -1465,11 +1476,13 @@ sub _interp_ref_form {
       && !exists $SPECIAL_VARS{ '$' . $ev->{name} }) {
     return "\$$ev->{name}";
   }
-  my $form = $self->_compile_ref_text_form($src, $list);
+  my $at = [$node, sub { Pl::PExpr::TokenUtils::text_lines_down($node, 0, $pattern, Pl::InterpScan::ref_at($ev)) }];
+  my $form = $self->_compile_ref_text_form($src, $list, $at);
   # rule 12: a reference this consumer cannot lower would silently land in
   # the pattern as literal text — a wrong VALUE the match then consumes.
   die "PCL: cannot compile interpolated regex reference '$src'\n"
     if !defined $form;
+  $form = _loc_saved($form);
   return $list ? ['p-join', '|$"|', $form] : $form;
 }
 
@@ -1479,21 +1492,21 @@ sub _interp_ref_form {
 # when a reference is easier to re-parse than to re-implement.  $list forces
 # LIST context first (a slice in scalar context would reduce to its last
 # element instead of joining — gen_string_concat's rule).  Returns undef when
-# PPI/PExpr cannot read the fragment.
+# PPI/PExpr cannot read the fragment.  AT is the fragment's place.  The parts
+# are the document's own, never clones: a clone has no place.
 sub _compile_ref_text_form {
-  my ($self, $src, $list) = @_;
+  my ($self, $src, $list, $at) = @_;
   my $form = eval {
     require PPI::Document;
     require Pl::PExpr;
     # Lazy: this file is loaded FROM Pl::Parser, so a compile-time
     # `use` would be circular; a runtime require is a %INC lookup once loaded.
     require Pl::Parser;
-    my $doc = Pl::Parser::fragment_doc($src);
+    my $doc = Pl::Parser::fragment_doc($src, at => $at);
     return undef if !$doc;
     my @stmts = grep { !$_->isa('PPI::Token::Whitespace') } $doc->children;
     return undef if !@stmts || !$stmts[0]->can('children');
-    my @parts = map { $_->clone() }
-                grep { ref($_) ne 'PPI::Token::Whitespace' } $stmts[0]->children;
+    my @parts = grep { ref($_) ne 'PPI::Token::Whitespace' } $stmts[0]->children;
     return undef if !@parts;
     my $outer = $self->expr_o;
     my $expr_o = Pl::PExpr->new(
@@ -2455,6 +2468,7 @@ sub gen_string_concat {
     # Check if this is an array variable (@arr) - needs to be joined
     my $kid_content = (ref($kid_node) eq 'PPI::Token::Symbol' && $kid_node->can('content'))
                       ? ($kid_node->content() // '') : '';
+    $generated = _loc_saved($generated);
     if ($kid_content =~ /^@/ || $is_slice) {
       # In Perl, "@arr" in string interpolation joins with $" (default space)
       # Use |$"| which is the CL variable for Perl's $" list separator
@@ -7247,10 +7261,11 @@ sub gen_substitution_form {
     # them after it, as perl reads it.
     my @hd = $node->can('heredoc_lines') ? $node->heredoc_lines : ();
     $subst .= "\n" . join('', @hd) if @hd;
-    my $body = $self->_compile_subst_e_expr($subst);
+    my $body = $self->_compile_subst_e_expr($subst, [$node, scalar Pl::PExpr::TokenUtils::text_lines_down($node, 1, $subst, 0)]);
     for (2 .. Pl::PExpr::TokenUtils::subst_e_count($node)) {
       $body = $self->_gen_eval_string_form($body);
     }
+    $body = _loc_saved($body);
     return ['p-subst', ':pat', $match_form, ':rep',
             ['lambda', ['list'], $body], @tail];
   }
@@ -7453,18 +7468,19 @@ sub _subst_backrefs_to_dollars {
 }
 
 
-# Parse a s///e replacement string as Perl and return CL code
+# Parse a s///e replacement string as Perl and return CL code.  AT is the
+# replacement's place (Pl::Parser::fragment_doc).
 sub _compile_subst_e_expr {
   my $self = shift;
-  my $expr = shift;
+  my ($expr, $at) = @_;
 
-  my ($result, $err) = $self->_try_compile_subst_e($expr);
+  my ($result, $err) = $self->_try_compile_subst_e($expr, $at);
   if (!defined $result) {
     # RETRY with any interpolation-block heredoc spliced in (task #342 piece
     # 2).  Only on a replacement that already failed, so every shape that
     # compiles today keeps its emission byte-for-byte.
-    my $flat = _splice_interp_heredocs($expr);
-    ($result) = $self->_try_compile_subst_e($flat) if defined $flat;
+    my ($flat, $front) = _splice_interp_heredocs($expr);
+    ($result) = $self->_try_compile_subst_e($flat, [$at->[0], $at->[1] - $front]) if defined $flat;
   }
   if (!defined $result) {
     # RETRY as `do { REPLACEMENT }` (task #3855).  perl compiles an /e
@@ -7474,7 +7490,7 @@ sub _compile_subst_e_expr {
     # expression whose block the enclosing PARSER lowers -- the one route
     # every embedded block takes (#1026).  Only on a replacement that already
     # failed, so every shape that compiles today keeps its emission.
-    my ($do_result) = $self->_try_compile_subst_e("do {$expr\n}");
+    my ($do_result) = $self->_try_compile_subst_e("do {$expr\n}", $at);
     $result = $do_result if defined $do_result;
   }
   # RULE 12 (task #342 piece 1): a replacement we could not compile must DIE,
@@ -7514,8 +7530,9 @@ sub _compile_subst_e_expr {
 # (measured — `"${\"ok …"}"`, and the CL reader then choked).  A variable
 # reference is quote-free, `${\ $v }` derefs it exactly as `${\ <<END}` did,
 # and `_try_compile_subst_e` already turns a leading `my $v = …;` statement in
-# a replacement into a `let` binding.  Returns the rewritten text, or undef
-# when there was nothing to splice.
+# a replacement into a `let` binding.  Returns the rewritten text and how many
+# lines the hoisted bodies put in front of it, or () when there was nothing to
+# splice.
 sub _splice_interp_heredocs {
   my ($text) = @_;
   my @lines = split /\n/, $text, -1;
@@ -7556,8 +7573,9 @@ sub _splice_interp_heredocs {
     $changed = 1;
     redo LINE if ++$guard < 20;         # a second opener on the same line
   }
-  return undef if !$changed;
-  return join("\n", @hoist, @lines);
+  return () if !$changed;
+  my $front = join('', map { "$_\n" } @hoist);
+  return ($front . join("\n", @lines), $front =~ tr/\n//);
 }
 
 # One compile attempt.  Returns (FORM, undef) or (undef, WHY).
@@ -7567,8 +7585,7 @@ sub _splice_interp_heredocs {
 # CL is `nil` (measured: initialising this to undef instead made closure.t
 # fail to transpile).  The rule-12 die is for a replacement that THREW.
 sub _try_compile_subst_e {
-  my $self = shift;
-  my $expr = shift;
+  my ($self, $expr, $at) = @_;
 
   my $result = 'nil';
   eval {
@@ -7577,7 +7594,7 @@ sub _try_compile_subst_e {
     # Lazy: this file is loaded FROM Pl::Parser, so a compile-time
     # `use` would be circular; a runtime require is a %INC lookup once loaded.
     require Pl::Parser;
-    my $doc = Pl::Parser::fragment_doc($expr);
+    my $doc = Pl::Parser::fragment_doc($expr, at => $at);
 
     # Significant (non-whitespace) top-level statements
     my @stmts = grep { !$_->isa('PPI::Token::Whitespace') } $doc->children;
@@ -7585,6 +7602,7 @@ sub _try_compile_subst_e {
 
     my @cl_parts;
     my @let_vars;  # variables declared with 'my' in the replacement
+    my $many = 1 < grep { $_->isa('PPI::Statement') } @stmts;
 
     for my $stmt (@stmts) {
       # Tokens (e.g. PPI::Token::Whitespace) have no children — skip
@@ -7623,7 +7641,13 @@ sub _try_compile_subst_e {
       # task #78: statements come back as CLForms (raw only for genuinely-
       # declining subtrees), assembled structurally below.
       my $f = $gen->gen_node_form($node_id);
-      push @cl_parts, $f if defined $f && (ref $f || $f ne '');
+      next if !defined $f || (!ref $f && $f eq '');
+      # Of several statements each writes its line, as a block's do (#9200).
+      if ($many && Pl::Passes::enabled('line-track')) {
+        my (undef, $line) = $self->_src_location($stmt);
+        push @cl_parts, ['p-line', $line] if $line;
+      }
+      push @cl_parts, $f;
     }
 
     return unless @cl_parts;

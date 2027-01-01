@@ -404,6 +404,13 @@ sub ref_text {
   return $src;
 }
 
+# Where that text stands: its first character, or the gap's end, for the line
+# of the code behind the gap.
+sub ref_at {
+  my ($ev) = @_;
+  return $ev->{gap} ? $ev->{gap}[1] - 1 : $ev->{span}[0];
+}
+
 # $text with every gap that may stand before a name taken out: for a consumer
 # that only COLLECTS names from a text, deliberately wide (a veto), with a
 # regular expression of its own.  Not for a position, and not for a pattern's

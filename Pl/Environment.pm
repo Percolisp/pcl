@@ -600,8 +600,9 @@ what C<__FILE__>, C<__LINE__>, a die/warn's C<at FILE line N.> and the
 C<line-track> registers all say.  PPI applies perlsyn's directive rule while
 it indexes locations (C<PPI::Document::_logical_line_and_file>); a directive
 without a file keeps the file.  With no directive, C<$file> is
-C<source_file>.  A node PPI cannot locate (a fragment re-parse) answers line
-0, as C<line_number> did.  C<$file> is the raw name: a caller embedding it in
+C<source_file>.  A node PPI cannot locate answers line 0, as C<line_number>
+did.  A node of a FRAGMENT that says where it stands (C<fragment_doc>'s C<at>:
+the code inside a literal, #9200) answers its place in the file.  C<$file> is the raw name: a caller embedding it in
 a Lisp string escapes it.
 
 =cut
@@ -613,7 +614,13 @@ sub src_location {
     return ($file, 0) unless ref $loc eq 'ARRAY';
     # The logical file is the document's own name until a directive names
     # another; PCL hands PPI a string, so that default is undef.
-    my $doc_file = eval { my $d = $node->top; $d->can('filename') ? $d->filename : undef };
+    my $top = eval { $node->top };
+    if (my $at = $top && $top->{pcl_at}) {
+        my ($in, $line) = $self->src_location($at->[0]);
+        $at->[1] = $at->[1]->() if ref $at->[1];
+        return ($in, $line && $line + $at->[1] + $loc->[3] - 1);
+    }
+    my $doc_file = eval { $top->can('filename') ? $top->filename : undef };
     $file = $loc->[4] if defined $loc->[4] && !(defined $doc_file && $loc->[4] eq $doc_file);
     return ($file, $loc->[3] // 0);
 }

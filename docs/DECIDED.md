@@ -11,6 +11,9 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s557x (2027-01-01, Opus 5.6 agent) -- the line of a statement inside a literal (#9200); generation v2-26650
+- **what line has code inside a string, a here-doc, a pattern, an s///e** (keywords: `caller`, `die`, `p-line`, fragment, `fragment_doc`, `src_location`): the fragment carries its place (`at => [TOKEN, LINES]`), `src_location` is the only adder; the literal gives the statement its line back with `p-loc-save` -> ir-spec 6.3b, `docs/caller-implementation.md`, guard `Pl/t/caller-fidelity-01.t`.
+
 ## s557v (2027-01-01, Opus 5.6 agent) -- one way to rewrite a form in place, a calendar row of several merges, `$x &MASK`; generation v2-26600
 - **A finished form is written anew in place by `Pl::CLForm::rewrite` and nothing else** (#9181; keywords: `_holds_match_op`, stale memo, in-place edit): it counts, the remembered answers drop; guard `Pl/t/form-rewrite-01.t` (every other write into an array by reference is listed with its reason).  A fingerprint beside the answer was measured and refused: it is quadratic again -> `docs/scaling-review-s552.md` section 8.
 - **A history row recorded by `MAIN-READY-N:` is merge N's, also when one gate carried several merges** (#9182), unless a commit between names a number in between -> `docs/review-calendar.md`.

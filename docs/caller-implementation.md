@@ -133,6 +133,17 @@ and line are perl's — the call site, through `goto &sub`, a string eval
   and `__FILE__` ask at run time.
 * Not yet perl's (not-supported `ns-caller-fidelity`): a die in an `elsif`
   condition (#5102).
+* THE CODE INSIDE A LITERAL (s557x, #9200) is parsed as a document of its own.
+  `Pl::Parser::fragment_doc(SRC, at => [TOKEN, LINES])` writes on that document
+  where it stands (TOKEN's line plus LINES), and `src_location` adds it, for a
+  fragment in a fragment too.  LINES comes from one function,
+  `TokenUtils::text_lines_down` (the newlines before the piece; a here-doc's
+  body starts below its tag's line).  Nobody subtracts or adds a line anywhere
+  else.  After the literal the statement's own line is restored by
+  `(p-loc-save …)`, written only around code that writes a line
+  (`ExprToCL::_loc_saved`), so a string without a statement block costs nothing.
+  Still not perl's: #9290 (one expression on a later line of a literal), #9291
+  (the same restore after a block in plain CODE), #9292, #9293.
 
 ### What it costs (measured s543a, base c5f618f2 vs the s543a tree)
 

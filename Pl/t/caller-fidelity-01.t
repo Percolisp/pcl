@@ -25,6 +25,8 @@
 #     p-anon-sub's docstring);
 #   * the package a qualified-name sub's CODE runs in (s548a, #4941): the
 #     package it was compiled in, never the package of its name.
+#   * a statement of a BLOCK INSIDE A LITERAL is at its line in the FILE, and
+#     what follows the literal is at its statement's line (s557x, #9200).
 #
 # Every expectation is the live `perl' 5.40.3 answer (probed s539d); a
 # program that needs its own file name compares against $0.
@@ -46,7 +48,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 16;
+plan tests => 19;
 
 sub write_pl {
     my ($code) = @_;
@@ -390,3 +392,63 @@ f Qq::cb
 g main::f
 h Same::n|Two::n
 OUT
+
+# -- THE LINE OF A STATEMENT INSIDE A LITERAL (#9200, ir-spec 6.3b). -----------
+# A string, a here-doc, a pattern, a replacement: a block in it is read as a
+# fragment that knows where it stands.  INVERSE (84cca80e0): the lines count
+# from 1 inside each literal, and `A', the call after the literal, has the
+# last one of them.
+my $SUBS = <<'PL';
+sub c { my @c = caller; push @o, "$_[0]:$c[2]"; "" }
+sub l { $_[0] =~ /line (\d+)\./ ? "l$1" : $_[0] }
+PL
+is(run_cl($SUBS . <<'PL'), <<'OUT', 'a block in a string or a here-doc: each statement at its line in the file, then the statement\'s own line');
+$x = "a
+@{[ map { c(1);
+  c(2) } 1 ]}" . c('A'); c('S');
+$x = <<E . <<~"F" . c('A');
+t @{[ map { c(3); c(4) } 1 ]}
+E
+  u
+  ${\ do { c(5);
+    push @o, __LINE__; 1 }} $h{do { c(6);
+    c(7) }}
+  F
+$x = qq
+  {@{[ map { eval { 1; die "x" }; push @o, l($@); eval { 1; 1 % $zero }; push @o, l($@); "n @{[
+    sort { c(8); c(9); 0 } 1, 2 ]}" } 1 ]}} . c('A');
+eval <<'EVAL'; c('O');
+
+$x = "
+@{[ do { c(10); c(11) } ]}" . c('A');
+EVAL
+# line 100 "foo.pl"
+$x = "
+@{[ do { c(12); c(13) } ]}" . c('A');
+print "@o\n";
+PL
+1:4 2:5 A:3 S:5 3:7 4:7 5:10 11 6:11 7:12 A:6 l15 l15 8:16 9:16 A:14 10:3 11:3 A:2 O:17 12:101 13:101 A:100
+OUT
+is(run_cl($SUBS . <<'PL'), <<'OUT', 'a block in a pattern, a replacement and an s///e: the same');
+$x = ("abc" =~ m{a
+  @{[ map { c(1); c(2) } 1 ]} b}x) . c('A');
+$_ = "abc"; $x = s{b}
+  {<@{[ map { c(3);
+    c(4) } 1 ]}>} . c('A');
+$_ = "abc"; $x = s{b}{
+  c(5);
+  join("", map { c(6);
+    c(7) } 1)
+}e . c('A');
+$_ = "abc"; $x = s{b}{ join("",
+  map { c(8); c(9) } 1); '1' }ee . c('A'); c('S');
+print "@o\n";
+PL
+1:4 2:4 A:3 3:6 4:7 A:5 5:9 6:10 7:11 A:8 8:14 9:14 A:13 S:14
+OUT
+{
+    my $cl = transpile($SUBS . q{$x = "$y @{[ c(1) ]} $h{k}
+@{[ c(2), $z ]}"; $x = "@{[ map { c(1); c(2) } 1 ]}";} . "\n");
+    my @saves = $cl =~ /\(p-loc-save\b/g;
+    is(scalar(@saves), 1, 'only a literal whose code writes lines restores the location: one expression costs nothing');
+}

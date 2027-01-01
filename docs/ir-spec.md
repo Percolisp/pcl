@@ -5628,6 +5628,20 @@ first.  Perl numbers them unlike a run-time statement:
 `(p-loc …)` is not restored: the next compile-phase statement writes its own
 and the run bucket begins with `(p-file …)` and a `(p-line N)`.
 
+**A statement inside a literal (normative, s557x, #9200).**  The code in a
+string, a here-doc, a pattern or a replacement is compiled from a fragment of
+its text; its `(p-line N)` is the line in the FILE, as everywhere else, and a
+here-doc's body counts from the line after its tag (below the bodies of the
+here-docs opened before it on that line).  A part of a literal whose code
+writes lines stands in `(p-loc-save …)`, and so does the body of such an
+`s///e`: what follows it in the statement is at the statement's own line.  A
+part that holds no statement (`"@{[ f() ]}"`) writes none and is not wrapped.
+Several statements in an `s///e` replacement each write their line.
+
+    $x = "a
+    @{[ map { f(); g() } 1 ]}" . h();   # f and g are called at line 2, h at line 1
+    ;; (p-. (p-string-concat "a\n" (p-loc-save (p-join … (p-line 2) … (p-line 2) …))) (pl-h))
+
 A string eval has no file: perl calls it `(eval N)` and numbers lines within
 the eval'd text.  `p-eval` sets the file register to that on the way in and the
 emitted text's own `(p-line …)` forms supply the line.  The line register

@@ -64,13 +64,14 @@ sub parse_interpolated_string {
   # The token whose document POSITION a bareword subscript's declaration order
   # is read at (#5463): the fragments parsed below belong to no document.
   local $self->{_site_tok} = $origin_tok;
+  local $self->{_site_text} = \my $content;     # the text their places count in (_site_at)
   # Which characters of this construct's source are ESCAPED DELIMITERS?  Only
   # the ORIGINAL token can say (task #694) — a heredoc/backtick/glob arrives
   # here wrapped in a synthetic `"…"` over RAW text.  The escapes are undone
   # on the whole body below, before anything is scanned (task #2704).
   my @delims = _escaped_delims($origin_tok);
 
-  my $content   = $str_token->content();
+  $content = $str_token->content();
 
   say "parse_interpolated_string: Input: $content" if $parser->DEBUG & 32;
 
@@ -321,16 +322,17 @@ sub _escaped_delims {
 # pipeline — the move `_parse_postfix_deref` and ExprToCL's regex consumer
 # (`_compile_ref_text_form`) already make.  The fragment is un-escaped first
 # (undelimit) by parse_interpolated_string, before the body is cut into
-# fragments (see _escaped_delims).  The document is ANCHORED, not
+# fragments (see _escaped_delims).  FROM is where SRC starts in that body: the
+# fragment's place in the file (#9200).  The document is ANCHORED, not
 # cloned: PPI's DESTROY empties every descendant, so the tokens must outlive
 # this call (task #414).  Returns a node id, or undef when PPI/PExpr cannot
 # read the fragment.
 sub _interp_reparse {
-  my ($self, $parser, $src, $array_subscript) = @_;
+  my ($self, $parser, $src, $from, $array_subscript) = @_;
   # Lazy: this file is loaded FROM Pl::Parser, so a compile-time
   # `use` would be circular; a runtime require is a %INC lookup once loaded.
   require Pl::Parser;
-  my $doc = Pl::Parser::fragment_doc($src);
+  my $doc = Pl::Parser::fragment_doc($src, at => $self->_site_at($from));
   return undef unless $doc;
   $self->_anchor($doc);
   my $stmt = $doc->find_first('PPI::Statement');
@@ -349,6 +351,17 @@ sub _interp_reparse {
     }
   }
   return $parser->parse(\@parts);
+}
+
+# The place (fragment_doc's `at`) of what starts at character FROM of the body.
+# A replacement is the second text of its token; a pattern never comes here.
+sub _site_at {
+  my ($self, $from) = @_;
+  my ($tok, $text) = @$self{qw(_site_tok _site_text)};
+  return [$tok, sub {
+    require Pl::PExpr::TokenUtils;
+    Pl::PExpr::TokenUtils::text_lines_down($tok, $tok->isa('PPI::Token::Regexp::Substitute') ? 1 : 0, $$text, $from);
+  }];
 }
 
 # Is SRC (`@{...}`) a braced deref whose block is exactly an identifier and ONE
@@ -391,7 +404,7 @@ sub _interp_array_index {
   my ($self, $parser, $content, $ev) = @_;
   my $end = $ev->{span}[1];
   if ($ev->{form} eq 'deref' || $ev->{form} eq 'expr') {
-    return ($self->_interp_reparse($parser, _ev_src($content, $ev)), $end);
+    return ($self->_interp_reparse($parser, _ev_src($content, $ev), Pl::InterpScan::ref_at($ev)), $end);
   }
   my $tok = PPI::Token::ArrayIndex->new('$#' . $ev->{name});
   return ($parser->make_node($tok), $end);
@@ -410,7 +423,7 @@ sub _interp_scalar {
   # equivalent CODE goes through.
   if ($ev->{form} eq 'deref' || $ev->{form} eq 'expr'
       || @$chain > 1 || (@$chain && $chain->[0]{arrow})) {
-    return ($self->_interp_reparse($parser, _ev_src($content, $ev)), $end);
+    return ($self->_interp_reparse($parser, _ev_src($content, $ev), Pl::InterpScan::ref_at($ev)), $end);
   }
   return $self->_interp_element($parser, $content, $ev) if @$chain;
 
@@ -420,7 +433,7 @@ sub _interp_scalar {
   my $name   = $ev->{name};
   my $braced = _ev_braced($content, $ev);
   if ($ev->{form} eq 'magic' && $braced && $name !~ /^[0-9]+$/) {
-    return ($self->_interp_reparse($parser, _ev_src($content, $ev)), $end);
+    return ($self->_interp_reparse($parser, _ev_src($content, $ev), Pl::InterpScan::ref_at($ev)), $end);
   }
   # ${1}, ${2} — the numbered capture variables, Magic in PPI (a bare $1 is
   # a Symbol; PCL does not otherwise read a braced ${N} as $N).
@@ -445,7 +458,7 @@ sub _interp_array {
   if (@$chain) {
     return $self->_interp_element($parser, $content, $ev)
       if $form eq 'plain' || $form eq 'magic';
-    my $id = $self->_interp_reparse($parser, _ev_src($content, $ev));
+    my $id = $self->_interp_reparse($parser, _ev_src($content, $ev), Pl::InterpScan::ref_at($ev));
     return ($self->_interp_join($parser, $id), $end);
   }
 
@@ -453,7 +466,7 @@ sub _interp_array {
   # after the `@` through the pipeline, then the join's one array cast.
   if ($form eq 'deref' && ($ev->{casts} > 1 || $ev->{span}[1] != $ev->{name_span}[1])
       || $form eq 'expr' && $ev->{casts}) {
-    my $id = $self->_interp_reparse($parser, substr(_ev_src($content, $ev), 1));
+    my $id = $self->_interp_reparse($parser, substr(_ev_src($content, $ev), 1), Pl::InterpScan::ref_at($ev));
     return ($self->_interp_join($parser, $id), $end);
   }
 
@@ -475,10 +488,10 @@ sub _interp_array {
     # reparses the whole reference.
     if ($guts =~ /\A\s*[A-Za-z_][\w:]*\s*[\[{]/
         && _is_braced_word_subscript(_ev_src($content, $ev))) {
-      my $id = $self->_interp_reparse($parser, _ev_src($content, $ev));
+      my $id = $self->_interp_reparse($parser, _ev_src($content, $ev), Pl::InterpScan::ref_at($ev));
       return ($self->_interp_join($parser, $id), $end);
     }
-    my $id = $self->_interp_reparse($parser, $guts);
+    my $id = $self->_interp_reparse($parser, $guts, $gs);
     return ($self->_interp_join($parser, $id), $end);
   }
 
@@ -487,7 +500,7 @@ sub _interp_array {
   # reach the parser as Cast+Block, which Pl::PExpr's pre-pass folds back
   # into the Magic token PPI makes for the bare spelling.
   if ($form eq 'magic' && _ev_braced($content, $ev)) {
-    my $id = $self->_interp_reparse($parser, _ev_src($content, $ev));
+    my $id = $self->_interp_reparse($parser, _ev_src($content, $ev), Pl::InterpScan::ref_at($ev));
     return ($self->_interp_join($parser, $id), $end);
   }
 
@@ -519,7 +532,8 @@ sub _interp_element {
   my ($self, $parser, $content, $ev) = @_;
   my $grp = $ev->{chain}[0];
   my ($gs, $ge) = @{ $grp->{guts_span} };
-  (my $guts = substr($content, $gs, $ge - $gs)) =~ s/\A\s+|\s+\z//g;
+  (my $guts = substr($content, $gs, $ge - $gs)) =~ s/\s+\z//;
+  $gs += length $1 if $guts =~ s/\A(\s+)//;
   my $hash = $grp->{open} eq '{';
 
   # An empty group is not a subscript: leave the brackets as literal text
@@ -527,8 +541,8 @@ sub _interp_element {
   return ($self->_interp_leaf_of($parser, $ev), $grp->{span}[0])
     if $guts eq '';
 
-  my $key_id = $hash ? $self->_interp_hash_key($parser, $guts)
-                     : $self->_interp_reparse($parser, $guts, 'array-subscript');
+  my $key_id = $hash ? $self->_interp_hash_key($parser, $guts, $gs)
+                     : $self->_interp_reparse($parser, $guts, $gs, 'array-subscript');
   return ($self->_interp_leaf_of($parser, $ev), $grp->{span}[0])
     unless defined $key_id;
 
@@ -555,7 +569,7 @@ sub _interp_leaf_of {
 # Pl::PExpr::_subscript_autoquote_text; a digit key ("$h{-1}") still parses
 # as the expression it is.
 sub _interp_hash_key {
-  my ($self, $parser, $guts) = @_;
+  my ($self, $parser, $guts, $from) = @_;
   # The identifier class is perl's own `\w` under `use utf8` — `$h{ｋ}` autoquotes
   # the fullwidth ｋ exactly as `$h{k}` does, and the code-side twin takes any
   # PPI Word.  An ASCII-only head class here sent `"$ｈ{ｋ}"` to the expression
@@ -566,7 +580,7 @@ sub _interp_hash_key {
     $tok->{separator} = '"';
     return $parser->make_node($tok);
   }
-  return $self->_interp_reparse($parser, $guts);
+  return $self->_interp_reparse($parser, $guts, $from);
 }
 
 
@@ -703,7 +717,7 @@ sub _parse_postfix_deref {
   # Lazy: this file is loaded FROM Pl::Parser, so a compile-time
   # `use` would be circular; a runtime require is a %INC lookup once loaded.
   require Pl::Parser;
-  my $doc = Pl::Parser::fragment_doc($expr_text);
+  my $doc = Pl::Parser::fragment_doc($expr_text, at => $self->_site_at($expr_start));
   $self->{_ppi_docs} //= [];
   push @{$self->{_ppi_docs}}, $doc;
   my $stmt = $doc && $doc->find_first('PPI::Statement');
