@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "FOUND s557p (CPAN-R3 Test-Fork t/failed_fork.t, TIMEOUT with an empty cache, on the base too).\n\nLABEL: hang (loud), only when the text is not cached yet\n\n    $SIG{CHLD} = sub { my $p = wait; print \"reaped\\n\" };\n    my $x = eval \"1+1\"; print \"$x\\n\"; require Hm;     # perl: 2, and no handler runs.  PCL: nothing, for ever\n\n(a fresh cache: tools/pcl-confined --cache NEWDIR --show DIR ./pcl -I DIR h.pl; the program goes on reading nothing, the process sits in poll.)\n\nperl has no child here, so the handler never runs.  SUSPECT, not measured: the flag of the runtime that is true while PCL itself waits for a child of its own (system, qx; cl/pcl-runtime.lisp at the p-transpile / run-program callers) is not bound around the transpiler's run-program, or the handler's `wait` blocks inside the signal handler.  The cheap check: bind that flag in the one function that runs the boot-time perl and run the three lines.\n\nAfter it: Test-Fork's row differs by one line number only (`fork_ok(1, sub {\\n  fail();\\n});`: perl says the last line of the call, PCL the first).\n",
+   "found_by" : "s557p",
+   "frequency" : "rare",
+   "frequency_reason" : "a CHLD handler with wait, and code compiled after it, on a cold cache; 1 of about 500 CPAN distributions",
+   "id" : "9161",
+   "mechanism" : "signals-processes",
+   "mechanism_reason" : "PCL's own child seen by the program's CHLD handler",
+   "status" : "pending",
+   "subject" : "HANG: with a `$SIG{CHLD}` handler that calls `wait`, PCL's own transpiler child (a module or a string eval compiled after the handler is set) fires the handler, and the program waits for ever",
+   "triage" : "in",
+   "triage_reason" : "signals and child processes are in the subset"
+}
