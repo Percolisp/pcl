@@ -21,8 +21,8 @@
 # ONLY A PERL DIE IS RESHAPED.  An internal CL condition is a PCL BUG and its
 # backtrace is the diagnosis the sweep's crash triage reads.  Rows 10-11 were
 # that boundary for a method call on undef until s495f made that one a p-die
-# (#2051); they now assert perl's number for it (#1427 stays open for the
-# other bare-`error` sites).
+# (#2051); they now assert perl's number for it.  The census of the other
+# sites (#1427, s557y; docs/uncaught-errors.md) is the LAST section of this file.
 #
 # perl 5.40.3 IS the oracle: every row runs the same program both ways.
 
@@ -43,7 +43,7 @@ my @sbcl_rt      = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 36;
+plan tests => 49;
 
 my $workdir = tempdir(CLEANUP => 1);
 
@@ -306,4 +306,88 @@ my $line = sub { "PCL: recursion too deep (the $_[0] stack is exhausted) at $_[1
           && $rc == $ps && $plain eq "END ran, status 255\n";
     ok($ok, 'too many package variables: ONE perl-shaped die at the next load -- an eval traps it (twice), a require does not, END runs with a plain die\'s status (#6704)')
         or diag("limit=$limit\nout=[$out]\nerr=[$err]\nrc=$rc perl=$ps [$plain]");
+}
+
+# PERL'S FATALS THAT THE RUNTIME RAISED AS BARE LISP ERRORS (task #1427, s557y;
+# the census is docs/uncaught-errors.md).  Each one reached the user as an SBCL
+# backtrace and exit 1 -- or, for an open mode and a tie constructor, as a
+# WARNING after which the program went on.  The text, the location and the
+# status are perl's here; `loc' is the location half alone: a fatal that was
+# already a perl die printed no ` at FILE line N.' when nothing caught it.
+for my $c (
+    ['f1-open-mode',  'open(my $f, "zz", "/nonexistent-pcl"); print STDERR "alive\n";'],
+    ['f2-open-mem',   'my $s = "x"; open(my $f, "zz", \$s); print STDERR "alive\n";'],
+    ['f3-tie-noclass','tie my $x, "NoSuchClassX"; print STDERR "alive\n";'],
+    ['f4-deref-undef',"use strict; sub u { undef }\n" . '${ u() } = 5;'],
+    ['f5-lastindex',  'my $r = {}; $#{$r} = 3;'],
+    ['f6-local-elem', 'my $r = []; local $r->{a} = 1;'],
+    ['f7-require',    'my $u; require $u;'],
+    ['f8-loc',        "my \$r = [];\n\nmy \$x = \$\$r;"]) {
+    my ($perl, $pcl) = stderr_status_of($c->[0], "\$! = 0; $c->[1]\n");
+    is($pcl, $perl, "uncaught perl fatal $c->[0]: one line, stderr and status are perl's (#1427)");
+}
+
+# The text is PCL's own where perl's names something PCL does not have: the
+# operator of a bad overload handler, a codec SBCL lacks, the parser's reason.
+# The SHAPE is asserted: status 255, the lines counted, the location, no Lisp.
+for my $c (
+    ['g1-overload', 'package O; use overload "+" => 5; package main; print bless([], "O") + 1;',
+     qr/\ACan't resolve method "\?\?\?" overloading in package "O" at \S+ line 1\.\n\z/],
+    ['g2-refusal',  'open(my $f, "<:encoding(cp1047)", "/etc/passwd");',
+     qr/\APCL: open layer: :encoding\(cp1047\) is not implemented [^\n]* at \S+ line 1\.\n\z/],
+    ['g3-nocompile', "require '$workdir/Bad.pl';",
+     qr/^Failed to transpile \S+Bad\.pl\nCompilation failed in require at \S+ line 1\.\n\z/m]) {
+    open(my $b, '>', "$workdir/Bad.pl") or die; print {$b} "my \$x = ;\n1;\n"; close $b;
+    my (undef, $pcl) = stderr_status_of($c->[0], "\$! = 0; $c->[1]\n");
+    my ($status, $err) = split /\|/, $pcl, 2;
+    $err =~ s{^While evaluating the form starting at line[^\n]*\n\s+of #P"[^"]*":}{}m;   # the herald (#1595) after the parser's own line
+    ok($status == 255 && $err =~ $c->[2] && $err !~ /Backtrace|Unhandled|debugger|#S\(/,
+       "uncaught $c->[0]: tidy, located, status 255 (#1427)") or diag("status=$status\n$err");
+}
+
+# THE EVAL FORM of the same sites: $@ and what $SIG{__DIE__} saw (a bare Lisp
+# error never called it), `eval {} or do {}', and the neighbours that must not
+# die -- an undef to vivify, a real tie, a hash element, a numeric require.
+{
+    my ($perl, $pcl) = out_and_status('f-eval', <<'PL');
+my $H; $SIG{__DIE__} = sub { $H = $_[0] };
+sub t { my ($n, $c) = @_; $H = ''; eval { $c->(); 1 } ? print "$n: lived\n" : do { my $e = $@; print "$n: ", $H eq $e ? '' : "HOOK[$H] ", $e } }
+sub u { undef } sub a { [] }
+package T1 { sub new { 1 } } package T2 { sub TIESCALAR { die "ctor\n" } }
+package T3 { sub TIESCALAR { my $v = $_[1]; bless \$v } sub FETCH { ${$_[0]} . '!' } }
+t(mode => sub { open(my $f, "zz", "/nonexistent-pcl") });
+t(layer => sub { open(my $f, ":utf8", "/nonexistent-pcl") });
+t(mem => sub { my $s = 'x'; open(my $f, "zz", \$s) });
+t(tie1 => sub { tie my $x, "T1" });
+t(tie2 => sub { tie my $x, "T2" });
+t(tie3 => sub { tie my $x, "T3", 5; print "$x\n" });
+t(tiee => sub { my %h; tie $h{a}, "NoSuchClassX" });
+t(wu => sub { ${ u() } = 5 });
+t(wa => sub { ${ a() } = 5 });
+t(len => sub { my $r = {}; $#{$r} = 3 });
+t(lenr => sub { my $r = \5; $#$r = 3 });
+t(lenu => sub { my $r; $#{$r} = 3; print scalar(@$r), "\n" });
+t(loc => sub { my $r = []; local $r->{a} = 1 });
+t(loc2 => sub { my $r = []; local $r->{a}; 1 });
+t(loc4 => sub { my $r = {}; local $r->[0] = 1 });
+t(loc5 => sub { my $r = [7]; { local $r->[0] = 2; print $r->[0] } print $r->[0], "\n" });
+t(loc3 => sub { my $r = { a => 1 }; { local $r->{a} = 2; print $r->{a} } print $r->{a}, "\n" });
+t(req0 => sub { require "" });
+t(requ => sub { my $u; require $u });
+t(reqn => sub { require 5; 1 });
+{ local $@ = 'kept'; eval { my $r = {}; $#{$r} = 1 }; } print "[$@]\n";
+PL
+    is($pcl, $perl, 'the same fatals inside eval: $@, $SIG{__DIE__}, local $@, and the neighbours that live (#1427)');
+}
+
+# sysopen's access mode 3 is no POSIX mode, but perl hands it to open(2): the
+# open succeeds and each read and write is EBADF (it died in PCL).
+{
+    open(my $s3, '>', "$workdir/m3") or die; print {$s3} "ab\n"; close $s3;
+    my ($perl, $pcl) = out_and_status('f-sysopen3',
+        "my \$ok = sysopen(my \$f, '$workdir/m3', 3); print \$ok ? 'open' : 'no', \"\\n\";\n"
+        . '$! = 0; my $r = sysread($f, my $b, 3); print defined $r ? "read" : "undef", " ", $!+0, "\n";'
+        . '$! = 0; my $w = syswrite($f, "x"); print defined $w ? "wrote" : "undef", " ", $!+0, "\n"; exit 0;');
+    if ($perl =~ /\Aopen\n/) { is($pcl, $perl, 'sysopen with access mode 3 is open(2)\'s answer (#1427)') }
+    else { SKIP: { skip 'this system refuses open(2) with access mode 3', 1 } }
 }

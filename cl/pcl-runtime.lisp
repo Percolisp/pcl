@@ -45221,7 +45221,10 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    `local $a[3]' on a one-element array makes it four long, element 3
    existing and undef.  The value goes THROUGH box-set, as the hash twin
    %p-lhe-init does: a raw (make-p-box VAL) of a BOX (a foreach alias `$i')
-   wraps the box itself (#4441).  Returns the state %p-lae-restore takes."
+   wraps the box itself (#4441).  Returns the state %p-lae-restore takes.
+   ARR that is no array (`local $hashref->[0]') is perl's `Not an ARRAY
+   reference', not LENGTH's type error (#1427)."
+  (when (or (not (vectorp arr)) (stringp arr)) (%p-not-a-ref "ARRAY"))
   (let* ((orig-len (length arr))
          (old-ex (< iv orig-len))
          (old-bx (when old-ex (aref arr iv)))

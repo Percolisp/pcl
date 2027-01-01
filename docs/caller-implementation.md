@@ -4,7 +4,8 @@ How PCL answers `caller`, what each field holds, what the frame costs, and
 what is left out and why.  Rewritten s539d (task #233 tier 1 + #1361; the
 USER's ruling of s539: make `caller` better where that is cheap in execution
 time and code size).  The normative statement is `docs/ir-spec.md` §7.3c; the
-measurements are in the s539d section of `docs/session-log.md`.
+measurements are in the s539d section of `docs/session-log.md`.  What an UNCAUGHT error
+prints, and which raise is perl's: `docs/uncaught-errors.md`.
 
 ---
 

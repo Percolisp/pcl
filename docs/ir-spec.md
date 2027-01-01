@@ -7606,8 +7606,19 @@ overload itself dies, its die text is printed instead.  A host's own printer
 runtime raises** (`Not a HASH reference`, `Modification of a read-only value
 attempted`, `Can't take log of 0`, `Too few arguments for subroutine …`, …)
 are perl dies too: catchable by `eval`, and uncaught they are one line and
-status 255 -- never the host's "unhandled condition, exit 1".  An internal
-invariant of the host stays loud.
+status 255 -- never the host's "unhandled condition, exit 1".  So is a run-time
+REFUSAL of valid Perl (docs/not-supported.md).  Such a fatal prints with the
+` at FILE line N.` that `$@` would hold, whichever way it was raised (s557y,
+task #1427).  An internal invariant of the host stays loud.  Which raise of
+PCL's runtime is which kind: `docs/uncaught-errors.md`.
+
+**Where perl dies, a warning and a false answer is wrong** (s557y): an `open`
+mode nobody has (`Unknown open() mode 'zz'`, for a file and for a scalar), a
+`tie` whose constructor is missing or dies, a write through what is no
+reference (`${ f() } = 5`, `$#{$hashref} = 3`, `local $aref->{k}`), a value
+that is no overload handler, `require` of undef or `""`, and `require` of a
+file that does not compile are perl dies.  `sysopen`'s access mode 3 is NOT
+one: the system's open(2) answers it.
 
 ```perl
 package E; use overload q{""} => sub { "E: custom failure" };

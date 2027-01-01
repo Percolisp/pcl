@@ -16,6 +16,15 @@ not-supported.md → only then probe.*
 - **A history row recorded by `MAIN-READY-N:` is merge N's, also when one gate carried several merges** (#9182), unless a commit between names a number in between -> `docs/review-calendar.md`.
 - **`&NAME` right behind a value is the operator and the word** (#9140; `$x &MASK`), decided at the document (`Pl::Parser::_canonical_spaced_symbols`, `_behind_value`), not in PExpr; `print $fh &f` stays the call; behind a constant's name, `do { }` or `[...]` it stays a dropped statement (#9260) -> `docs/ppi-upstream-bugs.md` 83.
 
+## s557y (2027-01-01, Opus 5.6 agent) -- perl's fatals raised as bare Lisp errors (#1427); runtime functions only, no generation
+- **is this `error` in the runtime a perl die or a PCL bug** (keywords: uncaught, backtrace, exit 1, 255, `%p-die-error`, tidy): the rule and the census of all 177 raises -> `docs/uncaught-errors.md`; ir-spec 7.5.
+- **dereference**: `${ f() } = 5`, `$#{$hashref} = 3`, `local $aref->{k}`, `local $hashref->[0]` die as perl's (`%p-not-a-ref`, `%p-deref-undef`).
+- **open / sysopen**: an unknown mode DIES (it warned and the program went on); access mode 3 goes to open(2), as in perl.
+- **tie**: a scalar's missing or dying constructor is the program's die, as an aggregate's always was.
+- **overload, require, Carp's stubs, the two refusal helpers**: through `%p-die-error`; `require undef` / `""` has perl's text.
+- **an uncaught fatal prints ` at FILE line N.`** whoever raised it (`%p-uncaught-die-text`).
+- **an INTERNAL error keeps SBCL's backtrace and exit 1** until ruled otherwise; the measurement for the ruling -> `docs/uncaught-errors.md`, last section.
+
 ## s557m (2027-01-01, Opus 5.6 agent) -- the rename writes where the binder reads; generation v2-26300
 - **which variables does a literal use, and where does each name stand** (keywords: `interp_uses`, rename, interpolation, s///e, `"${\$c}"`, `keys %h`): `TokenUtils::interp_uses`, asked by the binder AND the rename; `_interp_fixer` and its helpers are gone; a use the rename misses dies (`_assert_uses_met`); guard `Pl/t/interp-one-reader-01.t` -> `docs/interp-scan.md` "Rename machinery", ir-spec 2b, `docs/interp-readers-design-s557.md` section 4.
 
@@ -556,7 +565,6 @@ not-supported.md → only then probe.*
 - **`delete $SIG{NAME}` removes the key, and the next store makes the magic cell again** (#7101; the `local %SIG` path, switched on by the delete) -> ir-spec 8, "%SIG contract".
 - **A plan count enters the TAP layer at `%test-plan-count` and is an integer from there** (#6860); what is no count, and a second plan, die as Test::Builder's -> `docs/tap-assertion-audit.md` F9.
 - **A facts overlay found BESIDE its unit is a `file` dependency, not a `mod` one** (#6884): no name walk found it, so there is nothing to re-resolve; its hash is still checked -> `docs/caching.md`.
-
 
 ## s554 (2026-12-24, Fable) -- a REVIEW SESSION by the calendar: the stopped batches resumed, the round first; rulings
 
@@ -2011,7 +2019,6 @@ not-supported.md → only then probe.*
 - **`use M ()` imports nothing into the importing scope** (#3961): `_merge_module_prototypes(none => 1)` from `Pl::Parser::use_imports_nothing` (the literal empty list only; `use M qw()` still imports); the stash facts stay; `require NAME`'s flat merge is #4324.
 - **A served pl2cl request carries the caller's -I list** (#4041, closes #3180): the client appends @INC to the request, the per-request child splices the caller's -I entries in perl's order and re-derives the program @INC; the two `PCL_XSERVER=` workarounds in Pl/t are deleted.
 
-
 ## s532c (2026-11-05 .. 11-08, Opus; resumed in s534 + s535 + s536) -- CPAN board hunts: #4301 #4303 #4304 #4308 #4502 (new) + #1486 #1423 (read half) fixed; #4087 #3835 #4221 reduced; #4305 #4306 #4307 #4309 filed; #4104 #4181 #4182 #4183 #135 handed back; generation v2-11800 (reserved; main v2-11700)
 - `defined *{EXPR}` / `defined *$x` = does the glob EXIST; `(p-glob-defined X)` creates nothing (not the glob, not the package); a name is defined by p-stash's per-symbol rule or as one of perl's from-the-outset main:: names -> ir-spec (after `p-coderef-defined-p`), #4301, guard `Pl/t/glob-defined-01.t`.
 - an assignment to an ELEMENT is that element's lvalue for `=~ s///` / `tr///` / `OP=` (`($h{k} = $2) =~ s///`, `($h{a} = "x") .= "y"`) -> ir-spec (after `\($h{k} = V)`), #4303, guard `Pl/t/elem-assign-lvalue-01.t`.
@@ -2025,7 +2032,6 @@ not-supported.md → only then probe.*
 - a pipe open whose program cannot be exec'd answers the child pid (perl: undef, ENOENT through my_popen's errno pipe); the child `_exit`s, so the #4502 belt holds -> #4306.
 - a pipe `close` interrupted by a signal whose handler RETURNS does not reap its child in PCL (perl restarts the waitpid on EINTR); io/pipe.t row 25 now fails honestly under it -- its old pass came from #4502's runaway child copy -> #4307, `baselines/perl-suite-fails.tsv` EDITED (s532c).
 - TT unicode.t 1-20 = #1389 (real perl with Encode::is_utf8 forced to 1 answers the same 20 values); TT parser.t 35 = #4302 (PPI rewrites CR LF in the source); TT zz-error-exception-gh-373.t 4 = NS:ns-b (B::Deparse inside a `""` overload) -> `baselines/cpan-board14-fails.tsv` EDITED (s532c).
-
 
 ## s534a (2026-11-08, Opus) -- method lookup EVALUATED (the USER's ask); recommendation awaiting the USER
 
