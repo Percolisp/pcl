@@ -95,6 +95,7 @@ push @{ $by_kind{$_->{when}{check}} }, $_->{id} for @checked;
   };
   my @out = $child->(map { $_->{repro} } @fixed);
   my ($ver) = map { /^VERSION (\S+)/ ? $1 : () } @out;
+  @out = grep { !/^VERSION / } @out;    # the rows alone: index, kind, section, cascade
   SKIP: {
     skip 'no installed PPI to run the fixed rows on (PCL_SYSTEM_PPI=1)', scalar(@fixed) unless defined $ver;
     for my $i (0 .. $#fixed) {
