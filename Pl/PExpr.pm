@@ -5117,11 +5117,12 @@ sub op_info {
 
   my $name      = $self->is_token_operator($op) // '';
 
-  # Cast tokens (deref: $$ref, @$ref, %$ref, &$ref, *$ref) are always
-  # unary prefix operators with high precedence. Handle them specially
-  # to avoid conflict with binary * (multiplication) in precedences hash.
+  # A cast with its operand is a TERM (perly.y `scalar`, `ary`, `hsh`, `arylen`,
+  # `star`, `amper`): no operator binds tighter, `**` (91) and `++` `--` (92)
+  # included (#9070).  `\` is an operator (REFGEN).  Asked before the table,
+  # where `*` `%` `&` are the binary ones.
   if (ref($op) eq 'PPI::Token::Cast') {
-    return { assoc => 'r', no => 1, prec => 90 };
+    return { assoc => 'r', no => 1, prec => ($op->content eq '\\' ? 90 : 93) };
   }
 
   my $operands  = $self->precedences();

@@ -4996,28 +4996,6 @@ sub gen_prefix_op_form {
               // $self->gen_node_form($kids->[1])];
   }
 
-  # ${expr}++ / @{expr}-- shunting-yard fixup: prefix_op($, postfix_op(X, ++))
-  # → (p-post++ (p-cast-$ X)).  Operand read in rvalue context (the ref value,
-  # not the box).
-  if ($op eq '$' || $op eq '@' || $op eq '%') {
-    my $inner_id   = $kids->[1];
-    my $inner_node = $self->expr_o->get_a_node($inner_id);
-    if ($self->expr_o->is_internal_node_type($inner_node)
-        && $inner_node->{type} eq 'postfix_op') {
-      my $po_kids    = $self->expr_o->get_node_children($inner_id);
-      my $po_op_node = $self->expr_o->get_a_node($po_kids->[1]);
-      my $po_op      = $po_op_node->content();
-      if ($po_op eq '++' || $po_op eq '--') {
-        my $saved = $self->lvalue_context;
-        $self->lvalue_context(0);
-        my $inner_expr = $self->gen_node_form($po_kids->[0]);
-        $self->lvalue_context($saved);
-        return ["p-post$po_op", _cast_form("p-cast-$op", $inner_expr)];
-      }
-    }
-    # else: fall through to the general sigil-cast handling below.
-  }
-
   # Unary + — a pure no-op disambiguator: pass the operand through unchanged,
   # inheriting our context.  `+(EXPR)` unwraps a single-child tree_val; a list
   # of several is flattened where its reader spreads one level (`join '-',

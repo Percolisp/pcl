@@ -1,4 +1,4 @@
-;;; pcl: pipeline=v2 gen=v2-26225
+;;; pcl: pipeline=v2 gen=v2-26350
 ;;;; Copyright (c) 2025-2026 the PCL authors
 ;;;; This is free software; you can redistribute it and/or modify it under the
 ;;;; same terms as the Perl 5 programming language system itself.
@@ -1120,7 +1120,7 @@
                             (p-line 142)
                             (setf $got_bang 1)
                             (p-line 142)
-                            (p-post++ (p-cast-$ $ti_ref)))
+                            (p-post++ (p-cast-$ $ti_ref :strict-lv)))
                           (p-if (p-str-eq $m ">")
                             (progn (p-line 144)
                               (p-if
@@ -1169,7 +1169,7 @@
                               (p-line 149)
                               (setf $got_be 1)
                               (p-line 149)
-                              (p-post++ (p-cast-$ $ti_ref)))
+                              (p-post++ (p-cast-$ $ti_ref :strict-lv)))
                             (p-if (p-str-eq $m "<")
                               (progn (p-line 151)
                                 (p-if
@@ -1218,7 +1218,7 @@
                                 (p-line 156)
                                 (setf $got_le 1)
                                 (p-line 156)
-                                (p-post++ (p-cast-$ $ti_ref)))
+                                (p-post++ (p-cast-$ $ti_ref :strict-lv)))
                               (progn (p-line 158) (p-last)))))))
                     (p-line 161)
                     ;; return ($bang, $be, $le)
@@ -1420,7 +1420,7 @@
               (p-&& (p-< (p-cast-$ $ti_ref :strict) $tlen)
                 (p-str-eq (p-substr $tmpl (p-cast-$ $ti_ref :strict-lv) 1) "*"))
               (progn (p-line 231)
-                (p-post++ (p-cast-$ $ti_ref))
+                (p-post++ (p-cast-$ $ti_ref :strict-lv))
                 (p-line 231)
                 ;; return (1, undef, 1)
 (p-return 1 (p-undef) 1)))
@@ -1430,7 +1430,7 @@
                 (p-str-eq (p-substr $tmpl (p-cast-$ $ti_ref :strict-lv) 1) "["))
               (progn
                 (p-match-scope (p-line 234)
-                  (p-post++ (p-cast-$ $ti_ref))
+                  (p-post++ (p-cast-$ $ti_ref :strict-lv))
                   (p-line 235)
                   (p-let
                     (($start :num (%pcl-to-number-strict (p-cast-$ $ti_ref :strict) "$start")))
@@ -1445,7 +1445,7 @@
                                 (p-substr $tmpl (p-cast-$ $ti_ref :strict-lv) 1)
                                 "$c")))
                           (p-line 238)
-                          (p-post++ (p-cast-$ $ti_ref))
+                          (p-post++ (p-cast-$ $ti_ref :strict-lv))
                           (p-line 239)
                           (p-if (p-str-eq $c "[")
                             (progn (p-line 239) (p-incf-raw $depth :numeric))
@@ -1514,7 +1514,7 @@
                         (p-my-= $n
                           (p-+ (p-* $n 10) (p-substr $tmpl (p-cast-$ $ti_ref :strict-lv) 1)))
                         (p-line 257)
-                        (p-post++ (p-cast-$ $ti_ref))))
+                        (p-post++ (p-cast-$ $ti_ref :strict-lv))))
                     (p-line 259)
                     ;; return (0, $n, $n)
 (p-return 0 $n $n)))))
@@ -2239,7 +2239,9 @@
                                                                 (p-< (p-cast-$ $ai_ref :strict)
                                                                   $nargs)
                                                                 (p-aref-deref $args_ref
-                                                                  (p-post++ (p-cast-$ $ai_ref))
+                                                                  (p-post++
+                                                                    (p-cast-$ $ai_ref
+                                                                      :strict-lv))
                                                                   :strict-lv)
                                                                 ""))
                                                             (p-line 492)
@@ -2440,7 +2442,8 @@
                                                                           (p-aref-deref
                                                                             $args_ref
                                                                             (p-post++
-                                                                              (p-cast-$ $ai_ref))
+                                                                              (p-cast-$ $ai_ref
+                                                                                :strict-lv))
                                                                             :strict-lv))
                                                                         (p-line 540)
                                                                         (p-.=
@@ -2538,7 +2541,8 @@
                                                                                 $args_ref
                                                                                 (p-post++
                                                                                   (p-cast-$
-                                                                                    $ai_ref))
+                                                                                    $ai_ref
+                                                                                    :strict-lv))
                                                                                 :strict-lv))))
                                                                         (p-line 558)
                                                                         (p-.=
@@ -2724,7 +2728,7 @@
                                                   (p-//
                                                     (p-fixed-cell
                                                       (p-aref-deref-argbox $args_ref
-                                                        (p-post++ (p-cast-$ $ai_ref))
+                                                        (p-post++ (p-cast-$ $ai_ref :strict-lv))
                                                         :strict-lv))
                                                     0))))
                                             0))
@@ -2788,7 +2792,7 @@
                                                   (p-if (p-< (p-cast-$ $ai_ref :strict) $nargs)
                                                     (p-//
                                                       (p-aref-deref $args_ref
-                                                        (p-post++ (p-cast-$ $ai_ref))
+                                                        (p-post++ (p-cast-$ $ai_ref :strict-lv))
                                                         :strict-lv)
                                                       0)
                                                     0))
@@ -2835,7 +2839,7 @@
                                                   (p-if (p-< (p-cast-$ $ai_ref :strict) $nargs)
                                                     (p-//
                                                       (p-aref-deref $args_ref
-                                                        (p-post++ (p-cast-$ $ai_ref))
+                                                        (p-post++ (p-cast-$ $ai_ref :strict-lv))
                                                         :strict-lv)
                                                       0)
                                                     0))
@@ -2861,7 +2865,7 @@
                                                   (p-if (p-< (p-cast-$ $ai_ref :strict) $nargs)
                                                     (p-//
                                                       (p-aref-deref $args_ref
-                                                        (p-post++ (p-cast-$ $ai_ref))
+                                                        (p-post++ (p-cast-$ $ai_ref :strict-lv))
                                                         :strict-lv)
                                                       0)
                                                     0))
@@ -2892,7 +2896,7 @@
                                             (p-if (p-< (p-cast-$ $ai_ref :strict) $nargs)
                                               (p-//
                                                 (p-aref-deref $args_ref
-                                                  (p-post++ (p-cast-$ $ai_ref))
+                                                  (p-post++ (p-cast-$ $ai_ref :strict-lv))
                                                   :strict-lv)
                                                 "")
                                               ""))
@@ -2913,7 +2917,7 @@
                                                 (p-if (p-< (p-cast-$ $ai_ref :strict) $nargs)
                                                   (p-//
                                                     (p-aref-deref $args_ref
-                                                      (p-post++ (p-cast-$ $ai_ref))
+                                                      (p-post++ (p-cast-$ $ai_ref :strict-lv))
                                                       :strict-lv)
                                                     0)
                                                   0))
@@ -2951,7 +2955,7 @@
                                                 (p-if (p-< (p-cast-$ $ai_ref :strict) $nargs)
                                                   (p-//
                                                     (p-aref-deref $args_ref
-                                                      (p-post++ (p-cast-$ $ai_ref))
+                                                      (p-post++ (p-cast-$ $ai_ref :strict-lv))
                                                       :strict-lv)
                                                     0)
                                                   0))
@@ -2994,7 +2998,8 @@
                                                         (p-< (p-cast-$ $ai_ref :strict) $nargs)
                                                         (p-//
                                                           (p-aref-deref $args_ref
-                                                            (p-post++ (p-cast-$ $ai_ref))
+                                                            (p-post++
+                                                              (p-cast-$ $ai_ref :strict-lv))
                                                             :strict-lv)
                                                           0)
                                                         0))
@@ -3512,7 +3517,7 @@
                                           (%pcl-to-number-strict (p-bit-and (p-- $lc 32) 63)
                                             "$nb")))
                                       (p-line 864)
-                                      (p-post++ (p-cast-$ $si_ref))
+                                      (p-post++ (p-cast-$ $si_ref :strict-lv))
                                       (p-line 865)
                                       (p-if (p-== $nb 0) (p-last))
                                       (p-line 866)
@@ -3594,7 +3599,7 @@
                                             (p-str-eq
                                               (p-substr $s (p-cast-$ $si_ref :strict-lv) 1)
                                               (p-esc "\\n")))
-                                          (p-post++ (p-cast-$ $si_ref)))))))
+                                          (p-post++ (p-cast-$ $si_ref :strict-lv)))))))
                                 (p-line 877)
                                 (p-caller-ctx (p-funcall-ref $push_val $decoded)))))
                           (p-if (setf --pcl-if-ret--2 (p-str-eq $ch "U"))
@@ -3633,7 +3638,10 @@
                                         t
                                         (p-line 887)
                                         (p-funcall-ref $push_val
-                                          (p-ord (p-substr $s (p-post++ (p-cast-$ $si_ref)) 1))))))))
+                                          (p-ord
+                                            (p-substr $s
+                                              (p-post++ (p-cast-$ $si_ref :strict-lv))
+                                              1))))))))
                               (p-if (setf --pcl-if-ret--2 (p-str-eq $ch "w"))
                                 (setf --pcl-if-ret--2
                                   (progn (p-line 890)
@@ -3667,7 +3675,7 @@
                                                 (p-my-= $b__excl__6
                                                   (p-ord
                                                     (p-substr $s
-                                                      (p-post++ (p-cast-$ $si_ref))
+                                                      (p-post++ (p-cast-$ $si_ref :strict-lv))
                                                       1)))
                                                 (p-line 896)
                                                 (setf $more
@@ -3885,7 +3893,8 @@
                                                         (p-my-= $b__excl__7
                                                           (p-ord
                                                             (p-substr $s
-                                                              (p-post++ (p-cast-$ $si_ref))
+                                                              (p-post++
+                                                                (p-cast-$ $si_ref :strict-lv))
                                                               1)))
                                                         (p-line 955)
                                                         (p-my-= $more
@@ -4093,7 +4102,8 @@
                                                                                 (p-substr $s
                                                                                   (p-post++
                                                                                     (p-cast-$
-                                                                                      $si_ref))
+                                                                                      $si_ref
+                                                                                      :strict-lv))
                                                                                   1)))
                                                                             (p-line 1000)
                                                                             (p-my-= $more
