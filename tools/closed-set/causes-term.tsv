@@ -19,8 +19,6 @@ ROW:slice-assign-returns-short	name=^front \@.*\[0,1\]$;shape=^front T = 5$	RUNT
 ROW:glob-assign-a-name	name=^front \*;shape=^front T = 5$	RUNTIME	4
 NS:ns-indirect-object-scalar	name=^indir .*(\$|\{ E)	OBJECT	274
 ROW:term-after-a-block	name=^indir ;shape=^indir [*%] 2$	PPI	20
-#5621	name=^handle system	SLOT	16
-#5622	name=^handle (print|sort)\(?[ ]?\$(\$x|\{\$x\}).*;pclclass=^(DROP|LOUD)$	SLOT	44
 ROW:sort-code-reference-first	name=^handle sort.*\$;shape=^handle , 9$	RUNTIME	6
 ROW:sort-call-with-a-blank	name=^handle sort\(a sub name	SLOT	1
 ROW:sort-package-word	name=^handle sort Class::	SLOT	1
