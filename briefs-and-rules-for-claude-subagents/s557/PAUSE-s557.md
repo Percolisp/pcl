@@ -167,7 +167,7 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
   `mv` under the running batches, copies into `tools/agent-box/`).
 - IN FLIGHT (seven): s556j s556t2 s556z s557a s557d s557e s557t.
 
-## 13:12 -- s556t2 MERGED (tools + docs, no number): the thirteenth closed-set table, `import-facts`
+## 13:10 -- s556t2 MERGED (tools + docs, no number): the thirteenth closed-set table, `import-facts`
 
 - Report (the resumed Opus 5.6; 169,666 tokens, 26 calls, 4,950 s): tip `5f3a7dc00` on main's tip, ten commits,
   nothing under `Pl/` `cl/` `lib/`.  `tools/prove-core` 388 / 13,865 PASS on its rebase over -204 (not repeated on
