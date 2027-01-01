@@ -651,3 +651,38 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
   **s557s and s557v and s557y swept on trees WITHOUT s557e: they are STACKED and one sweep runs on the stack's tip.**
 - The box at 22:58: load 25, 5.6 GB available, six legs + four waiting: FULL; no launch until it eases.
 - IN FLIGHT (nine): s556z s557p s557r s557s s557u s557v s557w s557x s557y.
+
+## 00:35 -- THE ROWS LEG (s557w) ON LOCAL MAIN, 15 tasks closed; s557v ACCEPTED (one more rebase); s557aa launched (#1206); #9270 to s557u
+
+- -214 pushed 23:3x (`87aec79e0`); its CI GREEN (read 00:04).  s557e's worktree archived and removed.
+- THE ROUND at 23:4x: CPAN-X2 74 of 100 (was 73), files 170 of 246, 37 of the 59 own-code (was 39), load to 28:
+  21 of 22 NEW files are timeouts (9 identical alone, 12 in the 300 s re-run).  ONE REAL: `WWW-PGXN t/dist.t` =
+  **#1206, marked ORDINARY by the round** (a slice assignment wanted as one value yields the list, not the count).
+  **s557aa** `a7f375c9a077fa67e` launched 23:5x for it (ids 9320-9339, v2-26750).
+- s557v (Opus 5.6; 310,880 tokens) TRAIN-READY `31080b048` on `7c9058f6a`: #9181 as (a) with ONE function
+  `Pl::CLForm::rewrite` + guard `Pl/t/form-rewrite-01.t` (my preferred fingerprint measured: 5.2 s of 14.3 s at
+  1,000 levels -- refused on that number, agreed); #9182 fixed (two rows fail on the base; the grace removed);
+  #9140 in `Pl/Parser.pm` `_canonical_spaced_symbols` (113 lines: 64 differ on base, 7 on tree), v2-26600.  Gate
+  394 / 14,330 PASS on its tip; sweep 18,863 on `cd75b8e55` (an earlier tip).  MY PROBE (`scratchpad/p215`, 15
+  lines): tree = perl on 14, main drops 15 statements; left: `do { 9 } &KON` (its reported loud leftover).
+  ASKED: the `Pl/PPIBugs.pm` registry row for its section 83 (rule 13; the repair stays in `Pl/`, no PPI commit),
+  a task for the three loud leftovers, rebase, light bars; the next batch on the stack sweeps over it.
+- s557w (Opus 5.6; 167,839 tokens) TRAIN-READY `bbbb68b3c`: records and guard rows only.  Rebased, ff-merged
+  (local main, NOT PUSHED); its seven `Pl/t` files + the three record guards on merged main: 10 files / 566 rows
+  PASS.  CLOSED (15): #258 #444 #2014 #2573 #3943 #671 #1922 #3060 #1596 #5580 #7623 #5400 #5814 #693 #3698.
+  **NOT CLOSED, sample rows keyed (the round's files): #6628 #6629 (`cpand-causes.tsv` 135, 158, 159), #7443
+  (`cpanxb-causes.tsv` 73, 74).**  STAY OPEN with the subject rewritten: #967 #1492 #2638 #8140 #575 #3325 #1436
+  #495 #7264 #7095 #396.  **#2638 IS MINE TO RULE** (one FETCH fewer on a tied hash: a listed tie log difference?).
+  Filed by it: **#9270 (SILENT, ORDINARY)**, #9271 #9272 #9273 (rare), #9274 (loud, rare).
+- **LIST D -- TO APPLY AFTER THE ROUND MERGES** (one-file confined runs on `a62f1aced`): `cpanr-causes.tsv` 117
+  Data-LNPath 02-escape passes; `cpanx-causes.tsv` 40, 41 Bio-ConnectDots Dot, DotQuery pass, 42 Parser now #9274;
+  `cpanxb-causes.tsv` 73, 74 Rope pass; `cpand-causes.tsv` 135 Algorithm-CheckDigits plugina now
+  NS:ns-indirect-object-scalar, 143-145 CP932IBM-R2 still #495, 158, 159 Exporter-Handy now #6710 (first run).
+- **#9270** reproduced by me on main with s557m (`my @a = (7, 8); sub f { "${a[1]}" } print f();` prints nothing):
+  nothing promotes the aggregate for the `${NAME[...]}` spelling.  GIVEN TO s557u as its first remaining member
+  (the one resolver of its area); it says at once if it is the promoter's own reader and needs its own batch.
+- The tool: 9 ordinary silent wrongs = #8792 #8830 (s557p), #8652 #8656 (keyed cells), #9200 #9290 #9291 (s557x),
+  #1206 (s557aa), #9270 (s557u); #6710 waits for the owner.
+- s557x: sweep 18,859 on a tree with s557e (its own check of the four rows), gate running.  s557y: a whole
+  op-matrix table (one `sysopen` cell matched perl only because PCL died).  s557s: third tip `2896d68e0`.
+- IN FLIGHT (nine): s556z s557p r s u v x y aa.  MY NEXT FREE ID 9184.

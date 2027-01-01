@@ -7,7 +7,7 @@
    "id" : 693,
    "mechanism" : "interpolation-scan",
    "mechanism_reason" : "escaped quote in an s/// replacement block",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD DROP: an ESCAPED QUOTE inside a `${ ... }` block in an s/// replacement -- `s/A/${\\ \"L\\\"Q\"}/` drops the statement",
    "triage" : "in",
    "triage_reason" : "rare: an escaped quote in a `${ }` block of an s/// replacement (LOUD drop)"

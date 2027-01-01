@@ -7,7 +7,7 @@
    "id" : "2573",
    "mechanism" : "raw-slot-verdict",
    "mechanism_reason" : "optimisation changes @_ aliasing in a signature sub",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "PCL_OPT=none is a CORRECTNESS switch for `$_[0] = â¦` inside a SIGNATURE sub: default leaves the caller alone, none writes it through (perl writes it)",
    "triage" : "in",
    "triage_reason" : "rare: `$_[0] = ...` in a signature sub differs under PCL_OPT=none"

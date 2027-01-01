@@ -7,7 +7,7 @@
    "id" : 671,
    "mechanism" : "operand-grammar",
    "mechanism_reason" : "subscript after a glob slot not in the postfix chain",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "A SUBSCRIPT on a glob-slot access is a DROP: `*h{HASH}{k}` / `*X{HASH}{X}` dies \"Missing case: glob_slot\" (t/re/reg_namedcapture.t test 1 sits on it)",
    "triage" : "in",
    "triage_reason" : "rare: a subscript on a glob-slot access (LOUD drop)"

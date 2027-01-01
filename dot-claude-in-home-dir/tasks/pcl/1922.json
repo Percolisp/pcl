@@ -8,7 +8,7 @@
    "id" : 1922,
    "mechanism" : "place-lowering",
    "mechanism_reason" : "pos on an element: no cell identity",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT GAP: `pos` is kept on a SCALAR only -- pos($h{k}) / pos($a[0]) / pos($_[0]) read UNDEF after a //g match on that place (op/pos.t, 22 rows)",
    "triage" : "in",
    "triage_reason" : "pos on an element (one task with #396: merge)"

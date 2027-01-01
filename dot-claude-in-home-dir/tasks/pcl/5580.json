@@ -9,7 +9,7 @@
    "id" : "5580",
    "mechanism" : "interpolation-scan",
    "mechanism_reason" : "\"@::name\" not scanned",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: `\"@::name\"` (the main-package array written with the empty package) is not interpolated in a string -- `our @x = (1,2); print \"@::x\"` prints the text `@::x` where perl prints `1 2`; `\"@main::x\"`, `\"$::x[1]\"` and `\"${::x}[0]\"` are right",
    "triage" : "in",
    "triage_reason" : "string interpolation of a package array is core language (perlop \"Gory details of parsing quoted constructs\"); IN by docs/supported-subset.md section 3"

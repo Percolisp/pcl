@@ -10,7 +10,7 @@
    "id" : "7623",
    "mechanism" : "interpolation-scan",
    "mechanism_reason" : "Pl/InterpScan.pm has the `$::name` arm (line ~466) and no `@::name` twin",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT: `\"@::name\"` / `\"@::h{...}\"` (the main:: array spelled with a bare ::) is printed literally in a double-quoted string; perl interpolates it",
    "triage" : "in",
    "triage_reason" : "silent wrong text in core interpolation; no module involved"

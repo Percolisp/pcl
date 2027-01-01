@@ -9,7 +9,7 @@
    "id" : "5400",
    "mechanism" : "bareword-resolution",
    "mechanism_reason" : "explicit call in a handle slot read as a bareword handle",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: a glob-slot builtin whose operand is an explicit CALL `NAME()` reads the bareword handle NAME -- `fileno(f())`, `readline(f())`, `tell(f())`, `select(f())` (perl calls f)",
    "triage" : "in",
    "triage_reason" : "a silent wrong in a glob slot with an explicit call operand; rare: IN, LOW"

@@ -6,7 +6,7 @@
    "id" : "258",
    "mechanism" : "place-lowering",
    "mechanism_reason" : "backslash does not distribute over a slice",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "`\\@a[0,1]` does not distribute the ref over the slice — one ref instead of one per element",
    "triage" : "in",
    "triage_reason" : "`\\@a[0,1]` does not distribute the reference"

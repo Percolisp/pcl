@@ -7,7 +7,7 @@
    "id" : 3943,
    "mechanism" : "raw-slot-verdict",
    "mechanism_reason" : "anonymous sub with attributes not marked capturing",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "An anonymous sub WITH ATTRIBUTES (sub :lvalue { $x }) is not marked as capturing: its captured lexicals lose `:captured t` (no behavioural difference found yet)\n",
    "triage" : "in",
    "triage_reason" : "rare: an anonymous sub with attributes is not marked as capturing"

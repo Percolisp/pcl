@@ -7,7 +7,7 @@
    "id" : 3698,
    "mechanism" : "interpolation-scan",
    "mechanism_reason" : "escaped delimiter in the replacement code",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "s///e REPLACEMENT: an ESCAPED DELIMITER (`\\/`) inside the replacement code is not unescaped before the code is compiled -- `$t =~ s/(\\w+)/join(\":\", split(\\/\\/, $1))/e` DIES (\"Opening paren has no matching closing paren in regex ... m/ <-- HERE (?:\\)/\"); perl strips the backslash before the delimiter and runs `split(//, $1)` -> a:b:c.  PRE-EXISTING (main e2ce5b2e and the s526w1 tree alike)",
    "triage" : "in",
    "triage_reason" : "an escaped delimiter inside an s///e replacement"

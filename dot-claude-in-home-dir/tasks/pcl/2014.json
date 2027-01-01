@@ -7,7 +7,7 @@
    "id" : 2014,
    "mechanism" : "lexical-cell-identity",
    "mechanism_reason" : "braced interpolation not seen by the renamer",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "A BRACED interpolation `\"${v}\"` of a renamed file lexical refuses the WHOLE FILE -- \"Parser2 TODO: file lexical 'v' captured by sub f\" -- where the unbraced `\"$v\"` is renamed fine",
    "triage" : "in",
    "triage_reason" : "a braced interpolation of a renamed file lexical refuses the whole file (LOUD)"

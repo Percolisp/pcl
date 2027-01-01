@@ -7,7 +7,7 @@
    "id" : "3060",
    "mechanism" : "raw-slot-verdict",
    "mechanism_reason" : "writes-args fact is per file, raw slot not written back",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "A scalar passed to a sub defined in ANOTHER FILE that writes through $_[N] keeps its old value when the caller gave it a raw slot (writes_args is per-file) -- Encode FB_QUIET remainder, from_to, _utf8_on",
    "triage" : "out",
    "triage_reason" : "`@_` aliasing: a write through `$_[N]` in a sub of another file (section 4 family) -- the USER to confirm; it hits Encode"

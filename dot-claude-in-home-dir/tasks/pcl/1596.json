@@ -7,7 +7,7 @@
    "id" : 1596,
    "mechanism" : "interpolation-scan",
    "mechanism_reason" : "<{EXPR}> glob text assembled wrongly",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "COMPILER CRASH on `<{EXPR}>` (the glob operator on a block, valid perl): PExpr lowers it as `(p-. \"{\" EXPR \"}\")` -- a 3-argument string concat -- and SBCL dies `invalid number of arguments: 3` at run time",
    "triage" : "in",
    "triage_reason" : "rare: `<{EXPR}>` crashes the compiler"
