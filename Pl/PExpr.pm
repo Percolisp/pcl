@@ -346,21 +346,6 @@ sub _follows_arrow {
 # non-'$' cast is not a deref level (there is no slice-of-a-slice), so a run
 # that fails this keeps the pre-#305 single-cast handling rather than being
 # folded into the base.
-# The ARROW twin of _all_scalar_casts (#3340): a glob cast is a deref level
-# too before a real arrow -- `*$g->{k}` is `(*$g)->{k}`, the glob's hash
-# (probed; IO::Compress::Base::Common writes `*$obj->{Closed}`).  The METHOD
-# arms keep _all_scalar_casts: `*$o->m` dies in perl ("without a package
-# or object reference"), there is nothing to fold.
-sub _all_arrow_deref_casts {
-  my ($self, $e, $from, $to) = @_;
-  return 0 if $from > $to;
-  for my $k ($from .. $to) {
-    return 0 if ref($e->[$k]) ne 'PPI::Token::Cast'
-             || ($e->[$k]->content ne '$' && $e->[$k]->content ne '*');
-  }
-  return 1;
-}
-
 sub _all_scalar_casts {
   my ($self, $e, $from, $to) = @_;
   return 0 if $from > $to;
@@ -371,31 +356,38 @@ sub _all_scalar_casts {
   return 1;
 }
 
+# Its twin in front of a real ARROW (#3340), asked by every arrow arm: there a
+# glob cast and a code cast are levels of the target too.  `*$g->{k}` is
+# `(*$g)->{k}`, the glob's hash, `*$g->autoflush` a method of the glob;
+# `&$c->[0]`, `&$c->(1)`, `&$c->m` call &$c with the live @_ first (#7521).
+sub _all_arrow_deref_casts {
+  my ($self, $e, $from, $to) = @_;
+  return 0 if $from > $to;
+  for my $k ($from .. $to) {
+    return 0 if ref($e->[$k]) ne 'PPI::Token::Cast'
+             || $e->[$k]->content !~ /^[\$*&]\z/;
+  }
+  return 1;
+}
+
 # THE INVOCANT of an arrow at index $i (#1620).  It is not simply $e->[$i-1]:
-# a leading run of SCALAR-DEREF casts binds WITH the target, because perl's
+# a leading run of deref casts (_all_arrow_deref_casts) binds WITH the target, because perl's
 # sigil deref is part of the TERM and `->` cannot get between them —
 # `$$r->who` is `${$r}->who`, `$$$rr->who` is `${${$rr}}->who` (probed).
 # `\` is excluded by _cast_run_start: `\` IS an operator, and a lower-precedence
 # one, so `\$x->m` is `\($x->m)` (probed: `ref(\$h->self)` is REF).  A run that
-# contains a non-`$` cast keeps the single-token reading — there is no deref
-# level to fold (`@$r` is already the array).
+# contains another cast keeps the single-token reading (`@$r` is already the
+# array).
 #
 # Returns ($node_id, $start): $start is the index the caller must splice FROM
 # — the cast run's start, not $i-1.  This is the one reading of a rule two
 # sibling arms already had privately: #305 for `$$r->(...)` and #211 for
 # `$$r->{k}` / `$$r->[0]`.  The METHOD arms (and the postfix-deref arms) did
 # not, so `$$r->who` parsed as `${ $r->who }` and died on an unblessed ref.
-#
-# $GLOB_TOO is the CALL arm's and the POSTFIX-DEREF arms' (#7520): there a `*`
-# cast is a level of the target too, as before a subscript -- `*{"n"}->(1)` calls
-# the glob's CODE, `*$g->@*` is its array -- so they ask the subscript arm's
-# predicate, _all_arrow_deref_casts.
 sub _arrow_invocant {
-  my ($self, $e, $i, $glob_too) = @_;
+  my ($self, $e, $i) = @_;
   my $start = $self->_cast_run_start($e, $i - 1);
-  my $all   = $glob_too ? $self->_all_arrow_deref_casts($e, $start, $i - 2)
-                        : $self->_all_scalar_casts($e, $start, $i - 2);
-  $start = $i - 1 if !$all;
+  $start = $i - 1 if !$self->_all_arrow_deref_casts($e, $start, $i - 2);
   return ($self->parse([ @$e[$start .. $i - 1] ]), $start);
 }
 
@@ -1402,7 +1394,7 @@ sub parse {
         # `${${$crr}}->(1)`, so parse the whole run together with $pre.
         # (#1620: this reading is now the shared _arrow_invocant — every arrow
         # arm asks it, so they cannot drift again.)
-        my ($pre_id, $cast_s) = $self->_arrow_invocant($e, $i, 1);
+        my ($pre_id, $cast_s) = $self->_arrow_invocant($e, $i);
         my $pst_id = $nxt->{id};
         my $kids   = $self->get_node_children($pst_id);
 
@@ -1504,7 +1496,7 @@ sub parse {
         # exactly those prefix casts (#612: `&*` and `**` used to fall through
         # to the "unhandled postfix '->' term" die, i.e. a whole statement DROP).
         my $sigil = $1;
-        my ($pre_id, $cast_s) = $self->_arrow_invocant($e, $i, 1);   # #1620, #7520
+        my ($pre_id, $cast_s) = $self->_arrow_invocant($e, $i);   # #1620, #7520
         my $node  = $self->_prefix_op_node(PPI::Token::Cast->new($sigil),   # Cast sigil ($, @, or %)
                                            $pre_id);                        # Ref being dereferenced
         _reduce_pre($e, \$i, $node, 2, $cast_s);  # Remove -> and Cast($*/\@*/\%*)
@@ -1514,7 +1506,7 @@ sub parse {
         # Postfix deref: X->$#* — last index of an arrayref (Perl 5.20+).
         # Equivalent to $#{X}; build the same $# prefix_op the braced form uses
         # ($# op token + ref operand) so codegen emits (p-array-last-index X).
-        my ($pre_id, $cast_s) = $self->_arrow_invocant($e, $i, 1);   # #1620, #7520
+        my ($pre_id, $cast_s) = $self->_arrow_invocant($e, $i);   # #1620, #7520
         my $node = $self->_prefix_op_node(PPI::Token::Cast->new('$#'),   # $# operator
                                           $pre_id);                # Arrayref being dereferenced
         _reduce_pre($e, \$i, $node, 2, $cast_s);  # Remove -> and Cast($#*)
@@ -1532,7 +1524,7 @@ sub parse {
         my $type   = $sigil eq '@'
                      ? ($is_arr ? 'slice_a_acc'    : 'slice_h_acc')
                      : ($is_arr ? 'kv_slice_a_acc' : 'kv_slice_h_acc');
-        my ($pre_id, $cast_s) = $self->_arrow_invocant($e, $i, 1);   # #1620, #7520
+        my ($pre_id, $cast_s) = $self->_arrow_invocant($e, $i);   # #1620, #7520
         my ($node, $id) = $self->make_node_insert($type);
         $self->add_child_to_node($id, $pre_id);
         my @ix    = $nxt_2->children();
@@ -3548,23 +3540,22 @@ sub handle_subcalls {
       next;
     }
 
-    # Handle &$scalar(args) and &{expr}(args) — code ref call via & sigil
+    # Handle &$scalar(args), &$$ref(args) and &{expr}(args) — code ref call via & sigil
     # e.g., &$foo(1, 2)      -> (pl-funcall-ref $foo 1 2)
     # e.g., &{$arr[0]}(args) -> (pl-funcall-ref ($arr[0]) args...)
-    if (ref($now) eq 'PPI::Token::Cast' && $now->content() eq '&'
-        && $i + 2 < scalar(@$e) && $self->is_list($e->[$i+2])) {
-      my $operand = $next;
-      my $list    = $e->[$i+2];
+    # The callee is a block, or a scalar behind any run of `$' casts (#7521).
+    my $callee_end = ref($now) ne 'PPI::Token::Cast' || $now->content() ne '&' ? undef
+                   : ref($next) eq 'PPI::Structure::Block' ? $i + 1
+                   : $self->_dynamic_method_end($e, $i + 1);
+    if (defined $callee_end && $callee_end + 1 < scalar(@$e)
+        && $self->is_list($e->[$callee_end + 1])) {
+      my $list   = $e->[$callee_end + 1];
       my $ref_id;
-      # &$scalar(args) -- any SCALAR VARIABLE token: a Symbol or a Magic one
-      # (`&$_(…)`, `&$1(…)`: PPI::Token::Magic is a Symbol subclass, and the
-      # exact-class test here dropped the statement, #4807).  The one
-      # predicate print's handle slot asks.
-      if ($self->_is_scalar_fh_token($operand)) {
-        $ref_id = $self->parse([$operand]);
-      } elsif (ref($operand) eq 'PPI::Structure::Block') {
+      if ($callee_end > $i + 1 || ref($next) ne 'PPI::Structure::Block') {
+        $ref_id = $self->parse([ @$e[$i + 1 .. $callee_end] ]);
+      } else {
         # &{expr}(args) — parse the expression inside the braces
-        my @blk_ch = grep { ref($_) !~ /Whitespace/ } $operand->children();
+        my @blk_ch = grep { ref($_) !~ /Whitespace/ } $next->children();
         if (@blk_ch == 1 && $blk_ch[0]->isa('PPI::Statement')) {
           @blk_ch = grep { ref($_) !~ /Whitespace/ } $blk_ch[0]->children();
         }
@@ -3577,9 +3568,8 @@ sub handle_subcalls {
         for my $c_id (@$c_ids) {
           $self->add_child_to_node($top_id, $c_id);
         }
-        # 4-arg splice: replace 3 elements (Cast+Symbol+List) with 1 node,
-        # preserving any elements after $i+2 (e.g. comma and more args).
-        splice @$e, $i, 3, $top_node;
+        # Cast, callee and List become 1 node; what follows stays.
+        splice @$e, $i, $callee_end + 2 - $i, $top_node;
         next;
       }
     }

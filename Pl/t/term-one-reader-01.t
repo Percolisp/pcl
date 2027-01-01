@@ -135,4 +135,66 @@ EOP
   [ refused => 'meth Foo % 2' ],
 );
 
+# ── step 3: the casts in front of an arrow or a list are the target's (#7521 #6601)
+compare(<<'EOP',
+{ package Foo; sub m { shift; "m(@_)" } sub o { $_[0] } }
+my $o = bless {k => "v", a => [5, 6]}, "Foo"; my $g = \*STDOUT; my $c = sub { $o }; my $rc = \$c;
+my $l = sub { "l(@_)" }; my $rl = \$l; my $rrl = \$rl; my $A = sub { [7, [9]] }; sub id { "id(@_)" } sub F () { 5 } my $x = 7; my @a = (3);
+EOP
+  [ arrow   => '&$c->{k}' ],
+  [ arrow   => '&$c->{a}[1]' ],
+  [ arrow   => '&$A->[1][0]' ],
+  [ arrow   => '&$$rc->{a}->[0]' ],
+  [ arrow   => 'scalar &$A->@*' ],
+  [ arrow   => '&$c->m' ],
+  [ arrow   => '&$c->m(1, 2)' ],
+  [ arrow   => '&$$rc->o->m(3)' ],
+  [ arrow   => '&{$c}->m(4)' ],
+  [ arrow   => 'my $n = "m"; &$c->$n(5)' ],
+  [ arrow   => 'my $r = \$g; *$$r->autoflush(1); "ok"' ],
+  [ list    => '&$$rl(1)' ],
+  [ list    => '&$$$rrl(1, 2)' ],
+  [ list    => '(&$$rl(1) . "z", 2)' ],
+  [ list    => '&$$rc()->m(7)' ],
+  [ spaced  => 'my $r = \& id; $r->(1)' ],
+  [ spaced  => '(& id(1), "a" . & id(2))' ],
+  [ spaced  => '(defined & id ? 1 : 0, exists & nosuch ? 1 : 0)' ],
+  [ spaced  => 'sub { return & id }->(8)' ],             # the live @_
+  [ spaced  => 'my %d = (a => \& id); $d{a}->(3)' ],
+  # THE BREAKING CASES: the live @_ goes to &$k, not to what it returns; a `&'
+  # behind a value is the operator; `*$o' of an object is no glob.
+  [ args    => 'my $k = sub { my @o = @_; sub { "got(@o|@_)" } }; sub { &$k->(5) }->(3, 4)' ],
+  [ args    => 'my $k = sub { [@_] }; sub { &$k->[1] . &{$k}->[0] }->(3, 4)' ],
+  [ same    => '&$l(1)' ],
+  [ same    => '&{$l}(1)' ],
+  [ same    => '($x & F, $a[0] & F, F & F, (3) & F)' ],
+  [ same    => 'eval { *$o->m; 1 } ? "lived" : "died"' ],
+);
+
+# ── Part 2: the guard ───────────────────────────────────────────────────────
+# A question that has moved has one function.  Each count below is the code
+# lines of Pl/PExpr.pm that ask it themselves; a later step lowers it, nothing
+# raises it (docs/term-reducer-design-s557.md, 5e).
+my @COUNTS = (
+  [ 'asks _call_args_end',                    qr/->_call_args_end\(/,        3 ],
+  [ 'asks _arrow_invocant',                   qr/->_arrow_invocant\(/,       7 ],
+  [ 'folds a cast run before an arrow itself', qr/->_all_arrow_deref_casts\(/, 2 ],
+  [ 'folds a cast run without an arrow',      qr/->_all_scalar_casts\(/,     1 ],
+  [ 'looks for xor as an end',                qr/eq 'xor'/,                 3 ],
+  [ 'tests for a Cast token',                 qr/PPI::Token::Cast\b(?!->new)/, 34 ],
+);
+sub askers {
+  my ($text, $re) = @_;
+  $text =~ s/^=\w.*?^=cut$//gms;
+  return scalar grep { s/(?<![\$\\])#.*//r =~ $re } split /\n/, $text;
+}
+my $pexpr = do { local $/; open my $h, "<", "$RealBin/../PExpr.pm" or die "PExpr.pm: $!"; <$h> };
+for my $c (@COUNTS) {
+  my ($what, $re, $max) = @$c;
+  my $n = askers($pexpr, $re);
+  cmp_ok($n, '<=', $max, "$what: no new asker") or diag("ask the one function; lower the count here when one goes");
+  cmp_ok($n, '>', 0, "$what: the pattern still finds the askers there are");
+}
+is(askers("  last if \$op eq 'xor';   # an end\n# eq 'xor'\n", $COUNTS[4][1]), 1, 'an asker put back is counted, a comment is not');
+
 done_testing;
