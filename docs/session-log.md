@@ -27,6 +27,8 @@ Bars: `place-cross` 4,823 -> 4,969 SAME (146 of its 170 moved cells; 24 more are
 - **Step 3** (#7521 #7781 #5700 #6601): 156 cells, no emission moves.  `&$$r(1)`, `&$c->[0]`, `&$c->m`, `\& name`, `*$g->autoflush(1)`.
 - The guard `Pl/t/term-one-reader-01.t`: 91 rows beside perl, and the askers counted.  The design's "37 to 3" for the tests of a Cast token is 34 after step 3: the rest belongs to steps 4 to 6.
 - Data-Dumper `dumper.t` row 190 left the board's baseline (#3838).
+- Bars over s557k: gate 391 files / 14,179 rows PASS; sweep TOTAL passing 18,863, 0 new, drops 5; corpus-diff the three files of step 1; `lib/` identical; ir-conform 337 / 0; host-leak 30; EVERYDAY 116 of 122; `term` 3,164 of 3,948, NEW 0.
+- Filed: #9140 (`$x &MASK` behind a value is read as a call: loud, rare).
 
 ## Session s557f (Opus 5.6 agent, 2027-01-01) -- design: one reader of a term (#7670); no fix
 
