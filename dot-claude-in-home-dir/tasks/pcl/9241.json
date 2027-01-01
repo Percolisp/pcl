@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "print \"c@:: d\";     # perl: c d     PCL: c@:: d\nprint \"c$:: d\";     # perl: c d     PCL: c$:: d\n\nInterpScan's `_main_name` wants an identifier behind the `::'.  The sibling with a name in front is #5640 (`\"$x::\"`).\n\nProbed perl 5.40.3 vs PCL on the tree of s557u (v2-26550).  Pre-existing: the same on its base (db76b3f9d).",
+   "found_by" : "s557u",
+   "frequency" : "rare",
+   "frequency_reason" : "nobody writes an empty name; the text `@::` is a program text about perl",
+   "id" : "9241",
+   "mechanism" : "interpolation-scan",
+   "mechanism_reason" : "the scanner finds the extent of a block by counting brackets",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a bare `$::` or `@::` in text, `\"c@:: d\"`, is the variable with the empty name of package main (empty) -- PCL prints the two colons",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent for an opening bracket and for a comment, loud otherwise"
+}

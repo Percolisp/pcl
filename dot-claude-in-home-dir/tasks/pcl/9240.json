@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "\"abc\" =~ /b/; print \"$&->[0]\";          # perl: Modification of a read-only value attempted      PCL: empty\nthe same for $' $` $+, in code, in text and in a pattern\nno strict; my $u; my $r = qr/a@$u/;     # perl: Can't use an undefined value as an ARRAY reference   PCL: (?^:a)\n(in TEXT perl lives: \"a@$u\" is \"a\", and so does PCL.)\n\nKeyed by 6 cells of tools/closed-set/interp-punct.pl.  The family is #2103.\n\nProbed perl 5.40.3 vs PCL on the tree of s557u (v2-26550).  Pre-existing: the same on its base (db76b3f9d).",
+   "found_by" : "s557u",
+   "frequency" : "rare",
+   "frequency_reason" : "nobody dereferences $&; an undef array reference inside a pattern is a bug in the program",
+   "id" : "9240",
+   "mechanism" : "referent-kind",
+   "mechanism_reason" : "a dereference answers where perl refuses the referent (#2103)",
+   "status" : "pending",
+   "subject" : "PERL DIES, PCL LIVES (rare): an array or hash dereference of a READ-ONLY match variable, `\"$&->[0]\"` / `$&->[0]`, and `@$u` with `$u` undef inside a PATTERN (`qr/a@$u/`)",
+   "triage" : "in",
+   "triage_reason" : "a program that lives on where perl dies"
+}
