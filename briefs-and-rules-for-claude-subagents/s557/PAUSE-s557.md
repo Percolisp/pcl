@@ -356,3 +356,30 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
 - The round (interim, twice): CPAN-R2 96 of 127 (was 95), no cause row moved; 13 NEW files are one distribution
   (`UTF2`) at the 60 s limit under load -- a CPU-seconds comparison -179 / -197 follows its last sample.
 - IN FLIGHT (eight): s556j (fix) s556z s557d s557e s557h s557k s557m s557n.  NEXT FREE id (mine): 9180.
+
+## 17:36 -- s557d TRAIN-READY `efaf014d0` (place-lowering step 1), REVIEWED AND ACCEPTED, WAITS for s556j's fix; the fix's cause
+
+- **s556j's fix `7c4e132e8`** (committed, its legs at the front of the queue, not READY yet).  CAUSE: neither the
+  version nor the tag -- since #8652 a prototype record belongs to one package, and the whole-document token
+  repairs (`WORD /`, `WORD x`, `WORD %`, `WORD <`, the lexical-sub rename, the two `local` splits) ask
+  `_word_is_term` BEFORE any `package` is entered, so they asked in main.  FIX: the question is asked in the
+  package the word stands in (`_package_of_element`), for every caller.  Read by me: general, no name.  Filed by
+  it, older than it: **#8792** (ordinary, silent: a QUOTED `%EXPORT_TAGS` key is not read) -- added to s557p's
+  brief as member 1b.
+- **s557d** (Opus 5.6; 254,010 tokens, 308 calls, 18,344 s): (a) `2f297a98a` the pure move -- corpus 111 and lib 78
+  files IDENTICAL; askers C8-C13 C15 C17 gone, C19 in (b); (b) `efaf014d0` the gaps of the argument --
+  `place-cross` 4,823 -> 4,969 SAME (170 of 196 argument cells closed, none worse), `places` 1,297 -> 1,299;
+  26 cells open (a plain `my` below `||` `//` `&&` `do`: #165 #8422 #1008).  **GENERATION v2-26225** (main had
+  passed its 26100).  Gate 390 files / 14,054 rows PASS; sweep 18,863, 0 new; ir-host-leak 30; ir-conform 336 / 1
+  in the leg, 0 in a slice-wise rerun (unproven: "load"); everyday 116 before the s556j rebase, 113 / 115 after
+  with TIMEOUTs only; NO Rosetta run.  Timing of a call in a loop tree / base 0.97 (loaded box; the quiet window
+  owes the number).  Filed #9020 (rare shapes that still copy).
+- MY PROBES (`scratchpad/p208/a.pl` 32 lines of ordinary argument places, `b.pl` 24 lines of the closed tasks'
+  shapes and their neighbours; perl / main / tree): the tree equals perl in 56 of 56 -- wait: in 55 and one line
+  (`a.pl` 25) differs on MAIN TOO: `cnt(@a, @a[7, 8])` gives 11 where perl gives 3 -- filed **#9180** (rare,
+  not the batch's).  Main is wrong in 7 lines of `b.pl` (#8423 #209 #8420 #4783's shapes), the tree in none.
+- TO DO AT ITS MERGE (after the fix is on main): close #8423 #2876 #209 #8420 #4783; `tools/ir-conform --jobs 2`
+  on merged main as my own leg (its failing case was not captured); the merge gate reads Rosetta.  ONE gate for
+  the two (the fix + s557d) on the combined tip, as MAIN-READY-208; -207's own gate stands (388 / 13,891) with
+  the fix's Rosetta leg.
+- IN FLIGHT (seven): s556j (fix) s556z s557e s557h s557k s557m s557n.  NEXT FREE id (mine): 9181.
