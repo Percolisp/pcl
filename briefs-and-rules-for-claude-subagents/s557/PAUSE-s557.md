@@ -224,3 +224,24 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
 - IN FLIGHT (seven): s556j s556z s557d s557e s557t s557f s557g.  NEXT FREE id (mine): 9090.
 - HELD, unchanged: the import structural batch (doors 2, 3, 5 of #7300, with #8830) until s556j has merged; the rows
   leg, the harness batch and the kind-5 fresh draw until the round has landed; the quiet window.
+
+## 14:04 -- the round's interim note (cpanr done) and s557h LAUNCHED (#8691, a regression of -182)
+
+- s556z, interim: **CPAN-R 108 of 135 on MAIN-READY-197 (was 109), files 363 of 424**; history row `75ad630ac` (in
+  its worktree).  Two `Latin2` files FIXED (were heap exhaustion).  Seven NEW files timed out under load 9-14: two
+  equal perl alone; five (two `List-Gen` load files, three `Test-Harness`) still time out alone and are re-run at
+  300 s after the last sample.  `cpanrb` running since 13:56; then cpanrc, cpanx, cpanxb.
+- **THE ONE REAL LOSS: #8691** -- `use base CC::Base;` (bare word) between classes that load each other in a circle
+  dies "Base class package is empty" since s555o's `8cd749d3e` (-182: a non-literal argument takes the general
+  `use MODULE LIST` road; a bare word was swept along).  Loud, ordinary (8 distributions write the bare word).
+- s557h `a42667c126ca88841`, ids 9090-9099, generation v2-26250, brief `s557/s557h-prompt.md`: layer 1 = the bare
+  word that is a string takes the static road again, asked of `Pl::Bareword::kind` (no second answerer); layer 2 =
+  what the stash of a package still loading holds -- its own commit, and FILED instead if the generic fix passes
+  about 80 lines or costs a warm stash read.
+- The owner asked (14:0x) for the state of the quadratic memory problems; answered from the records: fixed in the
+  transpiler and the runtime except four open tasks; the SBCL-compile cliff (#6760, #6593) is NOT solved -- the cure
+  is `p-chain` in PCL's emission (`docs/one-form-design-s553.md` 9), prototyped, not built, WAITING ON THE OWNER's
+  decisions 1-4, 6, 7.  Recommended: as the study recommends; on a yes the first build batch (the form and its
+  checker, no emission change) queues behind place-lowering.
+- s557t: all four members committed; its last leg (`prove tools/t` whole, with the container test) still running.
+- IN FLIGHT (eight): s556j s556z s557d s557e s557t s557f s557g s557h.  NEXT FREE id (mine): 9100.
