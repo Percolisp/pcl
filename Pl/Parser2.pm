@@ -6234,9 +6234,7 @@ sub brace_name_of {
   my $sig = $prev->isa('PPI::Token::Cast') ? $prev->content
           : ($prev->isa('PPI::Token::Magic') && $prev->content eq '$#')
             ? '$#' : return undef;
-  my @kids = grep { $_->significant } $b->children;
-  return undef unless @kids == 1 && $kids[0]->isa('PPI::Statement');
-  my @t = grep { $_->significant } $kids[0]->children;
+  my @t = Pl::PExpr::_brace_name_tokens($b);
   # A Word, or an all-DIGIT Number (#5370, s543k: `${1}` is `$1`, never a
   # block -- the lowering's own predicate, PExpr::_block_sole_digits).
   return undef unless @t == 1 && (($t[0]->isa('PPI::Token::Word')
@@ -7043,6 +7041,9 @@ sub _normalize_null_statements {
   for my $null (@{ $doc->find('PPI::Statement::Null') || [] }) {
     my $p = $null->parent or next;
     next unless $p->isa('PPI::Structure::Block');
+    # A CAST's block keeps its `;' (s557r): the readers of a braced name ask for
+    # it (PExpr::_brace_name_tokens), and the block's value does not see it.
+    next if Pl::PExpr::_block_of_cast($p) && $p->schildren;
     # `{;}` -- the Null is the ONLY content: deleting it would leave `{}`,
     # which every term-position classifier reads as an EMPTY ANON HASH,
     # while perl reads `{;` as a BLOCK always (#2701).  The block's value
@@ -7085,13 +7086,6 @@ sub _normalize_null_statements {
       }
     }
     $null->delete;
-    my @kids = $p->schildren;
-    next unless @kids == 1 && $kids[0]->isa('PPI::Statement');
-    my @t = $kids[0]->schildren;
-    next unless @t == 1 && $t[0]->isa('PPI::Token::Word')
-             && $t[0]->content =~ /\A[^\W\d]\w*\z/;
-    $t[0]->set_content($t[0]->content . '()');
-    $rewrote = 1;
   }
   return $rewrote ? $self->_reparse_doc($doc) : $doc;
 }

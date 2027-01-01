@@ -3068,6 +3068,14 @@ sub _brace_tokens {
   return @ch;
 }
 
+# ... where they may SPELL A NAME (`${ name }'): a `;' in front ends that reading
+# (toke.c scan_ident): `${; do { ... } }' is a block, `${ do { ... } }' is $do{...}.
+sub _brace_name_tokens {
+  my ($group) = @_;
+  return () if grep { $_->isa('PPI::Statement::Null') } $group->children;
+  return _brace_tokens($group);
+}
+
 # Is BLOCK the operand of a cast in the source (`@{ ... }')?
 sub _block_of_cast {
   my ($block) = @_;
@@ -3229,7 +3237,7 @@ sub plain_name_token {
 # lowers — no new emission case (rule 11).
 sub _block_caret_name {
   my $block = shift;
-  my @ch = _brace_tokens($block);
+  my @ch = _brace_name_tokens($block);
   return undef unless @ch == 2
                    && ref($ch[0]) eq 'PPI::Token::Operator'
                    && $ch[0]->content() eq '^'
@@ -3249,7 +3257,7 @@ sub _block_caret_name {
 # is accepted as it is.  undef for anything else.
 sub _block_word_subscript {
   my $block = shift;
-  my @ch = _brace_tokens($block);
+  my @ch = _brace_name_tokens($block);
   return undef unless @ch == 2 && ref($ch[0]) eq 'PPI::Token::Word';
   my $w = $ch[0]->content();
   return undef unless $w =~ /\A[A-Za-z_]\w*(?:::\w+)*\z/;
@@ -3272,7 +3280,7 @@ sub _block_word_subscript {
 
 sub _block_sole_bareword {
   my $block = shift;
-  my @ch = _brace_tokens($block);
+  my @ch = _brace_name_tokens($block);
   return undef unless @ch == 1 && ref($ch[0]) eq 'PPI::Token::Word';
   my $w = $ch[0]->content();
   # `NAME::` names the package's stash, `%{Foo::}` = `%Foo::` (#2634).
@@ -3285,7 +3293,7 @@ sub _block_sole_bareword {
 # is its document-level twin (the rename / requalify / binder passes).
 sub _block_sole_digits {
   my $block = shift;
-  my @ch = _brace_tokens($block);
+  my @ch = _brace_name_tokens($block);
   return undef unless @ch == 1 && ref($ch[0]) eq 'PPI::Token::Number';
   my $d = $ch[0]->content();
   return $d =~ /\A\d+\z/ ? $d : undef;
@@ -4375,18 +4383,11 @@ sub handle_subcalls {
 
     # If can be zero-param, check if next token is an operator
     # (but NOT a Cast token like @, $, %, etc. which are deref operators for arguments)
-    # Also NOT if the operator can be a unary prefix (like ~, !, +, -, not, \)
-    # because then it's likely the start of an argument expression, not a binary op.
-    # e.g., `length ~0` → length(~0), not length() followed by ~0
+    # Nor an operator that can be a prefix (_is_binary_only_op): it starts the
+    # argument, `length ~0`, `print -e $f`, `lc ++$n`.
     if ($is_zero_param && $i + 1 < scalar(@$e)) {
       my $next = $e->[$i + 1];
-      my $next_op = $self->is_token_operator($next);
-      my %can_be_prefix = map { $_ => 1 } ('+', '-', '!', '~', '\\', 'not');
-      # Filetest operators (-e, -f, -d, …) are always unary prefix: they start
-      # an argument expression, not a binary op (e.g. `print -e $f`).
-      if ($next_op && ref($next) ne 'PPI::Token::Cast'
-          && !$can_be_prefix{$next_op}
-          && $next_op !~ /^-[A-Za-z]$/) {
+      if ($self->_is_binary_only_op($next)) {
         # Function followed by binary-only operator - treat as zero params
         my($top_node, $top_id) = $self->make_node_insert('funcall');
         my $node_id = $self->make_node($now);

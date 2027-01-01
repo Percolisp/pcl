@@ -376,7 +376,7 @@ sub flat_children {
   my @out;
   for my $child ($node->children) {
     my $cr = ref $child;
-    next if $cr eq 'PPI::Token::Whitespace' || $cr eq 'PPI::Token::Structure';
+    next if $cr eq 'PPI::Token::Whitespace' || $cr eq 'PPI::Token::Structure' || $cr eq 'PPI::Statement::Null';
     if ($cr =~ /^PPI::Statement/) {
       push @out, grep { ref($_) ne 'PPI::Token::Whitespace' } $child->children;
     } else {
