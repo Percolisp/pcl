@@ -30,7 +30,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 24;
+plan tests => 26;
 
 sub run_cl {
     my ($code) = @_;
@@ -311,3 +311,28 @@ a+b|x+y|4 2|4|a/|{a}}|E|3|x2x|"S"|"S"|a/x/b|xb'cx|XXX-|XXb|a|b
 anb|a!b|a}b{c|a1b|a!b
 |anb2
 OUT
+
+# s557w (the rows leg): a block in a literal whose own text holds the literal's escaped delimiter.
+test_cl('#444 #575 #693 #3698 an escaped quote inside ${ } / @{ } of a string and of an s/// replacement; an escaped delimiter in s///e',
+  <<'PL', <<'OUT');
+no strict 'refs'; our $tag = "M"; our @name = (1, 2); our %hh = (k => 7); my $s = "tag";
+print "P:${ \"tag\" }|@{[ \"lit\" ]}|${\ (2*3) }|${\ join(q{,}, 1, 2)}\n";
+print "[${\"tag\"}] [@{\"name\"}] [${\"$s\"}] [${\"name\"}[1]] [${\"hh\"}{k}]\n";
+my $x = "mAn"; $x =~ s/A/${\ "L\"Q"}/; print "$x\n"; $x = "mAn"; $x =~ s/A/@{[ "L\"Q" ]}/; print "$x\n"; $x = "mAn"; $x =~ s/A/${\ q(L"Q)}/; print "$x\n";
+my $t = "abc"; $t =~ s/(\w+)/join(":", split(\/\/, $1))/e; print "$t\n"; $t = "x"; $t =~ s|x|0 \|\| 7|e; print "$t\n";
+PL
+P:M|lit|6|1,2
+[M] [1 2] [M] [2] [7]
+mL"Qn
+mL"Qn
+mL"Qn
+a:b:c
+7
+OUT
+test_cl('#5580 #7623 "@::name": the whole array, an element, a hash slice, in a pattern, a replacement and a here-document',
+  <<'PL', "[1 2] [1 2] [5 6] [2]\nm\n1 2\n<1 2>\n");
+our @k = (1, 2); our %h = (a => 5, b => 6); my $i = 1; print "[@::k] [@::k[0,1]] [@::h{'a','b'}] [@::k[$i]]\n";
+print "1 2" =~ /^@::k$/ ? "m\n" : "n\n"; (my $t = "z") =~ s/z/@::k/; print "$t\n"; print <<"E";
+<@::k>
+E
+PL

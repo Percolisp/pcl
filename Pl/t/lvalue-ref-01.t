@@ -32,7 +32,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 45;
+plan tests => 47;
 
 sub run_cl {
     my ($code) = @_;
@@ -408,3 +408,19 @@ PL
 like(transpile('my @a; substr($a[0],0,2) .= "Q";'),
     qr/\(p-\.= \(p-substr \(p-aref-box \@a 0\) 0 2\) "Q"\)/,
     '#971: the compound spelling takes the element BOX too');
+
+# s557w (the rows leg): reproducers of tasks that equal perl and had no row.
+both_agree(<<'PL', '#258 a backslash before a SLICE gives one reference per element: array, hash, through a reference, aliasing');
+my @a = ('a', 'b', 'c'); my $n = 0; $n++ for (\@a[0, 1]); print "$n\n";
+$$_ .= "x" for \@a[0, 1]; print "@a\n";
+my %h = (a => 1, b => 2, c => 3); my @r = \@h{qw(a c)}; ${$r[0]} = 9; print scalar(@r), " $h{a} ${$r[1]}\n";
+my $q = [1, 2, 3]; my @s = \@$q[0, 1]; my @t = \@{$q}[1, 2]; print scalar(@s), scalar(@t), " ${$t[1]}\n";
+sub cnt { scalar @_ } my $last = \@a[0, 2]; print cnt(\@a[0, 1, 2]), " $$last\n";
+PL
+both_agree(<<'PL', '#967 the VALUE of an assignment to substr / vec / pos is the assigned place, not the replaced text');
+my $u = "u"; my $rv = substr($u, 0, 1) = "V"; print "$rv $u\n";
+$u = "abcd"; my ($x, $y); $x = $y = substr($u, 0, 1) = "QQ"; print "$x $y $u\n";
+my $v = ""; my $w = vec($v, 0, 8) = 65; print "$w $v\n"; my $s = "abcdef"; my $p = pos($s) = 3; print "$p ", pos($s), "\n";
+$u = "abcd"; print substr($u, 0, 1) = "Z"; print "\n"; my %h = (k => "abcd"); $rv = substr($h{k}, 0, 2) = "Q"; print "$rv $h{k}\n";
+$u = "abcd"; if (substr($u, 0, 1) = "0") { print "true\n" } else { print "false\n" }
+PL

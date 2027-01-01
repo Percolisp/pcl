@@ -22,7 +22,7 @@ use FindBin qw($RealBin);
 use lib $RealBin;
 use PCLCore;
 
-use Test::More tests => 74;
+use Test::More tests => 75;
 BEGIN { use_ok('Pl::PExpr') };
 
 my $code;
@@ -580,4 +580,12 @@ t("a ref is one arg", sub { my $f = \&builtin::reftype; my @a = (1); $f->(\@a) }
 t("perl anon sub", sub { my $f = sub { scalar @_ }; my @a = (1, 2, 3); $f->(@a) });
 t("perl named sub", sub { sub cnt { scalar @_ } my $f = \&cnt; my @a = (1, 2, 3); $f->(@a, 4) });
 t("perl sub aliases", sub { my $f = sub { $_[0] = "w" }; my @a = (1); $f->(@a); $a[0] });
+PL
+
+# s557w: the closure over an attributed anonymous sub (#3943) equals perl and had no row.
+both_agree(<<'PL', '#3943 an anonymous sub WITH ATTRIBUTES captures a fresh variable per round, and keeps it');
+my @s; for my $i (1 .. 3) { my $x = $i; push @s, sub :prototype() { $x++ }; $x *= 10 } print join(",", map { $_->() } @s, @s), "\n";
+my @l; my $i = 0; while ($i < 3) { my $x = $i++; push @l, sub :method { $x += $_[0] } } print join(",", map { $_->(1) } @l, @l), "\n";
+my @p; for (1 .. 2) { my $n = 0; push @p, [sub :prototype() { ++$n }, sub { $n }] } $p[0][0]->() for 1 .. 3; print $p[0][1]->(), $p[1][1]->(), "\n";
+my @v; for my $j (1 .. 2) { my $x = $j; push @v, sub :lvalue { $x } } print $v[0]->(), $v[1]->(), "\n";
 PL

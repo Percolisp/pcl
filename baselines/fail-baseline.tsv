@@ -361,7 +361,7 @@ parent.t	7	baseclass that does not exist	''	/^Can't locate reallyReAlLyNotexists
 pos.t	30	Got expected pos in bytes	'2'	'5'	NS:`use bytes` - byte view of upgraded strings
 pos.t	9	Timely scalar destruction with lvalue pos	'0'	'1'	NS:`DESTROY` called by garbage collector
 pos.t	12	pos *glob works	undef	'1'	#8850 (pos on a glob is undef; was #1457 b)
-pos.t	13	pos is not confused about changing UTF8-ness	undef	'2'	NS:`use bytes` - byte view of upgraded strings
+pos.t	13	pos is not confused about changing UTF8-ness	undef	'2'	#8850 (`pos($1) = 2` is not kept, a byte-only capture the same: probed s557w; was NS:use bytes)
 pos.t	11	pos refuses %hashes	''	^Can't modify hash dereference in match position at 	NS:Error compatibility for invalid Perl input (principle 9)
 pos.t	10	pos refuses @arrays	''	^Can't modify array dereference in match position at 	NS:Error compatibility for invalid Perl input (principle 9)
 pos.t	21	\G works with defelem scalars			#396 / #966 / #261 (pos on an aggregate element)

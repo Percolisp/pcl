@@ -29,7 +29,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 28;
+plan tests => 30;
 
 sub write_pl {
     my ($code) = @_;
@@ -473,4 +473,13 @@ sub keep { my $x = shift; return sub { $x } } my @s; my $c;
 for my $i (1 .. 3) { $c = [$i]; push @s, keep($c) } print map({ $_->()->[0] } @s), "\n";
 sub set { my ($x) = @_; $x = 5; $x } $h{r} = [1]; print set($h{r}), ref $h{r}, "\n";
 sub alias { $_[0] = 5 } alias($h{r}); my $v = [1]; alias($v); alias($h{new}); print "$h{r}$v$h{new}\n";
+PL
+
+both_ways('#2573 a SIGNATURE sub that writes $_[N]: the caller has the value, with the optimisations and without', <<'PL');
+use feature 'signatures'; no warnings;
+sub ali ($x) { $_[0] = "changed" if @_; $x } my $w = "orig"; print ali($w), " $w\n";
+sub two ($x, $y = 5) { $_[1] .= "!"; "$x$y" } my ($p, $q) = (1, 2); print two($p, $q), " $p $q\n";
+sub inc ($x) { $_[0]++ } my $n = 0; inc($n) for 1 .. 5; print "$n\n";
+sub meth ($self, $x) { $_[1] = "m" } main->meth($w); print "$w\n"; my $f = sub ($x) { $_[0] = "anon" }; $f->($w); print "$w\n";
+sub outer ($s) { my $t = $s; ali($t); $t } print outer("q"), "\n"; sub rest ($x, @r) { $_[2] = "s" } my ($a1, $b1, $c1) = (1, 2, 3); rest($a1, $b1, $c1); print "$a1$b1$c1\n";
 PL

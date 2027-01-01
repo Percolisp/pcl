@@ -14,9 +14,10 @@ NS:ns-caller-fidelity	name=^caller$;shape=^s	OUT	16
 DECIDED:ref-address	name=^(bless|tie|tied)$;shape=^s09a$	NOTFINDING	3
 DECIDED:ref-address	name=^tied$;shape=^(s06b|s08a)$	NOTFINDING	2
 #8142	name=^reverse$;shape=^(s01|s02)$	CONTEXT	2
-#5814	name=^(pipe|select)$;shape=^(s06a|s06b|s06c)$	HANDLE	2
+# s557w (the table run on a62f1aced): #5814's words and #5400's calls equal perl.  select s06a now selects STDOUTZ as perl does;
+# what differs is the print after it, which reaches STDOUT.
+#9273	name=^select$;shape=^s06a$	HANDLE	1
 #5813	name=^(closedir|readdir|rewinddir|telldir)$;shape=^s06a$	RUNTIME	4
-#5400	shape=^s13d$	HANDLE	2
 #5754	shape=^s13e$	HANDLE	17
 #1577	shape=^s11$;name=^(bless|readpipe)$	RUNTIME	2
 #5755	shape=^s11$;name=^(?!fileno|getpw)	RUNTIME	15
@@ -26,7 +27,8 @@ DECIDED:ref-address	name=^tied$;shape=^(s06b|s08a)$	NOTFINDING	2
 #5758	name=^(close|tell)$;shape=^(s01|s02|s08b|s09b)$	RUNTIME	8
 #7110	name=^prototype$;shape=^(s01|s02)$	RUNTIME	2
 #5706	name=^sort$;shape=^s03s$	CONTEXT	1
-#5759	name=^fileno$;shape=^s	RUNTIME	18
+# (19 with s13d, `fileno hf()': the call is made since s556s1, the number is PCL's own; s557w)
+#5759	name=^fileno$;shape=^s	RUNTIME	19
 #2802	name=^(getpwnam|getpwuid)$;shape=^s	RUNTIME	21
 #2463	name=^tie$;shape=^(s06a|s06b)$	RUNTIME	2
 # --- s555e (2026-12-25): the two columns of builtins-returns.tsv.  Shapes f1..f3 fail, u1..u3 get nothing, a1..a3 get

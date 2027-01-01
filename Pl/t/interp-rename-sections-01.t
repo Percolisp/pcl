@@ -41,7 +41,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" if !-x $pl2cl;
 plan skip_all => "sbcl not found"  if !`which sbcl 2>/dev/null`;
 
-plan tests => 45;
+plan tests => 46;
 
 sub run_cl {
     my ($code) = @_;
@@ -227,4 +227,13 @@ sub lk { \$_[0]{\$_[1]} // '-' }
 sub sr { state %m = (a => 1); my \$s = 'ab'; \$s =~ s/(\\w)/lk(\\%m,\$1)/ge; \$s }
 sub sh { state %h = (b => 1, a => 2); my \$s = 'X'; \$s =~ s/X/join ',', sort keys %h/e; \$s }
 print 'STREF=', sr(), "\\n", 'STHASH=', sh(), "\\n";
+PL
+
+# s557w: the BRACED spelling in a sub beside an inner declaration of the name (#2014: the whole file was refused).
+is(run_cl(<<'PL'), "inner 1\nC[77] 7_x\nm 7!\n8|3|8\n", '#2014 "${v}" of a renamed file lexical captured by a sub');
+{ my $v = 1; print "inner $v\n"; }
+my $v = 7;
+sub f { print "C[${v}$v] ${v}_x\n"; } f();
+sub g { print "x7z" =~ /x${v}z/ ? "m" : "n", " ${v}!\n"; $v++ } g();
+print "${v}|"; { my $v = 3; print "${v}|" } print "${v}\n";
 PL

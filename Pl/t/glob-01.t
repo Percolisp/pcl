@@ -539,4 +539,8 @@ END_CODE
 }
 
 
+# s557w: `<{EXPR}>' is the glob operator over the interpolated text (#1596; it was a three-argument concatenation that died).
+is(run_pcl('my %h = (q => "abc"); my $x = <{$h{q}}>; print "[$x]"; my @l = <{$h{q},d}>; print "[@l]"; my $v = "x"; my @m = <{$v,y}z>; print "[@m]";'
+         . ' while (my $f = <{$h{q},z}>) { print "$f;" } print "\n";'), "[abc][abc d][xz yz]abc;z;\n", '#1596 <{EXPR}> globs the interpolated text');
+
 done_testing();

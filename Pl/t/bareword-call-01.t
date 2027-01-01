@@ -45,7 +45,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 85;
+plan tests => 87;
 
 sub run_cl {
     my ($code) = @_;
@@ -801,4 +801,18 @@ test_cl('print(CONST) / print CONST of a constant installed out of the compiler\
     <<'PROG', "val|val|val|hi\n");
 BEGIN { no strict 'refs'; my $n = "VAL"; *{"main::$n"} = sub () { "val" }; $n = "Greet"; *{"main::$n"} = sub { "hi" } }
 $_ = "topic"; print(VAL); print "|"; print VAL; print "|"; printf(VAL); print "|"; print Greet; print "\n";
+PROG
+
+# s557w (the rows leg): #495's two halves, #5814, and the class words of #6628 / #6629.
+test_cl('a bareword operand of a prototyped user sub is its text; `close G ? :\'; an operator in the handle slot of pipe / select (#495 #5814)',
+    <<'PROG', "fh(FOO) fh(FOO) one(BAR) one(BAR) one(Foo::BAR) a|1|main::STDOUT\n");
+sub fh (*) { "fh(@_)" } sub one ($) { "one(@_)" }
+print fh FOO; print " ", fh(FOO), " "; print one BAR; print " ", one(BAR), " ", one(Foo::BAR), " ";
+open(G, "<", $0); print close G ? "a" : "b"; print "|"; print pipe(PR, PW . "Z"), "|", select(STDOUT || 9), "\n";
+PROG
+test_cl('NAME->method where the package imported a sub NAME, or another package being loaded defines one, is the class (#6628 #6629)',
+    <<'PROG', "plug via Alg::Check check\nTgt\n");
+BEGIN { package Alg::Check; sub Check { 'check' } sub plug { "plug via $_[0]" } *main::Check = \&Check; }
+print Alg::Check->plug, " ", Check(), "\n";
+package Tgt; sub name { $_[0] } package Setup; sub go { Tgt->name } package Mine; sub Tgt { 'Mine' } sub name { 'bad' } print Setup::go(), "\n";
 PROG
