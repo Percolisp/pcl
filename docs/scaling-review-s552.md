@@ -2026,3 +2026,34 @@ chosen rule per program kept in a baseline, so that a run measures only the
 168 pairs that grow (all 512 took 48 minutes); the 26 known differences
 keyed like the board's rows.  The reading of the lists stays by hand: no
 exponent tells `ns-integers-unbounded` from a defect.  NOT BUILT.
+
+## 8. Fixes of s557k (2027-01-01): four walks, emission byte-identical
+
+`pl2cl` alone, CPU seconds and peak MB, base = main 100202923, one run each on
+a shared box (load 17-20).
+
+| cell | sizes | base | tree | k time | k memory |
+|---|---|---|---|---|---|
+| `subs` | 300 / 600 / 1200 | 3.18 / 6.77 / 18.45 s; 94 MB | 2.52 / 4.43 / 7.83 s; 80 MB | 1.36 -> 0.91 | 0.99 -> 0.98 |
+| `expr-concat` | 150 / 300 / 600 | 0.86 / 1.66 / 5.27 s; 71 / 123 / 439 MB | 0.67 / 0.87 / 1.29 s; 61 / 67 / 84 MB | 1.81 -> 0.94 | 2.29 -> 1.17 |
+| `my-decls` | 125 / 250 / 500 | 1.02 / 2.07 / 5.30 s; 74 / 149 / 635 MB | 0.97 / 1.46 / 2.67 s; 60 / 68 / 93 MB | 1.38 -> 1.05 | 2.45 -> 1.43 |
+| ternary with a parenthesis per level | 100 / 300 / 500 / 1000 | 1.7 / 12.8 s / over 3 GB / - ; 131 / 1,453 MB | 0.9 / 1.6 / 2.8 / 7.4 s; 72 / 125 / 220 / 602 MB | | |
+| Regexp::Common::zip (735 operators) | | 15.3 s, 853 MB | 5.1 s, 114 MB | | |
+
+- **#5661**: `_promote_captured` was linear already (s552f, s555m).  What was
+  left in the cell was `_effective_pkg`, 46 % at 1,200 subs: a walk over every
+  statement before a sub, per sub.  It reads the kept list of s552f's
+  `postderef_qq` reader (`_children_before`), the second reader of #6743 there.
+- **#6742**: `_next_op` takes the next operator from a kept LEVEL of the run
+  (the operators of its highest precedence): one scan per precedence, where
+  there was one per operator.
+- **#213, the printer's half**: `CLForm` writes into one list of pieces, and
+  "does this form fit on the line" stops reading at the line's width.
+- **#7572**: the parser was 4 % of it.  Beside the printer, `gen_tree_val_form`
+  printed its whole operand at every level to look for a match in it
+  (`_holds_match_op` reads the form and remembers), and
+  `_blank_string_innards` split the unit's text into single characters.
+- **Not touched: the text itself** grows with the square of the depth, because
+  each level is indented (#213's other half, the owner's decision): 21 MB at
+  1,000 levels, 51 KB without the indentation.  It is what is left of the
+  memory exponents above and of most of the 7.4 s.

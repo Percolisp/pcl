@@ -14,6 +14,10 @@ not-supported.md → only then probe.*
 ## s557d (2027-01-01, Opus 5.6 agent) -- place-lowering step 1, the argument of a user call (#7072); generation v2-26225
 - **WHAT PLACE IS THIS EXPRESSION** (keywords: lvalue, alias, @_, argument, element, `p-fixed-cell`): ask `Pl::Place::of`, nobody else; how it is handed on is a cell of ExprToCL's `%PLACE_FORM` (kind x need) -> ir-spec "The place record", guard `place-one-answerer-01.t` (its counts are only lowered).
 
+## s557k (2027-01-01, Opus 5.6 agent) -- the transpiler's superlinear walks (#5661 #6742 #7572, #213's printer half); emission byte-identical, no generation bump
+- **the next operator PExpr reduces** (keywords: precedence, associativity, tie, `_next_op`, `_run_changed`): the rule is stated once, above `Pl::PExpr::_op_facts`; every splice of the run in that loop is reported to `_run_changed` -> `docs/scaling-review-s552.md` section 8.
+- **`Pl::CLForm` remembers nothing on a form** (its layout asks `_flat_within`, which stops at the line's width), so a form may still be changed after it was printed; the indentation (#213's other half) is the owner's -> the same.
+
 ## s557g (2027-01-01, Opus agent) -- DESIGN, not built: who reads the text of a literal (#8536)
 - **INTERPOLATION READERS** (keywords: `_interp_fixer`, rename, `interp_reads`, second scanner, s///e code): 69 readers, 54 with rules of their own; only the RENAME is silently wrong (it reads code as text: #9080 #9085). The list, `interp_uses` (names with places), the steps and the guard -> `docs/interp-readers-design-s557.md`; until step 1 lands no new arm goes into `_interp_fixer`.
 - **the wide "might this text name X" scans stay as they are**: a wrong yes only loses an optimization -> the same, 1b and section 4.

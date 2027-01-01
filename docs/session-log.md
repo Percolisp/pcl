@@ -9,6 +9,15 @@ Append new entries at the top. One section per session.
 Found and fixed on the way: `Foo::f($x, $x)` with a raw `$x` made two boxes and the second put the old value back.
 Bars: `place-cross` 4,823 -> 4,969 SAME (146 of its 170 moved cells; 24 more are STDERR-ONLY), no cell the other way; `places` 1,297 -> 1,299; sweep TOTAL passing 18,863; everyday 116 of 122; a call in a loop costs the same as on the base (median ratio 0.97, a loaded box).
 
+## Session s557k (Opus 5.6 agent, 2027-01-01) -- the transpiler's superlinear walks (#5661 #6742 #7572 #213); emission byte-identical
+
+- **#5661**: `_promote_captured` measured linear on main.  The `subs` cell's wall was `_effective_pkg` (46 % at 1,200 subs); it reads s552f's kept per-parent list now: k 1.36 -> 0.91, 1,200 subs 18.5 -> 7.8 s.
+- **#6742 step two**: the run's operators of the highest precedence are kept as a level and taken from one end; a scan per precedence, not per operator.  Proof beside the emission: the old selection run beside the new one at every reduction (50,658 reductions in 153 real files, 105,000 in generated runs, no difference).  600 operators 5.3 -> 1.3 s.
+- **#213, the printer's half** (added by the reviewing session's answer): one list of pieces, a flat reading bounded by the line's width; 60,000 random forms print equal.  600 operators 439 -> 84 MB.
+- **#7572**: SBCL was never reached: 500 levels needed over 3 GB in `pl2cl`.  Printer 71 %, parser 4 %.  Two more per-level readers fixed (`_holds_match_op`, `_blank_string_innards`).  1,000 levels: 7.4 s, 602 MB, and the program runs; 2,500 in an eval are refused tidily by the 64,000-char cap.
+- **Identity**: corpus-diff 111 files and its 6 shape files identical, silent drops 5 (unchanged); emission-ab 78 `lib` files; `pl2cl` of base and tree compared on 458 more, text, stderr and exit status: 340 CPAN `.pm` files (every `.pm` of 400 bytes to 200 KB in the trees kept under `s548` `s553` `s555` `s556`, one per content, the first 340 by md5), the 111 of `perl-tests/`, 2 files of operator runs and 5 corpus files under `PCL_OPT=none`.
+- Filed: #9100 (`f($c ? 1 : ($d ? 2 : (3)))` passes an array reference; found because the nested ternary printed `ARRAY(0x1)`).  Not run: ir-conform and the sweep, since the emission is identical.
+
 ## Session s557f (Opus 5.6 agent, 2027-01-01) -- design: one reader of a term (#7670); no fix
 
 `docs/term-reducer-design-s557.md`: 36 places read a term, a cast run, a block or an object slot in `Pl/PExpr.pm`, 10 of them silent on a shape they do not know.  perl's rules as 4,407 cells run beside perl:
