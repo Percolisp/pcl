@@ -2,6 +2,15 @@
 
 Append new entries at the top. One section per session.
 
+## Session s557c (Opus 5.6 agent, 2027-01-01) -- design: one function from an lvalue to a place (#7072); no fix
+
+`docs/place-lowering-design-s557.md`: 62 places decide what kind of lvalue a form is (40 compile time, 22 run time) and 52 of them let a shape they do not know
+through in silence.  As kinds x needs: 85 cells, 14 that nobody answers, 46 with two answerers or more.  The silent wrongs sit at the alias need (an argument,
+`foreach`, `map`, `grep`: 586 of the 925 silent cells of `place-cross`).  Six steps, one consumer at a time; the first is written as a brief, and its
+pure-move half was built as a prototype in scratch: the emission of 189 files is unchanged.
+Tables on `ca7e3c6dd`: `places` 1,303 of 1,405 (4 rows of #7095 FIXED), `place-cross` 4,966 of 6,126, the same 1,160 cells as s556p5.
+Six open tasks' reproducers equal perl today: #258 #967 #1492 #1922 #2638 #8140.
+
 ## Session s556k (Opus 5.6 agent, 2026-12-27) -- four small ones of draw round 1 (#8620 #8653 #8628 #8630)
 
 **#8620**, a backslashed delimiter inside a single-quoted body: a table of 120 lines (base wrong in 49 single-quoted ones, tree 0).  Five places answered the question on their own: the two `q` arms and the `'...'` arm of `quote_text`, `_unescape_sq` (the `s'''` replacement), and the re-wrapping of `qw` words as `'WORD'` without escaping (`qw(a\'b)` lost its backslash, `qw(a\\\\b)` one of two); `qx'...'` answered it not at all; `local @h{qw(...)}` read the raw text.  All ask `Pl::InterpScan::single_quoted_value` now.  Left: a pattern's, a substitution's and `s///e` code's escaped non-bracket delimiter (#8810).
