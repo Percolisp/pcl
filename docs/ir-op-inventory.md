@@ -13,9 +13,9 @@ family have no textual `defun` anywhere).  The semantics of each op are its
 docstring in `cl/pcl-runtime.lisp`; the family RULES are `docs/ir-spec.md` §10
 and are quoted below per family.
 
-* names exported: **792**
+* names exported: **808**
 * families: **19** with an ir-spec §10 rule, **36** without one
-* with a machine-readable `Contract:` tail: **76** of 792
+* with a machine-readable `Contract:` tail: **76** of 808
 * UNCLASSIFIED (no family rule matches): **18**
 
 The contract columns come from a final `Contract:` paragraph of the op's own
@@ -687,7 +687,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-esc` | macro | `(payload)` | insensitive | none | none | no | no | no | none |
 | `p-fact` | macro | `(licence form)` | insensitive | none | none | no | no | no | none |
 
-## magic-global (144)
+## magic-global (160)
 
 *No ir-spec §10 row.*  the magic globals themselves — ir-spec §8
 
@@ -731,24 +731,36 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `$[` | variable | `` | — | — | — | — | — | — | — |
 | `$]` | variable | `` | — | — | — | — | — | — | — |
 | `$^` | variable | `` | — | — | — | — | — | — | — |
+| `$^?` | variable | `` | — | — | — | — | — | — | — |
+| `$^[` | variable | `` | — | — | — | — | — | — | — |
+| `$^]` | variable | `` | — | — | — | — | — | — | — |
+| `$^_` | variable | `` | — | — | — | — | — | — | — |
 | `$^a` | variable | `` | — | — | — | — | — | — | — |
+| `$^b` | variable | `` | — | — | — | — | — | — | — |
 | `$^c` | variable | `` | — | — | — | — | — | — | — |
 | `$^d` | variable | `` | — | — | — | — | — | — | — |
 | `$^e` | variable | `` | — | — | — | — | — | — | — |
 | `$^f` | variable | `` | — | — | — | — | — | — | — |
+| `$^g` | variable | `` | — | — | — | — | — | — | — |
 | `$^h` | variable | `` | — | — | — | — | — | — | — |
 | `$^i` | variable | `` | — | — | — | — | — | — | — |
+| `$^j` | variable | `` | — | — | — | — | — | — | — |
+| `$^k` | variable | `` | — | — | — | — | — | — | — |
 | `$^l` | variable | `` | — | — | — | — | — | — | — |
 | `$^m` | variable | `` | — | — | — | — | — | — | — |
 | `$^n` | symbol-macro | `` | — | — | — | — | — | — | — |
 | `$^o` | variable | `` | — | — | — | — | — | — | — |
 | `$^p` | variable | `` | — | — | — | — | — | — | — |
+| `$^q` | variable | `` | — | — | — | — | — | — | — |
 | `$^r` | variable | `` | — | — | — | — | — | — | — |
 | `$^s` | variable | `` | — | — | — | — | — | — | — |
 | `$^t` | variable | `` | — | — | — | — | — | — | — |
+| `$^u` | variable | `` | — | — | — | — | — | — | — |
 | `$^v` | variable | `` | — | — | — | — | — | — | — |
 | `$^w` | variable | `` | — | — | — | — | — | — | — |
 | `$^x` | variable | `` | — | — | — | — | — | — | — |
+| `$^y` | variable | `` | — | — | — | — | — | — | — |
+| `$^z` | variable | `` | — | — | — | — | — | — | — |
 | `$_` | variable | `` | — | — | — | — | — | — | — |
 | `${^global_phase}` | variable | `` | — | — | — | — | — | — | — |
 | `${^match}` | symbol-macro | `` | — | — | — | — | — | — | — |
@@ -757,6 +769,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `${^taint}` | variable | `` | — | — | — | — | — | — | — |
 | `${^unicode}` | variable | `` | — | — | — | — | — | — | — |
 | `${^warning_bits}` | variable | `` | — | — | — | — | — | — | — |
+| `$}` | variable | `` | — | — | — | — | — | — | — |
 | `$~` | variable | `` | — | — | — | — | — | — | — |
 | `%!` | variable | `` | — | — | — | — | — | — | — |
 | `%$` | variable | `` | — | — | — | — | — | — | — |
@@ -781,6 +794,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `%_` | variable | `` | — | — | — | — | — | — | — |
 | `%_args` | name-only | `` | — | — | — | — | — | — | — |
 | `%p-scope-close` | function | `(fh)` | — | — | — | — | — | — | — |
+| `%}` | variable | `` | — | — | — | — | — | — | — |
 | `%~` | variable | `` | — | — | — | — | — | — | — |
 | `*p-errno-table*` | variable | `` | — | — | — | — | — | — | — |
 | `@!` | variable | `` | — | — | — | — | — | — | — |
@@ -804,6 +818,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `@^` | variable | `` | — | — | — | — | — | — | — |
 | `@_` | variable | `` | — | — | — | — | — | — | — |
 | `@{^capture}` | symbol-macro | `` | — | — | — | — | — | — | — |
+| `@}` | variable | `` | — | — | — | — | — | — | — |
 | `@~` | variable | `` | — | — | — | — | — | — | — |
 | `p-errno-string` | function | `nil` | — | — | — | — | — | — | — |
 | `|$"|` | variable | `` | — | — | — | — | — | — | — |
@@ -815,6 +830,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `|$;|` | variable | `` | — | — | — | — | — | — | — |
 | `|$\\|` | variable | `` | — | — | — | — | — | — | — |
 | `|$\||` | variable | `` | — | — | — | — | — | — | — |
+| `|$^\\|` | variable | `` | — | — | — | — | — | — | — |
 | `|$`|` | symbol-macro | `` | — | — | — | — | — | — | — |
 | `|%"|` | variable | `` | — | — | — | — | — | — | — |
 | `|%'|` | variable | `` | — | — | — | — | — | — | — |

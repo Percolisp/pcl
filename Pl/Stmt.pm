@@ -447,6 +447,7 @@ sub brace_names_plain {
            ? Pl::Parser2::brace_name_of($b) : undef;
     if ($bn) {
       push @out, Pl::PExpr::plain_name_token($bn->[2], $bn->[0]->content);
+      push @out, Pl::PExpr::_block_word_subscript($b)->[1] if $bn->[3];     # `local ${h{k}}'
       $i++;
       next;
     }

@@ -41,7 +41,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" if !-x $pl2cl;
 plan skip_all => "sbcl not found"  if !`which sbcl 2>/dev/null`;
 
-plan tests => 46;
+plan tests => 51;
 
 sub run_cl {
     my ($code) = @_;
@@ -165,6 +165,15 @@ E
   [QUOTEDE   => q`my $n = 4; sub F { my $s = 'x'; $s =~ s/x/q{$n} . $n/e; $s }`],
   [GAP       => q`my $foo = 's'; my %foo = (aap => 'hit'); sub F { "@{[ $foo {'aap'} ]} $foo" }`],
   [BRACEELEM => q`my @x = (1, 2); sub F { qq!@{[ ${x}[1], $#{x} ]}! }`],
+  # the name AND its subscript in the braces (#9270, Log::Report::Util)
+  [ELEMTEXT  => q`my @x = (7, 8); my %x = (k => 'K'); my $i = 1; sub F { "${x[1]}|${x[$i]}|${x{k}}|@{x[0,1]}|@{x{qw(k k)}}" }`],
+  [ELEMSUBST => q`my %to = ('>' => 'gt', '<' => 'lt'); sub F { my $s = 'a<b>'; $s =~ s/([<>])/\&${to{$1}};/g; $s }`],
+  [ELEMSUBE  => q`my %to = (q => 'Q'); sub F { my $s = 'q'; $s =~ s/q/${to{q}} . "${to{q}}"/e; $s }`],
+  [ELEMPAT   => q`my @x = ('a', 'b'); my $x = ['c', 'd']; sub F { join ',', map { /^${x[1]}$/ ? 1 : /^${$x}[1]$/ ? 2 : 0 } 'a' .. 'd' }`],
+  [ELEMHERE  => q`my @x = (7, 8); sub F { my $t = <<E; chomp $t; $t }
+<${x[1]}>
+E
+`],
   [SIGILQUOTE => q`my $n = 5; sub F { my $v = qq$v=\$n$; $v }`],
 );
 my @stayed = (

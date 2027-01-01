@@ -316,7 +316,7 @@ sub _preprocess_source {
   no warnings 'portable', 'overflow';
   # Convert perl's binary/octal float literals (0b10p-2, 010.1p0) to decimal before
   # PPI sees them: PPI doesn't know the 'p' exponent there and misparses 0b10p-2 as
-  # 0b10p - 2.  (A HEX float is one token to PPI: _canonical_spaced_symbols.)
+  # 0b10p - 2.  (A HEX float is one token to PPI: _decimal_hex_floats.)
   # Perl allows underscore separators anywhere in these literals.
   #
   # CRITICAL: only convert *numeric literals*, never text that merely looks like one
@@ -342,6 +342,8 @@ sub _preprocess_source {
   # because the string alternative is tried first at every position.
   my $str_re  = qr{'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"};
   my $skip_re = qr{$str_re|(?<![\$\\])#[^\n]*};
+  # Hex float whose point has no digit behind it, `0x1.p0': PPI ends the number there.
+  $src =~ s{($skip_re)|\b(0x[0-9a-f_]+)\.(?=p[+-]?\d)}{ $1 // $2 }gexi;
   # Binary float: 0b1.1p0, 0b10p-2
   $src =~ s{($skip_re)|0b([01_]+)(?:\.([01_]*))?[pP]([+-]?[\d_]+)}{
     if (defined $1) { $1 } else {

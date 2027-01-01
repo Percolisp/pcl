@@ -65,13 +65,21 @@ our %m = (q => 'r'); our %s = (x => 'sx'); print "r23 ", ${m{q}}, ${s{x}}, "\n";
 our @y = (5, 6, 7); our @q = (10, 20, 30); print "r24 ", ${y[1]}, " ", join(",", @{q[1,2]}), "\n";
 our %tr = (k => 'trk'); our %qq = (a => 'qqa'); print "r25 ", ${tr{k}}, ${ qq{a} }, "\n";
 sub g26 { my %m = (q => 'lex'); return ${m{q}} } $_ = "q"; print "r26 ", g26(), " ", (m{q} ? "match" : "no"), "\n";
+# r27-r32 (#9270): the same of a FILE lexical in a named sub -- the spelling is a use of the container
+{ package Q1; my @fa = (7, 8, 9); my %fh = (k => 'K', l => 'L'); my $i = 1; my $fa = [5, 6]; my $fh = { k => 'rk' };
+  sub g27 { ${fa[1]} . ${fh{k}} . ${fa[$i + 1]} } print "r27 ", g27(), "\n";
+  sub g28 { join ',', @{fa[0, 1]}, @{fh{qw(k l)}} } print "r28 ", g28(), "\n";
+  sub g29 { my @own = (1); sub h29 { ${fh{l}} . ${$fa}[1] . ${$fh}{k} . $#{fa} } h29() } print "r29 ", g29(), "\n";
+  sub g30 { ${fa[0]} = 'w'; "$fa[0]" } print "r30 ", g30(), " $fa[0]\n"; }
+{ my @fb = (3, 4); package Q2; sub g31 { ${fb[1]} } package main; print "r31 ", Q2::g31(), "\n"; }
+{ our %gl = (k => 'G'); sub r32 { local ${gl{k}} = 'L'; s32() } sub s32 { ${gl{k}} } print "r32 ", r32(), s32(), "\n"; }
 PERL
 
 # r23-r26 (#4102, s532e): a quote-like operator's NAME as the name of the
 # element -- PCL's PPI lexes the word after `${` / `@{` as a Word when a
 # subscript follows (docs/ppi-upstream-bugs.md §61), and the collapse above
 # takes it; `m{q}` outside a deref block is still a match (r26).
-my @labels = map { "r$_" } 1 .. 26;
+my @labels = map { "r$_" } 1 .. 32;
 plan tests => scalar(@labels);
 
 my ($fh, $pl) = tempfile(SUFFIX => '.pl', UNLINK => 1);

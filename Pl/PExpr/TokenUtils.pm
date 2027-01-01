@@ -1306,9 +1306,19 @@ sub text_reads {
     push @out, [$canon, $ev->{name_span},
                 grep { !($key{ $_->[0] }
                          && substr($text, $_->[0], $_->[1] - $_->[0]) =~ /^\s*-?[^\W\d]\w*\s*\z/) }
-                     Pl::InterpScan::code_spans($ev)];
+                     map { _whole_element($text, $_) } Pl::InterpScan::code_spans($ev)];
   }
   return \@out;
+}
+
+# The code span SP of TEXT, with the sigil and the braces around it when it is a
+# name with a subscript: `h{k}' alone is a call, in `"${h{k}}"' it is an element
+# of %h, and the reading of that is brace_name_of's (#9270).
+sub _whole_element {
+  my ($text, $sp) = @_;
+  my ($s, $e) = @$sp;
+  return $s >= 2 && substr($text, $s - 2, 2) =~ /\A[\$\@]\{/ && substr($text, $s, $e - $s) =~ /\A\s*[^\W\d]\w*\s*[\[\{]/
+       ? [$s - 2, $e + 1] : $sp;
 }
 
 # THE VARIABLES A LITERAL USES, EACH WITH ITS PLACE (#8536, docs/interp-readers-design-s557.md):

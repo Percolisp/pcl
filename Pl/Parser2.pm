@@ -6233,7 +6233,8 @@ sub _brace_name_refs {
 # The ONE reading of a brace NAME, per block: [ $word_token, $canon, $sigil ]
 # when the Block $b is the `{name}` of a code-level `${name}` / `@{name}` /
 # `%{name}` / `$#{name}` (or an all-digit `{1}`), else undef.  $sigil is the
-# spelling's own (`$` `@` `%` `$#`), $canon the variable it names.  Every
+# spelling's own (`$` `@` `%` `$#`), $canon the variable it names; a fourth
+# element is the subscript group inside the braces (`${h{k}}`, #9270).  Every
 # consumer asks this: the binder and the span renamer (through
 # _brace_name_refs), the region requalifier, and the `local` plan
 # (Pl::Stmt::brace_names_plain, s543l #5372 #5371: `local ${h}{k}` is
@@ -6244,6 +6245,13 @@ sub brace_name_of {
   my $sig = $prev->isa('PPI::Token::Cast') ? $prev->content
           : ($prev->isa('PPI::Token::Magic') && $prev->content eq '$#')
             ? '$#' : return undef;
+  # `${h{k}}` / `@{a[0, 1]}`: the subscript INSIDE the braces names the
+  # container too (#9270; the reading is the lowering's, #3864).
+  if ($sig eq '$' || $sig eq '@') {
+    my ($w, $group) = Pl::PExpr::word_subscript_of($b);
+    return $w->content =~ /::/ ? undef
+         : [ $w, ($group->start eq '[' ? '@' : '%') . $w->content, $sig, $group ] if $w;
+  }
   my @t = Pl::PExpr::_brace_name_tokens($b);
   # A Word, or an all-DIGIT Number (#5370, s543k: `${1}` is `$1`, never a
   # block -- the lowering's own predicate, PExpr::_block_sole_digits).

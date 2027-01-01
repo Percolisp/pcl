@@ -3259,25 +3259,33 @@ sub _block_caret_name {
 # is accepted as it is.  undef for anything else.
 sub _block_word_subscript {
   my $block = shift;
-  my @ch = _brace_name_tokens($block);
-  return undef unless @ch == 2 && ref($ch[0]) eq 'PPI::Token::Word';
-  my $w = $ch[0]->content();
-  return undef unless $w =~ /\A[A-Za-z_]\w*(?:::\w+)*\z/;
-  my $g = $ch[1];
-  my $r = ref $g;
-  # toke.c S_scan_ident excludes exactly one name: `${sub {...}}` is the deref of
-  # an anonymous sub (`strNE(dest, "sub")` for the `{` spelling only).
-  return undef if $w eq 'sub' && $r ne 'PPI::Structure::Constructor';
-  return undef unless ($r eq 'PPI::Structure::Block' && $g->start() eq '{')
-                   || ($r eq 'PPI::Structure::Constructor' && $g->start() eq '[')
-                   || $r eq 'PPI::Structure::Subscript';
-  if ($r ne 'PPI::Structure::Subscript') {
+  my ($w, $g) = word_subscript_of($block) or return undef;
+  if (ref $g ne 'PPI::Structure::Subscript') {
     bless $g, 'PPI::Structure::Subscript';
     for my $st ($g->children()) {
       bless $st, 'PPI::Statement::Expression' if ref($st) eq 'PPI::Statement';
     }
   }
-  return [$w, $g];
+  return [$w->content, $g];
+}
+
+# The reading alone, nothing re-classed: (the NAME's Word, the group), or ().
+# Parser2::brace_name_of asks it for the binder and the rename (#9270).
+sub word_subscript_of {
+  my $block = shift;
+  my @ch = _brace_name_tokens($block);
+  return () unless @ch == 2 && ref($ch[0]) eq 'PPI::Token::Word';
+  my $w = $ch[0]->content();
+  return () unless $w =~ /\A[A-Za-z_]\w*(?:::\w+)*\z/;
+  my $g = $ch[1];
+  my $r = ref $g;
+  # toke.c S_scan_ident excludes exactly one name: `${sub {...}}` is the deref of
+  # an anonymous sub (`strNE(dest, "sub")` for the `{` spelling only).
+  return () if $w eq 'sub' && $r ne 'PPI::Structure::Constructor';
+  return () unless ($r eq 'PPI::Structure::Block' && $g->start() eq '{')
+                || ($r eq 'PPI::Structure::Constructor' && $g->start() eq '[')
+                || $r eq 'PPI::Structure::Subscript';
+  return ($ch[0], $g);
 }
 
 sub _block_sole_bareword {

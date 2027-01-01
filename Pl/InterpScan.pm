@@ -501,7 +501,7 @@ sub _ev {
 # holds no literal; a bracket inside a quote, a pattern or a comment is no
 # bracket (#9084), so code that may hold one is read by PPI's tokenizer.  Where
 # PPI finds no close the count stands.
-my $LITERAL = qr{['"`/\#]|<<[~\w]|(?<![\$\@%&\w:>])(?:q[qrwx]?|[msy]|tr)(?![\w:])\s*+(?!=>|[\s,;)\]\}=]|\z)};
+my $LITERAL = qr{['"`/]|(?<!\$)\#|<<[~\w]|(?<![\$\@%&\w:>])(?:q[qrwx]?|[msy]|tr)(?![\w:])\s*+(?!=>|[\s,;)\]\}=]|\z)};
 sub _match_bracket {
   my ($text, $pos) = @_;
   my $open  = substr($text, $pos, 1);
@@ -532,6 +532,7 @@ sub _before { return $_[1] > 3 ? substr($_[0], $_[1] - 3, 3) : substr($_[0], 0, 
 # bracket goes with it: PPI reads `/' and a word by what is on their left.
 sub _lexed_close {
   my ($text, $pos, $close, $size) = @_;
+  local $_;                                 # (PPI::Tokenizer writes it)
   $size = length($text) - $pos if $size > length($text) - $pos;
   require Pl::VendorPPI;
   require PPI::Document;                     # (lazy: most units never come here)
