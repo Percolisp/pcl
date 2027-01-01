@@ -193,6 +193,10 @@ EOP
   [ scope   => 'my $q = 1; my $r = ${ my $q = 5; \$q }; ($q, $r)' ],
   [ scope   => '(${ no strict "refs"; \${"name"} }, eval { my $s = "name"; $$s } // "strict")' ],
   [ scope   => 'my @s = map { my $i = $_; sub { ${ my $j = $i * 2; \$j } } } 1, 2; map { $_->() } @s' ],
+  [ string  => 'my $w = "q"; "zqz" =~ /z${ 1; \$w }z/ ? 1 : 0' ],
+  [ scope   => 'my $t = "a"; "@{ my $t = q(b); [$t] }$t"' ],
+  [ scope   => 'my $k = 0; for my $i (1 .. 4) { my @z = @{ last if $i == 3; $k++; [1] } } $k' ],
+  [ scope   => 'my $e = sub { my @z = @{ return "early" if $_[0]; [1] }; "late" }; ($e->(1), $e->(0))' ],
   # ... and is a PLACE: it runs once, and the write goes where its value points
   [ place   => '$n = 0; ${ $n++; \$x } = 7; ($x, $n)' ],
   [ place   => '$n = 0; ${ $n++; \$x } .= "b"; ($x, $n)' ],

@@ -1507,6 +1507,7 @@ sub _compile_ref_text_form {
     return undef if !$doc;
     my @stmts = grep { !$_->isa('PPI::Token::Whitespace') } $doc->children;
     return undef if !@stmts || !$stmts[0]->can('children');
+    # (no clones: a cast's block is known by the cast before it)
     my @parts = grep { ref($_) ne 'PPI::Token::Whitespace' } $stmts[0]->children;
     return undef if !@parts;
     my $outer = $self->expr_o;
