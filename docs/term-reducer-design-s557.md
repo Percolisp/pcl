@@ -10,7 +10,7 @@ position, (d) is this word or scalar an object / handle / comparator / program, 
 
 ## 0. The answer in short
 
-- **35 askers, 9 of them silent** (an unknown shape becomes another reading and nothing is said).  Section 1.
+- **36 askers, 10 of them silent** (an unknown shape becomes another reading and nothing is said).  Section 1.
 - perl's four rules as 4,407 cells (every one a line perl compiles, each run): 2,975 equal, 1,016 loud, 148 silent of which **93 are this
   grammar's**.  **9 rules nobody answers, 9 answered two or more times.**  Section 2.
 - **The cluster does hold an ordinary silent wrong, and no task had it**: `$$r ** 2` gives undef (now #9070).  Nothing measured before could
@@ -46,6 +46,7 @@ position, (d) is this word or scalar an object / handle / comparator / program, 
 | B5 | the kv-slice predicates | 1325-1339 | `%` before one scalar or block | loud |
 | B6 | `_precollapse_dyn_glob_slots`, its run | 2928 | `*` then `$`... | loud |
 | B7 | `op_info`: a cast is an operator of precedence 90, and the prefix-run rule | 5032, 1957 | all; `**` (91) and `++` `--` (92) bind tighter | **S** (m) |
+| B10 | `Pl/ExprToCL.pm`: turns `cast (post++ x)` back into `post++ (cast x)` when it generates | 5077-5096 | one `$` `@` `%`; a second cast, `$#`, `&`, `*` stay wrong | **S** (m) |
 | B8 | the `&NAME(list)` and `& scalar (list)` arms | 3515, 3538 | one name; one scalar or one block | loud |
 | B9 | `_unary_operand_declined` | 2656 | declines what it does not know | loud |
 | | **(c) the block** | | | |
@@ -68,7 +69,7 @@ position, (d) is this word or scalar an object / handle / comparator / program, 
 | D11 | a block call `f { ... }`, its argument end | 4054-4066 | `,` `=>` `->` | **S** (m) |
 | D12 | `import PACKAGE` in `Pl/Parser.pm` | 2805 | two words | loud |
 
-Nine silent: A3 A5 B2 B7 D1 D2 D6 D7 D11.  Rows: 9 + 9 + 5 + 12 = 35.  Fifteen are inside the two giants: `handle_subcalls` is 1,483 long, `parse` 1,447.
+Ten silent: A3 A5 B2 B7 B10 D1 D2 D6 D7 D11.  Rows: 9 + 10 + 5 + 12 = 36.  B10 is why `$$r++` is right and `$$$r++` is not: it repairs one shape of B7's mistake after the parse.  Fifteen are inside the two giants: `handle_subcalls` is 1,483 long, `parse` 1,447.
 `word_class`, `_operand_extent`, `_listop_arg_ceiling` and `word_kind` already have one answerer each: they are asked below, not replaced.
 
 ## 2. The grammar as data
@@ -232,11 +233,11 @@ reference, once.  The lambda gives exactly that, since the deref is outside it.
 
 ## 5. The order
 
-Each step is two commits: (a) the move, with `corpus-diff` and `emission-ab lib/**/*.pm` IDENTICAL; (b) the change.  In step 1 (a) is empty.
+Each step is two commits: (a) the move, with `corpus-diff` and `emission-ab lib/**/*.pm` IDENTICAL; (b) the change.  In step 1 (a) is empty: the two lines depend on each other.
 
 | step | askers gone | lines | closes by construction | cells to equal | census rows |
 |---|---|---|---|---|---|
-| **1** the cast is part of the term | B7 | 1 | **#9070 (ordinary, silent)** #8202 #7571 | 39 | 0 |
+| **1** the cast is part of the term | B7 B10 | -20 | **#9070 (ordinary, silent)** #8202 #7571 | 39 | 0 |
 | **2** the end of a call's arguments | the ends of D1 D2 D11 | -22 | #8053 #6309 #3838, the ordinary loud `f { } OP` (no task of its own) | 190 | 0 |
 | **3** the cast run has one reader | B2 B3 B6 B8 | about -60 | #5700 #7781 #7521 #6601 | 156 | 0 |
 | **4** the block | C1 C2 | about -60 | #1952, #2096 first half, #938 member 2 | 184 | 7 |
@@ -246,19 +247,23 @@ Each step is two commits: (a) the move, with `corpus-diff` and `emission-ab lib/
 The line numbers of 3 to 6 are estimates from the spans of section 1.  Together: 13 open tasks of the cluster (1454 1877 1952 3838 5621 5622 5700 6309 6601 7521 7781 8053 8202) and half of 2096, and
 #9070 #7571 #8233 beside it.
 
-**Is a batch here worth it?**  Steps 1 and 2 are: they cost a day at most, they close the two ordinary holes, and both are already written.  Step 3 is half written.  Steps 4 to 6 close rare, loud things; their gain is that the
+**Is a batch here worth it?**  Steps 1 and 2 are: they are small, they close the two ordinary holes, and both are already written.  Step 3 is half written.  Steps 4 to 6 close rare, loud things; their gain is that the
 next hole cannot open, and step 6 is the one that could regress.  My recommendation: cut 1, 2 and 3 as ONE batch now; 4 and 5 as a second; decide 6 after the place design's step 1, which reads the same nodes.
 
 ### 5a. Step 1, as a brief
 
-1. `op_info`, line 5042: `prec => ($op->content eq '\\' ? 90 : 93)`.  The comment says why: perly.y 1638-1664, a cast and its `indirob` are a term.
-2. Guard rows, in a new small file: `$$r ** 2`, `${$r} ** 2`, `-$$r ** 2`, `2 ** -$$r`, `@$a ** 2`, `$#$a ** 2`, `&$c ** 3`, `$#{$a}++`, `$#$a--`, `$$$q++`, `${$$q}--`, `chomp $$$q`, `for ($$$q) { .= }`, `f($$$q)` with a writing callee.
+1. Delete `Pl/ExprToCL.pm` 5077-5096 (B10): the nesting it repairs no longer arises.
+2. `op_info`, line 5042: `prec => ($op->content eq '\\' ? 90 : 93)`.  The comment says why: perly.y 1638-1664, a cast and its `indirob` are a term.
+3. Guard rows, in a new small file: `$$r ** 2`, `${$r} ** 2`, `-$$r ** 2`, `!$$r ** 2`, `$$r ** 2 ** 0`, `@$a ** 2`, `$#$a ** 2`, `&$c ** 3`, `$#{$a}++`, `$#$a--`, `$$$q++`, `${$$q}--`, `chomp $$$q`, `for ($$$q) { .= }`, `f($$$q)` with a writing callee.
    All equal perl in the scratch tree and wrong on the base.
-3. Inverses, equal on both: `\$$r`, `\@$a`, `- -$$r`, `!$$r ** 2`, `++$$r`, `$$r--`, `$$h{k} ** 2`, `-e $$f`, `$$r ** 2 ** 0`, `~~$$r`.
-4. The "Left:" sentence of `ns-triple-deref` (`docs/not-supported.md`) loses #7571 in the same commit; `docs/ir-spec.md` needs nothing, no form is new.
-5. The seven tables become one table of `tools/closed-set/` (`term`), recorded on the base first, so every later step is measured by it.
+4. Inverses, equal on both: `\$$r`, `\@$a`, `- -$$r`, `2 ** -$$r`, `++$$r`, `$$r--`, `$$h{k} ** 2`, `-e $$r`, `~$$r`.
+5. The "Left:" sentence of `ns-triple-deref` (`docs/not-supported.md`) loses #7571 in the same commit; `docs/ir-spec.md` needs nothing, no form is new.
+6. The seven tables become one table of `tools/closed-set/` (`term`), recorded on the base first, so every later step is measured by it.
 
-Bar: `corpus-diff` shows LEG2ONE; generation bump and the three artifacts; the sweep.
+**What moves and is right**: `$$r++` now takes the lvalue path like `$$r += 1`.  So under strict refs `my $s = "x"; $$s++` dies as in perl (today it lives, in silence), and `${$_[0]}++` on a missing element works (today it dies with a Lisp backtrace).
+The cost is the strict check on that one form; not measured.
+
+Bar: `corpus-diff` shows `do.t`, `join.t` and `or.t`, one `++` / `--` through a reference each (`:strict-lv`, `p-aref-box`), and nothing else; generation bump and the three artifacts; the sweep.
 
 ### 5b. Step 2
 
@@ -299,7 +304,8 @@ Part 1 of the guard is the answers: a token run to `{kind, end}`, and a made-up 
 | `tree2` | + `&` in `_all_arrow_deref_casts`: one line | + 112 | 0 |
 | `tree3` | + `_call_args_end` in three places: 36 lines out, 14 in | + 190 (and 56 more where perl dies and PCL now dies with the same words) | 4, the breaking case of 5b |
 
-Emission over `perl-tests/*.t`, `lib/`, `everyday/` and the Rosetta programs that hold a cast: LEG2ALL
+Emission over `perl-tests/*.t`, `lib/`, `everyday/` and the Rosetta programs that hold a cast (582 files, 9.5 MB): **579 identical in all three trees**; the other three are those of step 1, the same in all three.  So
+steps 2 and 3 move nothing in the corpus.  With B10 deleted (`tree1b`) five files, those three among them, come out as with it.
 
 ## 6. What it does not close, and what is not measured
 
@@ -308,5 +314,5 @@ Emission over `perl-tests/*.t`, `lib/`, `everyday/` and the Rosetta programs tha
 - **Found and not filed** (rare): `${*GO}->add(3)` and `$g->**->$*->add(3)` lose the method's arguments in silence (8 cells).  The emission is right, `(p-method-call (p-cast-$ (p-make-typeglob ...)) "add" 3)`; the fault is at run time.
   `sort $c, 9` with a code reference as first ELEMENT takes it for the comparator (`%p-sort-classic`, decided at run time).
 - **Not measured**: speed of the compiler and of the generated code (steps 1 to 3 change no form that was right); the cell tables with `my` variables (they use globals, so the raw-slot paths are not crossed) or under `strict`; three chain steps and more; the cells
-  inside a string; the gate and the sweep on the prototypes; the reach counts are a text search, which misses a shape split over lines.
+  inside a string; the gate and the sweep on the prototypes, and no everyday run; the reach counts are a text search, which misses a shape split over lines.
 - **What would make it fail**: step 6 without the place design's node list beside it; a step that leaves its old asker as a fallback; a new word list in `_indirob`.
