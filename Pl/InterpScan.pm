@@ -126,36 +126,42 @@ my %KEYWORDS = map { $_ => 1 } qw(
   waitpid wantarray warn while write x xor y
 );
 
-# The single-punctuation magic scalars ($! $? $. ... $"), exactly
-# StringInterpolation.pm's set.  In regex mode ( ) | never reach this test
-# (vetoed at the reference start, as perl's scan_const does).
-my $PUNCT_MAGIC = '!?.@/\\&\'`+;,|:%=-<>()[]~"';
+# ── THE PUNCTUATION VARIABLES ────────────────────────────────────────────────
+# Which single character behind a sigil is a NAME, per kind of text (#2741 #5232
+# #7650 #8400): the one list, read from toke.c 5.40.3 and probed for every
+# character (docs/interp-scan.md "The punctuation variables").  S_scan_ident
+# takes any graphic ASCII character but `{'; S_scan_const says before which ones
+# the text is interrupted at all: a pattern's `$' before `(', `)' or `|' is the
+# anchor, and a `@' interpolates only before the few below.  (`$*' and `$#' are
+# fatal in perl; `"$*[1]"' and `"$#[1]"', elements of `@*' and `@#', are not.)
+# `$#X' is the last index of `@X' for the names of the third row.
+my $GRAPH = join '', grep { !/[\w\{]/ } map { chr } 0x21 .. 0x7E;
+my %PUNCT_NAME = (
+  '$'  => { text => $GRAPH,   pattern => $GRAPH =~ tr/()|//dr },
+  '@'  => { text => q{:$'+-}, pattern => q{:$'} },
+  '$#' => { text => '$:+-@',  pattern => '$:+-@' },
+);
+# The character behind `$^' that makes it a control variable (`$^W', `$^]'):
+# toke.c isCONTROLVAR.  Before anything else `$^' is a name of its own.
+my $CARET = qr/[A-Z\[\\\]^_?]/;
 
-# The punctuation names whose `[` starts a SUBSCRIPT of the punctuation ARRAY,
-# rather than ending the reference (task #451).  perl's rule is the one that
-# makes `$-[0]` and `$+[0]` element-of-@-/@+ — it is not special to those two,
-# and `@?`/`@!`/`@.` … subscript the same way.  Probed one character at a time
-# against perl 5.40.3: `@X = (11,22,33); print "$X[1]"` gives 22 for every
-# character below, in the string AND in code.
-#
-# `^` IS DELIBERATELY ABSENT, and it is the reason this is its own set rather
-# than a reference to Pl::Parser's %PUNCT_ARRAY_CHARS.  That set is about the
-# CL SYMBOL SPELLING (which characters can be emitted bare), and `@^` is a
-# perfectly good array; this one is about perl's SUBSCRIPT rule, and `"$^[1]"`
-# does NOT read as an element — `$^` is the format-top-of-page name and the
-# `[` after it is not a subscript (probed).  Two sets, two questions.
-#
-# The CL-unsafe punctuation names (`@,` `@;` `@|` `@'` `@"` …) were absent for
-# the reason task #449 recorded: they needed a pipe-quoted emission that did
-# not exist.  IT EXISTS SINCE s449s (`Pl::CLForm::needs_pipes` pipes a name
-# carrying a CL-unsafe character), so that reason is GONE — but the set is not
-# widened here, because this is the SUBSCRIPT question and it has its own
-# answer per character.  Measured s449s: `@, = (11,22,33); print "$,[1]"` is
-# 22 in perl and the literal `[1]` in PCL for `,`, `|`, `@` and `\` — four
-# silent wrongs, and the `\` one needs the escape rule thought through (this
-# scanner hides the character after a backslash from reference detection, while
-# perl consumes the `\` into the variable NAME first).  Task #653.
-my $PUNCT_ARRAY_SUBSCRIPT = '?!./~&%=<>';
+sub _punct_name {
+  my ($sigil, $c, $opt) = @_;
+  return $c ne '' && index($PUNCT_NAME{$sigil}{ $opt->{in_regex} ? 'pattern' : 'text' }, $c) >= 0;
+}
+
+# Does a name of the main package start at $at (`::x', or its old spelling `'x')?
+sub _main_name { return substr($_[0], $_[1], 3) =~ /\A(?:::|'[^\W\d])/ ? 1 : 0 }
+
+# The event of the punctuation variable whose name stands at $at, LEN long.  A
+# subscript behind it binds as behind any name (`$,[1]' is an element of `@,').
+sub _punct_event {
+  my ($text, $pos, $at, $len, $sigil, $opt) = @_;
+  my $ev = _ev(sigil => $sigil, form => 'magic', name => substr($text, $at, $len),
+               canon => undef, name_span => [$at, $at + $len], span => [$pos, $at + $len]);
+  _scan_chain($text, $ev, $opt, $sigil eq '@' ? 1 : undef) if $sigil ne '$#';
+  return $ev;
+}
 
 # ── THE IDENTIFIER-CHARACTER PREDICATE (task #5470) ──────────────────────────
 # Which characters continue a NAME depends on the unit's SOURCE regime, as in
@@ -356,11 +362,8 @@ sub scan_one {
       # "$ might be tail anchor": before ( ) | whitespace or at pattern end
       return undef if index("()| \r\n\t", $next) >= 0;
     } else {
-      # @ interpolates only before \w : ' { $ — and @' (perl-4 package
-      # separator) is not supported here, matching the rest of PCL
       my $idc = _idc();
-      return undef unless $next =~ /\A$idc/ || $next eq ':' || $next eq '{'
-        || $next eq '$';
+      return undef if $next !~ /\A(?:$idc|\{)/ && !_punct_name('@', $next, \%opt);
     }
   }
   return _scan_snail($text, $pos, \%opt) if $sigil eq '@';
@@ -493,10 +496,12 @@ sub _ev {
            postderef => undef };
 }
 
-# Find the matching close bracket for the open at $pos, counting ONLY that
-# bracket pair (StringInterpolation's rule; a quoted close inside miscounts
-# there and so miscounts here — divergence table).  Returns the index one
-# past the close, or 0 when unbalanced.
+# The close of the bracket at $pos, in the CODE of an interpolation: the index
+# one past it, or 0 when it has none.  Counting the pair answers for code that
+# holds no literal; a bracket inside a quote, a pattern or a comment is no
+# bracket (#9084), so code that may hold one is read by PPI's tokenizer.  Where
+# PPI finds no close the count stands.
+my $LITERAL = qr{['"`/\#]|<<[~\w]|(?<![\$\@%&\w:>])(?:q[qrwx]?|[msy]|tr)(?![\w:])\s*+(?!=>|[\s,;)\]\}=]|\z)};
 sub _match_bracket {
   my ($text, $pos) = @_;
   my $open  = substr($text, $pos, 1);
@@ -509,7 +514,41 @@ sub _match_bracket {
     $depth-- if $ch eq $close;
     $i++;
   }
-  return $depth == 0 ? $i : 0;
+  my $end  = $depth == 0 ? $i : 0;
+  my $code = substr($text, $pos, $i - $pos);
+  return $end if $code !~ $LITERAL
+              || $code =~ /\A\{\s*[^\w\s]\s*\}\z/ && substr($text, 0, $pos) =~ /[\$\@#]\z/;   # `${'}' is a name
+  $code =~ s/'[^'\\\[\]{}]*'|"[^"\\\[\]{}]*"/0/g;                             # a quote without a bracket
+  return $end if $code !~ $LITERAL;
+  return _lexed_close($text, $pos, $close) // $end;
+}
+
+# The same by PPI's tokenizer, which reads on only as far as it is asked; undef
+# when it finds no close.  What stands before the bracket goes with it: PPI reads
+# `/' and a word by what is on their left.
+sub _lexed_close {
+  my ($text, $pos, $close) = @_;
+  require Pl::VendorPPI;
+  require PPI::Document;                     # (lazy: most units never come here)
+  my ($lead) = substr($text, 0, $pos) =~ /(\$#|[\$\@])\z/ ? $1 : '$x';
+  my $src = $lead . substr($text, $pos);
+  my $lex = eval { PPI::Tokenizer->new(\$src, keep_line_endings => 1) } or return undef;
+  my ($at, $depth, $bodies) = (0, 0, 0);
+  while (my $t = eval { $lex->get_token }) {
+    my $c = $t->content;
+    $at += length $c;
+    if ($t->isa('PPI::Token::HereDoc')) { $bodies += 1 + $t->heredoc }
+    elsif ($bodies && $c =~ /\n/) {          # the lines of the bodies owed stand behind this newline
+      my $rest = substr($src, $at - length($c) + $+[0]);
+      $at += length $1 if $rest =~ /\A((?:[^\n]*\n){$bodies})/;
+      $bodies = 0;
+    }
+    next if !$t->isa('PPI::Token::Structure');
+    $depth++ if $c =~ /\A[\[{(]\z/;
+    next if $c !~ /\A[\]})]\z/ || --$depth;
+    return $c eq $close && substr($src, $at - 1, 1) eq $close ? $pos + $at - length $lead : undef;
+  }
+  return undef;
 }
 
 # ONE "read the NAME after a sigil and build its event" (#387 family 38 — the
@@ -522,11 +561,11 @@ sub _match_bracket {
 sub _name_event {
   my ($text, $pos, $start, $sigil, $deref) = @_;
   # `$::x`, `@::x`, `$$::x`: the main-package spelling; the source spelling is
-  # the name, and a bare `::` names nothing.
-  my $lead = substr($text, $start, 2) eq '::' ? '::' : '';
+  # the name, and a bare `::` names nothing.  `$'x` is its old spelling.
+  my $lead = substr($text, $start, 3) =~ /\A(::|'(?=[^\W\d]))/ ? $1 : '';
   my ($name, $name_end, $span_end) = _scan_name($text, $start + length $lead);
   return undef unless defined $name;
-  $name = $lead . $name;
+  $name = ($lead && '::') . $name;
   return _ev(sigil => $sigil,
              form  => ($deref ? 'deref' : _digits($name) ? 'magic' : 'plain'),
              name  => $name,
@@ -554,19 +593,20 @@ sub _cast_at {
 # run starts at $p: `$$r`, `$$$r`, `@$$r`, `$#$$r`, `$${r}`, `$${ EXPR }`,
 # `$$::r` (#7570: a run of any length; the scanner used to read `$$` of `$$$r`
 # as the pid).  The innermost scalar is the event's name; `casts` counts the
-# dereferences.  Undef when the `$` at $p is no cast (a bare `$$`: the pid), or
-# when the run ends in the pid itself (`$$$` + a blank).
+# dereferences.  Undef when the `$` at $p is no cast (a bare `$$`: the pid).
 sub _deref_event {
   my ($text, $pos, $p, $sigil, $opt, $max) = @_;
   my $casts = 1;
   return undef unless _cast_at($text, $p);
-  while (substr($text, $p + 1, 1) eq '$') {
+  my $pid;
+  while (!$pid && substr($text, $p + 1, 1) eq '$') {
     $p++;
-    $casts++;
-    return undef unless _cast_at($text, $p);
+    if (_cast_at($text, $p)) { $casts++ } else { $pid = 1 }
   }
   my $ev;
-  if (substr($text, $p + 1, 1) eq '{') {
+  if ($pid) {                                # `$$$ ', `@$$|': the deref of `$$' (#7650)
+    $ev = _ev(sigil => $sigil, form => 'expr', expr_span => [$p - 1, $p + 1], span => [$pos, $p + 1]);
+  } elsif (substr($text, $p + 1, 1) eq '{') {
     $ev = _scan_braced_dollar($text, $p, {}, 1) or return undef;
     # `$${^NAME}`, `$${+}`: a braced magic is read as code
     $ev->{form} = defined $ev->{canon} ? 'deref' : 'expr';
@@ -599,51 +639,19 @@ sub _scan_dollar {
   if ($next eq '$') {
     my $deref = _deref_event($text, $pos, $pos + 1, '$', $opt);
     return $deref if $deref;
-    # bare $$ = pid
-    my $ev = _ev(sigil => '$', form => 'magic', name => '$', canon => undef,
-                 name_span => [$pos + 1, $pos + 2], span => [$pos, $pos + 2]);
-    _scan_chain($text, $ev, $opt) if _arrow_next($text, $ev);
-    return $ev;
+    return _punct_event($text, $pos, $pos + 1, 1, '$', $opt);      # the pid
   }
 
-  # $^W caret magic (single uppercase letter; braced ${^NAME} is above)
-  if ($next eq '^') {
-    my $letter = substr($text, $pos + 2, 1);
-    return undef unless $letter =~ /^[A-Z]$/;
-    my $ev = _ev(sigil => '$', form => 'magic', name => '^' . $letter,
-                 canon => undef, name_span => [$pos + 1, $pos + 3],
-                 span => [$pos, $pos + 3]);
-    _scan_chain($text, $ev, $opt) if _arrow_next($text, $ev);
-    return $ev;
-  }
+  # $^W caret magic (braced ${^NAME} is above), or `$^' itself: `$^{k}' is %^'s
+  return _punct_event($text, $pos, $pos + 1, substr($text, $pos + 2, 1) =~ /\A$CARET/ ? 2 : 1, '$', $opt)
+    if $next eq '^';
 
-  return _scan_array_index($text, $pos, $opt) if $next eq '#';
+  if ($next eq '#') { my $last = _scan_array_index($text, $pos, $opt); return $last if $last }
 
-  # $::name — main-package spelling; the source spelling is the name
-  if ($next eq ':' && substr($text, $pos + 2, 1) eq ':') {
-    my $ev = _name_event($text, $pos, $pos + 1, '$') or return undef;  # bare $:: — literal
-    _scan_chain($text, $ev, $opt);
-    _scan_postderef($text, $ev, $opt);
-    return $ev;
-  }
+  return _punct_event($text, $pos, $pos + 1, 1, '$', $opt)
+    if _punct_name('$', $next, $opt) && !_main_name($text, $pos + 1);
 
-  # Single-punctuation magic; $+ / $- subscript as %+/%-/@+/@- elements
-  if ($next ne '' && index($PUNCT_MAGIC, $next) >= 0) {
-    my $ev = _ev(sigil => '$', form => 'magic', name => $next,
-                 canon => undef, name_span => [$pos + 1, $pos + 2],
-                 span => [$pos, $pos + 2]);
-    # `$+`/`$-` are %+/%-/@+/@- elements; the rest of the punctuation ARRAY
-    # family subscripts the same way (#451) — the set above says which.
-    # An EXPLICIT arrow is a different question and has a different answer
-    # (_arrow_next): it needs no punctuation array at all.
-    _scan_chain($text, $ev, $opt)
-      if $next eq '+' || $next eq '-'
-      || index($PUNCT_ARRAY_SUBSCRIPT, $next) >= 0
-      || _arrow_next($text, $ev);
-    return $ev;
-  }
-
-  # Plain $name — the workhorse
+  # Plain $name — the workhorse — and $::name
   my $ev = _name_event($text, $pos, $pos + 1, '$') or return undef;
   _scan_chain($text, $ev, $opt);
   _scan_postderef($text, $ev, $opt);
@@ -703,13 +711,6 @@ sub _scan_braced_dollar {
 sub _scan_array_index {
   my ($text, $pos, $opt) = @_;
   my $c2 = substr($text, $pos + 2, 1);
-  # $#- / $#+ — @- and @+ are the only magic ARRAYS, so this is the whole
-  # punctuation set (task #417: $#+ is the pattern's group count, $#- stops
-  # at the last participant).  StringInterpolation has always read them.
-  if ($c2 eq '-' || $c2 eq '+') {
-    return _ev(sigil => '$#', form => 'magic', name => $c2, canon => undef,
-               name_span => [$pos + 2, $pos + 3], span => [$pos, $pos + 3]);
-  }
   if ($c2 eq '{') {
     my ($name, $name_span, $after) = _braced_ident($text, $pos + 2);
     return undef unless $after;
@@ -734,7 +735,9 @@ sub _scan_array_index {
                expr_span => [$pos + 3, $after - 1],
                span => [$pos, $after]);
   }
-  return _deref_event($text, $pos, $pos + 2, '$#', $opt) if $c2 eq '$';
+  if ($c2 eq '$') { my $deref = _deref_event($text, $pos, $pos + 2, '$#', $opt); return $deref if $deref }
+  return _punct_event($text, $pos, $pos + 2, 1, '$#', $opt)
+    if _punct_name('$#', $c2, $opt) && !_main_name($text, $pos + 2);
   my ($name, $name_end, $span_end) = _scan_name($text, $pos + 2);
   return undef unless defined $name;
   return _ev(sigil => '$#', form => 'plain', name => $name,
@@ -780,48 +783,16 @@ sub _scan_snail {
 
   # @$name — elements of the array referenced by $name
   # ("@$r[0]" slices @$r, probed)
-  return _deref_event($text, $pos, $pos + 1, '@', $opt, 1) if $next eq '$';
+  if ($next eq '$') { my $deref = _deref_event($text, $pos, $pos + 1, '@', $opt, 1); return $deref if $deref }
 
-  # @- / @+ match-offset arrays — dq/heredoc only ("in regexp, neither @+
-  # nor @- are interpolated", toke.c scan_const; regex mode never gets here:
-  # the start rules vetoed non-\w already)
-  if ($next eq '-' || $next eq '+') {
-    my $ev = _ev(sigil => '@', form => 'magic', name => $next,
-                 canon => undef, name_span => [$pos + 1, $pos + 2],
-                 span => [$pos, $pos + 2]);
-    _scan_chain($text, $ev, $opt, 1);       # "@-[0]" is a slice (probed)
-    return $ev;
-  }
+  # `@$' before no name, `@:', and in text `@-' / `@+': the arrays of those names
+  return _punct_event($text, $pos, $pos + 1, 1, '@', $opt)
+    if _punct_name('@', $next, $opt) && !_main_name($text, $pos + 1);
 
   # @name — whole array, or a slice when a group follows
   my $ev = _name_event($text, $pos, $pos + 1, '@') or return undef;
   _scan_chain($text, $ev, $opt, 1);
   return $ev;
-}
-
-# Is the text right after this event's name an EXPLICIT arrow?
-#
-# THE ARROW SET IS NOT THE SUBSCRIPT SET, and the difference is the whole of
-# task #1846.  A BARE `[`/`{` after a magic name only subscripts when the
-# punctuation ARRAY/HASH exists ($-[0], $+{k}, …) — $PUNCT_ARRAY_SUBSCRIPT says
-# which, measured for #451.  An EXPLICIT `->` needs no such array: perl
-# continues into `->[` / `->{` after ANY scalar it interpolates, because by then
-# it is dereferencing the scalar's VALUE.  Probed character by character on
-# 5.40.3 (scratch table in task #1846): every name in $PUNCT_MAGIC plus `$^W`,
-# `$$`, `$0`, `$1` and `$_` takes `->{k}` and `->[0]`, and NONE takes `->meth`
-# — perl never calls a method inside a string, which is why this is a test for
-# the arrow only and `_scan_chain` still decides what may follow it.
-# A blank breaks it (`"$@ ->{k}"` is literal), which is automatic here: the
-# test starts at the name's end.
-#
-# The BRACED forms are deliberately not routed through this: `"${r}->{k}"`
-# leaves the arrow literal in perl, as `"${r}[0]"` does (probed; see
-# _scan_braced_dollar).  `$#name->[0]` DOES continue in perl — a divergence
-# left standing and filed as #1971, because the value it produces is a
-# symbolic deref of a NUMBER.
-sub _arrow_next {
-  my ($text, $ev) = @_;
-  return substr($text, $ev->{span}[1], 2) eq '->';
 }
 
 # ── Subscript chain ────────────────────────────────────────────────────────

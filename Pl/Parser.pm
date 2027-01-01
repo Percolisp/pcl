@@ -314,9 +314,9 @@ sub _preprocess_source {
   # that legitimately contains large hex literals (hexfp.t, sprintf.t). These
   # conversions are intentional and correct on 64-bit, so silence the noise.
   no warnings 'portable', 'overflow';
-  # Convert C99/Perl hex/binary/octal float literals (0x1.8p-1, 0b10p-2, 010.1p0)
-  # to decimal before PPI sees them. PPI doesn't understand the 'p' exponent marker
-  # and misparses 0x1.8p-1 as: 0x1 . p - 1 (hex-num, concat, bareword, minus, num).
+  # Convert perl's binary/octal float literals (0b10p-2, 010.1p0) to decimal before
+  # PPI sees them: PPI doesn't know the 'p' exponent there and misparses 0b10p-2 as
+  # 0b10p - 2.  (A HEX float is one token to PPI: _canonical_spaced_symbols.)
   # Perl allows underscore separators anywhere in these literals.
   #
   # CRITICAL: only convert *numeric literals*, never text that merely looks like one
@@ -342,18 +342,6 @@ sub _preprocess_source {
   # because the string alternative is tried first at every position.
   my $str_re  = qr{'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"};
   my $skip_re = qr{$str_re|(?<![\$\\])#[^\n]*};
-  # Hex float: 0x[hex_][.[hex_]]p[+-][decimal_]
-  $src =~ s{($skip_re)|0x([0-9a-fA-F_]*)\.?([0-9a-fA-F_]*)[pP]([+-]?[\d_]+)}{
-    if (defined $1) { $1 } else {
-      my ($int_str, $frac_str, $exp_str) = ($2, $3, $4);
-      $int_str  =~ s/_//g;
-      $frac_str =~ s/_//g;
-      $exp_str  =~ s/_//g;
-      my $mantissa = ($int_str ne '' ? hex($int_str) : 0);
-      $mantissa += hex($frac_str) / (16 ** length($frac_str)) if $frac_str ne '';
-      sprintf("%.17g", $mantissa * (2 ** $exp_str));
-    }
-  }gex;
   # Binary float: 0b1.1p0, 0b10p-2
   $src =~ s{($skip_re)|0b([01_]+)(?:\.([01_]*))?[pP]([+-]?[\d_]+)}{
     if (defined $1) { $1 } else {
@@ -378,44 +366,21 @@ sub _preprocess_source {
       sprintf("%.17g", $mantissa * (2 ** $exp_str));
     }
   }gex;
-  # Perl-4 `'` package separator in a SUB DECLARATION name: `sub x'y {…}`
-  # → `sub x::y {…}` (A'B == A::B, valid through the 5.40 oracle).  PPI
-  # cannot tokenize the tick form at all — `sub x'y { 1 }` reads as
-  # Word(sub) Word(x) Quote::Single("'y { 1 }\nx'"), destroying everything
-  # up to the next apostrophe — so this must be normalised before PPI.
-  # Deliberately narrow: only after `sub\s+`, so `don't`/`can't` in code,
-  # comments, regex or tr content are never touched; the $str_re
-  # alternative passes quoted strings through untouched.  Symbolic uses of
-  # tick names in STRINGS (`&{"x'y"}`) are normalised at runtime instead
-  # (%p-tick-package-seps).  Bareword calls `x'y()` stay unsupported.
-  # A LEADING tick names the main package: `sub 'Hello'_x` is main'Hello'_x,
-  # i.e. Hello::_x (perl 5.40.3; t/comp/parser.t:456, ppi-upstream-bugs §46).
-  $src =~ s{($skip_re)|\bsub(\s+)('[A-Za-z_]\w*(?:'[A-Za-z_]\w*)*|[A-Za-z_]\w*(?:'[A-Za-z_]\w*)+)}{
+  # Perl-4 `'` package separator in a SUB DECLARATION name whose first part is the
+  # name of a quote-like operator or of `x`: `sub x'y {…}` → `sub x::y {…}` (A'B ==
+  # A::B, valid through the 5.40 oracle).  PPI reads Word(sub) Word(x)
+  # Quote::Single("'y { 1 }\nx'") there, destroying everything up to the next
+  # apostrophe, so this must be normalised before PPI.  Every other such name is one
+  # Word to PPI (_canonical_spellings).  Symbolic uses of tick names in STRINGS
+  # (`&{"x'y"}`) are normalised at runtime (%p-tick-package-seps).  Bareword calls
+  # `x'y()` stay unsupported.
+  $src =~ s{($skip_re)|\bsub(\s+)((?:[msyx]|q[qrwx]?|tr)(?:'[A-Za-z_]\w*)+)}{
     if (defined $1) { $1 } else {
       my ($ws, $name) = ($2, $3);
-      $name =~ s/^'//;
       $name =~ s/'/::/g;
       "sub$ws$name";
     }
   }gex;
-  # Strip type annotations from foreach loop variables: `for my Dog $spot` → `for my $spot`.
-  # Perl allows `for my ClassName $var` but PPI can't parse the ClassName and stops,
-  # producing a broken AST. PCL ignores type constraints anyway, so just drop them.
-  $src =~ s/\b(for(?:each)?\s+(?:my|our))\s+[A-Za-z_]\w*(?:::[A-Za-z_]\w*)*\s+(\$)/$1 $2/g;
-  # `CORE::my`/`CORE::our`/`CORE::state`/`CORE::local` → drop the `CORE::`.  The
-  # prefix forces the core builtin meaning over a same-named user sub, but a
-  # declarator can NEVER be shadowed by a user sub (they are grammar keywords,
-  # not overridable functions), so `CORE::my` is exactly `my` in every context.
-  # It MUST be normalised at the source level rather than on the PPI tree: PPI
-  # does not recognise the CORE::-prefixed declarator and mis-structures the
-  # enclosing construct (`for CORE::my $v (@l) {…}` yields a `for` compound with
-  # NO list/block child — the loop is lost).  The leading $str_re alternative
-  # passes quoted strings through untouched, so the identical text inside a
-  # string literal is never rewritten.  The negative lookbehind keeps a package
-  # variable like `$CORE::my` intact (only a bare declarator word is a target),
-  # and the lookahead requires the declarator context (whitespace then a sigil
-  # or `(`), so only an actual `CORE::my $x` / `CORE::our (@a)` form is rewritten.
-  $src =~ s/($skip_re)|(?<![\w\$\@\%:])CORE::(my|our|state|local)\b(?=\s*[\$\@\%\(])/ defined $1 ? $1 : $2 /ge;
   return $src;
 }
 
@@ -464,8 +429,12 @@ sub _elide_format_declarations {
 #
 # The mirror (#9140): PPI reads `&MASK` in `$x &MASK` as the call, perl, behind a
 # value, as the operator `&` and the word.
+#
+# And a HEX FLOAT (`0x1.8p-1`, #9083), one Number token to PPI but for an
+# underscore in its exponent: the compiler's spelling is the decimal one.
 sub _canonical_spaced_symbols {
   my ($doc, $src) = @_;
+  _decimal_hex_floats($doc) if !defined $src || $src =~ /0x[0-9a-f_]*\.?[0-9a-f_]*p/i;
   return if defined $src && $src !~ /\$[ \t]|[\$\@%]\{|(?<!&)&\s|[\w\)\]\}'"+-]\s*&[\w:]/;   # the source names none
   my $syms = $doc->find(sub {
     ($_[1]->isa('PPI::Token::Symbol') || $_[1]->isa('PPI::Token::Magic'))
@@ -504,6 +473,28 @@ sub _builtin_arity {
   my ($word) = @_;
   state $arity = Pl::PExpr::Config->new->known_no_of_params;
   return $arity->{ $word->content };
+}
+
+sub _decimal_hex_floats {
+  my ($doc) = @_;
+  # the mantissa may be wider than 32 bits, which warns of our own hex()
+  no warnings 'portable', 'overflow';
+  for my $tok (@{ $doc->find('PPI::Token::Number') || [] }) {
+    my $c = $tok->content;
+    next if $c !~ /^-?0x[0-9a-f_]*\.?[0-9a-f_]*p/i;
+    my $more = $tok->next_sibling;
+    if ($more && $more->isa('PPI::Token::Word') && $more->content =~ /^_[\d_]*\z/) {
+      $c .= $more->content;
+      $more->delete;
+    }
+    (my $n = $c) =~ tr/_//d;
+    my ($sign, $int, $frac, $exp) = $n =~ /^(-?)0x([0-9a-f]*)\.?([0-9a-f]*)p([+-]?\d+)\z/i or next;
+    my $mantissa = $int ne '' ? hex($int) : 0;
+    $mantissa += hex($frac) / (16 ** length($frac)) if $frac ne '';
+    $tok->{pcl_spelled} = $c;                 # (as above)
+    $tok->set_content($sign . sprintf('%.17g', $mantissa * (2 ** $exp)));
+  }
+  return;
 }
 
 # Does perl expect a TERM at the operator token TOK, so that it is a sigil there?
@@ -557,9 +548,42 @@ sub _operand_of_one {
 # ONLY: names PPI tokenizes as something else (`$ x` → Operator, `$ s` →
 # a swallowed substitution) are unsalvageable-torture territory and stay
 # unsupported, as does `foreach my $ i` (PPI fails the whole parse).
-sub _fix_spaced_sigils {
-  my ($doc) = @_;
+#
+# The other spellings PPI reads as tokens of their own but builds a wrong
+# statement around, or the compiler knows by another name (#9083; a regex over
+# the raw source rewrote the text of literals with them):
+#   * `CORE::my` / `our` / `state` / `local` before a variable is the declarator
+#     itself (no user sub can shadow one); `for CORE::my $v (@l)` is else a loop
+#     without list and block;
+#   * the type of a loop variable, `for my Dog $x (...)`, says nothing here;
+#   * the old package separator in a declared name: `sub a'b` is a::b, and a
+#     LEADING one names main (`sub 'Hello'_x` is Hello::_x, §46).
+sub _canonical_spellings {
+  my ($doc, $src) = @_;
   my $changed = 0;
+  my $words = $src =~ /\bCORE::(?:my|our|state|local)\b|\bsub\s+\w*'|\bfor(?:each)?\s+(?:my|our)\s+[A-Za-z_]/
+            ? $doc->find('PPI::Token::Word') || [] : [];
+  for my $w (@$words) {
+    my $c = $w->content;
+    next if $c !~ /^(?:CORE::|my\z|our\z)|'/;
+    my ($new, $next) = ($c, _next_significant($w));
+    if ($c =~ /^CORE::(?:my|our|state|local)\z/) {
+      $new = substr($c, 6) if $next && $next->content =~ /^[\$\@%(]/;
+    } elsif ($c =~ /^(?:my|our)\z/) {
+      my $for = $w->sprevious_sibling;
+      my $var = $next && $next->isa('PPI::Token::Word') ? _next_significant($next) : undef;
+      next if !$var || $var->content !~ /^\$/ || $next->content !~ /^[A-Za-z_]\w*(?:::\w+)*\z/
+           || !$for || !$for->isa('PPI::Token::Word') || $for->content !~ /^for(?:each)?\z/;
+      $next->set_content('');
+      $changed = 1;
+    } elsif ($c =~ /'/) {
+      my $sub = $w->sprevious_sibling;
+      $new = $c =~ s/^'//r =~ s/'/::/gr if $sub && $sub->isa('PPI::Token::Word') && $sub->content eq 'sub';
+    }
+    next if $new eq $c;
+    $w->set_content($new);
+    $changed = 1;
+  }
   for my $tok (@{ $doc->find('PPI::Token::Cast') || [] }) {
     my $sig = $tok->content;
     next unless $sig eq '$' || $sig eq '@' || $sig eq '%';
@@ -572,6 +596,13 @@ sub _fix_spaced_sigils {
     $changed = 1;
   }
   return $changed;
+}
+
+# The token behind TOK that is no space or comment, in the whole document.
+sub _next_significant {
+  my ($tok) = @_;
+  while ($tok = $tok->next_token) { return $tok if $tok->significant }
+  return undef;
 }
 
 # A LOOP STATEMENT MODIFIER IS ITS BLOCK LOOP (s494p, task #2098 member 3).
@@ -970,6 +1001,11 @@ sub _ppi_parse {
   # eval sits in, so an unowned __SUB__ there is not "outside any sub".
   my $in_eval = delete $opt{in_eval};
   my $doc = _ppi_new($src, %opt);
+  # read again at once: the statements around these tokens were built wrong
+  if ($doc && _canonical_spellings($doc, $src)) {
+    my $redo = _ppi_new($doc->serialize, %opt);
+    $doc = $redo if $redo;
+  }
   # _extract_prototype_attributes must run BEFORE _desugar_anon_signatures:
   # it strips the `:prototype(...)` attribute (and wraps anon subs), and the
   # signature desugar then finds the now-attribute-free `sub` it spliced in
@@ -979,8 +1015,7 @@ sub _ppi_parse {
   # so a `__SUB__` in a parameter DEFAULT (`sub ($k, $r = __SUB__->($k-1))`)
   # is not a Word — and therefore invisible — before that pass.  A NAMED sub's
   # signature is already a Structure, so it never depended on the order.
-  if ($doc && (_fix_spaced_sigils($doc)
-               | _brace_glob_slot_symbol($doc)
+  if ($doc && (_brace_glob_slot_symbol($doc)
                | $self->_extract_prototype_attributes($doc)
                | $self->_desugar_anon_signatures($doc)
                | _rewrite_current_sub($doc, $in_eval)

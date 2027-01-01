@@ -1478,7 +1478,11 @@ sub _interp_ref_form {
     return "\$$ev->{name}";
   }
   my $at = [$node, sub { Pl::PExpr::TokenUtils::text_lines_down($node, 0, $pattern, Pl::InterpScan::ref_at($ev)) }];
-  my $form = $self->_compile_ref_text_form($src, $list, $at);
+  # A punctuation name is a token here as in a string: in code PPI ends or
+  # never ends some of them (`$}', `@$', `@:').
+  my $tok = $ev->{form} eq 'magic' && !@{ $ev->{chain} } && !$ev->{postderef} && $src =~ /^(?:\$\#?|\@)[^\w\{]/
+          ? ($ev->{sigil} eq '$#' ? 'PPI::Token::ArrayIndex' : 'PPI::Token::Magic')->new($src) : undef;
+  my $form = $self->_compile_ref_text_form($src, $list, $at, $tok);
   # rule 12: a reference this consumer cannot lower would silently land in
   # the pattern as literal text — a wrong VALUE the match then consumes.
   die "PCL: cannot compile interpolated regex reference '$src'\n"
@@ -1490,24 +1494,26 @@ sub _interp_ref_form {
 # Compile one fragment of Perl source (an interpolated reference) to a CLForm
 # through the ordinary expression pipeline — the same move
 # _gen_interp_replacement and StringInterpolation::_parse_postfix_deref make
-# when a reference is easier to re-parse than to re-implement.  $list forces
-# LIST context first (a slice in scalar context would reduce to its last
-# element instead of joining — gen_string_concat's rule).  Returns undef when
+# when a reference is easier to re-parse than to re-implement.  The whole tree
+# is given its contexts, as the statement around a string does for the blocks in
+# it (#6639: `join(',', qw(a b))` in a pattern's block had read the list as a
+# comma operator); $list is the joined reference's own.  Returns undef when
 # PPI/PExpr cannot read the fragment.  AT is the fragment's place.  The parts
-# are the document's own, never clones: a clone has no place.
+# are the document's own, never clones: a clone has no place.  $tok: the
+# reference is this one token.
 sub _compile_ref_text_form {
-  my ($self, $src, $list, $at) = @_;
+  my ($self, $src, $list, $at, $tok) = @_;
   my $form = eval {
     require PPI::Document;
     require Pl::PExpr;
     # Lazy: this file is loaded FROM Pl::Parser, so a compile-time
     # `use` would be circular; a runtime require is a %INC lookup once loaded.
     require Pl::Parser;
-    my $doc = Pl::Parser::fragment_doc($src, at => $at);
+    my $doc = Pl::Parser::fragment_doc($tok ? '' : $src, at => $at);
     return undef if !$doc;
     my @stmts = grep { !$_->isa('PPI::Token::Whitespace') } $doc->children;
-    return undef if !@stmts || !$stmts[0]->can('children');
-    my @parts = grep { ref($_) ne 'PPI::Token::Whitespace' } $stmts[0]->children;
+    return undef if !$tok && (!@stmts || !$stmts[0]->can('children'));
+    my @parts = $tok || grep { ref($_) ne 'PPI::Token::Whitespace' } $stmts[0]->children;
     return undef if !@parts;
     my $outer = $self->expr_o;
     my $expr_o = Pl::PExpr->new(
@@ -1518,7 +1524,7 @@ sub _compile_ref_text_form {
     );
     my $id = $expr_o->parse_expr_to_tree(\@parts);
     return undef if !defined $id;
-    $expr_o->set_node_context($id, LIST_CTX) if $list;
+    $expr_o->annotate_contexts($id, $list ? LIST_CTX : SCALAR_CTX);
     my $gen = Pl::ExprToCL->new(
       expr_o       => $expr_o,
       environment  => $self->environment,
@@ -7542,6 +7548,7 @@ sub _gen_interp_replacement {
       (($outer && $outer->has_parser) ? (parser => $outer->parser) : ()),
     );
     my $id = $expr_o->str_interpol->parse_interpolated_string($expr_o, $fake, $site);
+    $expr_o->annotate_contexts($id);          # (a code block's own calls: #6639)
     my $gen = Pl::ExprToCL->new(
       expr_o       => $expr_o,
       environment  => $self->environment,

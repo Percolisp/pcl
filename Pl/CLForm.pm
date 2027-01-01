@@ -101,13 +101,14 @@ sub ctx_bind {
 # reach are punctuation variables — which carry no letters, so bare and quoted
 # would read as the same symbol even if one existed.  `:` is deliberately NOT
 # in the set: it is the package marker, `cl_whole_sym` already owns it, and
-# `cl_sym`'s callers pass qualified names it must not swallow.
+# `cl_sym`'s callers pass qualified names it must not swallow.  The array `@:`
+# and the hash `%:`, whose whole name it is, are no qualified names (#7650).
 my $CL_UNSAFE = qr/[,;|'"`#()\\\s]/;
 
 sub needs_pipes {
   my ($name) = @_;
   return 0 if !defined $name;
-  return 1 if $name =~ /[^\x00-\x7F]/;
+  return 1 if $name =~ /[^\x00-\x7F]|\A[\@%]:\z/;
   return $name =~ $CL_UNSAFE ? 1 : 0;
 }
 

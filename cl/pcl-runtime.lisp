@@ -357,7 +357,9 @@
    #:|@]| #:|@`| #:|@\|| #:|@\\|
    #:|%"| #:|%$| #:|%%| #:|%&| #:|%'| #:|%(| #:|%)| #:|%*| #:|%,| #:|%.| #:|%/|
    #:|%:| #:|%;| #:|%<| #:|%=| #:|%>| #:|%?| #:|%@| #:|%[| #:|%]| #:|%^| #:|%`|
-   #:|%\|| #:|%~| #:|%\\|
+   #:|%\|| #:|%~| #:|%\\| #:|%}| #:|@}|
+   ;; the scalars perl names but gives no meaning (#7650)
+   #:|$}| #:|$^B| #:|$^G| #:|$^J| #:|$^K| #:|$^Q| #:|$^U| #:|$^Y| #:|$^Z| #:|$^[| #:|$^]| #:|$^_| #:|$^?| #:|$^\\|
    #:|@{^CAPTURE}|
    ;; The COMPUTED magics' canonical boxes and the errno hash (#561): $! and
    ;; $^E are read through an ACCESSOR by ordinary emission, so their glob
@@ -3167,6 +3169,7 @@
 (defvar |@`| (make-array 0 :adjustable t :fill-pointer 0))
 (defvar |@\|| (make-array 0 :adjustable t :fill-pointer 0))
 (defvar |@\\| (make-array 0 :adjustable t :fill-pointer 0))
+(defvar |@}| (make-array 0 :adjustable t :fill-pointer 0))
 ;; The punctuation HASHES, the same family and the same rule (#506): `$$ {EXPR}`
 ;; with a SPACE is an element of `%$` (perl's own adjacency rule — without the
 ;; space it is the double deref `${${EXPR}}`), and reading one killed the file
@@ -3199,6 +3202,7 @@
 (defvar |%\|| (make-hash-table :test 'equal))
 (defvar |%~| (make-hash-table :test 'equal))
 (defvar |%\\| (make-hash-table :test 'equal))
+(defvar |%}| (make-hash-table :test 'equal))
 ;; @{^CAPTURE} is a symbol macro over *p-mv-capture*, built on demand -- see
 ;; THE DERIVED MATCH VARIABLES above, where its contract is written down.
 
@@ -5304,6 +5308,24 @@
 ;;; undef, which is what perl reads before the first code block (task #565).
 (defvar |$^R| (make-p-box *p-undef*) "Result of last successful (?{...}) regex code block")
 (defvar |$^| (make-p-box "STDOUT_TOP") "FORMAT_TOP_NAME - top-of-page format name (defaults to <handle>_TOP, like Perl)")
+;; The SCALARS with a punctuation or caret name and no meaning (#7650), the
+;; twins of the arrays and hashes of #506 and owned for the same reason: an
+;; interpolating literal reads them (`"a$}b"`), and a read nobody declared is a
+;; dead file.  (`$#` and `$*` are a compile error in perl.)
+(defvar |$}| (make-p-box *p-undef*))
+(defvar |$^B| (make-p-box *p-undef*))
+(defvar |$^G| (make-p-box *p-undef*))
+(defvar |$^J| (make-p-box *p-undef*))
+(defvar |$^K| (make-p-box *p-undef*))
+(defvar |$^Q| (make-p-box *p-undef*))
+(defvar |$^U| (make-p-box *p-undef*))
+(defvar |$^Y| (make-p-box *p-undef*))
+(defvar |$^Z| (make-p-box *p-undef*))
+(defvar |$^[| (make-p-box *p-undef*))
+(defvar |$^]| (make-p-box *p-undef*))
+(defvar |$^_| (make-p-box *p-undef*))
+(defvar |$^?| (make-p-box *p-undef*))
+(defvar |$^\\| (make-p-box *p-undef*))
 ;; Signal names and numbers, in Perl's own order (Config's sig_name/sig_num on
 ;; Linux/glibc).  ONE table serves every consumer: the pre-populated %SIG keys
 ;; below, kill()'s name designators (%p-resolve-signal) and the %SIG delivery

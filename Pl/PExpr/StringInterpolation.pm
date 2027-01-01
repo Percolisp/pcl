@@ -706,16 +706,8 @@ sub _parse_postfix_deref {
   my $what = $1;
   my $end  = pos($content);
   if ($what eq '@[' || $what eq '@{') {
-    my ($open, $close) = $what eq '@[' ? ('[', ']') : ('{', '}');
-    my ($depth, $i) = (1, $end);
-    while ($i < length($content) && $depth > 0) {
-      my $ch = substr($content, $i, 1);
-      $depth++ if $ch eq $open;
-      $depth-- if $ch eq $close;
-      $i++;
-    }
-    return (undef, $arrow_pos) if $depth;      # unbalanced: stay literal
-    $end = $i;
+    $end = Pl::InterpScan::_match_bracket($content, $end - 1);
+    return (undef, $arrow_pos) if !$end;       # unbalanced: stay literal
   }
   my $expr_text = substr($content, $expr_start, $end - $expr_start);
   # Lazy: this file is loaded FROM Pl::Parser, so a compile-time

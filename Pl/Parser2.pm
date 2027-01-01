@@ -4862,8 +4862,18 @@ sub _interp_renamed {
     $t->line_number // '?', $canon, substr($unread, 0, 60))
     if defined $unread && index($unread, substr($canon, 1)) >= 0;
   my @mine = sort { $b->[0] <=> $a->[0] } grep { $_->[2] eq $canon } @$uses or return undef;
-  substr($src, $_->[0], $_->[1]) = $newbare for @mine;          # (right to left: the places hold)
+  substr($src, $_->[0], $_->[1]) = _delimited_name($t, $_->[0], $newbare) for @mine;   # (right to left: the places hold)
   return $src;
+}
+
+# NAME as it is written at place AT of token T: in a section that `:' delimits,
+# the colons of a package name are escaped, and go when the literal is read
+# (InterpScan::undelimit; #9123: `m:^$main::r:' ended at the package name).
+sub _delimited_name {
+  my ($t, $at, $name) = @_;
+  return $name if index($name, ':') < 0;
+  my ($sec) = grep { $at >= $_->{position} && $at < $_->{position} + $_->{size} } @{ $t->{sections} || [] };
+  return $sec && substr($t->content, $sec->{position} - 1, 1) eq ':' ? $name =~ s/:/\\:/gr : $name;
 }
 
 # Write the source back: a here-doc's body line by line as it was cut.
