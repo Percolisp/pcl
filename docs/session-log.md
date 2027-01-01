@@ -2,6 +2,38 @@
 
 Append new entries at the top. One section per session.
 
+## Session s557w (Opus 5.6 agent, 2027-01-01) -- the rows leg: open tasks whose reproducer equals perl, read again; no compiler change
+
+Every task below was probed in the shapes its text and its BAR name, perl beside PCL, on a62f1aced (v2-26260) and again on f4652d1be (v2-26300).  A task whose every shape is right is `DONE`; one with a shape left has a new subject that says only that shape.
+Where the fixing batch is a range, the reproducer was run on the MAIN-READY trees -99, -115, -130, ... and not hunted further.
+
+| task | programs | verdict | what fixed it / what is left |
+|---|---|---|---|
+| #258 #444 #2014 #2573 #3943 | 9 8 9 6 10 | DONE | before -99 |
+| #671 | 9 | DONE | s527e |
+| #1922 | 13 | DONE | #3063 (s515a), #1457 (s556l); its eleven companion rows left or were re-keyed |
+| #3060 | 10 | DONE | #2636 (s517b); the "exact refinement" is a speed idea |
+| #1596 | 6 | DONE | between -115 and -130 |
+| #6628 #6629 | 5 5 | DONE | between -145 and -160; between -160 and -175 |
+| #5580 #7623 | 5 5 | DONE | s555m |
+| #5400 #5814 #7443 | 8 5 5 | DONE | s556s1 |
+| #693 #3698 | 7 10 | DONE | s557a (#8810) |
+| #967 | 12 | open | the value is right; an operator that writes that value (`(substr(...) = V) =~ s///`) is not |
+| #1492 | 10 | open | `(local @b = LIST) = ...` |
+| #2638 | 10 | open | one FETCH fewer on a tied hash |
+| #8140 | 11 | open | such a slice beside other targets; a two-statement block |
+| #575 | 8 | open | a backslash pair in a `${ }` block of a `"` string (silent) |
+| #3325 | 8 | open | `map({ } -f $f)` with parentheses |
+| #1436 | 25 | open | the same words under `use strict "subs"` |
+| #495 | 13 | open | a computed import under strict; `use subs "open"` |
+| #7264 | 5 | open | a `*` slot that is not the first |
+| #7095 | 5 | open | chop, undef, the memory handle; open and sysopen are right (s556s1) |
+| #396 | 3 | open | no duplicate of #1922 |
+
+New: #9270 (SILENT, ordinary: `"${h{KEY}}"` of a file lexical in a named sub reads empty), #9271 #9272 #9273 #9274 (rare).
+
+Read on the way: a task whose own reproducer is right can still stop the file that is keyed on it, at ANOTHER thing -- Algorithm-CheckDigits goes on to `new $module(...)`, Exporter-Handy to #6710, Bio-ConnectDots Parser.t to #9274, postfixderef.t to the strict spelling of #1436.  The file was run before its row was moved.
+
 ## Session s557q (Opus 5.6 agent, 2027-01-01) -- a parenthesised scalar as the arm of a nested ternary (#9100); generation v2-26260
 
 `f($x ? 1 : ($y ? 2 : (3)))` passed ARRAY(0x1).  The node reading (`_list_operand_is_scalar`) called the inner ternary one scalar; its arm `(3)` is lowered to `(vector 3)` in list context, and the outer `(vector ...)` held it.

@@ -10,7 +10,7 @@ NS:ns-lvalue-subs	name=^lvsub$	PLACE	59
 #1206	name=^slice$;shape=^chain$	CONTEXT	1
 #7097	shape=^chomp_as$	PLACE	3
 #7096	name=^(substr|vec)$;shape=^local$	LOCAL	2
-# (11 -> 7: open and sysopen of a substr / vec write it, FIXEDBY; s557w)
+# (11 -> 7: open and sysopen of a substr / vec write it, s556s1, MAIN-READY-199; s557w)
 #7095	name=^(substr|vec)$	PLACE	7
 #7098	name=^(nested|mysite)$;shape=^(chop|trans)$	RUNTIME	4
 #7099	name=^slice$;shape=^tie$	TIE	1
