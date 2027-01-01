@@ -148,7 +148,7 @@
    #:unbox #:ensure-boxed #:p-copy-scalar-arg
    #:box-set #:box-nv #:box-sv  ; lazy caching accessors
    #:to-string #:to-number
-   #:%pcl-to-number-strict #:%pcl-to-string-strict #:%pcl-dualvar-p
+   #:%p-viv-ready #:%pcl-to-number-strict #:%pcl-to-string-strict #:%pcl-dualvar-p
    #:%pcl-str-buffer #:%pcl-str-append #:%pcl-str-append-interp
    #:p-undef #:p-defined #:%pcl-definedp #:p-true-p
    #:p-let #:p-$
@@ -1454,6 +1454,9 @@
   ;;   :why  :FAMILY why it renamed (ir-spec 2b.3)
   ;;   :captured t   a nested closure names this binding (heap, not stack)
   (defparameter *p-let-fact-keys* '(:perl :why :captured))
+  ;; A PARAMETER's facts: p-let's, and `:deref t' -- the body dereferences the
+  ;; name somewhere, so the slot never holds a bare undef (%p-param-init; #8871).
+  (defparameter *p-param-fact-keys* (cons :deref *p-let-fact-keys*))
   ;; THE p-defcell FACT KEYS: a p-let entry's, plus
   ;;   :lexical t    the cell is the dead cell (#291) of a name the unit binds
   ;;                 only as a lexical -- no reference names it as a package
@@ -1564,15 +1567,15 @@
     "One p-raw-params entry (NAME CLASS . FACTS) -> NAME.  The class is the
      compiler's verdict about the parameter's slot and FACTS its rename
      manifest -- the SAME closed sets a p-let entry carries, because a
-     parameter is a declaration too -- and both are IGNORED here: the binding
-     is the same raw one either way."
+     parameter is a declaration too -- and `:deref'; what a binding does with
+     them is %p-param-init's."
     (unless (and (consp p) (consp (cdr p)))
       (error "p-raw-params: entry ~S is not (NAME CLASS . FACTS)" p))
     (destructuring-bind (name class &rest facts) p
       (unless (member class *p-let-classes*)
         (error "p-raw-params: unknown declaration class ~S for ~S -- the set is closed: ~S"
                class name *p-let-classes*))
-      (%p-check-facts "p-raw-params" name facts *p-let-fact-keys*)
+      (%p-check-facts "p-raw-params" name facts *p-param-fact-keys*)
       name))
 
   (defun %p-param-init (p value-form)
@@ -1582,10 +1585,13 @@
      a fresh buffer -- the declaration's own store discipline (_wrap_freeze).
      A param with that verdict used to be bound to the raw argument and died
      at its first `.=' (task #2571, s501q: `sub f { my ($x, $y) = @_; $x .=
-     \"!\"; \"$x$y\" }' -- 'is not an array with a fill pointer')."
-    (if (eq (second p) :str-buffer)
-        `(%pcl-str-buffer ,value-form)
-        value-form))
+     \"!\"; \"$x$y\" }' -- 'is not an array with a fill pointer').
+     A parameter with the fact `:deref t' takes an undef argument as a fresh
+     BOX holding undef (%p-viv-ready; #8871, docs/ir-spec.md 3.2c): perl
+     vivifies through the variable, and a bare undef is no place."
+    (cond ((eq (second p) :str-buffer) `(%pcl-str-buffer ,value-form))
+          ((getf (cddr p) :deref) `(%p-viv-ready ,value-form))
+          (t value-form)))
 
   ;; AN EMPTY SUB'S BODY (task #5107, s543a).  `sub DESTROY {}` lowers to
   ;; (p-args-body (block nil (p-return-empty))); with line tracking on -- the
@@ -7981,90 +7987,6 @@
   "Perl undef: the undef value, or VAL undefined; a slice VAL is its last
    element (%p-undef-value; the rewrite is p-undef's compiler macro).")
 
-;;; ── A SINGLE LEVEL VIVIFIES ITS ROOT THROUGH THE PLACE TOO (task #8690) ─────
-;;; %P-VIV-ROOT serves the root of a CHAIN (`$r->{a}{b}').  The accessors that
-;;; vivify the root of ONE level -- an element's box (`for ($o->{k})',
-;;; `map {...} $o->{k}', `push @{$o->{k}}'), its cell (`f($o->{k})') and the
-;;; container of `exists' / `delete' without `use strict' (under strict it is a
-;;; cast: #8871) -- are functions: handed a raw slot that holds undef they have
-;;; nowhere to store the new container.  So a `$'
-;;; variable in their container slot is vivified through its place first; a
-;;; box, and any other form, goes on to the function.  docs/ir-spec.md §3.2c.
-(defmacro %p-viv-slot (place kind)
-  "The value of the `$' variable PLACE; a raw slot holding undef is given a new
-   container of KIND first.  A box is never undef, so the one test decides: no
-   call and no store unless the slot really holds undef.  PLACE is a variable,
-   so it is read twice, not bound: a sub with 320 such accesses compiles in 27 s
-   this way and in 42 s with a binding (14 s without the test; s556n)."
-  `(progn
-     (when (or (null ,place) (eq ,place *p-undef*))
-       (setf ,place (nth-value 1 (%p-viv-root-slow ,place ,kind))))
-     ,place))
-
-(eval-when (:compile-toplevel :load-toplevel :execute)
-  (defun %p-viv-slot-form (c kind)
-    "C, a container form, read through %P-VIV-SLOT when it is a `$' variable."
-    (if (and c (symbolp c) (plusp (length (symbol-name c)))
-             (char= (char (symbol-name c) 0) #\$))
-        (list '%p-viv-slot c kind)
-        c))
-
-  (defun %p-viv-slot-call (form kind)
-    "FORM, a call of a vivifying accessor, with its container slot read through
-     %P-VIV-SLOT-FORM; FORM itself (EQ) when that changes nothing."
-    (let ((c (%p-viv-slot-form (second form) kind)))
-      (if (eq c (second form))
-          form
-          (list* (first form) c (cddr form))))))
-
-(define-compiler-macro p-gethash-deref-box (&whole form ref key &optional site)
-  (declare (ignore ref key site))
-  (%p-viv-slot-call form :hash))
-
-(%p-define-rewritten-call p-gethash-deref-box (ref key &optional site) %p-gethash-deref-box
-  "The live box of $ref->{KEY}, created (%p-gethash-deref-box; a `$' variable as
-   REF is vivified through its place, p-gethash-deref-box's compiler macro).")
-
-(define-compiler-macro p-gethash-deref-argbox (&whole form ref key &optional site)
-  (declare (ignore ref key site))
-  (%p-viv-slot-call form :hash))
-
-(%p-define-rewritten-call p-gethash-deref-argbox (ref key &optional site) %p-gethash-deref-argbox
-  "The cell of $ref->{KEY}, lazy (%p-gethash-deref-argbox; a `$' variable as
-   REF is vivified through its place, p-gethash-deref-argbox's compiler macro).")
-
-(define-compiler-macro p-ensure-hashref (&whole form ref)
-  (declare (ignore ref))
-  (%p-viv-slot-call form :hash))
-
-(%p-define-rewritten-call p-ensure-hashref (ref) %p-ensure-hashref
-  "The hash REF references, vivified (%p-ensure-hashref; a `$' variable as
-   REF is vivified through its place, p-ensure-hashref's compiler macro).")
-
-(define-compiler-macro p-aref-deref-box (&whole form ref idx &optional site)
-  (declare (ignore ref idx site))
-  (%p-viv-slot-call form :array))
-
-(%p-define-rewritten-call p-aref-deref-box (ref idx &optional site) %p-aref-deref-box
-  "The live box of $ref->[IDX], created (%p-aref-deref-box; a `$' variable as
-   REF is vivified through its place, p-aref-deref-box's compiler macro).")
-
-(define-compiler-macro p-aref-deref-argbox (&whole form ref idx &optional site)
-  (declare (ignore ref idx site))
-  (%p-viv-slot-call form :array))
-
-(%p-define-rewritten-call p-aref-deref-argbox (ref idx &optional site) %p-aref-deref-argbox
-  "The cell of $ref->[IDX], lazy (%p-aref-deref-argbox; a `$' variable as
-   REF is vivified through its place, p-aref-deref-argbox's compiler macro).")
-
-(define-compiler-macro p-ensure-arrayref (&whole form ref)
-  (declare (ignore ref))
-  (%p-viv-slot-call form :array))
-
-(%p-define-rewritten-call p-ensure-arrayref (ref) %p-ensure-arrayref
-  "The array REF references, vivified (%p-ensure-arrayref; a `$' variable as
-   REF is vivified through its place, p-ensure-arrayref's compiler macro).")
-
 (declaim (ftype function %p-stash-undef))
 (defun %p-undef-value (&optional val)
   "Return Perl's undef value, or undefine a variable.
@@ -12254,6 +12176,23 @@ per element."
   (cond ((not (p-box-p v)) v)
         ((%p-storable-raw v))
         (t (%p-param-copy-box v))))
+
+;;; A RAW SLOT THAT IS DEREFERENCED NEVER HOLDS A BARE UNDEF (#8871, s557e;
+;;; docs/raw-slot-verdict-design-s557.md 4 (e), ir-spec 3.2c).  perl vivifies
+;;; through the VARIABLE, and every accessor is a function that is handed the
+;;; slot's VALUE: with a box there it has the place, and no accessor needs to
+;;; know of raw slots.  The doors undef enters such a slot by ask here: the bind
+;;; of an argument (%p-param-init), the copy-back of a callee's write
+;;; (p-copy-back), a lexical's declaration and stores (emitted); the element of
+;;; a read-only foreach is %p-foreach-elt-viv's.  The box is the one
+;;; `f($undefined)' has always bound (%p-param-copy-box), so no reader meets a
+;;; new kind of value.
+(declaim (inline %p-viv-ready))
+(defun %p-viv-ready (v)
+  "V for a raw slot the body dereferences: a bare undef as a fresh box holding
+   undef, anything else as it is."
+  (if (or (null v) (eq v *p-undef*)) (make-p-box *p-undef*) v))
+
 ;;; ...and so the ARGUMENT LIST need not alias either (task #2515 (i)).  The
 ;;; general @_ builder, p-flatten-args, hands a callee the caller's element
 ;;; CELLS so `$_[0] = …' writes through -- promoting every raw slot of an
@@ -18458,7 +18397,7 @@ create the key on a read-only call, which perl does not.
          (%p-deref-strict-string kind v site)
          (not (or (find #\Nul (%p-symref-name v)) (%p-stash-ref-name v))))))
 
-(defun %p-gethash-deref-argbox (ref key &optional site)
+(defun p-gethash-deref-argbox (ref key &optional site)
   "$ref->{KEY} as an argument of a user sub (#860) and as the TARGET of a //g
    match (task #3063: pos() lands on the element as perl keeps it on the
    element's SV): the element's CELL -- the live slot box when the key exists, a
@@ -18474,7 +18413,7 @@ create the key on a read-only call, which perl does not.
            (p-gethash-argbox (p-ensure-hashref ref) key))
           (t (%p-detached-cell (p-gethash-deref ref key site))))))
 
-(defun %p-aref-deref-argbox (ref idx &optional site)
+(defun p-aref-deref-argbox (ref idx &optional site)
   "$ref->[IDX] as a user sub's argument and as the TARGET of a //g match: see
    p-gethash-deref-argbox."
   (let* ((ref (%p-deref-overload ref "@{}"))           ; #4305
@@ -19690,7 +19629,7 @@ which is one of #1140's escape spellings (probed)."
         ((numberp v) (to-string v))
         (t nil)))
 
-(defun %p-ensure-hashref (ref)
+(defun p-ensure-hashref (ref)
   "Ensure ref (a p-box) contains a hash table.
    If ref contains nil or undef, autovivify: create a hash table and store it in the box.
    Returns the raw hash table (not boxed). Used by autovivification macros."
@@ -19740,7 +19679,7 @@ which is one of #1140's escape spellings (probed)."
       ;; caller to unbox, exactly as before.
       (t h))))
 
-(defun %p-ensure-arrayref (ref)
+(defun p-ensure-arrayref (ref)
   "Ensure ref (a p-box) contains an adjustable vector.
    If ref contains nil or undef, autovivify: create a vector and store it in the box.
    Returns the raw vector (not boxed). Used by autovivification macros."
@@ -20038,7 +19977,7 @@ which is one of #1140's escape spellings (probed)."
           ((and (member site '(:strict :strict-lv)) (%p-symref-name v))
            (%p-deref-strict-string kind v site)))))
 
-(defun %p-gethash-deref-box (ref key &optional site)
+(defun p-gethash-deref-box (ref key &optional site)
   "Live BOX at $ref->{key} — for \\$ref->{k} refgen and l-value ops, so a
    reference to a hashref element tracks later writes to that slot (unlike
    p-gethash-deref, which returns a snapshot value).  Autovivifies the ref to a
@@ -20049,7 +19988,7 @@ which is one of #1140's escape spellings (probed)."
   (%p-box-deref-guard "HASH" ref site)
   (p-gethash-box (p-ensure-hashref ref) key))
 
-(defun %p-aref-deref-box (ref idx &optional site)
+(defun p-aref-deref-box (ref idx &optional site)
   "Live BOX at $ref->[idx] — the array-ref analogue of p-gethash-deref-box
    (SITE likewise checked).  A VECTOR idx is a LIST SLICE in an lvalue slot
    (`[ (1,2,3)[0,1] ]'): it reads as p-aref-deref's slice, whose elements are
@@ -21273,7 +21212,7 @@ which is one of #1140's escape spellings (probed)."
    stash name asks STASH-FN for the one key, anything else takes OP's own
    path (NOTINLINE: OP's compiler macro must not expand it again)."
   (let ((r (gensym "REF")) (p (gensym "STASH")))
-    `(let* ((,r ,(%p-viv-slot-form (second hash) :hash))
+    `(let* ((,r ,(second hash))
             (,p (%p-stash-ref-name ,r)))
        (if ,p
            (,stash-fn ,p ,key)
@@ -21551,13 +21490,16 @@ simply ends the block, which is the shape this macro has always emitted.
   (let* ((label (when (eq (first body-and-keys) :label)
                   (second body-and-keys)))
          (rest (if label (cddr body-and-keys) body-and-keys))
-         (myp nil) (dynp nil) (arraysp nil)
+         (myp nil) (dynp nil) (arraysp nil) (derefp nil)
          (continue-form nil)
          body pos)
-    (loop while (member (first rest) '(:my :dyn :arrays))
+    (loop while (member (first rest) '(:my :dyn :arrays :deref))
           do (case (first rest)
                (:my     (setf myp     (second rest)))
                (:dyn    (setf dynp    (second rest)))
+               ;; :deref — the body dereferences the read-only loop variable
+               ;; (%p-foreach-elt-viv).
+               (:deref  (setf derefp  (second rest)))
                ;; :arrays — the foreach list is a `(vector @a @b)` of BARE
                ;; named arrays to iterate in turn, with no flattened temporary
                ;; (task #1184; see %p-make-array-run).
@@ -21568,7 +21510,7 @@ simply ends the block, which is the shape this macro has always emitted.
     (when pos
       (setf continue-form (nth (1+ pos) rest))
       (setf body (subseq rest 0 pos)))
-    (values label continue-form body myp dynp arraysp)))
+    (values label continue-form body myp dynp arraysp derefp)))
 
 ;;; Helper: generate the inner iteration body structure for Perl loops.
 ;;; Handles labeled (catch/throw for next/redo across loop boundaries)
@@ -21757,6 +21699,17 @@ leave no reason, but for an ALIAS each is a write that must reach the
 container.  Do not widen this arm without asking that question again."
   (or (aref vec i) *p-undef*))
 
+(defun %p-foreach-elt-viv (vec i)
+  "The read-only binding of a loop variable the body DEREFERENCES (`:deref t';
+#8871, ir-spec 3.2c).  The variable is never written, but perl vivifies an
+undefined element through it: that one slot is bound as the aliasing loop binds
+it (%p-foreach-elt), every other one as it stands.  A reference in a slot is a
+box already, so the usual `for my $r (@rows) { $r->{k} }' promotes nothing."
+  (let ((slot (aref vec i)))
+    (if (or (null slot) (eq slot *p-undef*))
+        (%p-foreach-elt vec i)
+        slot)))
+
 (defun %p-flatten-for-list (raw)
   "Flatten a value for use as a foreach list.
    - a BOX -> ONE element (a reference, a tied / magic scalar)
@@ -21871,13 +21824,15 @@ container.  Do not widen this arm without asking that question again."
 ;;; variable carries the read-only verdict AND every named array satisfies the
 ;;; #1140 facts (not escaping, not written in the body) — the same two
 ;;; conjuncts p-foreach-raw already needs, no new fact.
-(defstruct (p-array-run (:constructor %p-make-run (data ends total)))
+(defstruct (p-array-run (:constructor %p-make-run (data ends total vecs)))
   "The sources of a `:arrays` foreach, snapshotted at loop entry: DATA holds
    one element-storage simple-vector per source, ENDS the cumulative element
    count after each, TOTAL the sum."
   (data #() :type simple-vector)
   (ends #() :type simple-vector)
-  (total 0   :type fixnum))
+  (total 0   :type fixnum)
+  ;; the source arrays themselves, for a vivifying element (%p-run-elt-viv)
+  (vecs #() :type simple-vector))
 
 (defun %p-make-array-run (vecs)
   "Build the run over VECS, the `(vector @a @b)` the emitter evaluates once.
@@ -21888,6 +21843,7 @@ container.  Do not widen this arm without asking that question again."
   (let* ((n (length vecs))
          (data (make-array n))
          (ends (make-array n))
+         (srcs (make-array n))
          (total 0))
     (declare (type fixnum total))
     (dotimes (k n)
@@ -21898,21 +21854,38 @@ container.  Do not widen this arm without asking that question again."
                   emission is licensed only for bare named arrays" (type-of v)))
         (incf total (length v))
         (setf (svref data k) (or (%p-vec-data v) (coerce v 'simple-vector))
+              (svref srcs k) v
               (svref ends k) total)))
-    (%p-make-run data ends total)))
+    (%p-make-run data ends total srcs)))
 
-(declaim (inline %p-run-elt-raw))
-(defun %p-run-elt-raw (run i)
-  "Element I of RUN, as it stands — the run's %p-foreach-elt-raw.  The source
-   is found by scanning ENDS, which is 1-2 fixnum compares for the two- and
-   three-array lists this emission exists for."
+(declaim (inline %p-run-locate %p-run-elt-raw))
+(defun %p-run-locate (run i)
+  "Where element I of RUN lives: the source's number and the index in it.  The
+   source is found by scanning ENDS, which is 1-2 fixnum compares for the two-
+   and three-array lists this emission exists for."
   (declare (type fixnum i))
   (let ((ends (p-array-run-ends run))
         (k 0))
     (declare (type fixnum k))
     (loop while (>= i (the fixnum (svref ends k))) do (incf k))
-    (svref (svref (p-array-run-data run) k)
-           (- i (if (zerop k) 0 (the fixnum (svref ends (1- k))))))))
+    (values k (- i (if (zerop k) 0 (the fixnum (svref ends (1- k))))))))
+
+(defun %p-run-elt-raw (run i)
+  "Element I of RUN, as it stands — the run's %p-foreach-elt-raw."
+  (declare (type fixnum i))
+  (multiple-value-bind (k j) (%p-run-locate run i)
+    (declare (type fixnum k j))
+    (svref (svref (p-array-run-data run) k) j)))
+
+(defun %p-run-elt-viv (run i)
+  "%p-run-elt-raw for a loop variable the body DEREFERENCES: the run's
+%p-foreach-elt-viv."
+  (declare (type fixnum i))
+  (let ((slot (%p-run-elt-raw run i)))
+    (if (or (null slot) (eq slot *p-undef*))
+        (multiple-value-bind (k j) (%p-run-locate run i)
+          (%p-foreach-elt (svref (p-array-run-vecs run) k) j))
+        slot)))
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (defun %p-foreach-continue-thunk (continue-form cont-fn)
@@ -22051,19 +22024,21 @@ drift apart the way two copies would."
   ;; take it: the read-only (raw) verdict is about the loop VARIABLE, and perl
   ;; vivifies even when the body never touches it (probed, empty body).
   (setf list (or (%p-aliasing-slice-list-form list) list))
-  ;; A LITERAL in the list is READ-ONLY (#1391 / #2103): the promoting (boxed)
-  ;; loop binds it as a read-only box, so a write through the loop variable
-  ;; dies as perl's does.  The read-only twin never writes, so it is left alone
-  ;; and pays nothing.
-  (unless rawp (setf list (%p-ro-literal-list-form list)))
-  (multiple-value-bind (label continue-form body myp dynp arraysp)
+
+  (multiple-value-bind (label continue-form body myp dynp arraysp derefp)
       (parse-loop-keys body-and-keys)
     ;; `:arrays` binds the slot AS IT STANDS, which is the read-only verdict's
     ;; own licence; with a promoting binding the run would have to write back
     ;; into a source it deliberately only reads.  Its arrival on the boxed
     ;; macro is a compiler self-inconsistency (rule 12).
-    (when (and arraysp (not rawp))
-      (error "p-foreach: :arrays without the read-only (raw) binding"))
+    (when (and (or arraysp derefp) (not rawp))
+      (error "p-foreach: :arrays / :deref without the read-only (raw) binding"))
+    ;; A LITERAL in the list is READ-ONLY (#1391 / #2103): the promoting (boxed)
+    ;; loop binds it as a read-only box, so a write through the loop variable
+    ;; dies as perl's does.  The read-only twin never writes, so it is left
+    ;; alone and pays nothing -- unless it vivifies (:deref).
+    (when (or derefp (not rawp))
+      (setf list (%p-ro-literal-list-form list)))
     (let* ((block-name (or label (gensym "FOREACH")))
            (last-tag (when label (%pcl-loop-tag "LAST" label)))
            (vec (gensym))
@@ -22071,8 +22046,10 @@ drift apart the way two copies would."
            (old (gensym "OLD"))
            (i (gensym))
            (cellp (and (not myp) (%p-cell-loop-var-p var env)))
-           (elt-fn (if arraysp '%p-run-elt-raw
-                       (if rawp '%p-foreach-elt-raw '%p-foreach-elt)))
+           (elt-fn (cond (arraysp (if derefp '%p-run-elt-viv '%p-run-elt-raw))
+                         (derefp '%p-foreach-elt-viv)
+                         (rawp '%p-foreach-elt-raw)
+                         (t '%p-foreach-elt)))
            ;; a FRAMED loop's continue block becomes a per-iteration thunk the
            ;; driver's post-forms call — see %p-foreach-continue-thunk
            (cont-fn (when (and dynp continue-form) (gensym "CONTFN")))
@@ -47510,11 +47487,16 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 ;;; `.=` leaves a :strbuf magic cell in the box, #2115).  FORM's values are
 ;;; returned unchanged.  A non-local exit skips the read-back (the caller
 ;;; keeps the pre-call value) -- docs/not-supported.md "@_ argument aliasing".
+;;; A VAR the body dereferences carries `:deref t', and an undef written back
+;;; into it is a box, as at the bind (%p-viv-ready; #8871).
 (defmacro p-copy-back (bindings form)
-  `(let ,(mapcar (lambda (b) `(,(first b) (%p-copy-in ,(second b)))) bindings)
-     (multiple-value-prog1 ,form
-       (setq ,@(mapcan (lambda (b) (list (second b) `(%p-copy-back-value ,(first b) ,(second b))))
-                       bindings)))))
+  (flet ((back (b)
+           (destructuring-bind (box var &key deref) b
+             (let ((v `(%p-copy-back-value ,box ,var)))
+               (list var (if deref `(%p-viv-ready ,v) v))))))
+    `(let ,(mapcar (lambda (b) `(,(first b) (%p-copy-in ,(second b)))) bindings)
+       (multiple-value-prog1 ,form
+         (setq ,@(mapcan #'back bindings))))))
 
 (defun %p-split-method-name (method-name)
   "perl's gv_fetchmethod split of a METHOD NAME holding `::' -- the ONE

@@ -206,7 +206,7 @@ output_contains('push @x, [1, 2, 3];',
 
 # Regression: push with array deref should flatten
 output_contains('push @x, @{$ref};',
-                '(p-push @x (p-flatten (p-cast-@ $ref)))',
+                '(p-push @x (p-flatten (p-cast-@ $ref :rvalue)))',
                 'Regression: push @x, @{$ref} flattens deref');
 
 

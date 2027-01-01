@@ -83,13 +83,13 @@ like(cl_of('my $u; my $f = sub { push @$u, 1 }; $f->(); print scalar(@$u), "\n";
 like(cl_of('my $x; print defined $x ? 1 : 0, "\n";'),
      qr/\(\$x :scalar /, 'never dereferenced: stays raw');
 like(cl_of('sub acc { my $s = shift; return $s->{x} } print acc({x => 5}), "\n";'),
-     qr/p-raw-params \(\(\$s :scalar\)\)/, 'accessor parameter (a write): stays raw');
+     qr/p-raw-params \(\(\$s :scalar :deref t\)\)/, 'accessor parameter (a write): stays raw');
 like(cl_of('my %h = (k => 1); my $k; my $v = $h{$k // "k"}; print "$v\n";'),
      qr/\(\$k :scalar /, 'never-written used only as a hash KEY: stays raw');
 like(cl_of('my @l = qw(a b); my $acc = ""; for my $w (@l) { $acc .= $w } print "$acc\n";'),
      qr/\(\$acc :str-buffer /, 'string buffer: unchanged');
 like(cl_of(q{sub g { my $s = shift; my @k = keys %$s; return scalar(@k) } print g({a => 1}), "\n";}),
-     qr/p-raw-params \(\(\$s :scalar\)\)/, 'a WRITTEN scalar (a parameter) that is dereferenced keeps its verdict');
+     qr/p-raw-params \(\(\$s :scalar :deref t\)\)/, 'a WRITTEN scalar (a parameter) that is dereferenced keeps its verdict');
 
 # ---- the run rows ----------------------------------------------------------
 

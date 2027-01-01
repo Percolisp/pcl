@@ -449,6 +449,14 @@ my %ARRAY_READ_FN = map { $_ => 1 } qw(print say printf sprintf join
 # Builtins whose FIRST argument is the array they WRITE; every later argument
 # is an ordinary read (push/unshift COPY what they store).
 my %ARRAY_WRITE_FN = map { $_ => 1 } qw(push unshift pop shift splice);
+# What such a builtin does with operand number IDX, 'write' (the array) or
+# 'read'; undef for every other builtin.  Asked by the deref-site marker
+# (ExprToCL::_deref_is_rvalue): perl vivifies `push @$o, 1` and dies under
+# strict refs on `push @x, @$o`.
+sub array_operand_way {
+  my ($fname, $idx) = @_;
+  return !$ARRAY_WRITE_FN{$fname} ? undef : $idx ? 'read' : 'write';
+}
 # Builtins that RETURN the caller's aliases unchanged, so they are neither a
 # read nor an escape: they pass THEIR OWN position's licence through to their
 # arguments.  `my @z = sort @a` copies (the assignment does), `f(sort @a)`
@@ -782,7 +790,7 @@ sub _analyze_tree {
     $vi{$name}{foreach_ro} = 1 if $ro_ok && Pl::Passes::enabled('foreach-raw');
 
     # `numonly' — THE SLOT CAN ONLY EVER HOLD A PLAIN NUMBER (task #1183,
-    # Kind-A `numeric-slot').  Three conjuncts, and each is load-bearing:
+    # Kind-A `numeric-slot').  Four conjuncts, and each is load-bearing:
     #
     #  (1) `unboxable` with NO `coerce`, i.e. the A regime.  There, EVERY
     #      write to the name went through one of the two arms below that set
@@ -800,12 +808,15 @@ sub _analyze_tree {
     #  (3) every write family is `num`.  A `.=`/`x=` write is str-family and
     #      stores a STRING, which the numeric-only claim does not cover.
     #
+    #  (4) no dereference of the name: an undef such a slot holds is vivified
+    #      to a reference (#8871).
+    #
     # A root `$x++`/`$x--` needs no conjunct of its own: it is already gated
     # on every write family being num (the `write-incdec-root` reason), and
     # incrementing a number yields a number.
     $vi{$name}{numonly} = 1
       if $vi{$name}{unboxable} && !$vi{$name}{coerce}
-      && !$ctx->{numlit_bad}{$name}
+      && !$ctx->{numlit_bad}{$name} && !$ctx->{deref_base}{$name}
       && !grep { $_ ne 'num' } keys %{ $ctx->{write_fam}{$name} // {} };
   }
   _array_verdicts($ctx, \%vi);
@@ -822,6 +833,13 @@ sub _analyze_tree {
   # closure body, therefore conservative in the OVER direction -- which is the
   # safe one for every consumer, and is stated as such in ir-spec.
   $vi{$_}{captured} = 1 for grep { $ctx->{nested_sub}{$_} } keys %vi;
+  # `deref' -- the name is the BASE of a dereference somewhere in the region
+  # (_deref_base).  A raw slot with it never holds a bare undef: perl vivifies
+  # through the variable, and every door undef enters a raw slot by makes a box
+  # of it: the bind of a parameter, the copy-back of a callee's write, a
+  # lexical's declaration and stores (Parser2::_wrap_freeze), the element a
+  # read-only foreach binds (ir-spec 3.2c, #8871).
+  $vi{$_}{deref} = 1 for grep { $ctx->{deref_base}{$_} } keys %vi;
   # `kept' -- may something outlive a name's own scope with a hold on the
   # VARIABLE (a reference, a closure, an alias in a callee's @_)?  Read by the
   # while-condition `my' (#6970).  Default KEPT: only an event that merely
@@ -1187,6 +1205,21 @@ sub _deref_base {
   return unless defined $name && $name =~ /^\$\w+$/;
   $ctx->{deref_base}{$name}++;
   _fh_bad($ctx, $name, 'deref-base');
+}
+
+# The base operand ID of a dereference: a plain `$name`, in parentheses or in
+# an arm of a ternary too (perl vivifies the arm it takes).
+sub _tw_deref_base {
+  my ($ctx, $xo, $id) = @_;
+  my $n = $xo->get_a_node($id);
+  my $k = $xo->get_node_children($id) || [];
+  if ($xo->is_internal_node_type($n)) {
+    my $t = $n->{type} // '';
+    my @arm = $t eq 'tree_val' && @$k == 1 ? @$k : $t eq 'ternary' ? @$k[1, 2] : ();
+    _tw_deref_base($ctx, $xo, $_) for @arm;
+    return;
+  }
+  _deref_base($ctx, $n->content) if ref($n) eq 'PPI::Token::Symbol' && !@$k;
 }
 
 # The same fact read off SOURCE TEXT, for the places the tree walk does not
@@ -2179,10 +2212,7 @@ sub _tw_walk {
           && ref($op) && $op->isa('PPI::Token::Cast')) {
         # `@$x` / `%$x` / `$$x` / `$#$x` (and their `@{$x}` / `->@*`
         # spellings, which parse to the same node): $x is a deref base (#2341)
-        my $ex  = $xo->get_a_node($kids->[$ex_i]);
-        my $exk = $xo->get_node_children($kids->[$ex_i]) || [];
-        _deref_base($ctx, $ex->content)
-          if ref($ex) eq 'PPI::Token::Symbol' && !@$exk;
+        _tw_deref_base($ctx, $xo, $kids->[$ex_i]);
       }
       if ($opc eq '\\') {
         # \$h{$k} refs the ELEMENT — the key is a read (#995); every other
@@ -2242,10 +2272,7 @@ sub _tw_walk {
       # known HERE, which is why the fact is recorded here and not in the
       # lvalue marker's read-vivify mode (that mode must stay scalar-blind).
       if (@$kids && ($t =~ /_ref_acc$/ || $t =~ /slice/)) {
-        my $b = $xo->get_a_node($kids->[0]);
-        _deref_base($ctx, $b->content)
-          if ref($b) eq 'PPI::Token::Symbol'
-          && !@{ $xo->get_node_children($kids->[0]) || [] };
+        _tw_deref_base($ctx, $xo, $kids->[0]);
       }
       _tw_walk($ctx, $xo, $kids->[0], 0, undef, 1) if @$kids;
       my $key_uctx = $ACCESS_NODE{$t};
@@ -2268,12 +2295,7 @@ sub _tw_walk {
     # hands the array to code this walk cannot see (a method's @_, a
     # closure, a code-ref call) — the default, which escapes.
     # #2341: `"@$x"` / `"@{$x}"` interpolate a dereference of $x
-    if ($t eq 'array_str_interp' && @$kids == 1) {
-      my $b = $xo->get_a_node($kids->[0]);
-      _deref_base($ctx, $b->content)
-        if ref($b) eq 'PPI::Token::Symbol'
-        && !@{ $xo->get_node_children($kids->[0]) || [] };
-    }
+    _tw_deref_base($ctx, $xo, $kids->[0]) if $t eq 'array_str_interp' && @$kids == 1;
     my $kid_aread = $ARR_TRANSPARENT{$t} ? $aread : $ARR_COPYING{$t} ? 1 : 0;
     # #3141: a method / code-ref call's @_ aliases a substr/vec argument.
     _tw_mark_magic_lvalue_args($ctx, $xo, @$kids)

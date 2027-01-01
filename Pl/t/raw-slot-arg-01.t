@@ -147,7 +147,7 @@ PL
     # are no look at this one, so the raw parameters stay.
     my $cl = PCLCore::transpile("$pl2cl " . write_pl('sub t { 1 } sub h { my ($x) = @_; my $f = sub { &t; shift; $#_ }; '
       . 'my $y = shift @$x; my $c = \&t; $f->($y, $c) if defined &t; 1 }'));
-    like($cl, qr/\(p-sub pl-h\s+\([^)]*\)\s+\(:returns [^\n]*\n\s*\(p-raw-params \(\(\$x :scalar\)\)/,
+    like($cl, qr/\(p-sub pl-h\s+\([^)]*\)\s+\(:returns [^\n]*\n\s*\(p-raw-params \(\(\$x :scalar :deref t\)\)/,
          '#7820 a nested sub, shift @$x, \&name keep the raw parameters');
 }
 

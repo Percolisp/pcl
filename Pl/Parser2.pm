@@ -13564,6 +13564,21 @@ sub _lower_break_stmt {
   return _apply_modifier($form, $mod, $cond, $self, $stmt, $tail_ctx);
 }
 
+# Is the statement in the body of a `sub ... :lvalue'?  There its value is the
+# place itself.
+sub _in_lvalue_sub {
+  my ($stmt) = @_;
+  for (my $n = $stmt; $n; $n = $n->parent) {
+    next if !$n->isa('PPI::Structure::Block');
+    for (my $s = $n->sprevious_sibling; $s && $s->isa('PPI::Token'); $s = $s->sprevious_sibling) {
+      my $c = $s->content;
+      return 1 if $c =~ /\blvalue\b/ && !$s->isa('PPI::Token::Quote');
+      last if $c =~ /^sub\b/;
+    }
+  }
+  return 0;
+}
+
 # `$s = "${s}REST"` on the str-buffer slot NAME (STR = VarAnnotator::
 # append_rest's answer).  The string is lowered whole and its first piece --
 # the variable itself -- taken off: the other pieces are all evaluated before
@@ -13746,8 +13761,11 @@ sub _lower_expr_stmt {
     && Pl::Passes::enabled('fh-scope-close')
     && ($vctx eq ':void' || "$vctx" eq 'inherit');
   my $drop = $x->{drop_value} && $drop_ok;
+  # (A statement's value is an rvalue: perl reads `do { @$o }', `sub { @$o }'
+  # and the value of a map block, whoever takes it -- #8871, ir-spec 3.2f.)
   my $form = $self->_lower_expr($expr, $stmt,
-    ($drop && $x->{drop_value} eq 'list' && $vctx eq ':void') ? 1 : $vctx);
+    (($drop && $x->{drop_value} eq 'list' && $vctx eq ':void') ? 1 : $vctx),
+    ("$vctx" eq ':void' || !_in_lvalue_sub($stmt)));
   # (Outside eval text a TAIL flushes only when its caller discards the value:
   # `my $fh = $o->take_fh` keeps the handle -- the macro's `:tail`.)
   $form = ['p-flush-dropped-value', $form,
@@ -14583,6 +14601,8 @@ sub _lower_foreach_stmt {
     @arrays = @bare if $ro && Pl::Passes::enabled('foreach-arrays');
   }
   my @array_keys = @arrays ? (':arrays', 't') : ();
+  # an undefined element is vivified through the read-only variable (#8871)
+  push @array_keys, ':deref', 't' if $ro && $vi->{$name}{deref};
   $list_form = ['vector', map { cl_sym($_) } @arrays] if @arrays;
   # A foreach's `continue` block used to make the loop DECLINE the
   # dynamic-exit licence (it reads the loop variable, so it lives inside the
@@ -15727,7 +15747,9 @@ sub _lower_expr {
     # an assignment RHS, a condition) — ExprToCL::_deref_is_rvalue asks it for
     # a dereference that IS the root.  Set on every lowering (0 by default), so
     # an embedded block's own expressions never inherit their host's answer.
-    local $p->lex_home->{_deref_rvalue_root} = $rvalue ? 1 : 0;
+    # A VOID expression is one too: perl reads `$o->@*;` and dies on an undef
+    # under strict refs.
+    local $p->lex_home->{_deref_rvalue_root} = $rvalue || "$fb_ctx" eq '2' ? 1 : 0;
     # E2.final root flip: the form entry (gen_node_form) — the tree's raw
     # residue is only the genuinely-declining subtrees.  The two facts are
     # what the Kind-A rules in ExprToCL read.
@@ -16096,8 +16118,11 @@ sub _wrap_freeze {
   }
   # S1 str-buffer slot: every plain write REPLACES the buffer with a fresh
   # adjustable fill-pointer string ((%pcl-str-append …) handles `.=`).
-  $form = ['%pcl-str-buffer', $form] if $vi_entry->{strbuf};
-  return $form;
+  return ['%pcl-str-buffer', $form] if $vi_entry->{strbuf};
+  # A slot the region DEREFERENCES never holds a bare undef (#8871, ir-spec
+  # 3.2c); a frozen number or string is none.
+  return $form if !$vi_entry->{deref} || $vi_entry->{coerce};
+  return ['%p-viv-ready', $form];
 }
 
 
@@ -16602,11 +16627,14 @@ sub _seg_versions {
 # caller's value -- so it carries the same class a `my` of the same verdict
 # carries, from the SAME `_slot_class`: ONE source for the class, or the two
 # spellings drift.  PCL_IR_PLAIN prints the bare name the form had before.
+# `:deref t' is a parameter's own fact: the body dereferences the name, so an
+# undef argument is bound to a box perl's vivification can write into (#8871).
 sub _param_entry {
   my ($name, $vi) = @_;
   return cl_sym($name) if Pl::CLForm::ir_plain();
-  return ['list', cl_sym($name), _slot_class($vi->{$name} // {}),
-          _decl_facts($name, $vi)];
+  my $v = $vi->{$name} // {};
+  return ['list', cl_sym($name), _slot_class($v), _decl_facts($name, $vi),
+          ($v->{deref} ? (':deref', 't') : ())];
 }
 
 # The class of the container a sigil declares.
@@ -16818,10 +16846,10 @@ sub _lower_local {
       # context, as every implicit-return leaf does (_restore_caller_wa).
       ($form) = $self->_restore_caller_wa($tail_ctx,
                ['if', ['eq', '*wantarray*', 't'],
-                $self->_lower_expr([@head, $rec->{tail_op}, @tail], $stmt, 1),
-                $self->_lower_expr(\@tail, $stmt)]);
+                $self->_lower_expr([@head, $rec->{tail_op}, @tail], $stmt, 1, 1),
+                $self->_lower_expr(\@tail, $stmt, undef, 1)]);
     } else {
-      $form = $self->_lower_expr(\@tail, $stmt);
+      $form = $self->_lower_expr(\@tail, $stmt, undef, 1);
     }
     push @{ $plan->{inner} }, $form;
   } elsif ($valued && defined $plan->{value}) {
@@ -16860,7 +16888,7 @@ sub local_stmt_text_for_v1 {
               @{ $plan->{opens} };
   push @lines, map { Pl::CLForm::to_flat($_) } @{ $plan->{inner} };
   # `local TERM, TAIL` (#5005): the tail runs inside the new scope here too.
-  push @lines, Pl::CLForm::to_flat($self->_lower_expr($rec->{tail}, $stmt)) if $rec->{tail};
+  push @lines, Pl::CLForm::to_flat($self->_lower_expr($rec->{tail}, $stmt, undef, 1)) if $rec->{tail};
   return (\@lines, scalar @{ $plan->{opens} });
 }
 
@@ -17067,7 +17095,7 @@ sub _local_key_list {
 sub _local_plan_glob {
   my ($self, $stmt, $rec) = @_;
   my $g = $self->_local_static_glob($rec->{sym}->content);
-  my $rhs = defined $rec->{rhs} ? $self->_lower_expr($rec->{rhs}, $stmt) : ':none';
+  my $rhs = defined $rec->{rhs} ? $self->_lower_expr($rec->{rhs}, $stmt, undef, 1) : ':none';
   my $test = $rec->{mod} ne '' ? $self->_local_cond_form($rec->{mod}, $rec->{cond}, $stmt) : undef;
   return { opens => [_local_glob_open($g, $test, $rhs)], inner => [] };
 }
@@ -17134,7 +17162,7 @@ sub _local_plan_globdyn {
            : $self->_lower_expr([Pl::Stmt::flat_children($nw->[1])], $stmt);
   my $rhs = Pl::Stmt::local_rhs_after($nw, defined $rec->{punct} ? 1 : 2);
   my $test = $rec->{mod} ne '' ? $self->_local_cond_form($rec->{mod}, $rec->{cond}, $stmt) : undef;
-  my $val = $rhs ? $self->_lower_expr($rhs, $stmt) : ':none';
+  my $val = $rhs ? $self->_lower_expr($rhs, $stmt, undef, 1) : ':none';
   return { opens => [_local_glob_open([dynamic => $name], $test, $val)], inner => [] };
 }
 
@@ -17160,7 +17188,7 @@ sub _local_plan_elem {
   # fast path every `local($SIG{__WARN__}) = sub {…}` takes); otherwise it
   # takes the slice branch's list assignment.
   my $listy = $rec->{paren} && $rhs && !$many && !$self->_rhs_one_scalar($rhs);
-  my $init = $rhs ? $self->_lower_expr($rhs, $stmt, ($many || $listy) ? 1 : undef) : undef;
+  my $init = $rhs ? $self->_lower_expr($rhs, $stmt, ($many || $listy) ? 1 : undef, 1) : undef;
   my $kctx = ($open eq '[' || $slice) ? 1 : undef;
   my @keys = $self->_local_key_forms(\@kg, $open, $stmt, $kctx, !$slice);
   my $macro = $open eq '{' ? 'p-local-hash-elem' : 'p-local-array-slice';
@@ -17341,7 +17369,7 @@ sub _local_plan_deref {
   return { opens => [_local_open([$macro, $ref], $test)], inner => [] }
     unless @$nw >= 4 && ref($nw->[2]) eq 'PPI::Token::Operator' && $nw->[2]->content eq '=';
   my $rctx = ($sigil eq '$' && !$rec->{deref_paren}) ? undef : 1;
-  my $init = $self->_lower_expr([@$nw[3 .. $#$nw]], $stmt, $rctx);
+  my $init = $self->_lower_expr([@$nw[3 .. $#$nw]], $stmt, $rctx, 1);
   $init = _local_list_ctx($init) if $rctx;
   my ($name_tmp, $operand) = (undef, $ref);
   if (Pl::CLForm::to_flat($ref) !~ /\A"[^"\\\x00-\x1f]*"\z/) {
@@ -17432,7 +17460,7 @@ sub _local_plan_items {
   }
   my $rhs_tmp;
   if ($init_idx >= 0 && !$solo) {
-    my $rhs = _local_list_ctx($self->_lower_expr([@$parts[$init_idx + 1 .. $#$parts]], $stmt, 1));
+    my $rhs = _local_list_ctx($self->_lower_expr([@$parts[$init_idx + 1 .. $#$parts]], $stmt, 1, 1));
     $rhs = ['if', $st{ctmp}, $rhs, 'nil'] if $mod ne '';
     $rhs_tmp = $self->_local_tmp('pcl-local-rhs-');
     unshift @{ $st{bindings} }, [$rhs_tmp, $rhs, 1];
@@ -17551,7 +17579,7 @@ sub _local_solo_binding {
   my @rhs = @$rhs;
   my $var = $item->{cl};
   my $sigil = _local_sigil($var);
-  my $init = $self->_lower_expr(\@rhs, $stmt, ($sigil eq '@' || $sigil eq '%') ? 1 : undef);
+  my $init = $self->_lower_expr(\@rhs, $stmt, ($sigil eq '@' || $sigil eq '%') ? 1 : undef, 1);
   my $b = $st->{bindings};
   if ($var eq '$!' || $var eq '|$!|') {
     push @$b, ['pcl::*p-stored-errno*', ['pcl::%pcl-local-errno-init', $init]];

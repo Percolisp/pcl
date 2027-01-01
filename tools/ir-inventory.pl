@@ -178,7 +178,7 @@ my %FAMILY;
   my %by_family = (
   'box' => [qw(p-box make-p-box p-box-p p-box-value unbox ensure-boxed
                p-copy-scalar-arg box-set box-nv box-sv to-string to-number
-               %pcl-to-number-strict %pcl-to-string-strict %pcl-dualvar-p
+               %p-viv-ready %pcl-to-number-strict %pcl-to-string-strict %pcl-dualvar-p
                %pcl-str-buffer %pcl-str-append %pcl-str-append-interp
                p-undef p-defined
                %pcl-definedp p-true-p p-$ p-dualvar)],

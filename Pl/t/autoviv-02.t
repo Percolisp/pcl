@@ -635,7 +635,8 @@ package main; our ($F, $S) = (0, 0); tie my %t, 'T'; $t{a} &&= 1; print " $F $S\
 PL
 
 # ── 17. #8690: ONE level vivifies its root through a raw slot too: an undef
-# parameter whose element is an alias item, is pushed onto, asked for or deleted.
+# parameter whose element is an alias item, is pushed onto, asked for or deleted
+# (its box, made at the bind since #8871: raw-slot-undef-01.t).
 # Every answer is a VALUE the parameter holds afterwards (perl 5.40.3).
 is(run_cl(<<'PL'), <<'OUT', '#8690 an undefined parameter vivifies under an aliased element (foreach, map, grep)');
 sub sh { my ($v) = @_; my $r = ref $v; !defined $v ? "u" : $r eq "HASH" ? "{" . join(",", map { "$_=" . sh($v->{$_}) } sort keys %$v) . "}"

@@ -217,13 +217,13 @@ ir-spec §10 row **elements** — reads unbox scalars, keep reference boxes (§2
 | `p-aref-argbox` | function | `(arr idx)` | — | — | — | — | — | — | — |
 | `p-aref-box` | function | `(arr idx)` | insensitive | num | none | yes | no | no | none |
 | `p-aref-deref` | function | `(ref idx &optional site)` | — | — | — | — | — | — | — |
-| `p-aref-deref-argbox` | macro | `(ref idx &optional site)` | — | — | — | — | — | — | — |
-| `p-aref-deref-box` | macro | `(ref idx &optional site)` | — | — | — | — | — | — | — |
+| `p-aref-deref-argbox` | function | `(ref idx &optional site)` | — | — | — | — | — | — | — |
+| `p-aref-deref-box` | function | `(ref idx &optional site)` | — | — | — | — | — | — | — |
 | `p-aslice` | function | `(arr &rest indices)` | insensitive | num | none | yes | no | no | none |
 | `p-delete` | function | `(hash key)` | insensitive | str | none | yes | no | no | none |
 | `p-delete-array` | function | `(arr idx)` | insensitive | num | none | yes | no | no | none |
-| `p-ensure-arrayref` | macro | `(ref)` | — | — | — | — | — | — | — |
-| `p-ensure-hashref` | macro | `(ref)` | — | — | — | — | — | — | — |
+| `p-ensure-arrayref` | function | `(ref)` | — | — | — | — | — | — | — |
+| `p-ensure-hashref` | function | `(ref)` | — | — | — | — | — | — | — |
 | `p-exists` | function | `(hash key)` | insensitive | str | none | yes | no | no | none |
 | `p-exists-array` | function | `(arr idx)` | insensitive | num | none | yes | no | no | none |
 | `p-fixed-cell` | function | `(cell)` | — | — | — | — | — | — | — |
@@ -231,8 +231,8 @@ ir-spec §10 row **elements** — reads unbox scalars, keep reference boxes (§2
 | `p-gethash-argbox` | function | `(hash key)` | — | — | — | — | — | — | — |
 | `p-gethash-box` | function | `(hash key)` | insensitive | str | none | yes | no | no | none |
 | `p-gethash-deref` | function | `(ref key &optional site)` | — | — | — | — | — | — | — |
-| `p-gethash-deref-argbox` | macro | `(ref key &optional site)` | — | — | — | — | — | — | — |
-| `p-gethash-deref-box` | macro | `(ref key &optional site)` | — | — | — | — | — | — | — |
+| `p-gethash-deref-argbox` | function | `(ref key &optional site)` | — | — | — | — | — | — | — |
+| `p-gethash-deref-box` | function | `(ref key &optional site)` | — | — | — | — | — | — | — |
 | `p-hslice` | function | `(hash &rest keys)` | insensitive | str | none | yes | no | no | none |
 | `p-kv-aslice` | function | `(arr &rest indices)` | insensitive | num | none | yes | no | no | none |
 | `p-kv-hslice` | function | `(hash &rest keys)` | insensitive | str | none | yes | no | no | none |

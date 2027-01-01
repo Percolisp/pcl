@@ -2591,25 +2591,30 @@ writes.
 The ROOT of a chain rooted in a scalar (`$r->{p}{q}`) vivifies through its
 PLACE, so a backend that unboxes read-only locals must still be able to
 assign to one.  A SINGLE-level read (`$r->{b}`, `$$r[0]`, `$#$r`)
-vivifies `$r` when `$r` is a BOX (s497b, #2341;
-§2.2's rule makes every never-written dereferenced `my $r` one); a raw slot
-that was written undef stays undef (task #8872).
+vivifies `$r` too (s497b, #2341).
 
-**A single-level access that WRITES or ALIASES vivifies a raw slot too
-(normative, s556n, task #8690)**: an element taken as an alias item of
-`foreach` / `map` / `grep`, `push @{$r->{k}}` and every other modifying or
-iterating deref of an element; without `use strict` also the container of
-`exists` / `delete`.  After
-`sub f { my ($o) = @_; for ($o->{k}) { $_ = 1 } … }`
-called without an argument, `$o` holds `{k => 1}`.  This is no reason to box
-`$r`: `p-gethash-deref-box`, `p-aref-deref-box`, their `-argbox` twins,
-`p-ensure-hashref` and `p-ensure-arrayref` are macros that store the new
-reference through the PLACE when their container operand is a `$` variable --
-the chain root's rule (`%p-viv-root`), one level up: one inline undef test, and
-a store only when the slot holds undef.  A CAST of the raw slot itself does not
-vivify yet (`push @$r, 1`; `exists` / `delete` under `use strict`, whose
-container is the cast `(p-cast-% $r :strict-lv)`): task #8871.
-A translator to a language where the operand is passed by value must do the same at the call.
+**THE BIND RULE: a raw slot the region DEREFERENCES never holds a bare undef
+(normative, s557e, #8871, #8872; it replaces #8690's rule for six accessors).**
+Perl vivifies a dereferenced undef through the variable, and a raw slot handed
+to an accessor is a value with nowhere to vivify into.  So undef is made a fresh
+BOX holding undef where it ENTERS the slot, and every accessor, cast and
+closure then vivifies that box as it does a boxed variable's:
+
+| undef enters by | spelling |
+|---|---|
+| the call | `(p-raw-params (($o :scalar :deref t)) …)` |
+| a callee's write, copied back | `(p-copy-back ((--pcl-cb--0 $o :deref t)) …)` |
+| a declaration or a store | `(p-let (($o :scalar (%p-viv-ready (p-undef)))) …)`, `(setf $o (%p-viv-ready V))` |
+| the element a read-only `foreach` binds | `(p-foreach-raw ($o @l) :deref t :my t …)`: that one slot is bound as `p-foreach` binds it |
+
+Example: after `sub f { my ($o) = @_; push @$o, 1; $o->{…} … }` called without
+an argument `$o` is a reference, strict or not, in every spelling of the
+dereference (`@$o`, `$o->[0]`, `"@{$o}"`, `@{$c ? $o : $p}`, in a closure).  The
+fact is VarAnnotator's `deref`; a name without it is bound bare, and a
+parameter, a lexical or a loop variable stays raw with it: the cost is one undef
+test per entry, and a box only for undef.  The box is never seen as a value:
+to every reader it is undef, and a copy, a return or an argument passes undef
+on (it is the box `f($undef)` has always bound).
 
 ### 3.2d A SLICE vivifies when its consumer ALIASES its elements (normative, s473b)
 
@@ -2813,14 +2818,21 @@ outside it — both vivify an undef box.  **The PLACE is
 normative; the message text is not** (USER s494).
 
 **What is an RVALUE site** (`Pl::ExprToCL::_deref_is_rvalue`, perl-probed):
-the operand of an operator other than an assignment's target, of `!`/`not`/
-unary `-`, of `join sort reverse scalar print say printf sprintf die warn`, an
-interpolation, an anonymous `[…]`/`{…}` constructor, a ternary's condition;
-parentheses, comma lists and a ternary's branches pass the question up; at the
-expression root the statement decides (a scalar initialiser / assignment RHS,
-an `if`/`while`/`for(;;)` condition, `return`, a sub's tail value).  It is a
-WHITELIST: a site it does not name keeps the vivifying form, so a gap can only
-fail to die where perl dies, never die where perl lives.
+the operand of an operator other than an assignment's target or that of
+`s///` / `tr///`, of `!`/`not`/unary `-`/a filetest, a SUBSCRIPT, an
+interpolation, an anonymous `[…]`/`{…}` constructor, a ternary's condition, and
+an operand of a core BUILTIN (s557e; every builtin x operand position asked of
+perl) -- except one the builtin writes (`push @$o, …`, `chomp`, `read`'s
+buffer: VarAnnotator's tables, by position, so `push @x, @$o` reads `$o`) and
+those of `defined exists delete each keys values lock sprintf tied` and the list
+of `map` / `grep`.  A user sub's argument is an alias and never one.
+Parentheses, comma lists, a ternary's branches, `scalar(…)`, the right side of
+`&&` `||` `//` and the list of `(…) x N` pass the question up:
+`f(scalar(@$u))` vivifies and lives, `my $n = scalar(@$u)` dies under strict.
+At the expression root the statement decides: a scalar initialiser / assignment
+RHS, an `if`/`while`/`for(;;)` condition, `return`, and the value of ANY
+statement -- void, a sub's or a closure's tail, a `do` / `eval` / `map` block's
+-- outside a `sub … :lvalue`.
 
 **Where strict refs is in force** (`Pl::Parser::strict_refs_regions_of`): from
 `use strict` (bare or naming `refs`) / `no strict` (bare or naming `refs`) /
@@ -4088,7 +4100,8 @@ the callee-side flattening the uniform calling convention requires (a plain
 Extra arguments are silently ignored.  Each entry's CLASS is the declaration
 class of §2b.2a, carried for a reader and ignored at run time — except
 `:str-buffer`, whose slot starts as a fresh buffer of the argument's string
-(`%pcl-str-buffer`, the declaration's own store discipline; #2571).  The two
+(`%pcl-str-buffer`, the declaration's own store discipline; #2571).  The fact
+`:deref t` IS read: an undefined argument is bound as a fresh box (§3.2c).  The two
 body shapes are call-compatible — every call site just applies the function
 to the flattened values.
 
@@ -5200,7 +5213,9 @@ gives the call its cell (§3.2d, s536i, #4684).
 **`p-foreach-raw` is the read-only twin** (normative, s459am): identical in
 every respect except that VAR is bound to the slot **as it stands**
 (`%p-foreach-elt-raw`) — a raw value directly, an existing box unchanged, a
-hole as undef — with no promotion and no allocation.  A translator may treat
+hole as undef — with no promotion and no allocation.  `:deref t` (the body
+dereferences VAR, §3.2c) makes one exception: an UNDEFINED element is bound as
+`p-foreach` binds it, so `for my $r (@l) { push @$r, 1 }` fills `@l`.  A translator may treat
 the two as the same construct; the `-raw` spelling is a *promise by the
 compiler*, not a different loop.  The promise is that the loop variable is
 read only: VarAnnotator emits it only when the region's every use of the name

@@ -4615,7 +4615,9 @@ sub _copy_back_box {
   # the same variable twice is one scalar, so one box
   for my $b (@{ $cb->{bind} }) { return $b->[0] if $b->[1] eq $form }
   my $box = '--pcl-cb--' . scalar(@{ $cb->{bind} });
-  push @{ $cb->{bind} }, [$box, $form];
+  # `:deref t': the body dereferences the variable, so an undef the callee writes
+  # comes back as a box (#8871, the parameter's own fact).
+  push @{ $cb->{bind} }, [$box, $form, ($vf->{deref} ? (':deref', 't') : ())];
   return $box;
 }
 
@@ -5292,16 +5294,29 @@ sub _expr_parent {
   return $self->{_pmap}{$id};
 }
 
-# The builtins whose operands perl evaluates as plain RVALUES — a deref of
-# undef there is "Can't use an undefined value" under strict refs (probed,
-# 5.40.3, scratch s497b p-rv.pl).  Deliberately a WHITELIST: a builtin that is
-# not here keeps the vivifying/unmarked form, so a miss can only fail to die
-# where perl dies (today's behaviour), never die where perl lives.  The
-# vivifying ones (push unshift splice pop shift keys values each map grep
-# defined exists delete, and every user sub / method: their arguments are
-# lvalues) are exactly the ones absent.
-my %RVALUE_DEREF_FN = map { $_ => 1 }
-  qw(join sort reverse scalar print say printf sprintf die warn);
+# Perl evaluates a core builtin's operand as a plain RVALUE -- a deref of undef
+# there is empty, and "Can't use an undefined value" under strict refs -- with
+# these exceptions (every builtin x operand position asked of perl 5.40.3,
+# s557e): an operand the builtin WRITES, which VarAnnotator's two tables name
+# by position (arg_writing_builtin, array_operand_way), and every operand of
+# the ones here, which take a place without writing it (from that operand on:
+# `map EXPR, LIST' reads its expression and aliases the list).
+my %VIVIFY_DEREF_FN = (map => 1, grep => 1, map { $_ => 0 }
+  qw(defined exists delete each keys values lock sprintf tied));
+# Does builtin NAME (NARGS operands) read operand number IDX as an rvalue?  A
+# user sub or method never does: its arguments are aliases.
+sub _builtin_reads_operand {
+  my ($name, $nargs, $idx) = @_;
+  return 0 if $idx >= ($VIVIFY_DEREF_FN{$name} // $idx + 1)
+              || !source_call_is_builtin($name);
+  require Pl::VarAnnotator;
+  my $way = Pl::VarAnnotator::array_operand_way($name, $idx);
+  return $way eq 'read' ? 1 : 0 if defined $way;
+  return Pl::VarAnnotator::arg_writing_builtin($name, $nargs, $idx) ? 0 : 1;
+}
+# The nodes with a SUBSCRIPT (child 0 is the container, the rest are read).
+my %SUBSCRIPT_NODE = map { $_ => 1 } map { ($_, "kv_$_") }
+  qw(a_acc h_acc a_ref_acc h_ref_acc slice_a_acc slice_h_acc);
 my %COMPOUND_ASSIGN_OP = map { $_ => 1 }
   Pl::PExpr::TokenUtils::compound_assign_ops();          # #140: the one set
 
@@ -5312,7 +5327,8 @@ my %COMPOUND_ASSIGN_OP = map { $_ => 1 }
 # expression is an rvalue (a scalar initialiser / assignment RHS, a
 # condition).  ONE answer for every deref spelling that asks.
 sub _deref_is_rvalue {
-  my ($self, $id) = @_;
+  my ($self, $site) = @_;
+  my $id = $site;
   my $xo = $self->expr_o;
   while (1) {
     my $pid = $self->_expr_parent($id);
@@ -5337,22 +5353,39 @@ sub _deref_is_rvalue {
       if ($t eq 'prefix_op') {
         my $op = $xo->get_a_node($pkids->[0]);
         my $c  = ref($op) ? ($op->content // '') : '';
-        return 1 if $c eq '!' || $c eq 'not' || $c eq '-' || $c eq '~';
+        return 1 if $c =~ /^(?:!|not|-|~|-[A-Za-z])\z/;
         if ($c eq '+') { $id = $pid; next }
         return 0;
       }
       if ($t eq 'funcall') {
         my $f = $xo->get_a_node($pkids->[0]);
         my $name = ref($f) eq 'PPI::Token::Word' ? $f->content : '';
-        return $RVALUE_DEREF_FN{$name} ? 1 : 0;
+        # `f(scalar @$o)' vivifies, `my $n = scalar @$o' does not
+        if ($name eq 'scalar') { $id = $pid; next }
+        return _builtin_reads_operand($name, $#$pkids, ($idx // 1) - 1);
       }
+      return 1 if $SUBSCRIPT_NODE{$t} && $idx;
+      # `(@$o)[0]' slices a list it read; `($$o)->[0]' has the same shape
+      return 1 if $t eq 'a_ref_acc' && $id != $site
+                  && grep { ref($_) && $_->can('content') && $_->content =~ /^[@%]\z/ }
+                       map { $xo->get_a_node($_) } ($xo->get_node_children($site) || [])->[0] // ();
       return 0;
     }
     if (ref($p) eq 'PPI::Token::Operator') {
       my $op = $p->content // '';
       return 0 if ($op eq '=' || $COMPOUND_ASSIGN_OP{$op})
                && ($idx // -1) == 0;             # an assignment TARGET
-      return 0 if $op eq '=~' || $op eq '!~';
+      # `$$o =~ s/../../' writes its target; a match reads both sides.
+      if ($op eq '=~' || $op eq '!~') {
+        my $pat = $xo->get_a_node($pkids->[1]);
+        return ($idx // 0) == 0 && ref($pat)
+               && $pat->isa('PPI::Token::Regexp')
+               && !$pat->isa('PPI::Token::Regexp::Match') ? 0 : 1;
+      }
+      # a logical operator's right side is its value: it passes the question up
+      # (so does the list a `(LIST) x N' repeats).
+      if (($idx // 0) == 1 ? $op =~ /^(?:&&|\|\||\/\/|and|or)\z/
+          : $op eq 'x' && $id != $site) { $id = $pid; next }
       return 1;
     }
     return 0;
