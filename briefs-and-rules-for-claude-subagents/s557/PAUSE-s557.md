@@ -441,3 +441,26 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
   9160-9179; v2-26400) and **s557q** `a2ee9ee9d2c9feed0` (#9100; ids 9190-9199; v2-26260).
 - IN FLIGHT (nine): s556z s557e s557h s557k s557m s557n s557p s557q; s556j is DONE (its worktree stays until the
   push).  NEXT FREE id (mine): 9181.
+
+## 18:54 -- s557h ON LOCAL MAIN (#8691 #6694; runtime only, no generation): the gate group is now s556j + fix, s557d, s557h, then s557k
+
+- s557h (Opus 5.6; 329,688 tokens, 173 calls, 17,349 s), TRAIN-READY `dbd28f578`: **layer 2 cures it** -- a package
+  has the key `BEGIN` in its stash from its first BEGIN block, `use` or `no`, set before the body runs
+  (`%p-note-begin-glob`, about 30 lines of `cl/pcl-runtime.lisp`, no module name), so a class still loading is
+  not empty to `base.pm`.  **Layer 1 REFUSED ON MEASUREMENT**: -181's static road says nothing where perl dies
+  (an empty or missing class under `base`, #6633) and accepts a bare word under strict that perl refuses; main
+  already dies in those.  Agreed.  Table 55 programs: 32 differ on the base, 19 on the tree (9 both die with
+  another text, 3 = #6633, 1 = #3635, 3 listed, 3 rare and noted).  Sweep on the final tip 18,863, 0 new; full
+  gate 388 / 13,893 on `b2cead3df` (not after the last rebase: my gate does); everyday 116; ir-conform 337 / 0.
+  Distributions: Template-Direct both files equal perl (the round's two rows can leave); URI-Query-FromHash
+  `00-export.t` equal (its #6694 row left); Class-Role, Class-SingletonProxy, SAS-TRX equal.
+- MY PROBE (`scratchpad/p210`, the circle of three files + `parent -norequire`, the stash of a package while it
+  compiles, `exists $Pkg::{BEGIN}`, a package with no BEGIN): main dies at the first line; the tree equals perl
+  in 8 of 10 lines; the two that differ are the QUOTED empty / missing class in a string eval (perl dies, PCL
+  lives) = #6633, the static road the batch did not touch.
+- My ir-conform leg on merged main (before s557h): 337 pass, 0 fail, 0 stale (`review/ir-conform-208.log`).
+- The round, interim: CPAN-R3 101 of 128 (was 98); files 330 -> 314 because 20 `DB-Handy` files time out loading
+  one 8,248-line module (box or compile: its CPU comparison -179 / -197 decides).  `cpanx` next, then `cpanxb`.
+  **NO NEW LAUNCH until the round has finished: the box is at load 24.**
+- TO CLOSE at the push: #8652 #8623 #8656 #8657 #8666 #5701 #8658 (s556j); #8423 #2876 #209 #8420 #4783
+  (s557d); #8691 #6694 (s557h).
