@@ -30,7 +30,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 26;
+plan tests => 30;
 
 sub run_cl {
     my ($code) = @_;
@@ -336,3 +336,53 @@ print "1 2" =~ /^@::k$/ ? "m\n" : "n\n"; (my $t = "z") =~ s/z/@::k/; print "$t\n
 <@::k>
 E
 PL
+
+test_cl('a bracket in a literal or a comment of a block is none (#9084)', <<'PL', <<'OUT');
+my ($x, %h) = (6, a => 6, b => 2, '}' => 'R', '{' => 'O'); my @a = (1, 2, 3); my $r = [1, 2]; my $s = "a}b"; $_ = "x}{";
+print "@{[ join '{', 1, 2 ]}|@{[ join '}', 1, 2 ]}|${\ join('}', 1, 2)}|@{[ '\'' ]}|@{[ $s =~ /\}/ ? 1 : 0 ]}|@{[ split /}/, $s ]}|$h{'}'}|\n";
+print "@{[ $x / 2 ]}|@{[ $h{a} / $h{b} ]}}|@{[ $x / 2, '}' ]}|@{[ @a / 3 ]} /}|@{[ (6) / 2 ]} a/b}|@{[ $#a ]}|@{[ $#{$r} ]}|\n";
+(my $t = $_) =~ s/(\})/$h{'}'}/; print "$t "; ($t = $_) =~ s/x/"}"/e; print "$t "; ($t = $_) =~ s/\{/$h{'{'}/; print "$t\n";
+print <<E1, <<E2;
+@{[ do {
+  # a brace } here, isn't it
+  42 } ]} tail }
+E1
+@{[ 4, # four {
+  2 ]} tail
+E2
+PL
+1{2|1}2|1}2|'|1|a b|R|
+3|3}|3 }|1 /}|3 a/b}|2|1|
+xR{ }}{ x}O
+42 tail }
+4 2 tail
+OUT
+
+test_cl('the code of a block in a pattern and in a replacement has its own contexts (#6639)', <<'PL', <<'OUT');
+sub f { wantarray ? "L@_" : "S@_" } my @l = (1, 2); my $s;
+print qr{@{[ join(',', qw( [a] x )) ]}}, qr/@{[ map { "$_" } @l ]}/, qr/@l[(0, 1)]/, qr/@{[ sprintf '%s-%s', qw(a b) ]}/, "\n";
+print "2" =~ m/^@{[ scalar(@l) ]}$/ ? 1 : 0, " ", "a x" =~ /^@{[ join(' ', qw(a x)) ]}$/ ? 1 : 0, "\n";
+($s = "xL1 2y") =~ s/@{[ f(1, 2) ]}//; print "$s "; ($s = "q") =~ s/q/@{[ join ',', qw(a b) ]} @{[ f(1) ]}/; print "$s\n";
+PL
+(?^:[a],x)(?^:1 2)(?^:1 2[(0, 1)])(?^:a-b)
+1 1
+xy a,b L1
+OUT
+
+test_cl('every punctuation variable, wherever it stands in a literal (#2741 #5232 #7650 #8400)', <<'PL', <<'OUT');
+no strict; no warnings; my $x = 'X'; my $p = $$; my ($r, $k) = (\$x, 'k'); "abc" =~ /b/;
+${"main::}"} = 'B'; %^ = (k => 'V'); @: = (1, 2); @{"main::\$"} = (3, 4); $, = undef; $; = ';'; @, = (7, 8);
+print "[$}]|$}", "|$^{$k}|$^{k}|$^W|@:|a@$ y|$,[1]|$;", "|$&|$&.", "|$#:|$#{:}|\n";
+print "$$" eq $p ? 1 : 0, "$$." eq "$p." ? 1 : 0, "|$$r|@{[1]}|user@example.com|\n";
+$; = 'q'; print "q" =~ /^$;/ ? 1 : 0, "aB" =~ /a$}/ ? 1 : 0, "x" =~ /a$|x/ ? 1 : 0, "ba" =~ /(a$)/ ? 1 : 0, "x" =~ /x$/ ? 1 : 0, "\n";
+PL
+[B]|B|V|V|0|1 2|a3 4 y|8|;|b|b.|1|1|
+11|X|1|user.com|
+11111
+OUT
+
+test_cl('a package variable in a literal that `:` delimits (#9123)', <<'PL', <<'OUT');
+our $r = 'b'; package P; print "bc" =~ m:^$r: ? 1 : 0, qq:a$r.:; (my $s = "abc") =~ s:$r:[$r]:; print "$s\n";
+PL
+1ab.a[b]c
+OUT

@@ -350,4 +350,23 @@ for my $s (@SHAPES) {
   is(scalar @{ scan('@ {x} $ ') }, 0, 'gap: none behind `@`, none at the end (#7402)');
 }
 
+# #2741 #5232 #7650 #8400: the punctuation variables -- one table, both kinds
+# of text; and #9084: a bracket inside a literal of the code is none.
+{
+  my $ev = sub { my ($t, @o) = @_; join ' ', map { substr($t, $_->{span}[0], $_->{span}[1] - $_->{span}[0]) . ':' . ($_->{canon} // $_->{name} // $_->{form}) } @{ scan($t, @o) } };
+  for my $row (
+    [ 'a$}b $|', '$}:} $|:|', '$}:}' ],   [ 'a@:b @$ c', '@::: @$:$', '@::: @$:$' ],
+    [ '@+ @- @& @|', '@+:+ @-:-', '' ],   [ '$) (b$)', '$):) $):)', '' ],
+    [ '$^W $^] $^a', '$^W:^W $^]:^] $^:^', '$^W:^W $^]:^] $^:^' ],
+  ) {
+    my ($t, $text, $pat) = @$row;
+    is($ev->($t), $text, "punctuation in text: $t (#7650)");
+    is($ev->($t, in_regex => 1), $pat, "punctuation in a pattern: $t (#7650)");
+  }
+  is(scan('$,[1]$;{k}')->[$_]{chain}[0]{guts_span}[1], (4, 9)[$_], 'a subscript binds behind a punctuation name (#8400)') for 0, 1;
+  for my $c (q(@{[ join '}', 1 ]}), q(@{[ m/[}]/ ]}), q(${\ "{"}), q(@{[ $x / 2 ]}), q(@{[ $#{$r} ]}), "\@{[ 1 # isn't }\n]}", q(@{[ q{a{}b} ]}), q(@{[ "\"}" ]})) {
+    is(scan("$c }]/")->[0]{span}[1], length $c, "the block ends at its own bracket: " . $c =~ s/\n/\\n/r . ' (#9084)');
+  }
+}
+
 done_testing();

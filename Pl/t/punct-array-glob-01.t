@@ -412,9 +412,8 @@ PL
 # LITERAL and printed `0[1]` — silent, with the scalar `$?` in front of it.
 #
 # THE SET WAS PROBED ONE CHARACTER AT A TIME against perl 5.40.3, and it is
-# NOT Pl::Parser's %PUNCT_ARRAY_CHARS: `^` is in that set (because `@^` is a
-# legal array and the character is CL-safe) but `"$^[1]"` does NOT subscript
-# in perl — `$^` is the format-top-of-page name.  Two sets, two questions.
+# NOT special to a few characters: every one subscripts (the table is InterpScan's
+# %PUNCT_NAME, s557u), and `"$^[1]"` is the variable `$^[` and `1]`.
 {
     my $out = run_cl(join "\n",
         '@? = (11,22,33); @. = (1,2,3); @/ = (4,5,6);',
@@ -674,7 +673,7 @@ PL
 # array at all: by then perl is dereferencing the scalar's VALUE.
 #
 # MEASURED CHARACTER BY CHARACTER on 5.40.3 (the table is in task #1846):
-# every name in InterpScan's $PUNCT_MAGIC, plus `$^W`, `$$`, `$0`, `$1` and
+# every name in InterpScan's %PUNCT_NAME, plus `$^W`, `$$`, `$0`, `$1` and
 # `$_`, takes `->{k}` and `->[0]`; NONE takes `->meth`, because perl never
 # calls a method inside a string.  The BARE-subscript set is untouched.
 {
