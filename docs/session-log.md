@@ -2,6 +2,14 @@
 
 Append new entries at the top. One section per session.
 
+## Session s557t (Opus 5.6 agent, 2027-01-01) -- four small tool faults (#9060 #9001 #9000 #8900); no compiler, runtime or shim code
+
+- **#9060**: the calendar counts a history row as of merge N when the commit that recorded it is `MAIN-READY-N: ...` and N is the next number after the row's sha.  `merge-rosetta` reads 0 of 1; no other row moved.
+- **#9001**: a closed-set cell run alone writes `_0` for `%N%` (was: nothing, so the alias was `my`).  Of the other tables' stems none is a word of perl; `import-facts` does not use `%N%`.  With a real name perl refused 12 of the alias calls and two loaded module `1`, because the call was `(@a)` under a prototype: it is now `(ARGS)`.  `tap` whole: 724 of 752 (was 725), the one cell more is `new_ok-alias_fail`; the eight `new_ok` cells are keyed to #9061 and #8301 can close.  `--quick`, thirteen tables: 7,686 of 8,943, NEW 0.
+- **#9000**: red since 0eb6a43a5 (s543f), which registered sections 72 and 74; the checker flagged both but under section 24.  Two rows and two predicates in `Pl/PPIExpect.pm` (the compiler does not load it).  Over 1,139 corpus files no row moves, on either PPI: the corpus holds neither shape.
+- **#8900**: `probe.sh` gives CMD a relay's pipe, never the caller's, so a survivor holds the caller 127 s at most; `PROBE_TAIL=N`.  A relay and not the file first designed: a file shows nothing until the end and breaks `probe.sh yes | head`.  `heavy.sh` refuses an executable LOG.  Swapped 12:59:26; the old ones are `*.s556`, the test `s513/t-probe.sh`, copies in `tools/agent-box/`.
+- Filed: #9061, #9062 (`Test::Builder->reset` in a forked child).
+
 ## Session s556t2 (Opus 5.6 agent, 2026-12-27) -- the import-facts table (step zero of #7300)
 
 A fact a `use` line installs x how the module installs it x where the line stands x how the module is found, each cell run cold and warm: 2,583 cells; on MAIN-READY-205 1,753 identical
