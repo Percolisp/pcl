@@ -730,6 +730,11 @@ sub gen_node_form {
   my $self    = shift;
   my $node_id = shift;
 
+  # An operand that an operator hands on as the place it is (_place_arms)
+  if (my $arm = $self->{_arm_need} && $self->{_arm_need}{$node_id}) {
+    local $self->{_arm_need}{$node_id};
+    return $self->place_form($self->_place_of($node_id), @$arm);
+  }
   my $node = $self->expr_o->get_a_node($node_id);
   # The target of an assignment that is a CALL (_with_call_targets, #6979)
   return $self->_call_target_form($node_id)
@@ -1979,7 +1984,7 @@ sub _gen_binary_op_form_1 {
     local $self->{_hash_assign_lhs} = ($op eq '=') ? $kids->[0] : undef;
     # A short-circuit operator's operands are plain reads (#5511, _rvalue_form).
     my $l = $SHORT_CIRCUIT_OP{$op}
-          ? $self->_short_circuit_operand_form($kids->[0])
+          ? $self->_rvalue_form(sub { $self->gen_node_form($kids->[0]) })
           : $self->gen_node_form($kids->[0]);
     $self->lvalue_context($saved_lv);
     if ($writes && ($MAGIC_LVALUE_BASE{ _place_head($l) } || _place_head($l) eq 'p-cast-$')) {
@@ -2080,8 +2085,9 @@ sub _gen_binary_op_form_1 {
     $self->expr_o->set_node_context($kids->[1], $own) if defined $own;
   }
 
-  my $right = $SHORT_CIRCUIT_OP{$op}
-            ? $self->_short_circuit_operand_form($kids->[1])
+  # So is the value an assignment stores, whoever takes its left side (#8420).
+  my $right = $SHORT_CIRCUIT_OP{$op} || $self->lvalue_context && Pl::PExpr::TokenUtils::is_assign_op($op)
+            ? $self->_rvalue_form(sub { $self->gen_node_form($kids->[1]) })
             : $self->gen_node_form($kids->[1]);
   # The right operand IS the operator's value: a flat list (#6680).
   $right = $self->_flat_list_operand_form($kids->[1],
@@ -2746,51 +2752,57 @@ sub _is_glob_slot_node {
 # names.  An absent cell DIES naming kind and need.
 #
 # NEEDS so far (the other consumers still have askers of their own):
-#   alias      the item as perl's @_ holds it: the element itself, LAZILY (a
-#              missing one is created by the write, perl's defelem, #131 #860)
-#   alias_ro   the same where the callee is known to write no argument (#189's
-#              `writes_args', the resolver that also boxes a caller's variable):
-#              an element behind a reference or an operator is its value, which
-#              costs no cell in the container
+#   alias        the item as perl's @_ holds it: the element itself, LAZILY (a
+#                missing one is created by the write, perl's defelem, #131 #860)
+#   alias_fixed  the same below an operator that chose it (`||', `do { }', a list
+#                slice): an element that is there is itself, a missing one is
+#                perl's read-only undef and no write creates it (p-fixed-cell)
+#   alias_ro     the same where the callee is known to write no argument (#189's
+#                `writes_args', the resolver that also boxes a caller's variable):
+#                an element behind a reference or an operator is its value, which
+#                costs no cell in the container
+# and ONE: 1 in a `$' prototype slot, which imposes scalar CONTEXT and nothing
+# else (#2860): one scalar place stands there as it is, anything else is read
+# through p-scalar.
 our %PLACE_FORM = (
-  scalar  => { alias => \&_place_read },       # a variable is its box already
-  elem    => { alias => \&_place_elem_cell, alias_ro => \&_place_elem_cell_ro },
-  deref   => { alias => { form => \&_place_read, gap => ['#8204 over a call'] } },
+  scalar  => { alias => \&_place_scalar, alias_fixed => { form => \&_place_scalar, gap => ['#165 a variable in a raw slot, below an operator'] } },
+  elem    => { alias => \&_place_elem_cell, alias_ro => \&_place_elem_cell_ro, alias_fixed => \&_place_elem_fixed },
+  deref   => { alias => \&_place_deref, alias_ro => \&_place_read },
   slice   => { alias => \&_place_viv_slice },
   agg     => { alias => \&_place_read },       # the callee's @_ takes the cells
   glob    => { alias => \&_place_read },
-  magic   => { alias => { form => \&_place_magic_cell, gap => ['#209 below scalar()'] } },
+  magic   => { alias => \&_place_magic_cell },
   arylen  => { alias => \&_place_magic_cell },
-  ternary => { alias => { form => \&_place_ternary, gap => ['#8421 an arm that assigns'] } },
-  either  => { alias => { form => \&_place_either, gap => ['#165 a plain variable, a missing element'] },
-               alias_ro => \&_place_read },
-  list    => { alias => { gap => ['#8423'] } },
-  lslice  => { alias => { form => \&_place_viv_slice, gap => ['#8141 an element of the list'] } },
-  rep     => { alias => { gap => ['#7873'] } },
+  ternary => { alias => \&_place_ternary },
+  either  => { alias => \&_place_either, alias_ro => \&_place_read },
+  list    => { alias => \&_place_list, alias_ro => \&_place_read },
+  lslice  => { alias => \&_place_lslice, alias_ro => \&_place_viv_slice },
+  rep     => { alias => { form => \&_place_rep, gap => ['#9020 an array or a hash, repeated'] }, alias_ro => \&_place_read },
   assign  => { alias => { form => \&_place_assigned, gap => ['#8421 a target that assigns', '#7850 a list assignment'] } },
   incdec  => { alias => \&_place_read },
   decl    => { alias => \&_place_read },
-  do      => { alias => { gap => ['#1008'] } },
+  do      => { alias => { form => \&_place_do, gap => ['#1008 a variable in a raw slot', '#9020 a last statement that is compound or has a modifier'] }, alias_ro => \&_place_read },
   call    => { alias => 'copy' },
   const   => { alias => 'copy' },
-  value   => { alias => 'copy' },
+  value   => { alias => 'copy' },               # scalar(LIST) too, where perl hands on the last one: #9020
 );
-$_->{alias_ro} //= $_->{alias} for values %PLACE_FORM;
+for my $row (values %PLACE_FORM) { $row->{$_} //= $row->{alias} for qw(alias_ro alias_fixed) }
 
 sub place_form {
-  my ($self, $p, $need) = @_;
+  my ($self, $p, $need, $one) = @_;
   my $cell = ($PLACE_FORM{ $p->{kind} } || {})->{$need}
     // die "PCL internal: place_form: no cell for a place of kind '$p->{kind}' and the need '$need'\n";
   my $sub = ref $cell eq 'HASH' ? $cell->{form} : $cell eq 'copy' ? undef : $cell;
-  return $sub ? $self->$sub($p) : $self->_place_read($p);
+  my $form = $sub ? $self->$sub($p, $need, $one) : $self->_place_read($p);
+  return $one && !$self->_is_one_scalar($p, $need, $form) ? ['p-scalar', $form] : $form;
 }
 
 # The node a place is generated from: the operand of a no-op (`scalar($x)',
-# `+$h{k}', #4323: perl's scalar() answers the operand's own SV) where that is
-# one scalar place, else the node as it stands.
+# `+$h{k}', #4323: perl's scalar() answers the operand's own SV), else the node
+# as it stands.
 sub _place_node {
   my ($self, $p) = @_;
-  return Pl::Place::noop($p) && $self->_scalar_place_p($p) ? $p->{id} : $p->{top};
+  return Pl::Place::noop($p) && ($self->_holds_place_p($p) || $self->_scalar_place_p($p)) ? $p->{id} : $p->{top};
 }
 
 sub _place_read { my ($self, $p) = @_; return $self->gen_node_form($self->_place_node($p)) }
@@ -2805,6 +2817,37 @@ sub _place_under {
   return $form;
 }
 
+# ... with the operands IDS, which the operator hands on, as the places they
+# are under NEED and ONE: gen_node_form asks place_form for exactly those.
+sub _place_arms {
+  my ($self, $p, $need, $one, @ids) = @_;
+  $self->{_arm_need} //= {};
+  local @{ $self->{_arm_need} }{@ids} = map { [$need, $one] } @ids;
+  return $self->_place_under($p, 0);
+}
+
+# Does P hand on a place where perl does?  A `||' of plain variables is none
+# here (the raw slot, #165), and neither is a list of literals and calls: those
+# keep the read they have.
+sub _holds_place_p {
+  my ($self, $p) = @_;
+  my $k = $p->{kind};
+  return $p->{many} ? 0 : 1 if $k eq 'assign';
+  return grep({ $self->_holds_place_p($self->_place_of($_)) } @{ $p->{arms} }) ? 1 : 0 if $k eq 'ternary';
+  return grep({ $_->{kind} ne 'scalar' && $self->_holds_place_p($_) } map { $self->_place_of($_) } @{ $p->{arms} }) ? 1 : 0
+    if $k eq 'either';
+  return $self->_holds_place_p($self->_place_of($p->{items}[-1])) if $k eq 'list' && @{ $p->{items} };
+  return defined $self->_do_tail_place($p) ? 1 : 0 if $k eq 'do';
+  return $k =~ /\A(?:scalar|elem|lslice|slice|magic|arylen|incdec)\z/ || $k eq 'deref' && $p->{sigil} eq '$' ? 1 : 0;
+}
+
+# A variable is its box already; in a raw slot, handed to a callee nobody has
+# seen, it is a box of the caller's for the time of the call (#2636).
+sub _place_scalar {
+  my ($self, $p) = @_;
+  return $self->_copy_back_box($p, $self->_place_read($p));
+}
+
 sub _place_elem_cell { my ($self, $p) = @_; return $self->_place_under($p, 'argbox') }
 
 sub _place_elem_cell_ro {
@@ -2812,33 +2855,83 @@ sub _place_elem_cell_ro {
   return $p->{ref} ? $self->_place_read($p) : $self->_place_elem_cell($p);
 }
 
-# `f($h{k} || 0)' hands the chosen operand itself on: the generator of the
-# operator keeps the context for exactly such an operand
-# (_short_circuit_operand_form).
+sub _place_elem_fixed { my ($self, $p) = @_; return ['p-fixed-cell', $self->_place_elem_cell($p)] }
+
+# `${ EXPR }' is the box its reference names (#8204); through a variable,
+# `$$r', the read answers that box already.
+sub _place_deref {
+  my ($self, $p) = @_;
+  my $form = $self->_place_read($p);
+  return $form if $p->{sigil} ne '$' || $self->_place_of($p->{base})->{kind} eq 'scalar';
+  return _write_through_form($form) // $form;
+}
+
+# `f($h{k} || 0)' hands the chosen operand itself on.  The box of a variable
+# in a raw slot is not taken here: no copy-back below an operator (#165).
 sub _place_either {
-  my ($self, $p) = @_;
-  return $self->_hands_on_elem_p($p) ? $self->_place_elem_cell($p) : $self->_place_read($p);
+  my ($self, $p, $need, $one) = @_;
+  return $self->_place_read($p) if !$self->_holds_place_p($p);
+  local $self->{_copy_back};
+  my ($l, $r) = @{ $p->{arms} };
+  local $self->{_arm_need} = { %{ $self->{_arm_need} || {} }, $l => ['alias_fixed', 0] };
+  return $self->_place_arms($p, 'alias_fixed', $one, $r);
 }
 
-# A ternary is the place its chosen arm is (#6973).  An arm that COMPUTES keeps
-# the whole of it a plain read: the context must not reach into a call's own
-# arguments.
+# A ternary is the place its chosen arm is (#6973).
 sub _place_ternary {
-  my ($self, $p) = @_;
-  return $self->_ternary_elem_rank({ %$p, via => [] }) > 1 ? $self->_place_elem_cell($p) : $self->_place_read($p);
+  my ($self, $p, $need, $one) = @_;
+  return $self->_holds_place_p($p) ? $self->_place_arms($p, $need, $one, @{ $p->{arms} }) : $self->_place_read($p);
 }
 
-# 2 = every arm is an element, a `$' variable or a single token, one of them an
-# element; 1 = the same without an element; 0 = an arm computes.
-sub _ternary_elem_rank {
+# `f((A, B))', `f($c ? (A, B) : C)': the members themselves (#8423); in a `$'
+# slot the last one, the others being read for nothing.
+sub _place_list {
+  my ($self, $p, $need, $one) = @_;
+  my @i = @{ $p->{items} };
+  return !$one ? $self->_place_arms($p, $need, 0, @i)
+       : $self->_holds_place_p($p) ? $self->_place_arms($p, $need, 1, $i[-1]) : $self->_place_read($p);
+}
+
+# The members of the list X a list operator picks from, under NEED.
+sub _place_members {
+  my ($self, $p, $need, $x) = @_;
+  my $l = $self->_place_of($x);
+  return $self->_place_arms($p, $need, 0, $l->{kind} eq 'list' ? @{ $l->{items} } : $l->{id} == $x ? () : $l->{id});
+}
+
+# A LIST SLICE `(LIST)[I]' is the list's own cells (#4682); an element the list
+# does not hold is no place (perl's read-only undef, #8141).
+sub _place_lslice {
   my ($self, $p) = @_;
-  return 2 if $self->_hands_on_elem_p($p);
-  if ($p->{kind} eq 'ternary' && !Pl::Place::noop($p)) {
-    my ($t, $e) = map { $self->_ternary_elem_rank($self->_place_of($_)) } @{ $p->{arms} };
-    return $t && $e ? ($t > $e ? $t : $e) : 0;
-  }
-  return !@{ $p->{via} } && ref($self->expr_o->get_a_node($p->{id})) =~ /^PPI::Token::/
-      && !@{ $self->expr_o->get_node_children($p->{id}) || [] } ? 1 : 0;
+  return ['p-viv-slice', $self->_place_members($p, 'alias_fixed', $p->{base})];
+}
+
+# `(A, B) x N' repeats the members themselves (#7873).
+sub _place_rep {
+  my ($self, $p, $need, $one) = @_;
+  return $p->{many} && !$one ? $self->_place_members($p, $need, $p->{arms}[0]) : $self->_place_read($p);
+}
+
+# `f(do { X })' hands on X itself (#1008).  The block was compiled before the
+# call was known: its one expression is written anew, in place (the tail that
+# Parser2::_lower_embedded_body keeps).
+sub _place_do {
+  my ($self, $p, $need, $one) = @_;
+  my $t = $self->expr_o->get_a_node($p->{block})->{block_tail};
+  $t->{render}->('alias_fixed', $one) if $t && $self->_do_tail_place($p);
+  return $self->_place_read($p);
+}
+
+# The place a `do' block's one expression is, where it is handed on.  A substr /
+# pos / vec there is read in the block (probed: no LV leaves it), a plain
+# variable may be in a raw slot.
+sub _do_tail_place {
+  my ($self, $p) = @_;
+  my $t = $self->expr_o->get_a_node($p->{block})->{block_tail} or return undef;
+  my $q = $t->{gen}->_place_of($t->{id});
+  return undef if $q->{kind} eq 'scalar'
+    || grep { $_->{kind} eq 'magic' || $_->{kind} eq 'arylen' } Pl::Place::handed_on($t->{gen}->expr_o, $t->{id});
+  return $q->{kind} eq 'do' ? $t->{gen}->_do_tail_place($q) : $t->{gen}->_holds_place_p($q) ? $q : undef;
 }
 
 # perl's assignment answers its LEFT side as an lvalue: an assigned ELEMENT is
@@ -2852,8 +2945,7 @@ sub _place_assigned {
 # aliased into @_ and the missing ones are CREATED AT THE CALL (#1010; probed:
 # `f(@h{"a","zz"})' creates $h{zz}, `f($h{zz})' does not).  A called function
 # cannot see its argument's form, so the slice is MARKED and the runtime's one
-# rewrite rule (%p-aliasing-slice-form) expands the marker at compile time.  A
-# LIST SLICE `(LIST)[I]' takes the same marker: the list's own cells (#4682).
+# rewrite rule (%p-aliasing-slice-form) expands the marker at compile time.
 # Builtins are never marked: they copy.
 sub _place_viv_slice {
   my ($self, $p) = @_;
@@ -2887,19 +2979,16 @@ sub _user_arg_form {
   return $self->place_form($self->_place_of($kid), $self->_arg_need($callee));
 }
 
-# May FORM, the argument P as NEED renders it, stand in a `$' prototype slot as
-# it is?  The slot imposes scalar CONTEXT and nothing else, so one scalar PLACE
-# or a literal does (#2860, #4323); anything else is read through p-scalar.
-sub _arg_is_one_scalar {
+# Does FORM, the argument P as NEED renders it, stand in a `$' slot as it is?
+sub _is_one_scalar {
   my ($self, $p, $need, $form) = @_;
   my $k = $p->{kind};
   return 1 if $self->_scalar_place_p($p);
-  return $need eq 'alias' && $self->_hands_on_elem_p($p) if $k eq 'either';
   return !@{ $p->{via} } && $p->{plain} if $k eq 'const';
   return _form_head($form) =~ /-lvalue-cell\z/ if $k eq 'magic' || $k eq 'arylen';
-  return 0 if $k ne 'assign' || $p->{many} || @{ $p->{via} };
-  my $t = $self->_place_of($p->{target});
-  return !@{ $t->{via} } && ($t->{kind} eq 'scalar' && !$t->{special} || $t->{kind} eq 'elem');
+  return 0 if $need eq 'alias_ro' && $PLACE_FORM{$k}{alias_ro} eq \&_place_read;   # `eq': a cell may be the word `copy'
+  return $k ne 'slice' || !$p->{kv} if $k ne 'scalar' && $self->_holds_place_p($p);
+  return 0;
 }
 
 # ---- what the other consumers still ask, as readings of the record (until
@@ -2919,25 +3008,7 @@ sub _scalar_place_p {
 sub _scalar_noop_operand {
   my ($self, $kid) = @_;
   my $p = $self->_place_of($kid);
-  return ($p->{via}[0] // "") eq "paren" ? $kid : $self->_place_node($p);   # `\(scalar($x))': #4783
-}
-
-# Does a short-circuit operator hand on an ELEMENT, or is this one?
-sub _hands_on_elem_p {
-  my ($self, $p) = @_;
-  return 0 if Pl::Place::noop($p);
-  return 1 if $p->{kind} eq 'elem';
-  return $p->{kind} eq 'either' && grep({ $self->_hands_on_elem_p($self->_place_of($_)) } @{ $p->{arms} }) ? 1 : 0;
-}
-
-# An operand of a short-circuit operator: a plain read (#5511), but an element
-# the operator hands on to a sub's @_ stays that element.
-sub _short_circuit_operand_form {
-  my ($self, $id) = @_;
-  my $lv = $self->lvalue_context;
-  return $self->gen_node_form($id)
-    if defined $lv && $lv eq 'argbox' && $self->_hands_on_elem_p($self->_place_of($id));
-  return $self->_rvalue_form(sub { $self->gen_node_form($id) });
+  return Pl::Place::noop($p) && $self->_scalar_place_p($p) ? $p->{id} : $kid;
 }
 
 # An element (named or through a reference, a list slice's included) as the
@@ -3810,6 +3881,16 @@ sub gen_funcall_form {
   my $saved_tail = $self->environment ? $self->environment->tail_position : 0;
   $self->environment->tail_position(0) if $self->environment && $saved_tail;
 
+  # #2636: a user sub this file has no record of (qualified, imported, not
+  # yet seen) is an UNSEEN callee -- copy-in / copy-out its raw-slot scalars.
+  # A sub WITH a record is the #189 writes_args fact's, at VarAnnotator --
+  # which walks no anonymous sub's body, so a raw slot still met at the call of
+  # a known WRITER is one it could not see: the same copy-back (#7420).
+  my $cb = $user_call && $user_args
+        && (!$self->sub_info->{$func_name} || $self->sub_info->{$func_name}{writes_args})
+        && !_core_namespace_callee($func_name) ? { bind => [] } : undef;
+  local $self->{_copy_back} = $cb;
+
   my @args;
   for my $i (1 .. $#$kids) {
     my $param_idx = $i - 1;
@@ -3846,7 +3927,7 @@ sub gen_funcall_form {
     # `keys %{ $h{k} }' creates the hash it walks (#3720), like `%{ X } = ...'.
     local $self->{_hash_walk_operand} = $kid if $func_name =~ /^(?:CORE::)?(?:keys|values|each)\z/;
     my $arg = defined $dup_src ? $dup_src
-            : $place           ? $self->place_form($place, $need)
+            : $place           ? $self->place_form($place, $need, $impose_scalar)
             :                    $self->gen_node_form($kid);
     $self->lvalue_context($saved_lvalue);
     # A CORE builtin's `$` slot (its prototype: core_arg_context, the reading
@@ -3870,9 +3951,11 @@ sub gen_funcall_form {
       $arg = ['p-capture-fh', $arg];
     }
 
+    # the runtime's own in-place converters take ONE cell, no list
+    $arg = ['p-list-scalar', $arg]
+      if $place && $place->{kind} eq 'lslice' && $func_name =~ /\Autf8::(?:en|de)code\z/;
     $arg = ['p-scalar', $arg]
-      if $impose_scalar
-      && !$self->_arg_is_one_scalar($place // $self->_place_of($kid), $need // 'value', $arg);
+      if $impose_scalar && !$place && !$self->_is_one_scalar($self->_place_of($kid), 'value', $arg);
 
     push @args, $arg;
   }
@@ -3949,20 +4032,6 @@ sub gen_funcall_form {
 
   my $ctx = $self->expr_o->get_node_context($node_id);
 
-  # #2636: a user sub this file has no record of (qualified, imported, not
-  # yet seen) is an UNSEEN callee -- copy-in / copy-out its raw-slot scalars.
-  # A sub WITH a record is the #189 writes_args fact's, at VarAnnotator --
-  # which walks no anonymous sub's body, so a raw slot still met at the call of
-  # a known WRITER is one it could not see: the same copy-back (#7420).
-  my $cb = [];
-  if ($user_call
-      && (!$self->sub_info->{$func_name} || $self->sub_info->{$func_name}{writes_args})
-      && !_core_namespace_callee($func_name)
-      && ref $call eq 'ARRAY' && ($call->[0] // '') eq $cl_func) {
-    my $first = (($call->[1] // '') eq ':loc') ? 3 : 1;
-    $cb = $self->_copy_back_args($call, $first, [@$kids[1 .. $#$kids]],
-                                 ($func_name =~ /::/ ? 'qualified' : 'bare'));
-  }
   # `&NAME(LIST)` passes LIST as perl's flat @_ (#3859): the prototype is not
   # asked (Pl::PExpr::call_prototype), so an argument may be an array or a
   # list-context call's vector.  A Perl-defined sub flattens it itself; a
@@ -3975,7 +4044,7 @@ sub gen_funcall_form {
     if $force_user && $user_call && Pl::PExpr::amp_ignores_prototype($node)
     && ref $call eq 'ARRAY' && @$call > 1;
   return _copy_back_wrap($self->_gen_funcall_tail($call, $ctx, $func_name, $force_user), $cb)
-    if @$cb;
+    if $cb && @{ $cb->{bind} };
 
   # split: p-split always returns a vector; scalar context takes its length.
   if ($func_name eq 'split') {
@@ -4495,10 +4564,7 @@ sub _eval_lexical_alist {
 # it to the call and stores its value back when the call returns:
 #   (p-copy-back ((--pcl-cb--0 $out)) (p-method-call $z "deflate" $in --pcl-cb--0))
 # The boxes are held by NAME, never by vector index (the callee's shift moves
-# elements; a box's identity does not).  CALL is the call form; $first is the
-# index of its first argument, $kid_ids the parse nodes of those arguments in
-# order.  Returns the binding list (empty: nothing to copy back) after
-# replacing each such argument in CALL by its box name.
+# elements; a box's identity does not).
 #
 # Licensed BY CONSTRUCTION, never by a run-time check: a callee's argument is
 # an opaque use, so the variable can carry neither the B-regime coerce verdict
@@ -4531,42 +4597,32 @@ sub _raw_slot_fact {
   return $home && $home->can('raw_slot_fact') ? $home->raw_slot_fact($name) : undef;
 }
 
-sub _copy_back_args {
-  my ($self, $call, $first, $kid_ids, $shape) = @_;
-  my @bind;
-  for my $k (0 .. $#$kid_ids) {
-    my $pos = $first + $k;
-    last if $pos > $#$call;
-    # `scalar($x)` is passed as $x itself (#4323), so it is copied back too
-    my $an = $self->expr_o->get_a_node($self->_scalar_noop_operand($kid_ids->[$k]));
-    next unless ref($an) eq 'PPI::Token::Symbol';
-    my $name = $an->content;
-    next unless $name =~ /\A\$\w+\z/;
-    my $vf = $self->_raw_slot_fact($name) or next;
-    my $form = $call->[$pos];
-    next if ref $form;
-    die "PCL: copy-back of $name: the variable carries a "
-      . ($vf->{coerce} ? "coerce=$vf->{coerce}" : "str-buffer")
-      . " verdict, which an unseen callee's argument rules out (#2636)\n"
-      if $vf->{coerce} || $vf->{strbuf};
-    my $box = '--pcl-cb--' . scalar(@bind);
-    push @bind, [$box, $form];
-    $call->[$pos] = $box;
-  }
-  if (@bind && defined $ENV{PCL_COPYBACK_LOG}) {
-    if (open my $log, '>>', $ENV{PCL_COPYBACK_LOG}) {
-      my $file = ($self->environment && $self->environment->source_file) || '-';
-      print $log join("\t", $shape, $file, $_->[1]), "\n" for @bind;
-      close $log;
-    }
-  }
-  return \@bind;
+# A call form that reaches an unseen callee generates its arguments with the
+# collector in force; _place_scalar puts each raw variable it meets there, at
+# whatever depth of a list it stands.
+sub _copy_back_box {
+  my ($self, $p, $form) = @_;
+  my $cb = $self->{_copy_back} or return $form;
+  my $an = $self->expr_o->get_a_node($p->{id});
+  return $form if ref $form || ref($an) ne 'PPI::Token::Symbol';
+  my $name = $an->content;
+  return $form if $name !~ m{\A\$\w+\z};
+  my $vf = $self->_raw_slot_fact($name) or return $form;
+  die "PCL: copy-back of $name: the variable carries a "
+    . ($vf->{coerce} ? "coerce=$vf->{coerce}" : "str-buffer")
+    . " verdict, which an unseen callee's argument rules out (#2636)\n"
+    if $vf->{coerce} || $vf->{strbuf};
+  # the same variable twice is one scalar, so one box
+  for my $b (@{ $cb->{bind} }) { return $b->[0] if $b->[1] eq $form }
+  my $box = '--pcl-cb--' . scalar(@{ $cb->{bind} });
+  push @{ $cb->{bind} }, [$box, $form];
+  return $box;
 }
 
 sub _copy_back_wrap {
-  my ($form, $bind) = @_;
-  return $form if !@$bind;
-  return ['p-copy-back', ['list', map { ['list', @$_] } @$bind], $form];
+  my ($form, $cb) = @_;
+  return $form if !$cb || !@{ $cb->{bind} };
+  return ['p-copy-back', ['list', map { ['list', @$_] } @{ $cb->{bind} }], $form];
 }
 
 # The value of the call node $id as an invocant: SCALAR context, whatever the
@@ -4684,6 +4740,7 @@ sub gen_methodcall_form {
 
   # --- arguments ---
   # Method args alias through @_ like any user-sub call (#131).
+  my $cb = local $self->{_copy_back} = { bind => [] };
   my @args = map { $self->_user_arg_form($_) } @$kids[2 .. $#$kids];
 
   # --- assemble the call form ---
@@ -4700,8 +4757,6 @@ sub gen_methodcall_form {
     $call = ['p-method-call', $obj, "\"$method_str\"", @args];
   }
 
-  my $cb = $self->_copy_back_args($call, ($call->[0] eq 'p-super-call' ? 4 : 3),
-                                  [@$kids[2 .. $#$kids]], 'method');
   my $ctx = $self->expr_o->get_node_context($node_id);
   return _copy_back_wrap($call, $cb) if $ctx == INHERIT_CTX;
   return _copy_back_wrap($call, $cb)
@@ -4728,9 +4783,9 @@ sub gen_ref_funcall_form {
             : $self->gen_node_form($kids->[0]);
   return ['p-call-target', ':code', $ref] if $self->_is_call_target($node_id);
   # A coderef call is always user code: its args alias through @_ (#131).
+  my $cb = local $self->{_copy_back} = { bind => [] };
   my @args = map { $self->_user_arg_form($_) } @$kids[1 .. $#$kids];
   my $call = ['p-funcall-ref', $ref, @args];
-  my $cb = $self->_copy_back_args($call, 2, [@$kids[1 .. $#$kids]], 'coderef');
 
   my $ctx = $self->expr_o->get_node_context($node_id);
   return _copy_back_wrap($call, $cb) if $ctx == INHERIT_CTX;

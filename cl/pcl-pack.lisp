@@ -1,4 +1,4 @@
-;;; pcl: pipeline=v2 gen=v2-26200
+;;; pcl: pipeline=v2 gen=v2-26225
 ;;;; Copyright (c) 2025-2026 the PCL authors
 ;;;; This is free software; you can redistribute it and/or modify it under the
 ;;;; same terms as the Perl 5 programming language system itself.
@@ -2722,9 +2722,10 @@
                                               (p-scalar-ctx
                                                 (builtin::pl-numify
                                                   (p-//
-                                                    (p-aref-deref-argbox $args_ref
-                                                      (p-post++ (p-cast-$ $ai_ref))
-                                                      :strict-lv)
+                                                    (p-fixed-cell
+                                                      (p-aref-deref-argbox $args_ref
+                                                        (p-post++ (p-cast-$ $ai_ref))
+                                                        :strict-lv))
                                                     0))))
                                             0))
                                         (p-line 626)

@@ -18,4 +18,4 @@ NS:ns-lvalue-subs	name=^lvsub$	PLACE	59
 #2103	name=^slice$;shape=^viv_push$	REFUSAL	1
 #2103	name=^myinit$;shape=^viv_elem$	REFUSAL	1
 # s556b, the rows of #8209: `${ f() }' answers the referent's value, not its box
-#8204	name=^callref$;shape=^(argwrite|methwrite|foreach|foreach_s|map|grep|chomp|chop|undef|pos|viv_push|viv_elem)$	PLACE	12
+#8204	name=^callref$;shape=^(foreach|foreach_s|map|grep|chomp|chop|undef|pos|viv_push|viv_elem)$	PLACE	10

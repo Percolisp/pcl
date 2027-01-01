@@ -15439,7 +15439,9 @@ sub _lower_embedded_body {
   # the sub-body :void regime does not reach in here (v1 clears
   # wa_void_active the same way).
   my $tail_ctx = $for_func eq 'map' ? 1 : 'inherit';
+  my $kept = $for_func eq 'do' && @stmts == 1 ? {} : undef;
   my $forms = eval {
+    local $self->{_tail_expr} = $kept;
     local $env->{wa_void_active} = 0;
     my $vi = Pl::VarAnnotator->analyze(\@stmts, undef, $self->_cur_sub_info, $self);
     $env->push_scope;
@@ -15466,6 +15468,8 @@ sub _lower_embedded_body {
     _ppi_state_restore($ppi_snap);
     return undef;
   }
+  $self->{_do_tail} = $kept && $kept->{form} && ref $forms->[-1] && $forms->[-1] == $kept->{form} ? $kept : undef
+    if $for_func eq 'do';
   # a map / grep / sort / do block is a match scope, per element / call (#684)
   $forms = [$self->_match_scoped(@$forms)] if $for_func =~ /\A(?:map|grep|sort|do)\z/;
   return [['let', ['list', ['list', '*pcl-current-package*', '*pcl-current-package*']],
@@ -15958,6 +15962,7 @@ sub _lower_expr {
   # scratch section nor a drain.  Parser2::parse asserts the seam parser's
   # standing section is still empty at the end (assert_seam_clean).
   my $p = $self->fallback_parser;
+  my $gen;
   my $form = do {
     # The embedded-block hook is live for this whole parse: every block
     # PExpr meets is answered by lower_embedded_block.
@@ -15979,12 +15984,35 @@ sub _lower_expr {
         sub_info   => $self->_cur_sub_info,
         lexicals   => $self->{_let_bound_vars} // {},
         var_facts  => $self->{_cur_vi} // {})),
-      ($opt{as_key} ? (as_key => 1) : ()));
+      ($opt{as_key} ? (as_key => 1) : ()),
+      ($self->{_tail_expr} ? (keep => \$gen) : ()));
   };
   die "Parser2: expression fallback failed for: " . join(' ', map { $_->content } @parts)
     unless defined $form;
   $self->_seam_lex_assign_fix($form);
+  $self->_note_tail_expr($gen, $form) if $gen;
   return $form;
+}
+
+# THE ONE EXPRESSION A `do' BLOCK IS, kept so that a call which hands the
+# block's value on can write it as the place it is (#1008, ExprToCL::_place_do):
+# { gen, id } -- the generator and the root node it was lowered from -- FORM, the
+# form in the block's lambda, and RENDER(NEED, ONE), which writes it anew into it.
+sub _note_tail_expr {
+  my ($self, $kept, $form) = @_;
+  my ($gen, $id) = @$kept;
+  my %lb = %{ $self->{_let_bound_vars} // {} };
+  weaken(my $weak = $self);
+  %{ $self->{_tail_expr} } = ref($form) ne 'ARRAY' ? () : (
+    gen => $gen, id => $id, form => $form,
+    render => sub {
+      my $new = $gen->place_form($gen->_place_of($id), @_);
+      die "PCL internal: a place of a do block is no form\n" if ref($new) ne 'ARRAY';
+      local $weak->{_let_bound_vars} = \%lb;
+      $weak->_seam_lex_assign_fix($new);
+      @$form = @$new;
+    });
+  return;
 }
 
 # Legacy-boundary parity: the old pipeline rewrites (p-scalar-= $x …) to

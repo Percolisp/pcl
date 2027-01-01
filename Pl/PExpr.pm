@@ -4001,6 +4001,9 @@ sub handle_subcalls {
             # code ref (do FILE / eval STRING of its string, the sub is never
             # called) and reach ExprToCL as a func_ref too (#3945).
             $ref_node->{block_arg} = 1;
+            # its one expression, for a call that hands its value on (#1008)
+            my $home = $self->has_parser && $self->parser ? $self->parser->lex_home : undef;
+            $ref_node->{block_tail} = delete $home->{_do_tail} if $home;
             $self->add_child_to_node($top_id, $ref_id);
           } else {
             # A &-prototype sub (e.g. try/catch, first/reduce) receives the

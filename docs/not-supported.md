@@ -1471,6 +1471,9 @@ alias — the box already in play is passed through:
   the operand itself, as the bare argument passes it (s536f, task #4323); the
   OTHER aliasing consumers too -- `for (scalar($x))`, `map { } scalar($x)`,
   `\scalar($x)` (s536i, task #4685).
+- an item of a parenthesised list, of `(X) x N`, the value of `do { X }` and of
+  `${ f() }`, an arm that assigns, a one-scalar place in a `$` slot (s557d,
+  #7072; ir-spec "The place record").
 - a LIST SLICE argument (`w((@a)[1])`, `w(($x, 1)[0])`): the selected
   elements themselves, and so in a foreach / map / grep list (s536i, task
   #4682).
@@ -1496,14 +1499,12 @@ back after the call, so `my $out; $z->deflate($in, $out)`, Tie::File's
 caller's variable.  What copy-back does NOT give (probed vs perl 5.40.3):
 - a callee that KEEPS `\$_[N]` and writes through it after returning (the
   write lands in the caller's discarded box);
-- the same variable passed TWICE to one call (two boxes; the later read-back
-  wins, where perl's two aliases are one variable);
 - a closure reading the caller's variable WHILE the callee writes `$_[N]`
   (it sees the pre-call value until the call returns);
 - a callee that writes `$_[N]` and then DIES (the read-back is skipped: the
   caller keeps the pre-call value; perl keeps the write).
 - the INVOCANT: a raw-slot invocant is not copied back -- `my $c = "Obj"; sub Obj::inv { $_[0] = "replaced" } $c->inv; print $c` prints `replaced` in perl and `Obj` in PCL (ACCEPTED, Fable s517: a raw-slot invocant is a class-name string; a reference invocant is already a box and its rewrite reaches the caller).
-Probes for the four: ~/pcl-agent-scratch/s513/review/p517b/cb1.pl rows t7 (same var twice: perl `aab`, PCL `ab`), t8 (retained ref, late write: `aL` / `a`), t9 (die after a partial write: `ap` / `a`), t10 (closure reads mid-call: `seen=aw` / `seen=a`).
+Probes: ~/pcl-agent-scratch/s513/review/p517b/cb1.pl rows t8 (retained ref, late write: `aL` / `a`), t9 (die after a partial write: `ap` / `a`), t10 (closure reads mid-call: `seen=aw` / `seen=a`).
 
 What still COPIES (beyond the copy-back's reach):
 
@@ -1524,11 +1525,9 @@ What still COPIES (beyond the copy-back's reach):
   `STORE` appends the record separator through `$self->_fixrecs($rec)` — under
   PCL `$lines[1] = "x"` writes the record WITHOUT its separator (the file on
   disk is corrupted, silently).
-- a substr lvalue passed through `@_` under `scalar`:
-  `sub { $_[0] = "dea" }->(scalar substr $str, 3, 2)` leaves `$str`
-  unchanged (task #209, narrowed s543c).  `substr($_[0],…)` as an lvalue,
-  4-arg `substr` on `$_[0]` or an element, and a bare `substr(...)` argument
-  written through `$_[0]` all write through since #960.
+- a raw-slot `my` variable below `||`, `&&`, `//` or `do { }` (`$c->($x || 0)`; #165
+  #1008), a list or a slice under `scalar(...)` (#9020), an array
+  under `x` and a `do` block whose last statement is compound or has a modifier (#9020).
 
 **Affected tests:** `perl-tests/args.t` rows touching coderef/method-dispatch
 argument aliasing.
@@ -1540,7 +1539,7 @@ called as `_strip_trailing_sep($dirname)` — so `dirname("/a/b/c")` answered
 around it.  **That shim is deleted**: core's File::Basename now runs correctly,
 guarded by `Pl/t/writes-args-01.t`.
 
-Example: ``my $c = sub { $_[0] .= "a"; $_[1] .= "b" }; my $t = ""; $c->($t, $t); print "$t\n";`` -- first differing line: perl `ab`, PCL `b`.
+Example: ``my $c = sub { $_[0] .= "a"; die }; my $t = "x"; eval { $c->($t) }; print "$t\n";`` -- first differing line: perl `xa`, PCL `x`.
 
 ---
 

@@ -12704,6 +12704,8 @@ sub _parse_expression_form {
   # emitter's ONE key rule (_hash_key_form, #3865 / #4062) -- the structured
   # `local $h{KEY}` (s533c) asks it, as _parse_expression_internal's AS_KEY does.
   my $as_key = delete $opt{as_key};
+  # keep: a slot for the generator and the root node (Parser2::_note_tail_expr)
+  my $keep = delete $opt{keep};
 
   my $form;
   eval {
@@ -12712,6 +12714,7 @@ sub _parse_expression_form {
     $expr_o->annotate_contexts($node_id, $context);
     my $gen = $self->_expr_generator($expr_o, %opt);
     $form = $as_key ? $gen->_hash_key_form($node_id) : $gen->gen_node_form($node_id);
+    $$keep = [$gen, $node_id] if $keep;
   };
 
   if ($@) {

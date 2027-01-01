@@ -2,6 +2,13 @@
 
 Append new entries at the top. One section per session.
 
+## Session s557d (Opus 5.6 agent, 2027-01-01) -- place-lowering, step 1: the argument of a user call (#7072)
+
+(a) `Pl/Place.pm` answers what place an expression is and ExprToCL's `%PLACE_FORM` how it is handed on; the three call forms ask them, and nine askers (C8-C13, C15, C17, and C19 in (b)) are gone; C7 and C14 are one-line readings of it.  A pure move: the emission of the corpus and of `lib/` is byte-identical.
+(b) The gaps of the argument: a parenthesised list, `(X) x N`, a list slice, `do { X }`, an arm that assigns, `${ f() }`, and every one-scalar place in a `$' slot hand on the place; below `||` `&&` `//`, `do` and a list slice a missing element is perl's read-only undef (`p-fixed-cell`).  The probe: 100 arguments x up to 12 calls, 1,210 lines; base 421 differ, tree 69.
+Found and fixed on the way: `Foo::f($x, $x)` with a raw `$x` made two boxes and the second put the old value back.
+Bars: `place-cross` 4,823 -> 4,969 SAME (146 of its 170 moved cells; 24 more are STDERR-ONLY), no cell the other way; `places` 1,297 -> 1,299; sweep TOTAL passing 18,863; everyday 116 of 122; a call in a loop costs the same as on the base (median ratio 0.97, a loaded box).
+
 ## Session s557f (Opus 5.6 agent, 2027-01-01) -- design: one reader of a term (#7670); no fix
 
 `docs/term-reducer-design-s557.md`: 36 places read a term, a cast run, a block or an object slot in `Pl/PExpr.pm`, 10 of them silent on a shape they do not know.  perl's rules as 4,407 cells run beside perl:

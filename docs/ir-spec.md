@@ -4370,10 +4370,42 @@ not-supported.md "`@_` argument aliasing").
 perl's `||`, `&&`, `//`, `?:`, a unary `+` and parentheses answer the chosen
 operand itself, and so do `reverse` and `sort` in a foreach list.  In an argument
 slot and in a foreach list whose body writes its variable, an element in such a
-place is its lazy cell.  Example: `f($h{k} || 0)` emits
-`(pl-f (p-|| (p-gethash-argbox %h "k") 0))`, and `$_ .= "x" for reverse $a[0]`
-writes `$a[0]`.  A callee known to read only gets the value.  Residue: #7873
-(`(X) x N`), #7874 (a class name as the invocant), #7875 (a missing element).
+place is its cell.  Example: `f($h{k} || 0)` emits
+`(pl-f (p-|| (p-fixed-cell (p-gethash-argbox %h "k")) 0))`, and `$_ .= "x" for reverse $a[0]`
+writes `$a[0]`.  A callee known to read only gets the value.  In a foreach list:
+residue #7873 (`(X) x N`), #7875 (a missing element); #7874 (a class name as the
+invocant).
+
+**The place record (normative, s557d, #7072):** `Pl::Place::of(NODE)` is the one
+answer to "what place is this expression", read from the tree and never from a
+generated form or from the text.  It gives a KIND (the list at the head of
+`Pl/Place.pm`), the operands that kind hands on, `many` (any number of scalars,
+or one) and the no-ops it looked through (`(X)`, `+X`, `scalar(X)` of one scalar).
+An unknown node type or operator DIES; "no place" is the kind `value`, a written
+list.  How a place is handed on is `%PLACE_FORM` of `Pl::ExprToCL`, a kind x a
+need; a cell that is known to differ from perl names its open task in the table.
+The needs of a call's argument, and what each means for an element that is not
+there:
+
+| need | where | a missing element |
+|---|---|---|
+| `alias` | the argument itself; an item of a list, of `(X) x N`; an arm of `?:` | LAZY: reads undef, the first write creates it (`p-gethash-argbox`, `p-aref-argbox`) |
+| `alias_fixed` | below an operator that CHOSE it: `\|\|` `&&` `//`, `do { X }`, `(LIST)[I]` | FIXED: perl's read-only undef; a write dies, nothing is created |
+| `alias_ro` | as `alias`, the callee known to write no argument | a read; no cell |
+
+`(p-fixed-cell CELL)` is the FIXED head: CELL is what an `-argbox` accessor
+answered; an element that is there is its own cell, a missing one is a read-only
+undef.  Contract: ctx=insensitive coerce=none magic=none dies=no dynamic=no
+phase=no host=none.  In a `$` prototype slot the same place stands without
+`p-scalar` when it is one scalar: `g(($x, $h{a}))` passes `$h{a}`, `g(@a[0, 1])`
+passes `$a[1]`.  A list operator's members are handed on one by one, so
+`f(($h{a}, $x))` is `(pl-f (p-flatten-args (list (p-gethash-argbox %h "a") $x)))`.
+A `do` block hands on its value when it is ONE expression.  A raw-slot variable
+handed to an unseen callee, at any depth of a list, is one `p-copy-back` box,
+however often it is named.  Guards: `Pl/t/place-one-answerer-01.t`,
+`Pl/t/place-arg-01.t`.  Residue: a raw variable below `||` or `do` (#165 #1008),
+a `do` block of more than one statement (#1008), an assignment as the target of
+another (#8421), a list assignment (#7850).
 
 **`keys`, `values` and `each` create the hash they walk (normative, s555y,
 #3720):** the operand of `%{ELEM}` directly under one of them carries the
@@ -4389,7 +4421,7 @@ parenthesised or not, to a user sub by name, method or coderef -- hands `@_`
 the element itself: the argument is generated in lvalue context, its place is
 the element's box (`(p-setf (p-gethash-box %h "k") V)` answers that box), the
 same fact #4303 gives `=~ s///` and `OP=`.  ONE table,
-`%PLACE_FORM` of `Pl::ExprToCL` over the record of `Pl::Place` record ("The place record" below),
+`%PLACE_FORM` of `Pl::ExprToCL` over `Pl::Place`s record ("The place record" below),
 answers for the three call shapes (an element: its argbox; an element
 assignment: the box).  Example: `sub s { $_[0]
 = "a" } my %h; s($h{k} = "o")` leaves `$h{k}` = `a`.  Residue: a TIED hash
@@ -4625,10 +4657,9 @@ cannot) and takes no copy-back, unless it is one of the builtins that write
 their argument (normative, s519a task #3348); a MODULE namespace
 (`Scalar::Util::`, `B::`) stays unseen, since a program may redefine it.
 What it does not give (docs/not-supported.md "@_ argument aliasing"): a
-callee that keeps `\$_[N]` and writes after returning, the same variable
-passed twice (two boxes; the later read-back wins), a closure reading the
-caller's variable while the callee writes, and a die after a partial write
-(the read-back is skipped; the caller keeps the pre-call value).
+callee that keeps `\$_[N]` and writes after returning, a closure reading the caller's variable while the callee
+writes, and a die after a partial write (the read-back is skipped; the caller
+keeps the pre-call value).  The same variable passed twice is one box (s557d).
 
 
 ### 5.3 Return

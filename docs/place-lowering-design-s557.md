@@ -228,6 +228,14 @@ Both are upper bounds: a cell that a step reaches can show a second cause behind
 
 C19, C37 to C40 belong to the verdict.  C28, C29, C33, C36 and R1 are licences and stay; C33 and C36 read the head table.
 
+**STATUS, step 1 (s557d, 2027-01-01, generation v2-26225): DONE.**  C8 to C13, C15, C17 and C19 are gone; C7 and C14 are readings of `of` (for `\`, `=~` and `OP=`: steps 3 and 5); the `utf8` half of C18 is gone; C38 reads `Pl::Place::handed_on`.
+What the next step finds, beyond 3a and 3b:
+- `gen_node_form` renders a node named in `{_arm_need}` by `place_form`: a composite place (`_place_arms`) names the operands it hands on and generates itself as always.  No generator knows about needs.
+- The needs are `alias`, `alias_fixed` (the FIXED rendering of 4a) and `alias_ro`; the third argument ONE is a `$` prototype slot.
+- `do { X }`: the block is compiled before its consumer is known, so the tree keeps the generator of its one expression (`block_tail`, `Parser2::_note_tail_expr`) and the consumer writes that expression anew, in place.  `map` and `foreach` blocks can keep theirs the same way.
+- A write-through cell (`substr`, `vec`) over a raw-slot variable DIES at the write, where the copy was silent: whoever renders one below an operator must have its target boxed (C38).
+- A native runtime sub with a fixed lambda list (`utf8::decode`) takes ONE cell, never the vector of a one-index list slice.
+
 **Why this order.**  The alias need comes first: it holds 586 of the 925 silent cells, and moving it touches no store.  Arguments before lists,
 because their askers already work on nodes and sit in one file; the lists have to come up from tokens and from macros.  Stores come last: they
 are right today, so a mistake there can only cost.

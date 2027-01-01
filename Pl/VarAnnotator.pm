@@ -104,6 +104,7 @@ use Scalar::Util qw(refaddr);
 
 use Pl::PExpr ();
 use Pl::Passes ();
+use Pl::Place ();
 use Pl::InterpScan ();
 use Pl::Binder ();
 use Pl::Stmt ();
@@ -2660,21 +2661,16 @@ sub _has_block_arg {
   return 0;
 }
 
-# Task #3141: an argument of a user / method / code-ref call that IS a
+# Task #3141: an argument of a user / method / code-ref call that hands on a
 # 3-argument-or-fewer substr, or a vec, is emitted as a write-through cell
 # (ExprToCL::_place_magic_cell) -- @_ aliases perl's LV -- so its TARGET is
 # written when the callee writes $_[N], and a raw slot has no place for that.
 # pos() needs nothing here: 'pos-arg' already boxes its target.
 sub _tw_mark_magic_lvalue_args {
   my ($ctx, $xo, @args) = @_;
-  for my $a (@args) {
-    my $n = $xo->get_a_node($a);
-    next unless $xo->is_internal_node_type($n) && ($n->{type} // '') eq 'funcall';
-    my $ak = $xo->get_node_children($a) || [];
-    my $w  = @$ak ? $xo->get_a_node($ak->[0]) : undef;
-    my $nm = ref($w) eq 'PPI::Token::Word' ? $w->content : '';
-    next unless ($nm eq 'substr' && @$ak <= 4) || $nm eq 'vec';
-    _tw_mark_lvalue($ctx, $xo, $ak->[1], 'magic-lvalue-arg') if @$ak > 1;
+  for my $p (map { Pl::Place::handed_on($xo, $_) } @args) {
+    next if $p->{kind} ne 'magic' || $p->{fn} !~ m{\A(?:substr|vec)\z};
+    _tw_mark_lvalue($ctx, $xo, $p->{args}[0], 'magic-lvalue-arg') if @{ $p->{args} } && @{ $p->{args} } <= 3;
   }
 }
 

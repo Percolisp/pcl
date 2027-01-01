@@ -184,6 +184,19 @@ sub _leaf {
 sub noop { my ($p) = @_; return grep({ $_ eq 'plus' || $_ eq 'scalar' } @{ $p->{via} }) ? 1 : 0 }
 
 
+# The places a node hands on through the operators that hand on an operand
+# itself: a list, `||', `?:', `X x N', `(LIST)[I]'.  A `do' block is one record.
+sub handed_on {
+  my ($xo, $id) = @_;
+  my $p = of($xo, $id);
+  my @in = $p->{kind} eq 'list'                                    ? @{ $p->{items} }
+         : $p->{kind} eq 'either' || $p->{kind} eq 'ternary'       ? @{ $p->{arms} }
+         : $p->{kind} eq 'rep' && $p->{many}                      ? $p->{arms}[0]
+         : $p->{kind} eq 'lslice'                                  ? $p->{base}
+         :                                                           return $p;
+  return map { handed_on($xo, $_) } @in;
+}
+
 sub _unknown { die "PCL internal: Pl::Place: no kind for $_[0]\n" }
 
 sub _many { my ($xo, $id) = @_; return of($xo, $id)->{many} }

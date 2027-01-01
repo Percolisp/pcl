@@ -239,11 +239,6 @@ not-supported.md: 'Error compatibility for invalid Perl input'. (Scalar warn: va
 ;;     potentially fixable (PCL returns '' not undef), entangled with warning
 ;;     emission — discuss before writing off (CLAUDE.md principle 4).
 (register-skips "substr.t"
-                ;; perl #24346: `sub { $_[0]=... }->(scalar substr ...)` writes the
-                ;; substr lvalue through @_ — needs @_ pass-by-alias.
-                ("scalar does not affect lvalueness of substr"
-                 :alias
-                 "modifying $_[0] (a scalar-substr lvalue) inside a sub must write back through @_ -- @_ argument aliasing WORKS in PCL (probed s464ay); the remaining gap named in that entry is that the CALLEE lowers substr's target as a value, so a substr lvalue passed through @_ is not written back (task #209). not-supported.md: '@_ argument aliasing'.")
                 ;; perl #24200 / #128260: user `: lvalue` subs returning substr, and
                 ;; substr/\substr on $#array (arylen) or an lvalue sub.
                 (346 :lvalue

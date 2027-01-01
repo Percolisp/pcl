@@ -202,7 +202,7 @@
    #:p-str-bit-and #:p-str-bit-or #:p-str-bit-xor #:p-str-bit-not
    #:p-to-s64 #:p-<<-int #:p->>-int
    ;; Data structures
-   #:p-aref #:p-aref-box #:p-aref-argbox #:p-gethash-argbox #:p-aref-deref #:p-aref-deref-box #:p-gethash #:p-gethash-box #:p-gethash-deref #:p-gethash-deref-box
+   #:p-aref #:p-aref-box #:p-aref-argbox #:p-gethash-argbox #:p-fixed-cell #:p-aref-deref #:p-aref-deref-box #:p-gethash #:p-gethash-box #:p-gethash-deref #:p-gethash-deref-box
    #:p-gethash-deref-argbox #:p-aref-deref-argbox
    #:p-ensure-hashref #:p-ensure-arrayref
    ;; the intermediate-level markers of a subscript chain (task #1241) — emitted
@@ -18268,6 +18268,16 @@ the state that still counts as an array hole for exists()."
          (and (p-magic-cell-p v)
               (eq (p-magic-cell-kind v) :defelem)))))
 
+(defun p-fixed-cell (cell)
+  "CELL -- an element in argument position (p-aref-argbox, p-gethash-argbox) --
+   below an operator that CHOSE it: `f($c && $h{zz})', `f(do { $h{zz} })',
+   `f(($h{zz}, 1)[0])'.  perl defers a missing element only where the call
+   itself takes it; an operator hands on what it read, so a missing element is
+   the read-only undef: a reader sees undef, a write is perl's `Modification of
+   a read-only value attempted', and no key or slot is created (#165 #1008
+   #8141).  An element that is there is its own cell."
+  (if (%p-defelem-p cell) (%p-ro-box *p-undef*) cell))
+
 (declaim (inline %p-array-argbox))
 (defun %p-array-argbox (a idx)
   "The argument cell of element IDX of the vector A: the live slot box, or the
@@ -34572,7 +34582,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-26200"
+(defparameter *pcl-cache-generation* "v2-26225"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")
