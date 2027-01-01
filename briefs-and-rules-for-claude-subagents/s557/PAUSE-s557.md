@@ -145,3 +145,24 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
   (it reads `scratch/s557b` of the worktree `agent-a24ba94089348a89d`: THAT WORKTREE IS KEPT until then).
 - **s557e LAUNCHED**: batch 1 of the design (#8871 #8872 #8772 #5120 #8982), ids 9040-9059, v2-26150.
 - IN FLIGHT (seven): s556j s556t2 s556z s557a s557d s557e s557i.  NEXT FREE id (mine): 9060.
+
+## 12:48 -- s557i MERGED (the instruments, on `4db39b193` = -205): NOTHING MOVED; s557t launched
+
+- Report (Opus 5.6; 182,886 tokens, 47 calls, 2,366 s).  No new ordinary silent wrong (6 open).  EVERYDAY 116 of
+  122 (the full run under load read 114: `Archive-Tar-Compress` and `Math-BigInt-BigFloat` timed out and equal perl
+  alone).  CLOSED SETS `--quick` 7,027 of 7,974, NEW 0; now identical against the whole run on -199: four `utime`
+  cells (#5760, s556o), `undef %Foo::` (#2634, s556k), `*{$code}{NAME}` (#1829; `op-matrix` run whole to check:
+  NEW 0, its #1829 cause row 20 -> 17 by edit).  MECHANISM CLUSTERS: ten flagged, each with a design task; new on
+  the list `interpolation-scan` (design #8536) and `raw-slot-verdict` (#8980); left it: `tap-layer`,
+  `referent-kind`, `size-limits`, `phase-model`, `local-forms`.
+- Its session-log entry conflicted with the two design notes' entries at my rebase: both kept.  `--done
+  closed-sets-quick` and `--done mechanism-read` run with `4db39b193`.  The calendar: 22 due.
+- FOR THE ROWS LEG: #8301 looks fixed since s555aa (`d6e6d9ce2`); its seven `new_ok` cells differ only by the path
+  and line of PCL's own `Test/More.pm` -- s557t re-keys them.  `baselines/op-matrix.tsv` lists 31 `gelem` cells on
+  a code reference under #1829, three sampled are fixed: the whole-table record of the round will say.
+- **`merge-rosetta` reads DUE after every merge** (the row names the code commit, whose subject carries no
+  MAIN-READY number): #9060.
+- **s557t LAUNCHED** (`aecb37f9e550e5c80`, ids 9061-9069): #9060, #9001 (the `tap` table's alias cells test nothing
+  when run alone), #9000, #8900 (`probe.sh` owns its output; `heavy.sh` refuses an executable LOG; both swapped by
+  `mv` under the running batches, copies into `tools/agent-box/`).
+- IN FLIGHT (seven): s556j s556t2 s556z s557a s557d s557e s557t.
