@@ -6839,17 +6839,20 @@ sub _is_binary_only_op {
 # prototype ('block').  Returns the last argument's index, $k - 1 for none.
 # An object's `( )` is the whole list (perly.y: METHCALL0 indirob '(' optexpr
 # ')'); behind a block a parenthesis is the first argument.
+#
+# There are none when what follows cannot begin a term (#8053 #6309); else they
+# end where a list operator's do.  perl expects a TERM there (toke.c: XTERM), so
+# `*` `%` `&` `<` `/` begin a glob, a hash, a call, a readline, a pattern: an
+# argument.  PPI calls them operators, and the run that starts with one is then
+# refused (a dropped statement), never computed.
 sub _call_args_end {
   my ($self, $e, $k, $head) = @_;
+  state $BEGINS_A_TERM = { map { $_ => 1 } qw(* % & < << / //) };
   return $k - 1 if $k > $#$e;
   return $k if $head eq 'object' && ref($e->[$k]) eq 'PPI::Structure::List';
-  my $op = $self->is_token_operator($e->[$k]) // '';
-  return $k - 1 if $op eq ',' || $op eq '=>' || $op eq '->';
-  for my $j ($k .. $#$e) {
-    my $op = $self->is_token_operator($e->[$j]) // '';
-    return $j - 1 if $op eq 'and' || $op eq 'or' || $op eq 'xor';
-  }
-  return $#$e;
+  return $k - 1 if $self->_is_binary_only_op($e->[$k])
+                 && !$BEGINS_A_TERM->{ $self->is_token_operator($e->[$k]) };
+  return $self->_listop_arg_ceiling($e, $k, $#$e);
 }
 
 # THE argument ceiling of a paren-less list operator, over $e->[$from..$end]
