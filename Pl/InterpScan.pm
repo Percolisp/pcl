@@ -517,7 +517,7 @@ sub _match_bracket {
   my $end  = $depth == 0 ? $i : 0;
   my $code = substr($text, $pos, $i - $pos);
   return $end if $code !~ $LITERAL
-              || $code =~ /\A\{\s*[^\w\s]\s*\}\z/ && substr($text, 0, $pos) =~ /[\$\@#]\z/;   # `${'}' is a name
+              || $code =~ /\A\{\s*[^\w\s]\s*\}\z/ && substr($text, 0, $pos) =~ /(?<!->)[\$\@#]\z/;   # `${'}' is a name
   $code =~ s/'[^'\\\[\]{}]*'|"[^"\\\[\]{}]*"/0/g;                             # a quote without a bracket
   return $end if $code !~ $LITERAL;
   return _lexed_close($text, $pos, $close) // $end;

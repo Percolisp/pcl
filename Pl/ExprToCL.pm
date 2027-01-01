@@ -1479,10 +1479,15 @@ sub _interp_ref_form {
   }
   my $at = [$node, sub { Pl::PExpr::TokenUtils::text_lines_down($node, 0, $pattern, Pl::InterpScan::ref_at($ev)) }];
   # A punctuation name is a token here as in a string: in code PPI ends or
-  # never ends some of them (`$}', `@$', `@:').
-  my $tok = $ev->{form} eq 'magic' && !@{ $ev->{chain} } && !$ev->{postderef} && $src =~ /^(?:\$\#?|\@)[^\w\{]/
-          ? ($ev->{sigil} eq '$#' ? 'PPI::Token::ArrayIndex' : 'PPI::Token::Magic')->new($src) : undef;
-  my $form = $self->_compile_ref_text_form($src, $list, $at, $tok);
+  # never ends some of them (`$}', `@$', `@:').  PPI reads `_' in its place.
+  my ($code, $tok) = ($src, undef);
+  if ($ev->{form} eq 'magic' && $src =~ /^(?:\$\#?|\@)[^\w\{]/) {
+    my $sigil = length $ev->{sigil};
+    substr($code, $sigil, length $ev->{name}) = '_';
+    $tok = ($ev->{sigil} eq '$#' ? 'PPI::Token::ArrayIndex' : 'PPI::Token::Magic')->new(substr($src, 0, $sigil + length $ev->{name}));
+  }
+  $code =~ s/^[\$\@]\K'(?=[^\W\d])/::/;        # the old spelling of `$::x'
+  my $form = $self->_compile_ref_text_form($code, $list, $at, $tok);
   # rule 12: a reference this consumer cannot lower would silently land in
   # the pattern as literal text — a wrong VALUE the match then consumes.
   die "PCL: cannot compile interpolated regex reference '$src'\n"
@@ -1499,8 +1504,8 @@ sub _interp_ref_form {
 # it (#6639: `join(',', qw(a b))` in a pattern's block had read the list as a
 # comma operator); $list is the joined reference's own.  Returns undef when
 # PPI/PExpr cannot read the fragment.  AT is the fragment's place.  The parts
-# are the document's own, never clones: a clone has no place.  $tok: the
-# reference is this one token.
+# are the document's own, never clones: a clone has no place.  $tok takes the
+# place of its first token.
 sub _compile_ref_text_form {
   my ($self, $src, $list, $at, $tok) = @_;
   my $form = eval {
@@ -1509,12 +1514,13 @@ sub _compile_ref_text_form {
     # Lazy: this file is loaded FROM Pl::Parser, so a compile-time
     # `use` would be circular; a runtime require is a %INC lookup once loaded.
     require Pl::Parser;
-    my $doc = Pl::Parser::fragment_doc($tok ? '' : $src, at => $at);
+    my $doc = Pl::Parser::fragment_doc($src, at => $at);
     return undef if !$doc;
     my @stmts = grep { !$_->isa('PPI::Token::Whitespace') } $doc->children;
-    return undef if !$tok && (!@stmts || !$stmts[0]->can('children'));
-    my @parts = $tok || grep { ref($_) ne 'PPI::Token::Whitespace' } $stmts[0]->children;
+    return undef if !@stmts || !$stmts[0]->can('children');
+    my @parts = grep { ref($_) ne 'PPI::Token::Whitespace' } $stmts[0]->children;
     return undef if !@parts;
+    $parts[0] = $tok if $tok;
     my $outer = $self->expr_o;
     my $expr_o = Pl::PExpr->new(
       e        => \@parts,

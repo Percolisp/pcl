@@ -29,7 +29,7 @@ use ClosedSet;
 my $PRE = <<'EOP';
 no strict; no warnings;
 my $pid = $$; my $o; my $s = 'q'; $_ = 'T';
-sub show { my $t = shift; $t =~ s/\b$pid\b/PID/g; print "$t\n" }
+sub show { my $t = shift; $t =~ s/$pid/PID/g; print "$t\n" }
 EOP
 
 # A delimiter that the text does not hold.
