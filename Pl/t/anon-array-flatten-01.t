@@ -35,7 +35,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 3;
+plan tests => 4;
 
 sub run_cl {
     my ($code) = @_;
@@ -144,4 +144,32 @@ PL
 7 3 1 1
 8 11 21 6
 9 x,y
+OUT
+
+# #9100 (s557q): an arm that is a parenthesised ternary whose own arm is `(ONE
+# scalar)`.  The element was read as one scalar and lowered to `(vector 3)`, so the
+# consumer got ARRAY(0x..) (Pl/ExprToCL.pm _form_hands_on_list_temp, ir-spec).  Row 7
+# holds the arms that ARE lists, row 8 aliasing.  Every line is perl 5.40.3's.
+test_cl('a parenthesised scalar as the arm of a nested ternary is that scalar (#9100)',
+        <<'PL', <<'OUT');
+my ($x, $y, $t, $u) = (0, 0, 1); my $s = 's'; my %h = (k => 'v'); my @a = (7, 8); my @e;
+sub f { scalar(@_) . ":@_" } sub f2 { (8, 9) } sub f0 { () } sub inc { $_++ for @_ }
+print "1 ", f($x ? 1 : ($y ? 2 : (3))), " ", $x ? 1 : ($y ? 2 : (0)), "|\n";
+print "2 ", f($x ? 1 : ($t ? (2) : 3)), " ", f($x ? 1 : ($y ? 2 : ((3)))), " ", f($x ? 1 : (($y ? 2 : (3)))), " ", f($x ? 1 : ($y ? 2 : ($y ? 4 : (5)))), "\n";
+print "3 ", f($t ? ($y ? 2 : ($s)) : 1), " ", f($t ? ($y ? 2 : ($h{k})) : 1), " ", f($t ? ($y ? 2 : ("<$s>")) : 1), " ", f($t ? ($y ? 2 : (-3)) : 1), "\n";
+print "4 ", f($x || ($y ? 2 : (3))), " ", f($t && ($y ? 2 : (3))), " ", f($u // ($y ? 2 : (3))), " ", f($t ? (1, ($y ? 2 : (3)), 4) : 0), "\n";
+my @p; push @p, $x ? 1 : ($y ? 2 : (3)); my $r = { a => $x ? 1 : ($y ? 2 : (4)) };
+print "5 @p $$r{a} ", join("-", map { $x ? 1 : ($y ? 2 : ($_)) } 5, 6), " ", sprintf("%s", $x ? 1 : ($y ? 2 : (7))), " ", join("-", sort($x ? 1 : ($y ? 2 : (8)))), "\n";
+eval { die $x ? 1 : ($y ? 2 : ("dead\n")) }; print "6 $@";
+print "7 ", join(" ", f($x ? 1 : ($y ? 2 : (3, 4))), f($x ? 1 : ($y ? 2 : (@a))), f($x ? 1 : ($y ? 2 : ())), f($x ? 1 : ($y ? 2 : (@e))), f($x ? (1) : (f2())), f($x ? 1 : ($y ? 2 : (f2()))), f($x ? 1 : ($y ? 2 : (f0())))), "\n";
+my ($m, $n) = (10, 20); inc($x ? $m : ($y ? $m : ($n))); $_ *= 2 for ($x ? $m : ($y ? $n : ($m))); print "8 $m $n\n";
+PL
+1 1:3 0|
+2 1:2 1:3 1:3 1:5
+3 1:s 1:v 1:<s> 1:-3
+4 1:3 1:3 1:3 3:1 3 4
+5 3 4 5-6 7 8
+6 dead
+7 2:3 4 2:7 8 0: 0: 2:8 9 2:8 9 0:
+8 20 21
 OUT

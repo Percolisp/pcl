@@ -4832,7 +4832,8 @@ sub gen_ternary {
 # stays a vector, any other goes through p-flatten-args.  "Provably one scalar"
 # is the STRONGER existing proof, _push_item_is_scalar (a literal, a string, a
 # `$` variable or element, a constructor, a scalar operator, `(ONE such)`), plus
-# a ternary of two such (_list_operand_is_scalar) -- so `f($a ? 1 : ($b ? 2 :
+# a ternary of two such (_list_operand_is_scalar), none of them LOWERED as a list
+# temp (_form_hands_on_list_temp, #9100) -- so `f($a ? 1 : ($b ? 2 :
 # 3))` and `("$_<", "$_>")` keep the vector and only an arm holding an array, a
 # hash, a slice, a call or `wantarray` pays the flatten.  (gen_comma_form keeps
 # _node_is_definitely_scalar: widening that one moves emission corpus-wide,
@@ -4844,8 +4845,26 @@ sub _flat_list_operand_form {
   my $node = $self->expr_o->get_a_node($node_id);
   return $form if !$self->expr_o->is_internal_node_type($node) || ($node->{type} // '') ne 'tree_val';
   my $kids = $self->expr_o->get_node_children($node_id);
-  return $form if !grep { !$self->_list_operand_is_scalar($_) } @$kids;
-  return ['p-flatten-args', ['list', 'list', @$form[1 .. $#$form]]];
+  my @elems = @$form[1 .. $#$form];
+  my $flat  = ['p-flatten-args', ['list', 'list', @elems]];
+  return $flat if grep { !$self->_list_operand_is_scalar($_) } @$kids;
+  return $form if !grep { _form_hands_on_list_temp($_) } @elems;
+  return @elems == 1 ? $elems[0] : $flat;
+}
+
+# Is the value of an operand FORM a list temp on some path?  The operand's NODE
+# being one scalar does not say so: `(3)` as a ternary's arm in list context IS
+# lowered to `(vector 3)`, and `(vector (p-if $y 2 (vector 3)))` passed on an
+# array where perl passes 3 (#9100).  So what the lowering BUILT is asked, not a
+# second reading of the node.  Such a ternary is a flat list already (its arms
+# went through _flat_list_operand_form), so a lone one needs no vector around
+# it: `($y ? 2 : (3))` is then the form `$y ? 2 : (3)` has.
+sub _form_hands_on_list_temp {
+  my ($f) = @_;
+  return 0 if ref($f) ne 'ARRAY' || !@$f || ref($f->[0]);
+  return 1 if $f->[0] eq 'vector' || $f->[0] eq 'p-flatten-args';
+  return 0 if $f->[0] ne 'p-if';
+  return _form_hands_on_list_temp($f->[2]) || _form_hands_on_list_temp($f->[3]);
 }
 
 # Provably ONE scalar as an element of a list operand: _push_item_is_scalar, or

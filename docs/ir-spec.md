@@ -4737,6 +4737,18 @@ and INHERIT contexts are untouched (the comma operator's last element; the tail'
 (p-join " " (p-if $c (p-flatten-args (list list @a @b)) (vector)))
 ```
 
+**A `vector` of such an operand never holds a list temp (normative, s557q, task
+#9100).**  "Provably one scalar" is read from the NODE, and a ternary of two
+scalars is one -- but its arm `(3)` is itself lowered to `(vector 3)`.  So the
+elements' FORMS are asked too (`_form_hands_on_list_temp`: a `vector`, a
+`p-flatten-args`, a `p-if` with such an arm): a lone one stands without a vector
+around it (it is a flat list already), several go through `p-flatten-args`.
+`f($x ? 1 : ($y ? 2 : (3)))`:
+
+```lisp
+(pl-f (p-if $x 1 (p-if $y 2 (vector 3))))      ; not (vector (p-if $y 2 (vector 3)))
+```
+
 **A CORE BUILTIN before `->` is a CALL (normative, s518e, task #3401).**
 `caller->isa("X")`, `time->m`: perl's keyword wins over a class name, so the
 invocant is the builtin's SCALAR value, `(p-scalar-ctx (p-caller))`; a

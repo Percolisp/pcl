@@ -11,6 +11,9 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s557q (2027-01-01, Opus 5.6 agent) -- a parenthesised scalar as a nested ternary's arm (#9100); generation v2-26260
+- **#9100: a ternary arm / short-circuit operand's `(vector ...)` never holds a list temp**: "one scalar" read from the node AND from the element's lowered form (`_form_hands_on_list_temp`); a lone such ternary loses the vector around it, several are flattened (ir-spec, normative; beside #6680).
+
 ## s557d (2027-01-01, Opus 5.6 agent) -- place-lowering step 1, the argument of a user call (#7072); generation v2-26225
 - **WHAT PLACE IS THIS EXPRESSION** (keywords: lvalue, alias, @_, argument, element, `p-fixed-cell`): ask `Pl::Place::of`, nobody else; how it is handed on is a cell of ExprToCL's `%PLACE_FORM` (kind x need) -> ir-spec "The place record", guard `place-one-answerer-01.t` (its counts are only lowered).
 

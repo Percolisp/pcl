@@ -2,6 +2,12 @@
 
 Append new entries at the top. One section per session.
 
+## Session s557q (Opus 5.6 agent, 2027-01-01) -- a parenthesised scalar as the arm of a nested ternary (#9100); generation v2-26260
+
+`f($x ? 1 : ($y ? 2 : (3)))` passed ARRAY(0x1).  The node reading (`_list_operand_is_scalar`) called the inner ternary one scalar; its arm `(3)` is lowered to `(vector 3)` in list context, and the outer `(vector ...)` held it.
+`_flat_list_operand_form` now also asks the element's FORM (`_form_hands_on_list_temp`): one place for the three callers (ternary arms, the short-circuit operators, unary `+`).  A lone such ternary is emitted as its unparenthesised spelling, several go through `p-flatten-args`; no other shape moves.
+Table: 88 lines, 42 differing from perl on main, 0 on the tree: call and method arguments, `print`, `join`, `push`, `splice`, `map`'s tail, hash constructors, `die`, `||` `&&` `//`, `eval STRING`, aliasing.  Right on main already: array assignment and `[...]` (they flatten deeply), `return`, a sub's tail, scalar context, and every arm that is a real list.
+
 ## Session s557d (Opus 5.6 agent, 2027-01-01) -- place-lowering, step 1: the argument of a user call (#7072)
 
 (a) `Pl/Place.pm` answers what place an expression is and ExprToCL's `%PLACE_FORM` how it is handed on; the three call forms ask them, and nine askers (C8-C13, C15, C17, and C19 in (b)) are gone; C7 and C14 are one-line readings of it.  A pure move: the emission of the corpus and of `lib/` is byte-identical.
