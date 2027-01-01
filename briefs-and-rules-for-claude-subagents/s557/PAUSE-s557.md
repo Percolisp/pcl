@@ -83,3 +83,32 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
   micro, the anoncall row +4 %), my recommendation (do it, as a named switch; measure the refinement "a body with no
   call pushes no frame"), and the unanswered heap cap.  NO ANSWER YET to either.
 - NEXT FREE id (mine): 9000.
+
+## 12:50 -- s557c MERGED (docs only, no number): `docs/place-lowering-design-s557.md`, the design of #7072
+
+- Report (Opus 5.6; 310,280 tokens, 113 calls, 2,056 s): **62 askers** of "what kind of lvalue is this form" (40
+  compile time, 22 run time), **52 silent on an unknown shape**; the kind x need matrix 85 cells, 14 empty, 46 with
+  two or more askers (hand-read).  The disease is at the ALIAS need: 586 of the 925 silent `place-cross` cells.
+  Tables on `ca7e3c6dd`: `places` 1,303 of 1,405 (0 new, 4 fixed: #7095), `place-cross` 4,966 of 6,126 (the same
+  1,160 as s556p5).  SIX STEPS (arguments of user calls; foreach / map / grep / sort lists; `\` and prototype slots;
+  list-assignment targets; modify; `=` / base / local / exists / delete / handles): at most 869 cells and 34 of the
+  57 open tasks.  Step 1 is written as a brief (its 4a) and its heart was prototyped: emission unchanged over 189
+  files (`~/pcl-agent-scratch/s557/s557c-prototype/`).
+- My read of sections 0, 3, 4: accepted as the design.  What I hold it to: every step in TWO commits ((a) a pure
+  move, corpus-diff IDENTICAL; (b) the gaps), the guard `place-one-answerer-01.t` landing with step 1, and the five
+  element forms of 3c byte-identical.  NOT measured by the study: run time of any step, emission size after 1 (b).
+- Rebased and fast-forwarded by me; the CLAUDE.md line and the REFERENCE description added (CLAUDE.md was at its
+  limit: the comment padding of the Quick Reference code block went to two spaces, 39,969 -> 39,887 characters).
+- **STEP 1 IS CUT AS s557d AND WAITS FOR s556j's MERGE**: it rewrites `gen_funcall_form`'s argument handling, the
+  function prototypes are applied in (s556j's ground).  The details plan's "one structural batch at a time" holds:
+  #7302 family 1 and #7300 door 1 stay behind it.
+- TO THE ROWS LEG (s557c found their filed reproducers equal to perl on main; the other shapes of each task are
+  unread): #258 #967 #1492 #1922 #2638 #8140.
+- `tools/t` on main (s556t2 saw it at its leg): `ns-ids.t` rows 5-6 failed on an Example line of s556g's entry
+  `ns-use-list-before-load` -- rewritten as a one-line program, probed (perl `loaded` `arg`, PCL `arg` `loaded`),
+  passes; `ppi-expect-check.t` rows 124-125 fail (sections 72 and 74 not flagged on the installed PPI 1.291): #9000.
+- 12:07: s557b had queued an EXCLUSIVE bench, which my brief allowed: on a full box its marker stops every bounded
+  leg from starting (six batches would have stalled behind the round's sample chain).  Withdrawn on my message
+  within two minutes; the study takes a bounded interleaved ratio instead, the exact timing is owed to the quiet
+  window.  A STUDY BRIEF ON A FULL BOX NEVER OFFERS AN EXCLUSIVE LEG.
+- NEXT FREE id (mine): 9001 (s557d gets 9020-9039).

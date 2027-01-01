@@ -194,43 +194,43 @@ installer, the container test, XS, the companion suite, the runners):
 `docs/claude-md/REFERENCE.md` "Quick Reference".
 
 ```bash
-prove -j8 Pl/t/                    # THE GATE (always -j8); must end `Result: PASS`
-tools/prove-core [prove args]      # the same on a FRESH temp core (belt and braces)
-prove -v Pl/t/codegen-01.t         # one file
-echo 'my $x = 1 + 2;' | ./pl2cl    # quick transpile
-./runpcl x.pl                      # transpile + run (output may hold NULs: grep -a)
+prove -j8 Pl/t/  # THE GATE (always -j8); must end `Result: PASS`
+tools/prove-core [prove args]  # the same on a FRESH temp core (belt and braces)
+prove -v Pl/t/codegen-01.t  # one file
+echo 'my $x = 1 + 2;' | ./pl2cl  # quick transpile
+./runpcl x.pl  # transpile + run (output may hold NULs: grep -a)
 
-perl tools/sweep-perl-tests.pl --jobs 8          # full sweep, ALONE on the box; RUNS ITS OWN GATE
-perl tools/sweep-perl-tests.pl --jobs 4          # full sweep on a SHARED box (every agent, always)
-perl tools/sweep-perl-tests.pl --jobs 1 perl-tests/foo.t   # one file (informational)
-tools/sweep-diff.pl diff baselines/fail-baseline.tsv .faillog   # rebuild a verdict
-tools/corpus-diff.pl               # emission A/B over the corpus; READ its SILENT-DROP line
+perl tools/sweep-perl-tests.pl --jobs 8  # full sweep, ALONE on the box; RUNS ITS OWN GATE
+perl tools/sweep-perl-tests.pl --jobs 4  # full sweep on a SHARED box (every agent, always)
+perl tools/sweep-perl-tests.pl --jobs 1 perl-tests/foo.t  # one file (informational)
+tools/sweep-diff.pl diff baselines/fail-baseline.tsv .faillog  # rebuild a verdict
+tools/corpus-diff.pl  # emission A/B over the corpus; READ its SILENT-DROP line
 tools/emission-ab.pl --ref <base> lib/**/*.pm
-tools/everyday-smoke.pl            # the steering number: `EVERYDAY: N of M identical to perl`
+tools/everyday-smoke.pl  # the steering number: `EVERYDAY: N of M identical to perl`
 tools/rosetta-corpus run [--record]  # the HELD-OUT corpus (650 Rosetta programs): `ROSETTA: N of 650`; build / verify / classify
-tools/rosetta-corpus --corpus NAME run   # the other samples, CONFINED (`tools/pcl-confined CMD`): pwc / pwcb, pwcin / pwcfed (KIND 2), cpanr / cpanrb / cpanrc / cpanrd (3), cpand / cpandb / cpandc (4), cpanx / cpanxb (5); `reduce` shrinks the failures
-tools/board-timing.pl --run        # the board's RUN phase, perl vs PCL (docs/cpan-runtime-comparison-s541.md)
-tools/run-perl-suite.pl --all --quick --jobs 4   # perl's own t/ (the companion), default form
-tools/run-perl-suite.pl --jobs 1 FILE            # one companion file
-tools/run-dist-t.pl --rows DIST t/FILE           # one CPAN-board file
-tools/ir-host-leak.pl ; tools/ir-inventory.pl    # the IR stays in its three vocabularies
-tools/ir-conform --jobs 2                        # after any cl/ or emission change: 0 fail / 0 stale
-tools/gate-set-scan.pl ; tools/drop-census.pl    # population-wide instruments
+tools/rosetta-corpus --corpus NAME run  # the other samples, CONFINED (`tools/pcl-confined CMD`): pwc / pwcb, pwcin / pwcfed (KIND 2), cpanr / cpanrb / cpanrc / cpanrd (3), cpand / cpandb / cpandc (4), cpanx / cpanxb (5); `reduce` shrinks the failures
+tools/board-timing.pl --run  # the board's RUN phase, perl vs PCL (docs/cpan-runtime-comparison-s541.md)
+tools/run-perl-suite.pl --all --quick --jobs 4  # perl's own t/ (the companion), default form
+tools/run-perl-suite.pl --jobs 1 FILE  # one companion file
+tools/run-dist-t.pl --rows DIST t/FILE  # one CPAN-board file
+tools/ir-host-leak.pl ; tools/ir-inventory.pl  # the IR stays in its three vocabularies
+tools/ir-conform --jobs 2  # after any cl/ or emission change: 0 fail / 0 stale
+tools/gate-set-scan.pl ; tools/drop-census.pl  # population-wide instruments
 tools/task-triage.pl [--mechanisms]  # open tasks by triage class (IN silent wrongs, ORDINARY / rare) or by the PIECE of PCL behind them
 tools/closed-set/run-all [--quick] [--record]  # the closed-set tables: `CLOSED-SETS: N of 23526`; NEW = exit 1; `--quick` at session start, whole per round
-tools/review-calendar.pl          # what is DUE (session start); --done SLUG --session sNNN
-tools/rebuild-pack                 # regenerates cl/pcl-pack.lisp ONLY (mro + warnings: "Generated artifacts" below)
-tools/tag-license FILE             # every new code file carries the license tag
-tools/install-pcl --prefix ~/.local   # installer; test: prove tools/t/install-pcl.t
+tools/review-calendar.pl  # what is DUE (session start); --done SLUG --session sNNN
+tools/rebuild-pack  # regenerates cl/pcl-pack.lisp ONLY (mro + warnings: "Generated artifacts" below)
+tools/tag-license FILE  # every new code file carries the license tag
+tools/install-pcl --prefix ~/.local  # installer; test: prove tools/t/install-pcl.t
 prove tools/t/install-container.t  # installer in a container (minutes; before a tag)
-tools/vendor-ppi <clone> pcl       # refresh vendor/PPI from the pcl branch
-PCL_OPT=none ./pl2cl < prog.pl     # all named optimizations off (line-track, fh-scope-close, outline-exits stay: %NOT_OFF_BY_NONE)
-PCL_OPT=-line-track ./pl2cl < prog.pl   # no location registers: line tracking's A/B switch (on by default since s543a)
-PCL_OPT=-const-fold ./pl2cl < prog.pl   # ONE name off (here: a literal `use constant` stays a call, #4982)
-PCL_SHOW_SBCL=1 <any runner>       # print the exact SBCL command it spawns
-PCL_TAP_DIAG=stdout <any runner>   # TAP diagnostics on STDOUT (the instruments set it; default STDERR, #6140)
-pcl --ask-perl-about-imports x.pl   # OPT-IN (s552a): perl answers what an unresolved `use` line imports; off = no user code runs
-PCL_GC_LOG=FILE <any runner>      # one row per garbage collection (unset: free)
+tools/vendor-ppi <clone> pcl  # refresh vendor/PPI from the pcl branch
+PCL_OPT=none ./pl2cl < prog.pl  # all named optimizations off (line-track, fh-scope-close, outline-exits stay: %NOT_OFF_BY_NONE)
+PCL_OPT=-line-track ./pl2cl < prog.pl  # no location registers: line tracking's A/B switch (on by default since s543a)
+PCL_OPT=-const-fold ./pl2cl < prog.pl  # ONE name off (here: a literal `use constant` stays a call, #4982)
+PCL_SHOW_SBCL=1 <any runner>  # print the exact SBCL command it spawns
+PCL_TAP_DIAG=stdout <any runner>  # TAP diagnostics on STDOUT (the instruments set it; default STDERR, #6140)
+pcl --ask-perl-about-imports x.pl  # OPT-IN (s552a): perl answers what an unresolved `use` line imports; off = no user code runs
+PCL_GC_LOG=FILE <any runner>  # one row per garbage collection (unset: free)
 ```
 
 - **THE RUNTIME IS KEPT COMPILED AND CACHED**: every runner that spawns SBCL
@@ -413,7 +413,7 @@ files; ir-conform 337 / 0; ir-host-leak 30; **EVERYDAY 116 of 122
 (95.1 %)**; **ROSETTA 630 of 650 (96.9 %; held out)**; **PWC-A 458 of 472 (97.0 %)** (`docs/rosetta-plan.md` 7); **PWC-A2 120 of 124 (96.8 %)** (its FRESH DRAW; 7j); **PWC-IN 237 of 242 (97.9 %)** (KIND 2; 8); **PWC-FED 290 of 298 (97.3 %)** (its FRESH DRAW; 8j); **CPAN-R 109 of 135 distributions (80.7 %; files 367 of 426)** (KIND 3; 9); **CPAN-R2 95 of 127 (74.8 %)**, **CPAN-R3 98 of 128 (76.6 %)**, **CPAN-R4 95 of 132 (72.0 %)** (its FRESH DRAWS; 9l-9n); **CPAN-D 60 of 94 distributions (63.8 %; files 266 of 372)** (KIND 4; 10); **CPAN-D2 63 of 93 (67.7 %)**, **CPAN-D3 63 of 90 (70.0 %)** (its FRESH DRAWS; 10h, 10i); **CPAN-X 74 of 100 (38 of the 59 whose tests load their own code)** (KIND 5; 11); **CPAN-X2 73 of 100 (39 of 59; 81 with its files that time out only under load)** (its FRESH DRAW; 11g); **6 live IN silent wrongs of ORDINARY code** (`tools/task-triage.pl`; rare: a LIST, details-plan 1c); **SOAK: criterion 3 MET (s551c)**;
 CPAN board (round s555z, on -173; loads with RECOVERY): **745 PASS / 138 PARTIAL / 17 FAIL / 67 SKIP of 967 files, 113,285 ok / 1,120 not ok**; the companion (round s555z, on -173): `--all --quick` 151 OK / 95 XDIFF / 227 DIFF of 528, the full run 152 OK / 95 XDIFF / 230 DIFF; the samples on -173 / -179; PPI `pcl` =
 `d4630fb3` (163 commits over upstream; CLOSED).
-**IN FLIGHT (s557): s556j s556t2 s556z (round) s557a s557b s557c; owed s555ad s553q**  Known default-build limits
+**IN FLIGHT (s557): s556j s556t2 s556z (round) s557a s557b s557i; owed s555ad s553q**  Known default-build limits
 flagged to the USER (each in `docs/not-supported.md`): `DESTROY` runs at program exit only; 8,192 thread-local slots, then ONE tidy die (ns-tls-slots); recursion ends about 15,000 calls deep (ns-deep-recursion); a filehandle that leaves its opening block is written out at the triggers of ns-escaping-filehandle or at exit, never at the block's end (#5407 #5412); `caller`, `croak` and a runtime die name perl's file and line, except a die in an `elsif` condition (#5102).  **Cost flags** (the s536 rule): THE LIST is `docs/claude-md/REFERENCE.md` "Standing rules from the review rounds" -> "The cost flags"; a merge adds its line THERE.
 
 **REPLACED IN PLACE at every merge (one paragraph); the previous paragraph
@@ -482,6 +482,7 @@ of every entry (what it found, what it ruled) is in
 - `v2-target-architecture.md` (read FIRST when joining compiler work),
   `v2-code-review.md`, `compiler-duplication-review-s386.md`,
   `duplicate-implementations-s555.md` (one question, several answerers).
+- `place-lowering-design-s557.md` — #7072's DESIGN: one function from an lvalue node to a place; 62 askers, six steps.
 - `wantarray-context.md`, `ctx-bind-fallback-analysis-s510.md` — context.
 - `first-run-from-text-design-s510.md` — `%p-run-script-cached-1`.
 
