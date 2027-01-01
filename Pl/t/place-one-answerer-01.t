@@ -151,7 +151,7 @@ my $BY_HEAD = qr/p-(?:\((?:\?:)?)?(?:aref|gethash|aslice|hslice|cast-)/;
 # file => [ lines that compare or write an access type, lines with an element head ]
 # (Pl/PExpr.pm builds the nodes; Pl/Place.pm is the answerer.)
 my %ALLOWED = (
-  'Pl/ExprToCL.pm'                  => [39, 32],
+  'Pl/ExprToCL.pm'                  => [39, 31],
   'Pl/Manifest.pm'                  => [6, 1],
   'Pl/PExpr/StringInterpolation.pm' => [2, 0],
   'Pl/Parser.pm'                    => [0, 4],
