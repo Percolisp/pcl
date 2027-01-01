@@ -212,3 +212,15 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
   with its backslashes; it could matter only when the delimiter is itself a sigil (`qq$a\$b$`).  Not filed: no
   program is known.
 - IN FLIGHT (five): s556j s556z s557d s557e s557t.
+
+## 13:52 -- two design notes launched: s557f (the term reducer, #7670) and s557g (who reads a literal's text, #8536)
+
+- #7670 said "NOT APPROVED: the owner decides".  The owner's answer of 2026-12-27 (details plan 1f) made all five
+  structural changes work to do, the term reducer among them: the DESIGN NOTE is cut now (read-only; the model is
+  s557c's doc); a build batch of it is still one structural batch at a time, behind place-lowering.
+- #8536 (`interpolation-scan`, flagged since s556): s557a's own report names two readers that still read the
+  source text (the rename code, VarAnnotator's quote scan) -- the lead of the read.
+- s557f `ae718e471d446eff2` ids 9070-9079; s557g `acde19e94457b2110` ids 9080-9089.  Neither has a generation.
+- IN FLIGHT (seven): s556j s556z s557d s557e s557t s557f s557g.  NEXT FREE id (mine): 9090.
+- HELD, unchanged: the import structural batch (doors 2, 3, 5 of #7300, with #8830) until s556j has merged; the rows
+  leg, the harness batch and the kind-5 fresh draw until the round has landed; the quiet window.
