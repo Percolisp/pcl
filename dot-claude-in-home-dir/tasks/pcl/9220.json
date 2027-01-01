@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "FILED s557s (2027-01-01, Opus 5.6 agent).\n\nLABEL: silent wrong (rare)\n\n    eval { map { $_++ } 2, 1; 1 } or print 'died';                       # perl: died   PCL: nothing\n    eval { for (sort { $a <=> $b } 2, 1) { $_++ } 1 } or print 'died';   # perl: died   PCL: nothing\n\nRIGHT ALREADY: a literal written in the foreach list itself (`for (1, $x) { $_++ }` dies).\nWHERE: `%expand-foreach` wraps the literals of a foreach list read-only (`%p-ro-wrap`); map, grep and the operands of sort / reverse have no such step.  Found by s557s (#7072 step 2), the same on the base 9c05310fa.",
+   "found_by" : "probe",
+   "frequency" : "rare",
+   "frequency_reason" : "a write through the loop variable to a value perl refuses or copies; no held program found (not searched)",
+   "id" : "9220",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "which place an item of an aliasing list is",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a literal that `map`, `grep`, `sort` or `reverse` hands on can be written -- perl dies `Modification of a read-only value attempted`",
+   "triage" : "in",
+   "triage_reason" : "core list semantics, silently different"
+}

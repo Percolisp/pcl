@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "FILED s557s (2027-01-01, Opus 5.6 agent).\n\nLABEL: silent wrong (rare)\n\n    our $g = 1; for (do { 1; $g }) { $_ = 5 } print $g;      # perl: 1     PCL: 5\n\nRIGHT ALREADY: a `my` variable there, an element there, and `do { $g }` of ONE statement (an alias in perl too).\nWHERE: the value of the block's last statement is the variable's box.  Found by s557s (#7072 step 2; probe p4.pl, thirteen shapes), the same on the base 9c05310fa.",
+   "found_by" : "probe",
+   "frequency" : "rare",
+   "frequency_reason" : "a write through the loop variable to a value perl refuses or copies; no held program found (not searched)",
+   "id" : "9222",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "which place an item of an aliasing list is",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a `do` block of several statements hands on a PACKAGE variable as an alias -- perl copies there",
+   "triage" : "in",
+   "triage_reason" : "core list semantics, silently different"
+}

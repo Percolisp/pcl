@@ -611,3 +611,19 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
   #8772 #5120 #8982, the cost-flag line into REFERENCE, pass-baseline's four rows.
 - s557v: identity leg done, says a sweep follows (member 3 moves emission: it takes v2-26600).
 - IN FLIGHT (eight): s556z s557e s557p s557r s557s s557u s557v s557w.  MY NEXT FREE ID 9184.
+
+## 22:10 -- -212 / -213 PUSHED (`6aaac0118`); TWO MORE LAUNCHED (the box had room at 22:07: load 9, 10.3 GB, seven legs, none waiting)
+
+- Pushed; the worktrees of s557q and s557m archived and removed.  CI of that push: in progress at 22:07 -- READ IT
+  BEFORE THE NEXT MERGE (s557e).
+- **s557x** `ad9ef85a84d03bb23`: #9200 (ORDINARY silent wrong filed by s557r today: a statement of a block inside
+  a string / here-doc sets the line register to its line in the fragment; `caller` / `die` / `warn` say line 1);
+  ids 9290-9299, v2-26650.
+- **s557y** `ae82baff46aea7ad2`: #1427 (perl-level errors raised with a bare CL `error`: backtrace + exit 1
+  outside an eval): the census of every error site in `cl/`, the PERL ones through `p-die` family by family, the
+  INTERNAL ones measured only (question 3 is MINE to rule from its number); ids 9300-9319, v2-26700 only if a
+  macro expansion changes.
+- WHAT IS LEFT TO CUT when there is room (ordinary, open, in no batch): #4793 (a `()` sub installed in BEGIN by a
+  glob assignment: after s557p, same files), #8790 (0.3 s CPU per warm transpile decoding one proto-cache record:
+  after s557p), #3414 (`local` in a void position no lowering reaches); the speed tasks need the quiet box.
+- IN FLIGHT (ten): s556z s557e s557p s557r s557s s557u s557v s557w s557x s557y.
