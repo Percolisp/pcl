@@ -383,3 +383,38 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
   the two (the fix + s557d) on the combined tip, as MAIN-READY-208; -207's own gate stands (388 / 13,891) with
   the fix's Rosetta leg.
 - IN FLIGHT (seven): s556j (fix) s556z s557e s557h s557k s557m s557n.  NEXT FREE id (mine): 9181.
+
+## 17:57 -- s557k TRAIN-READY `b88c7ca66` and s557e TRAIN-READY `46c904618`; THE MERGE ORDER; two generation numbers clash
+
+- **s557k** (Opus 5.6; 346,669 tokens, 156 calls, 13,139 s), 5 commits on `ec23f9204`, NO generation:
+  #5661 `_promote_captured` was already linear, the wall was `_effective_pkg` (46 % at 1,200 subs): exponent 1.36
+  -> 0.91, 18.5 -> 7.8 s; #6742 the reduction loop scans once per precedence LEVEL: 1.81 -> 0.94, 600 operators
+  5.3 -> 1.3 s, Regexp::Common::zip 15.3 s / 853 MB -> 5.1 s / 114 MB; #7572 never reached SBCL -- the printer was
+  71 %: 300 levels 12.8 s / 1,453 MB -> 1.6 s / 125 MB, 1,000 levels 7.4 s / 602 MB (were above 3 GB at 500);
+  #213's PRINTER half: `my-decls` 500: 635 -> 93 MB (the TEXT half untouched: 1,000 levels emit 21 MB of which
+  51 KB is not indentation -- the owner's postponed decision).  Identity: corpus-diff 111 + 6 shape files
+  identical, emission-ab 78 of 78, a `cmp` leg 458 of 458 (340 held CPAN files, perl-tests, 5 under
+  `PCL_OPT=none`), the old operator selection run beside the new at 50,684 reductions: no difference.  Full gate
+  388 / 13,905 PASS.  No sweep (identical emission).
+  **Filed #9100 (ORDINARY, SILENT, old): `f($c ? 1 : ($d ? 2 : (3)))` passes `ARRAY(0x1)`** -- my probe: so on
+  main and on s557d's tree; `_flat_list_operand_form` keeps a raw vector around an arm that is itself a vector.
+- **s557e** (Opus 5.6; 188,897 tokens, 286 calls, 19,134 s), on `b2cead3df`: a box holding undef CANNOT be seen as
+  a value (234 readers x three ways in: 4 rows differ from perl, the same 4 on the base).  #8871 #8872: an undef
+  entering a dereferenced raw slot becomes a fresh box at FOUR doors (parameter bind, copy-back, a lexical's
+  declaration or store, a read-only `foreach` element); `%p-viv-slot` and its six compiler macros GONE.  #8772
+  one `_pin_boxed`; #5120 #8982 per operand.  `casts2` 99 wrong -> 4 of 216.  Gate 389 / 13,917 PASS; sweep
+  18,858, 0 new, 0 lost; everyday 116 twice; closed sets quick NEW 0; ir-conform 337 / 0; corpus-diff 23 of 111.
+  Cost: subs that dereference +1 to +4 % at run time; the compile of 320 vivifying accesses 36-47 -> 19-20 s, of
+  107 plain reads 2.9-3.3 -> 3.3-3.7 s.  Its line for the cost-flag list replaces s556n's.  FOUR pass-baseline
+  rows leave by hand (`ref.t` 42 43, `postfixderef.t` 65 66: `%$ref` / `&$ref` of `*STDERR{FORMAT}`; "passed
+  only because the `@$ref` above wrongly made an array") -- TO READ at its review.  Filed #9040 (rare).
+  No Rosetta run.
+- **BOTH s557d AND s557e TOOK v2-26225** (each saw main pass its reserved number).  s557d merges first and keeps
+  it; **s557e takes v2-26240**.
+- **THE ORDER:** (1) s556j's fix (its bars leg still running) -> main; (2) s557d (reviewed) -> main; (3) s557k
+  rebased over both, its identity bars repeated by its agent -> main; ONE merge gate on that tip (-207 = s556j,
+  -208 = s557d, -209 = s557k); push.  (4) s557e rebases over all three (it and s557d both rewrite the argument's
+  place in `Pl/ExprToCL.pm`: swept apart, so swept TOGETHER before the second merges), v2-26240, its sweep, gate,
+  `casts2`, the place tables and Rosetta again -> review -> -210.
+- TO LAUNCH when the fix is on main: s557p (imports: #8830 #8792), and a small fix batch for #9100.
+- IN FLIGHT (five): s556j (fix) s556z s557h s557m s557n.  WAITING FOR MAIN: s557d s557k s557e.
