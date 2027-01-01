@@ -447,12 +447,13 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-vec` | function | `(str offset bits)` | — | — | — | — | — | — | — |
 | `p-vec-set` | function | `(str-box offset bits value)` | — | — | — | — | — | — | — |
 
-## box (24)
+## box (25)
 
 *No ir-spec §10 row.*  the box/undef/coercion primitives — ir-spec §2.1, §2.2, §3
 
 | name | kind | lambda list | ctx | coerce | magic | dies | dynamic | phase | host |
 |---|---|---|---|---|---|---|---|---|---|
+| `%p-viv-ready` | function | `(v)` | — | — | — | — | — | — | — |
 | `%pcl-definedp` | function | `(val)` | — | — | — | — | — | — | — |
 | `%pcl-dualvar-p` | function | `(v)` | — | — | — | — | — | — | — |
 | `%pcl-str-append` | function | `(buf v)` | — | — | — | — | — | — | — |
