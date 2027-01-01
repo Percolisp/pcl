@@ -2503,6 +2503,14 @@ these rules (every one probed on perl 5.40.3):
   the reader at the m// / s/// / qr// token; a `->@` form is a list joined
   with `$"`.  Example: `use v5.24; my $r = \"b"; (my $y = "abc") =~
   s/$r->$*/X/` gives `aXc`; without the feature the arrow stays pattern text.
+- **Which punctuation character names a variable in a literal (normative,
+  s557u, #7650 #8400 #2741 #5232)**: behind `$` every graphic ASCII character
+  but `{`, in a pattern also not `(`, `)` or the bar; behind `@` the characters
+  `: $ ' + -`, in a pattern `: $ '`.  A subscript behind one is an element:
+  `"$,[1]"` of `@,`, `"$^{k}"` of `%^`.  Examples: `"[$}]"` is `[]`, `"x@$ y"`
+  is `x y`, `/a$|b/` has an anchor.  The code of a block ends at its own
+  bracket, not at one in a quote or a comment: `"@{[ join '}', 1, 2 ]}"` is
+  `1}2` (#9084), and has its own contexts in a pattern as in a string (#6639).
 - A DEREF base continues the same way: `"$$r[1]"` is `$r->[1]`, `"@$r[0,1]"`
   is a slice, `"$$h{k}"` an element, `"${$r}[1]"` is `$r->[1]`.
 - **In CODE the brace spelling of a NAME is the variable, an all-digit name

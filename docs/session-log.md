@@ -2,6 +2,16 @@
 
 Append new entries at the top. One section per session.
 
+## Session s557u (Opus 5.6 agent, 2027-01-01) -- the interpolation tail; generation v2-26550
+
+What `docs/interp-readers-design-s557.md` left after s557m.  Cells written and asked of perl before any change (1,047 punctuation cells, 242 others).
+- **#9084**: a bracket in a literal or a comment of a block no longer ends it.  The count stays the fast road; the tokenizer is asked when the code holds a quote, a slash or a `#` that matters, on a piece of the text that grows.
+- **#2741 #5232 #7650 #8400**: seven lists of punctuation characters became one table.  The closed set `interp-punct` (947 cells perl accepts) went 805 -> 941; the six left are #9240 (perl dies, PCL lives).  The runtime owns `$}`, `@}`, `%}` and the caret names perl gives no meaning.
+- **#6639**: the code in a pattern's or a replacement's block never got its contexts; one call in each place.
+- **#9083**: three of the four source rewrites are on tokens.  Left: binary and octal floats and `sub x'y`; the task says what PPI would have to read.
+- **#9123**: a name renamed with its package inside `m:...:` has its colons escaped.  #9121 and #9124 are not on this road; #9121 has its measured cause.
+Filed: #9240, #9241.  Noted: #1290 has an ordinary face, `"${\ f() }"` calls f in scalar context.
+
 ## Session s558x (Opus 5.6 agent, 2027-01-02) -- the second fresh draw of kind 5 (CPAN-X3): the wall, one run, a census; no fix
 
 - **The wall**: 533 candidates from position 2058, 100 admitted (18.8 %; earlier 21.1 and 23.3 %): inside the first interval, under the second.  Nothing was fetched, so the mirror outage of the day did not touch it.

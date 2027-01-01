@@ -726,3 +726,9 @@ Against the design's 4,407: 268 perl dies, 47 noise (addresses) and the cells of
 No cell got worse at any step.  s556j (#5701, `print WORD;`) cures the 15 cells of the last line by itself.  The rest is keyed in `causes-term.tsv`: the block in term position and the slots (steps 4 and 5 of the design), `new $obj` (ns-indirect-object-scalar, 274 cells), and nine rare rows described in the file.
 
 **What it does not see**: `my` variables (the cells use globals, so the raw slots are not crossed), `strict`, three chain steps and more, a term inside a string.
+
+## s557u: the punctuation variables in a literal (2027-01-01; the table `interp-punct`, #7650)
+
+31 punctuation characters x `$` and `@` x 17 places in a text or a pattern (`tools/closed-set/interp-punct.pl`): 1,052 cells, of which perl accepts 947.
+Before the batch 805 were identical, and the 142 others nearly all silent; after it 941.  The six left are #9240: perl dies on `"$&->[0]"` and on `qr/a@$u/` with `$u`
+undefined, PCL reads nothing.  One table of characters in `Pl/InterpScan.pm` (`%PUNCT_NAME`) closed the rest: seven places had each listed the characters they had met.

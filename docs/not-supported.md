@@ -2430,7 +2430,8 @@ Example: ``use feature 'defer'; no warnings; print "a\n"; eval { { defer { print
 
 **NOT a limitation any more (audit s555n).**  Hex floating-point literals work;
 what differs is the rounding of a mantissa that does not fit a double (the rows
-of `t/op/hexfp.t` keyed here).  The text below is history.
+of `t/op/hexfp.t` keyed here).  PPI reads one as a Number token, and
+`Pl::Parser::_decimal_hex_floats` respells it (s557u).  The text below is history.
 
 **Perl behaviour:** Perl 5.22+ accepts C99-style hex float literals:
 `0x1.8p+1` means `1.5 * 2^1 = 3.0`.

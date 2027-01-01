@@ -11,6 +11,12 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s557u (2027-01-01, Opus 5.6 agent) -- the interpolation tail (#9084 #2741 #5232 #7650 #8400 #6639 #9123, #9083 in part); generation v2-26550
+- **which characters behind `$` or `@` are a variable in a literal**: InterpScan's `%PUNCT_NAME`, one table per sigil and kind of text, nowhere else; standing check `tools/closed-set/run-all interp-punct` -> `docs/interp-scan.md` "The punctuation variables".
+- **where does the code of an interpolation end**: `_match_bracket` counts; PPI's tokenizer decides only when the code holds a literal or a comment (`_lexed_close`) -> `docs/interp-scan.md` divergence 11.
+- **code inside a pattern or a replacement is given its contexts** (`annotate_contexts`), like the block of a string (#6639).
+- **`0x1.8p-1`, `CORE::my`, `for my TYPE $x`, `sub a'b` are respelled on TOKENS** (`_decimal_hex_floats`, `_canonical_spellings`), never in the source; binary and octal floats and `sub x'y` stay there until PPI reads them as one token (#9083 says which).
+
 ## s558x (2027-01-02, Opus 5.6 agent) -- the second fresh draw of kind 5, CPAN-X3: the wall lower than the second walk, 79 of 99; tooling and records only, no generation
 
 - **The size of the XS wall, third walk: 18.8 % admitted of 533**, inside CPAN-X's interval and under CPAN-X2's (19.6 to 27.5), so "outside, lower" by the rule fixed before the walk; the three walks 300 of 1,436 = 20.9 % +- 1.1 -> `docs/rosetta-plan.md` 11h.
