@@ -13,9 +13,9 @@ family have no textual `defun` anywhere).  The semantics of each op are its
 docstring in `cl/pcl-runtime.lisp`; the family RULES are `docs/ir-spec.md` §10
 and are quoted below per family.
 
-* names exported: **791**
+* names exported: **792**
 * families: **19** with an ir-spec §10 rule, **36** without one
-* with a machine-readable `Contract:` tail: **76** of 791
+* with a machine-readable `Contract:` tail: **76** of 792
 * UNCLASSIFIED (no family rule matches): **18**
 
 The contract columns come from a final `Contract:` paragraph of the op's own

@@ -240,10 +240,18 @@ id(do { @$o })
 id(@$o || 1)
 id(1 && @$o)
 id(1 ? (0 || @$o) : 2)
+id($X[9] || @$o)
+id($n < 99 && ($X[9] || @$o))
+for ($X[9] // @$o) { }
+my @x = map { $_ } ($n < 99 && @$o)
 id(scalar(@$o))
 id(1 + scalar(@$o))
 push @X, scalar(@$o)
 id((@$o) x 2)
+my $x = \((@$o) x 2)
+id(scalar((@$o) x 2))
+my $x = defined((@$o) x 2)
+my $x = defined($n < 99 ? @$o : 1)
 my $x = sprintf("%d", scalar(@$o))
 my $x = sprintf("%s", @$o)
 my $x = substr($$o, 0, 1)
@@ -261,6 +269,20 @@ for my $i (1 .. $n) {
   my @r = map { my $f = "$_$i"; my $v = eval { &$f(undef) }; $v // ($@ =~ /undefined value as/ ? 'D' : "other $@") } 'no', 'use';
   print "$t[$i - 1]: @r\n";
 }
+PL
+
+both_ways('#8871 #7072 an argument below a list, `x`, a ternary or a slice: the callee writes undef, the body dereferences', <<'PL');
+use strict; no warnings; sub sh { my ($v) = @_; ref $v eq 'HASH' ? '{' . join(',', map { "$_=" . sh($v->{$_}) } sort keys %$v) . '}' : ref $v eq 'ARRAY' ? '[' . join(',', map { sh($_) } @$v) . ']' : $v // 'u' }
+my $c = sub { $_[0] = undef; 1 }; my $d = sub { scalar @_ };
+sub a1 { my ($o) = @_; $c->(($o, 1)); $o->{k}{l} = 1; sh($o) }
+sub a2 { my ($o) = @_; $c->(($o) x 2); push @{$o->{k}}, 1; sh($o) }
+sub a3 { my ($o, $x) = @_; $c->($x ? $o : 1); push @$o, 1; sh($o) }
+sub a4 { my ($o) = @_; $c->(($o, 1)[0]); $o->{k}{l} = 1; sh($o) }
+sub a5 { my ($o) = @_; my $n = $d->(do { $o->{k} }); "$n " . sh($o) }
+sub a6 { my ($o) = @_; my $n = eval { $d->(do { $$o }) } // 'D'; "$n " . sh($o) }
+sub a7 { my ($o) = @_; my $n = $d->((@$o, 1)); "$n " . sh($o) }
+sub a8 { my ($o) = @_; my $s = "abc"; $c->((substr($s, $#$o + 1, 1), 1)); "$s " . sh($o) }
+print join("\n", a1({ z => 1 }), a2({ z => 1 }), a3([5], 1), a4({ z => 1 }), a5(), a6(), a7(), a8()), "\n";
 PL
 
 # ---- a boxed `my' of a head, and the operands a builtin writes --------------

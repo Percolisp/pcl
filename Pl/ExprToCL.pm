@@ -5314,9 +5314,6 @@ sub _builtin_reads_operand {
   return $way eq 'read' ? 1 : 0 if defined $way;
   return Pl::VarAnnotator::arg_writing_builtin($name, $nargs, $idx) ? 0 : 1;
 }
-# The nodes with a SUBSCRIPT (child 0 is the container, the rest are read).
-my %SUBSCRIPT_NODE = map { $_ => 1 } map { ($_, "kv_$_") }
-  qw(a_acc h_acc a_ref_acc h_ref_acc slice_a_acc slice_h_acc);
 my %COMPOUND_ASSIGN_OP = map { $_ => 1 }
   Pl::PExpr::TokenUtils::compound_assign_ops();          # #140: the one set
 
@@ -5330,6 +5327,7 @@ sub _deref_is_rvalue {
   my ($self, $site) = @_;
   my $id = $site;
   my $xo = $self->expr_o;
+  my $via = '';                                # `?' a ternary, `x' a repetition passed
   while (1) {
     my $pid = $self->_expr_parent($id);
     if (!defined $pid) {
@@ -5346,6 +5344,7 @@ sub _deref_is_rvalue {
       if ($t eq 'tree_val' || $t eq 'progn') { $id = $pid; next }
       if ($t eq 'ternary') {
         return 1 if ($idx // -1) == 0;           # the condition
+        $via ||= '?';
         $id = $pid; next;                        # a branch: its value passes on
       }
       return 1 if $t eq 'string_concat' || $t eq 'array_str_interp'
@@ -5355,22 +5354,26 @@ sub _deref_is_rvalue {
         my $c  = ref($op) ? ($op->content // '') : '';
         return 1 if $c =~ /^(?:!|not|-|~|-[A-Za-z])\z/;
         if ($c eq '+') { $id = $pid; next }
-        return 0;
+        # `\((@$o) x 2)' takes references to what the repetition read
+        return $c eq '\\' && $via eq 'x' ? 1 : 0;
       }
       if ($t eq 'funcall') {
         my $f = $xo->get_a_node($pkids->[0]);
         my $name = ref($f) eq 'PPI::Token::Word' ? $f->content : '';
+        # so do `scalar' and `defined' of a repetition, and `defined' of a ternary
+        return 1 if $via && $name eq 'defined' || $via eq 'x' && $name eq 'scalar';
         # `f(scalar @$o)' vivifies, `my $n = scalar @$o' does not; `substr' and
         # `vec' are a place in their first operand (`\substr($$o, 0, 1)', `++').
         if ($name eq 'scalar' || ($idx // 0) == 1 && $name =~ /^(?:substr|vec)\z/) { $id = $pid; next }
         return _builtin_reads_operand($name, $#$pkids, ($idx // 1) - 1);
       }
-      return 1 if $SUBSCRIPT_NODE{$t} && $idx;
-      # `(@$o)[0]' slices a list it read; `($$o)->[0]' has the same shape
-      return 1 if $t eq 'a_ref_acc' && $id != $site
-                  && grep { ref($_) && $_->can('content') && $_->content =~ /^[@%]\z/ }
-                       map { $xo->get_a_node($_) } ($xo->get_node_children($site) || [])->[0] // ();
-      return 0;
+      # What a subscripted node is says Pl::Place: its subscripts are read, and a
+      # LIST slice reads the list (`(@$o)[0]'; `($$o)->[0]' has the same shape
+      # and dereferences its base).  An element's or a slice's container is no read.
+      my $q = $self->_place_of($pid);
+      return 0 if $q->{kind} !~ /^(?:elem|slice|lslice)\z/;
+      return 1 if $idx;
+      return $q->{kind} eq 'lslice' && $self->_place_of($site)->{many} ? 1 : 0;
     }
     if (ref($p) eq 'PPI::Token::Operator') {
       my $op = $p->content // '';
@@ -5383,10 +5386,12 @@ sub _deref_is_rvalue {
                && $pat->isa('PPI::Token::Regexp')
                && !$pat->isa('PPI::Token::Regexp::Match') ? 0 : 1;
       }
-      # a logical operator's right side is its value: it passes the question up
-      # (so does the list a `(LIST) x N' repeats).
+      # The list a `(LIST) x N' repeats passes the question up.  A logical operator
+      # reads both sides (`f($c || @$o)') -- but perl folds one with a literal left
+      # side away, and its right side stands there alone (`f(0 || @$o)').
       if (($idx // 0) == 1 ? $op =~ /^(?:&&|\|\||\/\/|and|or)\z/
-          : $op eq 'x' && $id != $site) { $id = $pid; next }
+                                && $self->_place_of($pkids->[0])->{kind} eq 'const'
+          : $op eq 'x' && $id != $site) { $via = 'x' if !$idx; $id = $pid; next }
       return 1;
     }
     return 0;

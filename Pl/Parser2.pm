@@ -15743,7 +15743,7 @@ sub _lower_expr {
   # scratch section nor a drain.  Parser2::parse asserts the seam parser's
   # standing section is still empty at the end (assert_seam_clean).
   my $p = $self->fallback_parser;
-  my $gen;
+  my ($gen, $root_rv);
   my $form = do {
     # The embedded-block hook is live for this whole parse: every block
     # PExpr meets is answered by lower_embedded_block.
@@ -15754,7 +15754,8 @@ sub _lower_expr {
     # an embedded block's own expressions never inherit their host's answer.
     # A VOID expression is one too: perl reads `$o->@*;` and dies on an undef
     # under strict refs.
-    local $p->lex_home->{_deref_rvalue_root} = $rvalue || "$fb_ctx" eq '2' ? 1 : 0;
+    $root_rv = $rvalue || "$fb_ctx" eq '2' ? 1 : 0;
+    local $p->lex_home->{_deref_rvalue_root} = $root_rv;
     # E2.final root flip: the form entry (gen_node_form) — the tree's raw
     # residue is only the genuinely-declining subtrees.  The two facts are
     # what the Kind-A rules in ExprToCL read.
@@ -15773,7 +15774,7 @@ sub _lower_expr {
   die "Parser2: expression fallback failed for: " . join(' ', map { $_->content } @parts)
     unless defined $form;
   $self->_seam_lex_assign_fix($form);
-  $self->_note_tail_expr($gen, $form) if $gen;
+  $self->_note_tail_expr($gen, $form, $root_rv) if $gen;
   return $form;
 }
 
@@ -15781,14 +15782,17 @@ sub _lower_expr {
 # block's value on can write it as the place it is (#1008, ExprToCL::_place_do):
 # { gen, id } -- the generator and the root node it was lowered from -- FORM, the
 # form in the block's lambda, and RENDER(NEED, ONE), which writes it anew into it.
+# ROOT_RV: whether that root is read (_deref_rvalue_root); the consumer's own
+# answer is in force when RENDER runs.
 sub _note_tail_expr {
-  my ($self, $kept, $form) = @_;
+  my ($self, $kept, $form, $root_rv) = @_;
   my ($gen, $id) = @$kept;
   my %lb = %{ $self->{_let_bound_vars} // {} };
   weaken(my $weak = $self);
   %{ $self->{_tail_expr} } = ref($form) ne 'ARRAY' ? () : (
     gen => $gen, id => $id, form => $form,
     render => sub {
+      local $weak->fallback_parser->lex_home->{_deref_rvalue_root} = $root_rv;
       my $new = $gen->place_form($gen->_place_of($id), @_);
       die "PCL internal: a place of a do block is no form\n" if ref($new) ne 'ARRAY';
       local $weak->{_let_bound_vars} = \%lb;

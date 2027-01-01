@@ -252,7 +252,7 @@ Two rows stay wrong in every build and are no marker: `sort { 0 } $o->{k}` (perl
 The reason: Q4 has one cause, an undef that enters a slot without a place, and it enters by one door.  (c)
 guards every room behind the door.
 
-**Batch 1, stand-alone, first.**  It does not wait for #7072.  **STATUS: DONE (s557e, v2-26225).**  Undef has four doors, not
+**Batch 1, stand-alone, first.**  It does not wait for #7072.  **STATUS: DONE (s557e, v2-26240).**  Undef has four doors, not
 one (section 4's "why only parameters" is wrong): also a lexical undefined on the path taken, and a read-only
 `foreach` element; all get the same box (ir-spec 3.2c).  Left of the 216 casts: `sort { 0 } $o->{k}`, #8873.
 
