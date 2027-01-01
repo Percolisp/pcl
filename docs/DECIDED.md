@@ -17,6 +17,13 @@ not-supported.md → only then probe.*
 ## s557q (2027-01-01, Opus 5.6 agent) -- a parenthesised scalar as a nested ternary's arm (#9100); generation v2-26260
 - **#9100: a ternary arm / short-circuit operand's `(vector ...)` never holds a list temp**: "one scalar" read from the node AND from the element's lowered form (`_form_hands_on_list_temp`); a lone such ternary loses the vector around it, several are flattened (ir-spec, normative; beside #6680).
 
+## s557e (2027-01-01, Opus 5.6 agent) -- the bind rule: #8871 #8872 #8772 #5120 #8982; generation v2-26150
+
+- **A raw slot the region DEREFERENCES never holds a bare undef**: where undef enters it (a parameter's bind, a copy-back, a declaration or store, the element a read-only `foreach` binds) it becomes a fresh box holding undef, so every dereference vivifies and no accessor stores back; `%p-viv-slot` and its six compiler macros (#8690) are gone -> ir-spec 3.2c "THE BIND RULE".
+- **Is the box ever seen as a value? No** (234 uses x three ways in): it is the box `f($undef)` has always bound.
+- **`@$o` as an operand of a core builtin is an rvalue except where the builtin writes it, and for `defined exists delete each keys values lock sprintf tied`, the list of `map` / `grep`**; `f(scalar(@$o))` vivifies; the value of any statement is read -> ir-spec 3.2f.
+- **A name the lowering boxes against the verdict goes through `_pin_boxed`** (Parser2), or the body's stores take the box for a raw slot (#8772).
+
 ## s557d (2027-01-01, Opus 5.6 agent) -- place-lowering step 1, the argument of a user call (#7072); generation v2-26225
 - **WHAT PLACE IS THIS EXPRESSION** (keywords: lvalue, alias, @_, argument, element, `p-fixed-cell`): ask `Pl::Place::of`, nobody else; how it is handed on is a cell of ExprToCL's `%PLACE_FORM` (kind x need) -> ir-spec "The place record", guard `place-one-answerer-01.t` (its counts are only lowered).
 
@@ -84,7 +91,7 @@ not-supported.md → only then probe.*
 
 ## s556n (2026-12-27, Opus agent) -- one level vivifies its raw root through the place (#8690); generation v2-25950
 
-- **An element of an undefined parameter as an alias item, or under `push @{$o->{k}}` VIVIFIES the parameter, which stays raw** (`for ($o->{k})`, `map {...} $o->{k}`; `exists` / `delete` only WITHOUT `use strict`: #8871): the vivifying accessors store through the PLACE of a `$` variable, #1241's rule for a chain root; NO VarAnnotator veto (it would not reach push, and boxing an accessor's parameter cost +97 % in #1241) -> ir-spec 3.2c.  A plain READ through it leaves it undef: #8872 (rare).
+- **An element of an undefined parameter as an alias item, or under `push @{$o->{k}}` VIVIFIES the parameter, which stays raw** (`for ($o->{k})`, `map {...} $o->{k}`; `exists` / `delete` only WITHOUT `use strict`: #8871): the vivifying accessors stored through the PLACE of a `$` variable until s557e (now: the bind rule); NO VarAnnotator veto (it would not reach push, and boxing an accessor's parameter cost +97 % in #1241) -> ir-spec 3.2c.  A plain READ through it leaves it undef: #8872 (rare).
 
 ## s556h (2026-12-27, Opus 5.6 agent) -- which variable a `my` is: #8651 #8655 #8622 #8660 fixed; generation v2-25750
 

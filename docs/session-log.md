@@ -8,6 +8,13 @@ Append new entries at the top. One section per session.
 `_flat_list_operand_form` now also asks the element's FORM (`_form_hands_on_list_temp`): one place for the three callers (ternary arms, the short-circuit operators, unary `+`).  A lone such ternary is emitted as its unparenthesised spelling, several go through `p-flatten-args`; no other shape moves.
 Table: 88 lines, 42 differing from perl on main, 0 on the tree: call and method arguments, `print`, `join`, `push`, `splice`, `map`'s tail, hash constructors, `die`, `||` `&&` `//`, `eval STRING`, aliasing.  Right on main already: array assignment and `[...]` (they flatten deeply), `return`, a sub's tail, scalar context, and every arm that is a real list.
 
+## Session s557e (Opus 5.6 agent, 2027-01-01) -- a raw slot that is dereferenced never holds a bare undef (#8871 #8872), and three second answerers (#8772 #5120 #8982)
+
+Batch 1 of `docs/raw-slot-verdict-design-s557.md`.  The design's "one door", the bind of a parameter, is four: taking `%p-viv-slot` out showed that `my $o; if ($c) { $o = 1 } $o->{k}{l} = 1` and a read-only `for my $o (@l)` over an undefined element had lived on it.  All four make the same fresh box.
+Tables (perl / base / tree / tree with every scalar boxed): the design's 216 casts 99 -> 4 wrong; 292 spellings of a dereference 152 -> 12 (the base's own); 351 lexical and `foreach` forms; the leak table, 234 readers x three ways in: no row shows the box.
+The marker: a vivified box made visible that `pack("C*", @$o)`, `$X[@$o]`, `do { @$o }` were never marked as reads; the raw slot had hidden it.  Every builtin x operand position was asked of perl: the exceptions are a closed set, so the whitelist of ten names became "any core builtin but these".  The same table found the opposite error, `f(scalar(@$undef))` and `f(1 && @$undef)` dying under strict where perl lives.
+#8772: three lowerings beside `while` boxed a head's `my` against its verdict; all go through `_pin_boxed`.  #5120 / #8982: `arg_writing_builtin` is asked per operand.
+
 ## Session s557d (Opus 5.6 agent, 2027-01-01) -- place-lowering, step 1: the argument of a user call (#7072)
 
 (a) `Pl/Place.pm` answers what place an expression is and ExprToCL's `%PLACE_FORM` how it is handed on; the three call forms ask them, and nine askers (C8-C13, C15, C17, and C19 in (b)) are gone; C7 and C14 are one-line readings of it.  A pure move: the emission of the corpus and of `lib/` is byte-identical.
