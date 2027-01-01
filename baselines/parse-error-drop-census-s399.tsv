@@ -816,6 +816,8 @@
 #     leading `;` (`${; do { j: ... } }` is no `$do{...}`) and `study ++X` reads its operand.  One-file runs:
 #     lex.t 14/38 -> 15/38 (its row 9 is right); goto.t 7/3 both (the file stops at an unsupported goto before
 #     them, NS:ns-goto-forward-unlowered); parser.t 51/47 -> 106/78 (it no longer stops at line 432).
+#     t/base/lex.t 0 -> 6 IN: the whole file was refused at transpile time (120 rows) and transpiles now; its six
+#     drops are #9203's shapes.
 #   s550f (2026-12-13, Opus, edited not re-blessed): t/op/goto.t 0 -> 3 -- a LEGAL increase (it converts a
 #     worse failure into a counted drop): the file was a whole-file refusal ("Parser2 TODO: forward goto to a
 #     standalone label", TRANSPILE-FAIL in perl-suite-run.tsv since s431) and transpiles since s550f member 2
@@ -839,6 +841,7 @@ perl-tests/method.t	1	Bug. Fell through. Missing case: ['Token::Symbol<$obj>','T
 perl-tests/ref.t	1	Bug. Fell through. Missing case: ['Token::Symbol<$object>','Token::Quote::Double<"FOO">'] x1
 perl-tests/sprintf2.t	1	Bug. Fell through. Missing case: ['Structure::Constructor<{ x1
 perl-tests/substr.t	2	PCL: Can't modify non-lvalue subroutine call in assignment x2
+t/base/lex.t	6	Bug. Fell through. Missing case: [] x4 | Bug. Fell through. Missing case: [bless( {'id' => 6}, 'PPIreference' ),'Structure::Constructor<{0}>'] x1 | Handle single node of unknown type. Dump: x1
 t/comp/final_line_num.t	1	Handle single node of unknown type. Dump: x1
 t/op/coreamp.t	4	PCL: Can't modify non-lvalue subroutine call in assignment x4
 t/op/for.t	1	foreach whose loop variable is a dereference (#1580) x1

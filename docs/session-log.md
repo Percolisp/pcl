@@ -6,12 +6,13 @@ Append new entries at the top. One section per session.
 
 - **Step 4, a block in term position** (#1952, the first half of #2096, member 2 of #938).  (a) sixteen places that took "one statement" off a brace group by hand ask `_brace_tokens`, the value is `_block_value`'s.  (b) what is not one expression is `do BLOCK`, in code, a string,
   a pattern, a `local` target and the slots.  184 cells of `term`; of 932 files only `goto.t`, `lex.t` and `parser.t` of perl's t/ move.  Census: three rows out (8 statements).  `comp/parser.t` no longer stops at line 432: 51 ok / 47 not ok -> 106 / 78.
+  `base/lex.t` was refused whole (a block in a pattern's `${ }`) and transpiles: 0 -> 67 of 120, its rest is #9203.
 - Found on the way and fixed: `push @{ +do { $h{k} } }, 1` lost the array (perl creates through the block); `${; do { \3 } }` was read as `$do{...}`; `delete local ${ $r }{k}` and `$$r{k}` deleted for good; `lc ++$n` was a dropped statement (a second table of the prefix operators).
 - **Step 5, the slot** (#5621 #5622).  One reader, `_indirob`, for print / printf / say, sort, system and exec, bare and in parentheses.  (a) moves no emission; the parenthesised print no longer takes its handle out of the source tree and puts it back.  (b) `print $$fh "x"`, `sort $$by @l`, `system $prog LIST`.
   A rule the design did not have: behind `$$x` a glued sign is binary (`print $$x -1` prints a difference), behind `$x` it begins a term.
 - `$o->system({ ... })` passed no hash: the word behind an arrow is a method, it has no slot.
 - `Pl/PExpr.pm` 258 lines shorter.
-- Filed: #9200 (the line register of a block inside a string), #9201 (`#line` forms), #9202 (`for ${ \$x }`).
+- Filed: #9200 (the line register of a block inside a string), #9201 (`#line` forms), #9202 (`for ${ \$x }`), #9203 (what is left of `base/lex.t`).
 
 ## Session s557aa (Opus 5.6 agent, 2027-01-02) -- the value of a slice assignment (#1206); generation v2-26750
 
