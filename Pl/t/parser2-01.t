@@ -247,10 +247,10 @@ like($req_blk, qr/\(p-require "POSIX"\)/, 'require in a block lowers inline');
 unlike($req_blk, qr/\(p-eval-always\s*\n?\s*\(p-require "POSIX"/,
        'require in a block is NOT hoisted to eval-always');
 
-# M-B session 3: paren-form `print($fh LIST)` keeps its filehandle.  PExpr's
-# `_extract_paren_filehandle` prunes the fh token from the shared PPI tree; v2
-# parses each statement twice (analysis + emission), so the prune must self-heal
-# or the second parse drops the fh (→ `(p-print …)` with no :fh).
+# M-B session 3: paren-form `print($fh LIST)` keeps its filehandle.  v2 parses
+# each statement twice (analysis + emission), so reading the slot (PExpr's
+# `_indirob`) must leave the shared PPI tree as it is, or the second parse drops
+# the fh (→ `(p-print …)` with no :fh).
 my $pfh = Pl::Parser2->parse_code('my $fh; print($fh "hi");');
 like($pfh, qr/\(p-print :fh \$fh "hi"\)/,
      'paren-form print keeps its filehandle across the analysis/emission re-parse');

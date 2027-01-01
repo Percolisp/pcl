@@ -18,7 +18,7 @@
 # answered "not a scalar", no filehandle was extracted, and the leftover
 # `$_ "x\n"` run had two terms with no operator between them — so the WHOLE
 # statement was dropped ("Bug. Fell through. Missing case").  One predicate,
-# `Pl::PExpr::_is_scalar_fh_token`, now answers for all three sites (the
+# `Pl::PExpr::_indirob`, now answers for all three sites (the
 # operator-loop path, the `print $fh -e $f` filetest repair, the paren form).
 #
 # Every expectation below is the live `perl` answer (probed s441b, 5.40.3).
@@ -139,7 +139,7 @@ PL
    '`say $_ LIST` writes to the handle $_ holds');
 
 # ── 2. the other parse paths the same input can take ─────────────────────────
-# The paren form is a SECOND site (_extract_paren_filehandle) and the block form
+# The paren form is a SECOND site (inside the parentheses) and the block form
 # a THIRD; the block form always worked and must keep working.
 is(run_cl(<<'PL'), "paren\nblock\n",
 local $_ = \*STDOUT;

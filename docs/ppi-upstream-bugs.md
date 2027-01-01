@@ -2289,7 +2289,7 @@ closing paren -- is a hash, in perl and in PPI.)
 an in-place pass in `_ppi_parse` and `fragment_doc`, moves the Block into the
 following statement (with the whitespace between, so the text is unchanged) or
 reblesses the Constructor as a Block when a term follows it; the existing
-paren-form filehandle path (`Pl::PExpr::_extract_paren_filehandle`) then reads
+reader of print's slot (`Pl::PExpr::_indirob`) then reads
 it.  Before, the whole statement was DROPPED ("Fell through. Missing case").
 Unblocks HTTP-Tiny t/Util.pm:46 (`print({$fh} @_) || die`) and Path-Tiny's
 `spew` (`print( {$fh} map {...} @data)`).  Guard `Pl/t/print-block-fh-01.t`;
@@ -3479,7 +3479,7 @@ exempted from and sort's was not -- the twins keep all five rows.
 
 **Impact on PCL**: before s543x every `sort $scalar` was taken as the comparator, so `-1` came out right by
 accident and `.5`, `%h`, `*STDOUT` were statement drops.  s543x's PCL half (#5510) asks the filehandle slot's
-predicate (`Pl::PExpr::_sort_scalar_is_comparator` -> `_is_print_term_start`), which reads these tokens: without
+predicate (`Pl::PExpr::_indirob` -> `_is_print_term_start`), which reads these tokens: without
 this fix `sort $by .5, .2` and `sort $by %h` would have become SILENT wrongs (a concatenation, a modulo).
 
 **FIXED on PCL's PPI branch** (s543x: group BN, commit `f687c2ae` on branch `pcl-s543x` over `eca93377`,

@@ -1446,7 +1446,7 @@ not-supported.md → only then probe.*
 
 ## s543aa (2026-11-28, Opus) -- a Rosetta fix batch: THE EXPRESSION AND LOWERING SINGLES -- a builtin as an array subscript (#5463 + #246), `&$_(ARGS)` (#4807), a lone bareword in a bare paren list (#1594), `NAME { ... }` after a no-prototype sub (#1285), a nested lvalue group (#5503), the comma operator's operands (#5460), a foreach over a range in every form (#5517 + #1427's site); a quoted constant name (#5703, a neighbour); #5700-#5706 filed; generation v2-17600 (rebased onto MAIN-READY-122 = s543z, 2026-11-29)
 - **A lone bareword ARRAY subscript is an expression, read by #266's classifier** (yes: the call -- a builtin on `$_` where it defaults; not-yet: the string; no: the image, `p-bareword-value`, also inside eval text), ONE reading `PExpr::_array_subscript_word_node` for the code AND the interpolation path; a HASH subscript stays the string -> #5463 #246.
-- **`&$var(LIST)` takes any scalar-variable token** (`_is_scalar_fh_token`: a Symbol or a scalar Magic -- `&$_()`, `&$1()`) -> #4807.
+- **`&$var(LIST)` takes any scalar-variable token** (a Symbol or a scalar Magic -- `&$_()`, `&$1()`) -> #4807.
 - **A bare paren list reads a lone bareword element as a term** (`(Word)[0]`, `@ISA = (Exporter)`, `->(Word)`, `return (Word)`, a foreach list): #2664's image arm, predicate `PExpr::_is_paren_list_term`; a builtin's / keyword's list and a filetest's operand untouched; under `use strict` the call stays (perl refuses the program: rule 9) -> #1594.
 - **`NAME {` after a sub known HERE with no `&` slot (and not `()`) is an anonymous HASH** -- the third answer of the block-form decision beside `has_block_arg`, `PExpr::_brace_after_name_is_hash`; not the `$end_pars` region; not-yet / unknown names keep perl's indirect-object reading -> #1285.
 - **A list assignment's place vector is FLAT** (`ExprToCL::_flat_place_vector`, both inner-group shapes; plain / my / our; `local`'s nested group is #5702) -> ir-spec assignment row, #5503.
@@ -1490,7 +1490,7 @@ not-supported.md → only then probe.*
 - **The rewriter's last pass writes `\x{HEX}` as the LITERAL character** (an ASCII non-alphanumeric as `\xHH`): `\x{2E}` had matched anything, `\x{29}` broke the pattern, `\x{20}` vanished under /x (found here) -> ir-spec §10-uni.
 
 ## s543x (2026-11-28, Opus) -- a Rosetta fix batch: a list operator's FIRST OPERAND -- `sort $scalar OP ...` (#5510), `map(sub { ... }, LIST)` (#5504), `map split, LIST` (#5513), a declarator word before `=>` in a paren-less list (#5515); PCL's PPI branch group BN (§80, two pairs); #405's residue closed on the way; #5620-#5622 filed; generation v2-17350 (was v2-17200; renumbered at the stacked rebase onto s543t2)
-- **After `sort` (bare or parenthesised) a scalar is the SUBREF only when a TERM follows it** -- the filehandle slot's rule (toke.c case '$', one rule for every indirect object); ONE predicate `PExpr::_sort_scalar_is_comparator` = `_is_scalar_fh_token` + `_is_print_term_start`, ONE node builder `_sort_scalar_comparator` -> ir-spec §5.4 + §10-listop, #5510.
+- **After `sort` (bare or parenthesised) a scalar is the SUBREF only when a TERM follows it** -- the filehandle slot's rule (toke.c case '$', one rule for every indirect object); ONE reader `PExpr::_indirob` (s557r) + `_is_print_term_start`, ONE node builder `_slot_call` -> ir-spec §5.4 + §10-listop, #5510.
 - **In the indirect-object slot a `+` / `-` with whitespace before it and none after it starts the LIST** (`print $fh -$n`, `print $fh +(LIST)[0]`, `sort $by +1, 0`); the spaced form is binary; PPI's tokens are the same for both, so `_is_print_term_start` reads the whitespace (`_sign_glued_after_space`) -> §10-listop, #405 (its residue closed), #5510.
 - **sort's comparator slot IS print's filehandle slot on PCL's PPI branch** (group BN, §80): `%FILEHANDLE_LISTOP` holds `sort` (`-1`, `.5`, `%h`, `*FH`, `/re/` lex as terms there), and a `<` glued to an identifier after the slot's scalar is a readline in both slots (`print $fh <DATA>`, `sort $by <FH>`) -> docs/ppi-upstream-bugs.md §80.
 - **A `sort $var` comparator that names no sub dies perl's way** ("Not a subroutine reference" / "Undefined sort subroutine \"PKG::NAME\" called", `p-sort-get-fn`), never the raw `undefined-function NIL`; at the first comparison (perl: at entry; a list of fewer than two elements is sorted unchecked -- #1491's family) -> §5.4, #5510.
@@ -8471,7 +8471,7 @@ the per-element rule is `%p-leavesub-element`, not the scalar rule** — a raw a
 - **The ALL-CAPS handle convention is asked of the NAME, never of the
   qualifier** — `Pl::Environment::fh_bareword_shape`, replacing four hand-written
   copies of the same regex (the print `:fh` site, the skip for a word after a
-  `*`-prototype function, `_extract_paren_filehandle`, `defined FH`).  The
+  `*`-prototype function, the slot of `print(...)` (`_indirob`), `defined FH`).  The
   `readline`/`select` builtin emitters, which spelled the name themselves, were
   the last site that could disagree and now go through `_fh_sym` too.
 - **The `*` (filehandle) prototype slot has TWO halves and perl reads them
@@ -8661,7 +8661,7 @@ the per-element rule is `%p-leavesub-element`, not the scalar rule** — a raw a
   (`%p-accessor-place-p` omitted `p-cast-$`), `p-pre--` numifies; op/universal.t
   61 → 79; filed #505–#507.  Items 3–5 = a `*`-sigil token repair (Fable measured).
 - **s441b (agent B) MERGED: #466** (a Magic scalar IS a scalar in the filehandle
-  slot — `_is_scalar_fh_token`, three sites) and **#464** (the statement-modifier
+  slot — now `_indirob`) and **#464** (the statement-modifier
   split is ONE shared helper pair, four callers; `local … for` keeps dropping
   loudly by design); census recounted 73/167 at the merge; filed #508–#513;
   gate-SET scan owed (detectors widened).

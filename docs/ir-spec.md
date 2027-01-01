@@ -4980,7 +4980,7 @@ order as before.  The builtin comparators (`$a <=> $b`, `$b cmp $a`, ...) keep t
 
 **After `sort`, a WORD followed by `->` starts the LIST (normative, s520a, task #3403).**  It is a class name (`sort K->new->names` sorts what `K->new->names` returns), never `SUBNAME`; one predicate (`_sort_word_role`) answers for the bare and the parenthesised form.  With nothing or an infix operator behind it the word is the first ELEMENT, its own text: `sort k;`, `sort(k, @l)` with k known (#8537).  Example: `sort(K->new->names)` with `names` returning `("b", "a")` is `("a", "b")`.
 
-**After `sort`, a SCALAR is the comparator only when a TERM follows it (normative, s543x, task #5510).**  perl's `sort SUBREF LIST` is `LSTOP indirob listexpr`, and the scalar is the indirob exactly where print's would be the filehandle (§10-listop): `sort $by @l`, `sort $by 3, 1`, `sort $by (3, 1)`, `sort($by @l)`, `sort $by -1, 0` sort by `$by`; `sort $text =~ /re/g`, `sort $n > 0 ? A : B`, `sort $p, $q`, `sort $x;`, `sort $x->@*` sort a LIST that starts with the scalar.  One predicate (`_sort_scalar_is_comparator`) for the bare and the parenthesised form.  A comparator value that names no sub dies as perl's sort does -- "Not a subroutine reference" for a reference to anything but code, "Undefined sort subroutine \"PKG::NAME\" called" for a name (`p-sort-get-fn`) -- at the first comparison (perl checks at sort ENTRY: a list of fewer than two elements is sorted unchecked).  Example: `sort $n > 0 ? (3, 1, 2) : (9)` is `(p-sort (p-if …))`, `(1 2 3)`.
+**After `sort`, a SCALAR is the comparator only when a TERM follows it (normative, s543x, task #5510).**  perl's `sort SUBREF LIST` is `LSTOP indirob listexpr`, and the scalar is the indirob exactly where print's would be the filehandle (§10-listop): `sort $by @l`, `sort $by 3, 1`, `sort $by (3, 1)`, `sort($by @l)`, `sort $by -1, 0` sort by `$by`; `sort $text =~ /re/g`, `sort $n > 0 ? A : B`, `sort $p, $q`, `sort $x;`, `sort $x->@*` sort a LIST that starts with the scalar.  One reader (`Pl::PExpr::_indirob`) for the bare and the parenthesised form; `$$by` and `${ E }` are scalars too, but behind them a glued sign is binary (`sort $$x -1, 2` sorts a difference; s557r, #5622).  A comparator value that names no sub dies as perl's sort does -- "Not a subroutine reference" for a reference to anything but code, "Undefined sort subroutine \"PKG::NAME\" called" for a name (`p-sort-get-fn`) -- at the first comparison (perl checks at sort ENTRY: a list of fewer than two elements is sorted unchecked).  Example: `sort $n > 0 ? (3, 1, 2) : (9)` is `(p-sort (p-if …))`, `(1 2 3)`.
 
 **`sort NAME LIST` has no comparator-specific undefined-sub handling, and a
 translator must not add any** (s442d, task #501). Until then the named form
@@ -9828,8 +9828,8 @@ Example: `$o->m = f()` runs f, then dies; m does not run.
   simple scalar is the filehandle (the comparator, for `sort`: §5.4) only
   when what follows it STARTS A TERM; an infix operator, a comma, `->`, a
   subscript or nothing makes it the first element of the LIST.  That is
-  toke.c's one rule for the slot (case '$'), and PCL asks one predicate pair
-  for it (`Pl::PExpr::_is_scalar_fh_token` + `_is_print_term_start`): a `+`
+  toke.c's one rule for the slot (case '$'), and PCL asks one function
+  for it (`Pl::PExpr::_indirob`, with `_is_print_term_start`): a `+`
   / `-` with whitespace before it and none after it starts a term, a spaced
   one is binary; PCL's PPI lexes `-1`, `.5`, `%h`, `*FH`, `/re/` in the slot
   as terms (§80 of `docs/ppi-upstream-bugs.md`).  Example: `print $fh
