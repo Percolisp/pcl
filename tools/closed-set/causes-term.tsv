@@ -22,6 +22,6 @@ ROW:term-after-a-block	name=^indir ;shape=^indir [*%] 2$	PPI	20
 ROW:sort-code-reference-first	name=^handle sort.*\$;shape=^handle , 9$	RUNTIME	6
 ROW:sort-call-with-a-blank	name=^handle sort\(a sub name	SLOT	1
 ROW:sort-package-word	name=^handle sort Class::	SLOT	1
-ROW:print-handle-then-operator	name=^handle print.?(handle|\{ E)	SLOT	5
-ROW:print-to-an-unknown-word	name=^handle print.?(unseen |lower |Q::|caps )?Class|^handle print.?(lower|caps|STDERR-like)	WORD	115
+ROW:print-handle-then-operator	name=^handle print.?(handle|\{ E)	SLOT	4
+ROW:print-to-an-unknown-word	name=^handle print.?(unseen |lower |Q::|caps )?Class|^handle print.?(lower|caps|STDERR-like)	WORD	113
 ROW:term-after-a-block	name=^after ;shape=^after ([*%] 2|&id\(3\))$	PPI	10

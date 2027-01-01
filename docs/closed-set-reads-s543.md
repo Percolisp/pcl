@@ -721,7 +721,7 @@ Against the design's 4,407: 268 perl dies, 47 noise (addresses) and the cells of
 | step 3: the cast run has one reader (#7521 #7781 #5700 #6601) | | 3,149 | 724 | 75 |
 | the same base and the same tree over s556j (MAIN-READY-207) | | 2,731 -> 3,164 | 1,076 -> 724 | 141 -> 60 |
 | step 4 (s557r): a block in term position (#1952 #2096) | | 3,348 | 540 | 60 |
-| step 5 (s557r): the slot of a list operator (#5621 #5622) | | 3,408 | 480 | 60 |
+| step 5 (s557r): the slot of a list operator (#5621 #5622) | | 3,411 | 480 | 57 |
 
 No cell got worse at any step.  s556j (#5701, `print WORD;`) cures the 15 cells of the last line by itself.  The rest is keyed in `causes-term.tsv`: the block in term position and the slots (steps 4 and 5 of the design), `new $obj` (ns-indirect-object-scalar, 274 cells), and nine rare rows described in the file.
 
