@@ -15,6 +15,7 @@ use Scalar::Util qw/looks_like_number/;
 use Pl::PExpr qw(SCALAR_CTX LIST_CTX VOID_CTX INHERIT_CTX);
 use Pl::CLForm qw(cl_sym cl_pkg);
 use Pl::CaseMods ();
+use Pl::Place ();
 use Pl::InterpScan ();
 use Pl::Passes ();
 use Pl::RegexTier ();     # the regex-literal TIER fact — ir-spec §10 regex row
@@ -2145,7 +2146,8 @@ sub _gen_binary_op_form_1 {
     if (defined $node_id) {
       my $tern_id = $self->_ternary_lvalue_id($kids->[0]);
       if (defined $tern_id) {
-        my $list = $self->_ternary_list_target_p($tern_id);
+        my $arm  = $self->_place_of($self->_place_of($tern_id)->{arms}[0]);
+        my $list = @{ $arm->{via} } || $arm->{many} && $arm->{kind} =~ /^(?:agg|deref|slice|list|ternary)\z/;
         $self->expr_o->set_node_context($kids->[1], $list ? LIST_CTX : SCALAR_CTX);
         my $tern = $self->gen_node_form($tern_id);
         my $rhs  = $self->gen_node_form($kids->[1]);
@@ -2724,10 +2726,6 @@ sub _viv_container_form {
   return [$want eq q(%) ? 'p-viv-container' : 'p-viv-array-container', $form];
 }
 
-# True when the arg node itself IS a named-container element access — the
-# only shape 'argbox' applies to.  Gating per-arg keeps the context from
-# leaking into arbitrary subtrees (a `~$_` method arg once flipped from
-# string- to numeric-complement under a blanket 'argbox').
 # A glob slot's value (`*x{HASH}`, `*x{ARRAY}`) is a REFERENCE, so a subscript
 # after it dereferences it: `*x{HASH}{k}` == `*x{HASH}->{k}` (the arrow between
 # two subscripts is optional, and since PPI §49 the slot IS a Subscript).
@@ -2738,68 +2736,232 @@ sub _is_glob_slot_node {
       && ($an->{type} // '') eq 'glob_slot';
 }
 
-sub _is_elem_arg {
-  my ($self, $kid_id) = @_;
-  my $an = $self->expr_o->get_a_node($kid_id);
-  return $self->expr_o->is_internal_node_type($an)
-      && ($an->{type} eq 'a_acc' || $an->{type} eq 'h_acc');
+# ── THE FORM OF A PLACE (#7072; docs/place-lowering-design-s557.md, ir-spec
+# "The place record") ───────────────────────────────────────────────────────
+# What a node IS says Pl::Place::of, once.  How it is handed to a consumer is
+# this table: a KIND x a NEED.  A cell is a sub that writes the form, or
+#   copy     perl itself hands on a temporary here; the form is the plain read
+#   { gap }  perl hands on the place and PCL a copy; '#N' is the open task
+# and a cell that holds both `form' and `gap' is right but for what its text
+# names.  An absent cell DIES naming kind and need.
+#
+# NEEDS so far (the other consumers still have askers of their own):
+#   alias      the item as perl's @_ holds it: the element itself, LAZILY (a
+#              missing one is created by the write, perl's defelem, #131 #860)
+#   alias_ro   the same where the callee is known to write no argument (#189's
+#              `writes_args', the resolver that also boxes a caller's variable):
+#              an element behind a reference or an operator is its value, which
+#              costs no cell in the container
+our %PLACE_FORM = (
+  scalar  => { alias => \&_place_read },       # a variable is its box already
+  elem    => { alias => \&_place_elem_cell, alias_ro => \&_place_elem_cell_ro },
+  deref   => { alias => { form => \&_place_read, gap => ['#8204 over a call'] } },
+  slice   => { alias => \&_place_viv_slice },
+  agg     => { alias => \&_place_read },       # the callee's @_ takes the cells
+  glob    => { alias => \&_place_read },
+  magic   => { alias => { form => \&_place_magic_cell, gap => ['#209 below scalar()'] } },
+  arylen  => { alias => \&_place_magic_cell },
+  ternary => { alias => { form => \&_place_ternary, gap => ['#8421 an arm that assigns'] } },
+  either  => { alias => { form => \&_place_either, gap => ['#165 a plain variable, a missing element'] },
+               alias_ro => \&_place_read },
+  list    => { alias => { gap => ['#8423'] } },
+  lslice  => { alias => { form => \&_place_viv_slice, gap => ['#8141 an element of the list'] } },
+  rep     => { alias => { gap => ['#7873'] } },
+  assign  => { alias => { form => \&_place_assigned, gap => ['#8421 a target that assigns', '#7850 a list assignment'] } },
+  incdec  => { alias => \&_place_read },
+  decl    => { alias => \&_place_read },
+  do      => { alias => { gap => ['#1008'] } },
+  call    => { alias => 'copy' },
+  const   => { alias => 'copy' },
+  value   => { alias => 'copy' },
+);
+$_->{alias_ro} //= $_->{alias} for values %PLACE_FORM;
+
+sub place_form {
+  my ($self, $p, $need) = @_;
+  my $cell = ($PLACE_FORM{ $p->{kind} } || {})->{$need}
+    // die "PCL internal: place_form: no cell for a place of kind '$p->{kind}' and the need '$need'\n";
+  my $sub = ref $cell eq 'HASH' ? $cell->{form} : $cell eq 'copy' ? undef : $cell;
+  return $sub ? $self->$sub($p) : $self->_place_read($p);
 }
 
-# The same through a REFERENCE: `f($r->{k})`, `f($$r[0])` (#860) -- perl's @_
-# aliases that element as lazily as a named one's.  A list slice `(LIST)[I]`
-# shares the node type and is _alias_slice_arg's.
-sub _is_deref_elem_arg {
-  my ($self, $kid_id) = @_;
-  my $an = $self->expr_o->get_a_node($kid_id);
-  return 0 if !$self->expr_o->is_internal_node_type($an);
-  my $t = $an->{type} // '';
-  return $t eq 'h_ref_acc' || $t eq 'a_ref_acc' && !$self->_is_list_slice_node($kid_id)
-    ? 1 : 0;
+# The node a place is generated from: the operand of a no-op (`scalar($x)',
+# `+$h{k}', #4323: perl's scalar() answers the operand's own SV) where that is
+# one scalar place, else the node as it stands.
+sub _place_node {
+  my ($self, $p) = @_;
+  return Pl::Place::noop($p) && $self->_scalar_place_p($p) ? $p->{id} : $p->{top};
 }
 
-# THE lvalue context an argument of a USER SUB is generated in -- the named
-# call, the method call and the coderef call ask this one question: an
-# ELEMENT is passed as its lazy argbox (perl's defelem, #131), an ASSIGNMENT
-# to an element (`f($h{k} = V)`, `f($a[0] .= "x")`, `f($r->{k} = V)`,
-# parenthesised or not) as the element's BOX -- perl's assignment returns its
-# left side as an LVALUE, so a write through `$_[0]` in the callee lands in
-# the element (#4622; the same fact #4303 routes for `=~ s///` and `OP=`).
-# A scalar-variable assignment already answers its box.  Anything else: $else.
-# `scalar(E)` of a SCALAR operand -- a `$` variable, an element (named or
-# through a reference), a nested `scalar(...)` or a parenthesised one of them
-# -- is E ITSELF: perl's scalar() imposes scalar context and returns the
-# operand's SV, so @_ aliases the variable (`f(scalar($x))` with
-# `$_[0] .= "Z"` writes $x, #4323).  Answers the operand's node id, or KID_ID
-# unchanged.  Asked at the ALIASING slots only -- a user-sub, method or coderef
-# argument -- so the argument then takes exactly the path the bare operand
-# takes there (an element's lazy argbox included); a value consumer keeps its
-# `p-scalar' read.
-sub _scalar_noop_operand {
-  my ($self, $kid_id) = @_;
-  my $xo = $self->expr_o;
-  my $id = $kid_id;
-  while (1) {
-    my $n = $xo->get_a_node($id);
-    if ($xo->is_internal_node_type($n) && ($n->{type} // '') eq 'prefix_op') {   # `f(+$h{k})'
-      my $pk = $xo->get_node_children($id) || [];
-      my $po = @$pk == 2 ? $xo->get_a_node($pk->[0]) : undef;
-      return $kid_id if !Scalar::Util::blessed($po) || $po->content ne '+';
-      my $op = $self->_unparen_id($pk->[1]);
-      return $op if $self->_scalar_lvalue_node_p($op);
-      $id = $op;
-      next;
-    }
-    return $kid_id unless $xo->is_internal_node_type($n)
-                       && ($n->{type} // '') eq 'funcall';
-    my $k = $xo->get_node_children($id) || [];
-    return $kid_id unless @$k == 2;
-    my $w = $xo->get_a_node($k->[0]);
-    return $kid_id unless Scalar::Util::blessed($w) && $w->isa('PPI::Token::Word')
-                       && $w->content =~ /^(?:CORE::)?scalar$/;
-    my $op = $self->_unparen_id($k->[1]);   # `scalar(($v))`
-    return $op if $self->_scalar_lvalue_node_p($op);
-    $id = $op;        # `scalar(scalar($x))`
+sub _place_read { my ($self, $p) = @_; return $self->gen_node_form($self->_place_node($p)) }
+
+# ... generated under the lvalue context LV.
+sub _place_under {
+  my ($self, $p, $lv) = @_;
+  my $saved = $self->lvalue_context;
+  $self->lvalue_context($lv);
+  my $form = $self->_place_read($p);
+  $self->lvalue_context($saved);
+  return $form;
+}
+
+sub _place_elem_cell { my ($self, $p) = @_; return $self->_place_under($p, 'argbox') }
+
+sub _place_elem_cell_ro {
+  my ($self, $p) = @_;
+  return $p->{ref} ? $self->_place_read($p) : $self->_place_elem_cell($p);
+}
+
+# `f($h{k} || 0)' hands the chosen operand itself on: the generator of the
+# operator keeps the context for exactly such an operand
+# (_short_circuit_operand_form).
+sub _place_either {
+  my ($self, $p) = @_;
+  return $self->_hands_on_elem_p($p) ? $self->_place_elem_cell($p) : $self->_place_read($p);
+}
+
+# A ternary is the place its chosen arm is (#6973).  An arm that COMPUTES keeps
+# the whole of it a plain read: the context must not reach into a call's own
+# arguments.
+sub _place_ternary {
+  my ($self, $p) = @_;
+  return $self->_ternary_elem_rank({ %$p, via => [] }) > 1 ? $self->_place_elem_cell($p) : $self->_place_read($p);
+}
+
+# 2 = every arm is an element, a `$' variable or a single token, one of them an
+# element; 1 = the same without an element; 0 = an arm computes.
+sub _ternary_elem_rank {
+  my ($self, $p) = @_;
+  return 2 if $self->_hands_on_elem_p($p);
+  if ($p->{kind} eq 'ternary' && !Pl::Place::noop($p)) {
+    my ($t, $e) = map { $self->_ternary_elem_rank($self->_place_of($_)) } @{ $p->{arms} };
+    return $t && $e ? ($t > $e ? $t : $e) : 0;
   }
+  return !@{ $p->{via} } && ref($self->expr_o->get_a_node($p->{id})) =~ /^PPI::Token::/
+      && !@{ $self->expr_o->get_node_children($p->{id}) || [] } ? 1 : 0;
+}
+
+# perl's assignment answers its LEFT side as an lvalue: an assigned ELEMENT is
+# the element's box (#4622); an assigned variable answers its own already.
+sub _place_assigned {
+  my ($self, $p) = @_;
+  return $self->_elem_assign_target_p($p->{top}) ? $self->_place_under($p, 1) : $self->_place_read($p);
+}
+
+# A SLICE in an argument list is in perl's lvalue context: its elements are
+# aliased into @_ and the missing ones are CREATED AT THE CALL (#1010; probed:
+# `f(@h{"a","zz"})' creates $h{zz}, `f($h{zz})' does not).  A called function
+# cannot see its argument's form, so the slice is MARKED and the runtime's one
+# rewrite rule (%p-aliasing-slice-form) expands the marker at compile time.  A
+# LIST SLICE `(LIST)[I]' takes the same marker: the list's own cells (#4682).
+# Builtins are never marked: they copy.
+sub _place_viv_slice {
+  my ($self, $p) = @_;
+  my $form = $self->_place_read($p);
+  return $p->{kv} ? $form : ['p-viv-slice', $form];
+}
+
+# substr / pos / vec / $#a: perl's LV, the write-through cell that `\substr(...)'
+# and `foreach (substr(...))' take (#3141; its getter is lazy).  A 4-argument
+# substr answers the replaced text, a value.
+sub _place_magic_cell {
+  my ($self, $p) = @_;
+  my $form = $self->_place_read($p);
+  return $form if !$MAGIC_LVALUE_BASE{ _place_head($form) } || @{ $p->{args} || [] } > 3;
+  return _write_through_form($form) // $form;
+}
+
+sub _place_of { my ($self, $id) = @_; return Pl::Place::of($self->expr_o, $id) }
+
+# An ARGUMENT of a user sub, a method or a code reference: the one door of the
+# three call forms.  CALLEE names the sub where the call does (a method or a
+# coderef is unseen, so it may write).
+sub _arg_need {
+  my ($self, $callee) = @_;
+  my $info = defined $callee ? $self->sub_info->{$callee} : undef;
+  return $info && !$info->{writes_args} ? 'alias_ro' : 'alias';
+}
+
+sub _user_arg_form {
+  my ($self, $kid, $callee) = @_;
+  return $self->place_form($self->_place_of($kid), $self->_arg_need($callee));
+}
+
+# May FORM, the argument P as NEED renders it, stand in a `$' prototype slot as
+# it is?  The slot imposes scalar CONTEXT and nothing else, so one scalar PLACE
+# or a literal does (#2860, #4323); anything else is read through p-scalar.
+sub _arg_is_one_scalar {
+  my ($self, $p, $need, $form) = @_;
+  my $k = $p->{kind};
+  return 1 if $self->_scalar_place_p($p);
+  return $need eq 'alias' && $self->_hands_on_elem_p($p) if $k eq 'either';
+  return !@{ $p->{via} } && $p->{plain} if $k eq 'const';
+  return _form_head($form) =~ /-lvalue-cell\z/ if $k eq 'magic' || $k eq 'arylen';
+  return 0 if $k ne 'assign' || $p->{many} || @{ $p->{via} };
+  my $t = $self->_place_of($p->{target});
+  return !@{ $t->{via} } && ($t->{kind} eq 'scalar' && !$t->{special} || $t->{kind} eq 'elem');
+}
+
+# ---- what the other consumers still ask, as readings of the record (until
+# their own steps: `\' = 3, `=~' `=' and `OP=' = 5 and 6) ----
+
+# One scalar PLACE by its shape: a `$' variable, an element, `$$r', a one-index
+# list slice, a ternary of them or of literals.
+sub _scalar_place_p {
+  my ($self, $p) = @_;
+  my $k = $p->{kind};
+  return 1 if $k eq 'scalar' || $k eq 'elem' || $k eq 'lslice' || $k eq 'deref' && $p->{sigil} eq '$';
+  return 0 if $k ne 'ternary';
+  return !grep { $_->{kind} ne 'const' && !$self->_scalar_place_p($_) } map { $self->_place_of($_) } @{ $p->{arms} };
+}
+
+# The operand of `scalar(E)' / `+E' that is one scalar place, or KID itself.
+sub _scalar_noop_operand {
+  my ($self, $kid) = @_;
+  my $p = $self->_place_of($kid);
+  return ($p->{via}[0] // "") eq "paren" ? $kid : $self->_place_node($p);   # `\(scalar($x))': #4783
+}
+
+# Does a short-circuit operator hand on an ELEMENT, or is this one?
+sub _hands_on_elem_p {
+  my ($self, $p) = @_;
+  return 0 if Pl::Place::noop($p);
+  return 1 if $p->{kind} eq 'elem';
+  return $p->{kind} eq 'either' && grep({ $self->_hands_on_elem_p($self->_place_of($_)) } @{ $p->{arms} }) ? 1 : 0;
+}
+
+# An operand of a short-circuit operator: a plain read (#5511), but an element
+# the operator hands on to a sub's @_ stays that element.
+sub _short_circuit_operand_form {
+  my ($self, $id) = @_;
+  my $lv = $self->lvalue_context;
+  return $self->gen_node_form($id)
+    if defined $lv && $lv eq 'argbox' && $self->_hands_on_elem_p($self->_place_of($id));
+  return $self->_rvalue_form(sub { $self->gen_node_form($id) });
+}
+
+# An element (named or through a reference, a list slice's included) as the
+# target of `=~' / `OP='; a TERNARY is one when an arm is (#1508, #6973).
+sub _is_elem_lvalue_target {
+  my ($self, $id) = @_;
+  my $p = $self->_place_of($id);
+  return 0 if Pl::Place::noop($p);
+  return grep({ $self->_is_elem_lvalue_target($_) } @{ $p->{arms} }) ? 1 : 0 if $p->{kind} eq 'ternary';
+  return !@{ $p->{via} } && ($p->{kind} eq 'elem' || $p->{kind} eq 'lslice') ? 1 : 0;
+}
+
+# An assignment to an element, parenthesised or not (#4303).
+sub _elem_assign_target_p {
+  my ($self, $id) = @_;
+  my $p = $self->_place_of($id);
+  return !Pl::Place::noop($p) && $p->{kind} eq 'assign' && $self->_is_elem_lvalue_target($p->{target}) ? 1 : 0;
+}
+
+# The TERNARY an lvalue expression is, bare or parenthesised: its node, or undef.
+sub _ternary_lvalue_id {
+  my ($self, $id) = @_;
+  my $p = $self->_place_of($id);
+  return $p->{kind} eq 'ternary' && !Pl::Place::noop($p) ? $p->{id} : undef;
 }
 
 # The operand inside parentheses that hold just one: `(X)' is X.
@@ -2818,32 +2980,6 @@ sub _unparen_id {
 # ... and inside the block of `%{ X }'.
 sub _only_operand_id { my ($self, $id) = @_; return $self->_unparen_id($id, 1) }
 
-# A SCALAR LVALUE by its shape: a `$` variable, an element (named or through
-# a reference), a scalar deref `$$r` / `${$r}`.  The `$`-prototype slot asks
-# it too (#2860: such an argument is already a scalar and is never wrapped in
-# p-scalar, which passed a COPY -- `pp($$r)` missed $z, #4323).
-sub _scalar_lvalue_node_p {
-  my ($self, $id) = @_;
-  my $xo = $self->expr_o;
-  my $on = $xo->get_a_node($id);
-  return 1
-    if (ref($on) eq 'PPI::Token::Symbol' || ref($on) eq 'PPI::Token::Magic')
-       && $on->content =~ /^\$/ && !@{ $xo->get_node_children($id) || [] };
-  # A ternary is its chosen arm (#6973, #7111): one when EVERY arm is, a
-  # literal arm being a scalar as it stands.  An aggregate arm needs its count.
-  if (defined(my $tern = $self->_ternary_lvalue_id($id))) {
-    for my $arm (@{ $xo->get_node_children($tern) }[1, 2]) {
-      next if ref($xo->get_a_node($arm)) =~ /^PPI::Token::(?:Number|Quote)\b/;
-      return 0 if !$self->_scalar_lvalue_node_p($arm);
-    }
-    return 1;
-  }
-  return 1 if $self->_is_elem_lvalue_target($id);
-  return 0 unless $xo->is_internal_node_type($on) && ($on->{type} // '') eq 'prefix_op';
-  my $c = $xo->get_a_node(($xo->get_node_children($id) || [])->[0]);
-  return (ref($c) eq 'PPI::Token::Cast' && $c->content eq '$') ? 1 : 0;
-}
-
 # The AGGREGATE kind of a builtin's FIRST prototype slot, as `&CORE::NAME`
 # reads it (#4383): 'array' for `\@` (`;\@` -- pop / shift), 'hash' for `\%`,
 # 'aggr' for `\[%@]` / `\[@%]`; undef for anything else.  Perl's own answer
@@ -2859,196 +2995,6 @@ sub _core_amp_aggr_kind {
   return 'hash'  if $p =~ /\A;?\\%/;
   return 'aggr'  if $p =~ /\A;?\\\[(?:%\@|\@%)\]/;
   return undef;
-}
-
-# An element through a REFERENCE takes its cell only where the callee may write
-# it: one this file's `writes_args` fact (#189, Parser2::_sub_writes_args --
-# the resolver that also boxes a caller's variable) proves a reader gets the
-# value, which costs no cell in the container.  CALLEE is undef for a method or
-# a coderef: unseen, so it may write.
-sub _user_arg_lvalue_context {
-  my ($self, $kid_id, $else, $callee) = @_;
-  return 'argbox' if $self->_is_elem_arg($kid_id) || $self->_ternary_place_arg($kid_id) > 1;
-  if ($self->_is_deref_elem_arg($kid_id)) {
-    my $info = defined $callee ? $self->sub_info->{$callee} : undef;
-    return $info && !$info->{writes_args} ? $else : 'argbox';
-  }
-  # `f($h{k} || 0)' hands the chosen operand itself on: the same question.
-  if ($self->_short_circuit_place_arg($kid_id)) {
-    my $info = defined $callee ? $self->sub_info->{$callee} : undef;
-    return $info && !$info->{writes_args} ? $else : 'argbox';
-  }
-  return 1 if $self->_elem_assign_target_p($kid_id);
-  return $else;
-}
-
-# Is ID a short-circuit operator (`||' `&&' `//', the loose ones) with an
-# element among the operands that may be its value?  Its generator keeps the
-# 'argbox' context for exactly those operands (_short_circuit_operand_form).
-sub _short_circuit_place_arg {
-  my ($self, $id) = @_;
-  $id = $self->_unparen_id($id);
-  my $n = $self->expr_o->get_a_node($id);
-  return 0 if ref($n) ne 'PPI::Token::Operator' || !$SHORT_CIRCUIT_OP{ $n->content };
-  my $k = $self->expr_o->get_node_children($id) || [];
-  return @$k == 2 && grep({ $self->_handed_on_elem($_) } @$k) ? 1 : 0;
-}
-
-sub _handed_on_elem {
-  my ($self, $id) = @_;
-  $id = $self->_unparen_id($id);
-  return $self->_is_elem_arg($id) || $self->_is_deref_elem_arg($id) || $self->_short_circuit_place_arg($id) ? 1 : 0;
-}
-
-# An operand of a short-circuit operator: a plain read (#5511), but an element
-# the operator hands on to a sub's @_ stays that element.
-sub _short_circuit_operand_form {
-  my ($self, $id) = @_;
-  my $lv = $self->lvalue_context;
-  return $self->gen_node_form($id) if defined $lv && $lv eq 'argbox' && $self->_handed_on_elem($id);
-  return $self->_rvalue_form(sub { $self->gen_node_form($id) });
-}
-
-# A ternary ARGUMENT whose chosen arm is a place is that place (#6973's
-# question, asked for @_): `f($c ? $h{k} : $a[0])` aliases the element, lazily,
-# as `f($h{k})` does.  2 = every arm is an element, a `$` variable or a single
-# token, one of them an element; 1 = the same without an element (a variable is
-# its own box already); 0 = an arm computes, and stays a plain read (the
-# argbox context must not reach into a call's own arguments).
-sub _ternary_place_arg {
-  my ($self, $id, $arm) = @_;
-  my $xo   = $self->expr_o;
-  my $tern = $self->_ternary_lvalue_id($id);
-  if (defined $tern) {
-    my $k = $xo->get_node_children($tern);
-    my ($t, $e) = map { $self->_ternary_place_arg($k->[$_], 1) } 1, 2;
-    return $t && $e ? ($t > $e ? $t : $e) : 0;
-  }
-  return 0 if !$arm;
-  return 2 if $self->_handed_on_elem($id);
-  return ref($xo->get_a_node($id)) =~ /^PPI::Token::/ && !@{ $xo->get_node_children($id) || [] } ? 1 : 0;
-}
-
-# A SCALAR assignment used as an argument (`f(my $c = $x)`, `f($n .= "x")`):
-# its value is the assigned scalar LVALUE, which a user sub's @_ aliases.  An
-# `=` whose target is a list / array / hash is a list assignment (a COUNT in
-# scalar context) and is not one.  #2860: the `$`-prototype slot asks it.
-sub _is_scalar_assign_arg {
-  my ($self, $kid_id) = @_;
-  my $xo = $self->expr_o;
-  my $an = $xo->get_a_node($kid_id);
-  return 0 unless ref($an) eq 'PPI::Token::Operator';
-  my $op = $an->content // '';
-  return 0 unless $op eq '='
-               || grep { $_ eq $op } Pl::PExpr::TokenUtils::compound_assign_ops();
-  my $lhs_id = ($xo->get_node_children($kid_id) || [])->[0];
-  return 0 unless defined $lhs_id;
-  my $lhs = $xo->get_a_node($lhs_id);
-  return 1 if ref($lhs) eq 'PPI::Token::Symbol' && $lhs->content =~ /^\$/
-           && !@{ $xo->get_node_children($lhs_id) || [] };
-  return $self->_is_elem_arg($lhs_id) || $self->_is_deref_elem_arg($lhs_id) ? 1 : 0;
-}
-
-# A SLICE argument of a USER SUB is in perl's LVALUE context: its elements are
-# aliased into @_, and perl CREATES the missing ones AT THE CALL — `sub f {}
-# my %h=(a=>1); f(@h{'a','zz'}); exists $h{zz}` is 1, and the array spelling
-# `f(@a[0,3])` grows @a to four elements (probed 5.40.3).  It is the SAME
-# family as `_is_elem_arg` above and the OPPOSITE answer, which is why they are
-# two predicates and not one: a single ELEMENT argument is perl's LAZY defelem
-# (`f($h{zz})` creates nothing — that is what the `-argbox` accessor is).
-#
-# A called function cannot see its argument's FORM, so the emitter MARKS the
-# slice and the runtime's one rewrite rule (%p-aliasing-slice-form) expands the
-# marker at compile time — the same shape as #1241's `p-viv-container`, and the
-# fifth consumer of that rule; the other four are runtime macros.  BUILTINS are
-# never marked: they take copies (`join(",", @h{…})`, `push @k, @h{…}`, `sort`,
-# an interpolation create nothing in perl, probed).  Task #1010.
-sub _alias_slice_arg {
-  my ($self, $kid_id, $form) = @_;
-  # A MAGIC-LVALUE builtin argument -- substr / pos / vec / $#a -- is an lvalue
-  # too: @_ aliases perl's LV, so `f(substr($b, 0))` with `$_[0] = "x"` (or
-  # `${\$_[0]} = ...`) writes into $b (task #3141, IO::Zlib's READ).  The
-  # argument becomes the same write-through cell `\substr(...)` and
-  # `foreach (substr(...))` already use (_write_through_form, one rewriter);
-  # its getter is lazy, so a read-only use reads the window as before.  A
-  # 4-argument substr is NOT one: it returns the replaced text as a value
-  # (`f(substr($s,0,1,"Y"))` writing $_[0] leaves $s as the call left it).
-  my $inner = $form;
-  $inner = $inner->[1]
-    while ref($inner) eq 'ARRAY' && @$inner == 2 && $CTX_WRAP{ _form_head($inner) };
-  if ($MAGIC_LVALUE_BASE{ _place_head($form) }
-      && !(_form_head($inner) =~ /\Ap-substr(?:-bytes)?\z/ && @$inner > 4)) {
-    my $cell = _write_through_form($form);
-    return $cell if defined $cell;
-  }
-  my $an = $self->expr_o->get_a_node($kid_id);
-  return $form unless $self->expr_o->is_internal_node_type($an);
-  my $t = $an->{type} // '';
-  # A LIST SLICE `(LIST)[I]` hands on the list's own elements (#4682): the
-  # same marker, whose one rewrite rule (%p-aliasing-slice-form) reads it as
-  # the selected CELLS -- `w((@a)[1])` with `$_[0] .= "w"` writes $a[1].
-  return ($t eq 'slice_a_acc' || $t eq 'slice_h_acc'
-          || $self->_is_list_slice_node($kid_id))
-       ? ['p-viv-slice', $form] : $form;
-}
-
-# A LIST SLICE `(LIST)[I]` (`(@a)[1]`, `(f())[0]`, `($x, 1)[0]`): an array
-# subscript whose base is a parenthesised list -- the shape gen_array_ref_access_form
-# lowers over a list container and `_strict_elem_marker` never marks (#4682).
-sub _is_list_slice_node {
-  my ($self, $id) = @_;
-  my $xo = $self->expr_o;
-  my $an = $xo->get_a_node($id);
-  return 0 unless $xo->is_internal_node_type($an) && ($an->{type} // '') eq 'a_ref_acc';
-  my $b = $xo->get_a_node(($xo->get_node_children($id) || [])->[0]);
-  return ($xo->is_internal_node_type($b)
-          && ($b->{type} // '') =~ /^(?:tree_val|progn)$/) ? 1 : 0;
-}
-
-# The same question for an LVALUE TARGET (`$x =~ s///` / `=~ tr///`), where
-# ALL FOUR element kinds count — the DEREF pair included, because
-# `p-gethash-deref` / `p-aref-deref` have `-box` forms under lvalue_context
-# exactly as the named-container pair does.  It is a SECOND predicate on
-# purpose: `_is_elem_arg` above answers for the `argbox` path, whose deref
-# half asks the callee first (_user_arg_lvalue_context).  #960 found and fixed this same omission
-# at `pos()`; this is the `=~` site (#1508).  A TERNARY is one when an arm is
-# (#6973): in lvalue context it answers the chosen arm's box.
-sub _is_elem_lvalue_target {
-  my ($self, $kid_id) = @_;
-  my $tern = $self->_ternary_lvalue_id($kid_id);
-  if (defined $tern) {
-    my $k = $self->expr_o->get_node_children($tern);
-    return $self->_is_elem_lvalue_target($k->[1]) || $self->_is_elem_lvalue_target($k->[2]);
-  }
-  my $an = $self->expr_o->get_a_node($kid_id);
-  return 0 unless $self->expr_o->is_internal_node_type($an);
-  my $t = $an->{type} // '';
-  return ($t eq 'a_acc' || $t eq 'h_acc'
-       || $t eq 'a_ref_acc' || $t eq 'h_ref_acc') ? 1 : 0;
-}
-
-# An ASSIGNMENT TO AN ELEMENT, parenthesised or not -- `($h{k} = $2)`,
-# `($a[0] .= "x")`: perl's value of an assignment is its LEFT side as an
-# LVALUE, so `($block->{$1} = $2) =~ s/^ *(.*?) *$/$1/` (YAML::Tiny's TestML)
-# edits the element, and `($h{a} = "x") .= "y"` appends to it.  Generated in
-# lvalue context the assignment's place is the element's BOX, and p-setf of a
-# box place answers that box -- what `chomp($h{k} = <FH>)` already gets
-# (task #4303).
-sub _elem_assign_target_p {
-  my ($self, $kid_id) = @_;
-  my $xo = $self->expr_o;
-  my $an = $xo->get_a_node($kid_id);
-  if ($xo->is_internal_node_type($an)
-      && (($an->{type} // '') eq 'tree_val' || ($an->{type} // '') eq 'progn')) {
-    my $ch = $xo->get_node_children($kid_id) || [];
-    return 0 unless @$ch == 1;
-    $kid_id = $ch->[0];
-    $an = $xo->get_a_node($kid_id);
-  }
-  return 0 unless ref($an) eq 'PPI::Token::Operator'
-               && Pl::PExpr::TokenUtils::is_assign_op($an->content // '');
-  my $lhs_id = ($xo->get_node_children($kid_id) || [])->[0];
-  return defined $lhs_id && $self->_is_elem_lvalue_target($lhs_id) ? 1 : 0;
 }
 
 # A CLASS-NAME argument position (bless's 2nd arg, tie's 2nd arg): a bareword
@@ -3089,33 +3035,6 @@ sub _flat_place_vector {
     else    { push @out, $e }
   }
   return ['vector', @out];
-}
-
-# The TERNARY an lvalue expression IS, bare or parenthesised (`$c ? $x : $y`,
-# `($c ? $x : $y)`): its node id, or undef for anything else.
-sub _ternary_lvalue_id {
-  my ($self, $id) = @_;
-  my $xo = $self->expr_o;
-  $id = $self->_only_operand_id($id);
-  my $n = $xo->get_a_node($id);
-  return $xo->is_internal_node_type($n) && $n->{type} eq 'ternary' ? $id : undef;
-}
-
-# Is assigning to the ternary at ID a LIST assignment?  perl asks its arms: an
-# array, a hash, a slice, an aggregate dereference or a parenthesised arm.
-sub _ternary_list_target_p {
-  my ($self, $id) = @_;
-  my $xo  = $self->expr_o;
-  my $arm = ($xo->get_node_children($id) || [])->[1];
-  my $n   = $xo->get_a_node($arm);
-  return ref($n) =~ /^PPI::Token::(?:Symbol|Magic)$/ && $n->content =~ /^[\@%]/ ? 1 : 0
-    if !$xo->is_internal_node_type($n);
-  my $t = $n->{type};
-  return $self->_ternary_list_target_p($arm) if $t eq 'ternary';
-  return 1 if $t eq 'tree_val' || $t eq 'progn' || $t =~ /^slice_/;
-  return 0 if $t ne 'prefix_op';
-  my $op = $xo->get_a_node(($xo->get_node_children($arm) || [])->[0]);
-  return ref($op) && $op->content =~ /^[\@%]$/ ? 1 : 0;
 }
 
 # The class operand of bless / tie as a string literal, or undef: an
@@ -3881,7 +3800,10 @@ sub gen_funcall_form {
   # access: undef $hash{k} / undef $arr[i] must receive the box, not the
   # unboxed value.  Same rule as the text emitter's %lvalue_funcs.
   my %lvalue_funcs = map { $_ => 1 } qw(chop chomp undef);
-  my $needs_lvalue = $lvalue_funcs{$func_name} // 0;
+  # (A USER sub's arguments are perl's @_: _user_arg_form.)
+  my $user_args    = index($cl_func, 'pl-') >= 0;
+  my $needs_lvalue = !$user_args && $lvalue_funcs{$func_name};
+  my $need         = $user_args ? $self->_arg_need($func_name) : undef;
 
   # Arguments are NOT the tail call: clear tail_position around their
   # generation so they get their own annotated context.
@@ -3891,10 +3813,8 @@ sub gen_funcall_form {
   my @args;
   for my $i (1 .. $#$kids) {
     my $param_idx = $i - 1;
-    # `scalar($x)` / `scalar($h{k})` in a USER-SUB argument slot is the operand
-    # itself, aliased by @_ (#4323, _scalar_noop_operand).
-    my $kid = (!$needs_lvalue && index($cl_func, q(pl-)) >= 0)
-            ? $self->_scalar_noop_operand($kids->[$i]) : $kids->[$i];
+    my $place = $user_args ? $self->_place_of($kids->[$i]) : undef;
+    my $kid   = $place ? $self->_place_node($place) : $kids->[$i];
     my $impose_scalar = ($may_impose_scalar
                          && $param_idx < @ref_params
                          && defined $ref_params[$param_idx]
@@ -3922,37 +3842,19 @@ sub gen_funcall_form {
                 ? $self->_dup_source_handle($kids->[2], $kids->[3]) : undef;
 
     my $saved_lvalue = $self->lvalue_context;
-    # An ELEMENT argument of a USER SUB is passed as its lazy argbox -- the
-    # @_ alias, perl's defelem; an element ASSIGNMENT as the element's box
-    # (#4622).  Decided ONCE: the imposed-scalar wrap below asks the same
-    # answer (#2860).
-    my $arg_lv = (!$needs_lvalue && index($cl_func, 'pl-') >= 0)
-               ? $self->_user_arg_lvalue_context($kid, undef, $func_name) : undef;
-    # `utf8::decode($r->{k})` / `utf8::encode($r->[0])` -- perl's in-place
-    # converters write their argument, and an element reached through a
-    # REFERENCE is handed over as its BOX (perl vivifies it too); the lazy
-    # argbox above is the user sub's.
-    # JSON::PP's incremental parser decodes `$self->{incr_text}` (#5642).
-    $arg_lv = 1
-      if !defined $arg_lv && $func_name =~ /\Autf8::(?:en|de)code\z/
-      && $self->_is_elem_lvalue_target($kid);
-    my $elem_argbox = defined $arg_lv && $arg_lv eq 'argbox';
-    if    ($needs_lvalue)   { $self->lvalue_context(1) }
-    elsif (defined $arg_lv) { $self->lvalue_context($arg_lv) }
+    $self->lvalue_context(1) if $needs_lvalue;
     # `keys %{ $h{k} }' creates the hash it walks (#3720), like `%{ X } = ...'.
     local $self->{_hash_walk_operand} = $kid if $func_name =~ /^(?:CORE::)?(?:keys|values|each)\z/;
-    my $arg = defined $dup_src ? $dup_src : $self->gen_node_form($kid);
+    my $arg = defined $dup_src ? $dup_src
+            : $place           ? $self->place_form($place, $need)
+            :                    $self->gen_node_form($kid);
     $self->lvalue_context($saved_lvalue);
-    # A SLICE argument of a USER SUB vivifies its missing slots (task #1010) —
-    # the aliasing half of the question `_is_elem_arg` answers for elements.
-    $arg = $self->_alias_slice_arg($kid, $arg)
-      if index($cl_func, 'pl-') >= 0;
     # A CORE builtin's `$` slot (its prototype: core_arg_context, the reading
     # the argument's SCALAR annotation came from, #2004) fed an aggregate
     # leaf takes the aggregate's COUNT (#2030: `sprintf(@arr)`).  `scalar(@a)`
     # is that count already (its head IS p-scalar).
     $arg = $self->_aggregate_leaf_count_form($kid, $arg)
-      if index($cl_func, 'pl-') < 0 && $cl_func ne 'p-scalar'
+      if !$user_args && $cl_func ne 'p-scalar'
       && exists $self->expr_o->known_no_of_params->{$func_name}
       && (Pl::PExpr::Config::core_arg_context($func_name, $param_idx) // '') eq 'SCALAR';
 
@@ -3968,28 +3870,9 @@ sub gen_funcall_form {
       $arg = ['p-capture-fh', $arg];
     }
 
-    if ($impose_scalar) {
-      my $an = $self->expr_o->get_a_node($kid);
-      my $r = ref($an);
-      # A `$` slot imposes scalar CONTEXT and nothing else: an element or a
-      # scalar assignment is already a scalar LVALUE, and wrapping it in
-      # p-scalar passed a COPY, so `\$_[0]` / a write through `$_[0]` in the
-      # callee missed the caller's variable (#2860, Text::Balanced's `(;$$)`
-      # extract_* shape; ir-spec §5).  The argument then lowers exactly as it
-      # does for an unprototyped call.
-      my $already_scalar =
-           $elem_argbox && !defined $self->_ternary_lvalue_id($kid)
-        || (index($cl_func, 'pl-') >= 0 && $self->_is_scalar_assign_arg($kid))
-        || $r eq 'PPI::Token::Number'
-        || $r =~ /^PPI::Token::Quote\b/
-        || ($r eq 'PPI::Token::Symbol' && $an->content() =~ /^\$/)
-        || ($r eq 'PPI::Token::Magic'  && $an->content() =~ /^\$/)
-        # a deref element / `$$r` is one as well (#4323)
-        || (index($cl_func, 'pl-') >= 0 && $self->_scalar_lvalue_node_p($kid))
-        # a substr/vec write-through cell (#3141) is a scalar LVALUE too
-        || (index($cl_func, 'pl-') >= 0 && _form_head($arg) =~ /-lvalue-cell\z/);
-      $arg = ['p-scalar', $arg] unless $already_scalar;
-    }
+    $arg = ['p-scalar', $arg]
+      if $impose_scalar
+      && !$self->_arg_is_one_scalar($place // $self->_place_of($kid), $need // 'value', $arg);
 
     push @args, $arg;
   }
@@ -4800,17 +4683,8 @@ sub gen_methodcall_form {
     if $self->_is_call_target($node_id);
 
   # --- arguments ---
-  # Method args alias through @_ like any user-sub call (defelem, #131; an
-  # element assignment, #4622): _user_arg_lvalue_context.
-  my $saved_lvalue_mc = $self->lvalue_context;
-  my @args = map {
-    my $k = $self->_scalar_noop_operand($kids->[$_]);   # #4323
-    $self->lvalue_context(
-      $self->_user_arg_lvalue_context($k, $saved_lvalue_mc));
-    # a SLICE argument vivifies instead — task #1010, the other half
-    $self->_alias_slice_arg($k, $self->gen_node_form($k));
-  } 2 .. $#$kids;
-  $self->lvalue_context($saved_lvalue_mc);
+  # Method args alias through @_ like any user-sub call (#131).
+  my @args = map { $self->_user_arg_form($_) } @$kids[2 .. $#$kids];
 
   # --- assemble the call form ---
   my $call;
@@ -4853,18 +4727,8 @@ sub gen_ref_funcall_form {
             ? $self->_gen_scalar_deref_base_form($kids->[0])
             : $self->gen_node_form($kids->[0]);
   return ['p-call-target', ':code', $ref] if $self->_is_call_target($node_id);
-  # A coderef call is always user code — element args alias through @_
-  # (defelem, #131; an element assignment, #4622), same as the named-user-sub
-  # tail in gen_funcall_form: _user_arg_lvalue_context.
-  my $saved_lvalue = $self->lvalue_context;
-  my @args = map {
-    my $k = $self->_scalar_noop_operand($kids->[$_]);   # #4323
-    $self->lvalue_context(
-      $self->_user_arg_lvalue_context($k, $saved_lvalue));
-    # a SLICE argument vivifies instead — task #1010, the other half
-    $self->_alias_slice_arg($k, $self->gen_node_form($k));
-  } 1 .. $#$kids;
-  $self->lvalue_context($saved_lvalue);
+  # A coderef call is always user code: its args alias through @_ (#131).
+  my @args = map { $self->_user_arg_form($_) } @$kids[1 .. $#$kids];
   my $call = ['p-funcall-ref', $ref, @args];
   my $cb = $self->_copy_back_args($call, 2, [@$kids[1 .. $#$kids]], 'coderef');
 

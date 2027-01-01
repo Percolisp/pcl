@@ -4388,9 +4388,10 @@ s536d, task #4622):** perl's assignment returns its left side as an lvalue, so
 parenthesised or not, to a user sub by name, method or coderef -- hands `@_`
 the element itself: the argument is generated in lvalue context, its place is
 the element's box (`(p-setf (p-gethash-box %h "k") V)` answers that box), the
-same fact #4303 gives `=~ s///` and `OP=`.  ONE predicate,
-`ExprToCL::_user_arg_lvalue_context`, answers for the three call shapes (an
-element: its argbox; an element assignment: the box).  Example: `sub s { $_[0]
+same fact #4303 gives `=~ s///` and `OP=`.  ONE table,
+`%PLACE_FORM` of `Pl::ExprToCL` over the record of `Pl::Place` record ("The place record" below),
+answers for the three call shapes (an element: its argbox; an element
+assignment: the box).  Example: `sub s { $_[0]
 = "a" } my %h; s($h{k} = "o")` leaves `$h{k}` = `a`.  Residue: a TIED hash
 element (#4644).
 

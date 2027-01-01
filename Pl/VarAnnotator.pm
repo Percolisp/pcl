@@ -2662,7 +2662,7 @@ sub _has_block_arg {
 
 # Task #3141: an argument of a user / method / code-ref call that IS a
 # 3-argument-or-fewer substr, or a vec, is emitted as a write-through cell
-# (ExprToCL::_alias_slice_arg) -- @_ aliases perl's LV -- so its TARGET is
+# (ExprToCL::_place_magic_cell) -- @_ aliases perl's LV -- so its TARGET is
 # written when the callee writes $_[N], and a raw slot has no place for that.
 # pos() needs nothing here: 'pos-arg' already boxes its target.
 sub _tw_mark_magic_lvalue_args {

@@ -10,7 +10,7 @@
 # `gzread(substr($$bufref, $offset), $n)` and Archive::Tar read nothing.
 # PCL passed the substring's VALUE and the write vanished silently.  The
 # argument is now the write-through cell `\substr(...)` already used
-# (ExprToCL::_alias_slice_arg), and VarAnnotator boxes its target when the
+# (ExprToCL::_place_magic_cell), and VarAnnotator boxes its target when the
 # callee is one the walk cannot see (a method, a code ref, an imported name).
 #
 # One program, every row a KEY=VALUE line compared with perl's own output.
