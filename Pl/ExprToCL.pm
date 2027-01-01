@@ -2996,22 +2996,14 @@ sub _do_deref_base {
   my ($self, $node_id, $t) = @_;
   my $xo = $self->expr_o;
   return if !grep { $_->{kind} eq 'elem' } Pl::Place::handed_on($t->{gen}->expr_o, $t->{id});
-  my ($id, $up, $n) = ($node_id);
-  while (defined($up = $self->_expr_parent($id))) {
-    $n = $xo->get_a_node($up);
-    last if !$xo->is_internal_node_type($n);
-    my $k = $xo->get_node_children($up);
-    my $plus = $n->{type} eq 'prefix_op' && $xo->get_a_node($k->[0])->content eq '+';
-    last if !$plus && !($n->{type} eq 'tree_val' && @$k == 1);
+  my ($id, $p) = ($node_id);      # up through the no-ops: +X, (X)
+  while (defined(my $up = $self->_expr_parent($id))) {
+    $p = Pl::Place::of($xo, $up);
+    last if $p->{id} != $node_id;
     $id = $up;
   }
-  return if !defined $up || !$xo->is_internal_node_type($n);
-  my $k = $xo->get_node_children($up);
-  my $type = $n->{type};
-  my $elem = $type =~ /\A[ah]_ref_acc\z/ && $k->[0] == $id;
-  my $cast = $type eq 'prefix_op' && ref($xo->get_a_node($k->[0])) eq 'PPI::Token::Cast'
-          || $type =~ /slice_/ && $k->[0] == $id;
-  return if !$elem && !($cast && $self->lvalue_context);
+  return if !$p || ($p->{base} // -1) != $id;
+  return if !($p->{kind} eq 'elem' && $p->{ref}) && !($p->{kind} ne 'lslice' && $self->lvalue_context);
   my $gen = $t->{gen};
   $t->{write}->(sub {
     my $saved = $gen->lvalue_context;

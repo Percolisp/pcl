@@ -851,9 +851,7 @@ sub parse {
       }
       # Behind a cast it is the cast's block.  Behind a word (`foo { S; E }',
       # perl's indirect object, or no Perl) it is one expression or refused.
-      my $before = $e1->sprevious_sibling;
-      return $before && $before->isa('PPI::Token::Cast')
-        ? $self->_block_value($e1) : $self->parse([ $e1->children ]);
+      return _block_of_cast($e1) ? $self->_block_value($e1) : $self->parse([ $e1->children ]);
     }
 
     say "parse: ///// Just 1! Ref: ", ref($e1)     if 1 & DEBUG;
@@ -3068,6 +3066,13 @@ sub _brace_tokens {
   my @ch = $group->schildren;
   @ch = $ch[0]->schildren if @ch == 1 && $ch[0]->isa('PPI::Statement');
   return @ch;
+}
+
+# Is BLOCK the operand of a cast in the source (`@{ ... }')?
+sub _block_of_cast {
+  my ($block) = @_;
+  my $c = $block->sprevious_sibling;
+  return $c && $c->isa('PPI::Token::Cast') ? 1 : 0;
 }
 
 # THE VALUE OF A BLOCK IN TERM POSITION (perly.y, block : '{' stmtseq '}'), as a
@@ -6163,8 +6168,7 @@ sub _brace_after_name_is_hash {
   {
     my $st  = $tok->parent;
     my $blk = $st && $st->parent;
-    my $c   = $blk && $blk->isa('PPI::Structure::Block') && $blk->sprevious_sibling;
-    return 0 if $c && $c->isa('PPI::Token::Cast')
+    return 0 if $blk && $blk->isa('PPI::Structure::Block') && _block_of_cast($blk)
              && $st->schildren == 2;
   }
   (my $core = $name) =~ s/^CORE::(?:GLOBAL::)?//;
