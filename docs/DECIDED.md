@@ -18,6 +18,10 @@ not-supported.md → only then probe.*
 - **INTERPOLATION READERS** (keywords: `_interp_fixer`, rename, `interp_reads`, second scanner, s///e code): 69 readers, 54 with rules of their own; only the RENAME is silently wrong (it reads code as text: #9080 #9085). The list, `interp_uses` (names with places), the steps and the guard -> `docs/interp-readers-design-s557.md`; until step 1 lands no new arm goes into `_interp_fixer`.
 - **the wide "might this text name X" scans stay as they are**: a wrong yes only loses an optimization -> the same, 1b and section 4.
 
+## s557h (2027-01-01, Opus 5.6 agent) -- classes that load each other in a circle, `use base` with a bare word (#8691); runtime only, no generation
+- **BEGIN is a key of a package's stash** (#8691 #6694; keywords: "Base class package is empty", circular `use base`): made by the first BEGIN block / `use` / `no`, before its body runs (`%p-note-begin-glob`), so a class still LOADING is not empty to base.pm -> ir-spec "The stash as a hash", `Pl/t/stash-hash-01.t`.
+- **`use base Foo` (a bare word) stays on the general road** (#8691): `Pl::Bareword::kind` answers the word there, and base.pm dies for an empty or missing class; the static road is silent for both (#6633), so sending the word back to it was measured and refused -> ir-spec 7.3, `Pl/t/use-base-phase-01.t`.
+
 ## s556t2 (2026-12-27, Opus agent) -- the import-facts table, step zero of #7300
 - **what does PCL know of what a `use` line installs, and by which door**: the closed-set table `import-facts` (`tools/closed-set/import-facts.pl`; 2,583 cells, 830 differ on MAIN-READY-205, all keyed); FOUR doors, the learned sidecar does not exist (#3024); the order of merging is in #7300; a missing record of "this name is exported" loses more than a missing prototype; `docs/closed-set-reads-s543.md` "s556t2".
 - **a closed-set run leaves no transpile server behind**: a cell with its own `PCL_CACHE_DIR` runs without one, and `ClosedSet::run_batched` owns the servers of its own call (one a worker), not the program that calls it.

@@ -1948,6 +1948,17 @@
    A symbolic WRITE un-marks a variable; a sub install (%p-note-sub-install)
    un-marks a sub.")
 
+(defun %p-note-begin-glob (pkg)
+  "The CL package PKG compiles a `BEGIN' block or a `use' / `no' (which IS a
+   BEGIN block): perl makes the glob *PKG::BEGIN before the block runs and keeps
+   it, without its sub, for ever (#6694, #8691).  The name's symbol is marked and
+   the stash view lists it (%p-stash-variable-name), so the stash of a package
+   whose file is still LOADING is not empty: perl's base.pm asks exactly that of
+   a class that loads in a circle.  PKG nil: nothing to mark."
+  (when pkg
+    (setf (get (intern "begin" pkg) '%p-begin-glob) t)) ; "BEGIN", :invert
+  nil)
+
 (defvar *p-lexical-cells* (make-hash-table :test 'eq :weakness :key)
   "Package-variable symbols whose CELL is not a glob perl makes (task #3695):
    symbol -> T.  A cell a p-defcell declared with `:lexical t' -- the dead cell
@@ -20730,7 +20741,8 @@ which is one of #1140's escape spellings (probed)."
    code naming @ISA keeps the old array.  NOT unintern: under form-at-a-time loading (runpcl, the script
    cache) a top-level form read after the delete would intern a fresh,
    UNBOUND symbol and die with a raw CL error.  A FILEHANDLE of the same name
-   is not removed: announced (effect-only)."
+   is not removed: announced (effect-only).  The mark of a `BEGIN' glob goes
+   (%p-note-begin-glob)."
   (let ((pkg (p-typeglob-package glob))
         (uname (p-typeglob-name glob)))
     (dolist (sigil '("$" "@" "%"))
@@ -20738,6 +20750,7 @@ which is one of #1140's escape spellings (probed)."
         (when (and sym (eq (symbol-package sym) pkg))
           (setf (gethash sym *p-stash-deleted*) t))))
     (let ((fh (find-symbol uname pkg)))
+      (when fh (remprop fh '%p-begin-glob))
       (when (and fh (nth-value 1 (gethash fh *p-filehandles*)))
         (%p-announce-unsupported
          "stash delete"
@@ -21046,7 +21059,8 @@ which is one of #1140's escape spellings (probed)."
    makes for EVERY package that perl's stash holds only once the program touches
    them: `@ISA` (p-defpackage's empty vector) counts when it is non-empty, and
    the sort specials `$a` / `$b` when they hold a value.  A filehandle counts
-   when *p-filehandles* has it."
+   when *p-filehandles* has it, and `BEGIN' once the package compiled a BEGIN
+   block or a `use' (%p-note-begin-glob)."
   (let* ((name (symbol-name sym))
          (n (length name)))
     (cond
@@ -21063,7 +21077,8 @@ which is one of #1140's escape spellings (probed)."
                  (or (not (p-box-p v)) (null (unbox v)) (eq (unbox v) *p-undef*)))
             nil)
            (t perl-name))))
-      ((nth-value 1 (gethash sym *p-filehandles*))
+      ((or (nth-value 1 (gethash sym *p-filehandles*))
+           (get sym '%p-begin-glob))
        (%pcl-invert-case name))
       (t nil))))
 
@@ -23195,6 +23210,7 @@ file that called it.  The same throw as p-last's, with the location set back."
    bind the depth."
   (let ((d *pcl-sub-call-depth*) (pkg *pcl-current-package*))
     (declare (fixnum d))
+    (%p-note-begin-glob (%p-stash-package pkg))
     (setq *pcl-sub-call-depth* (+ d 2))
     (%p-frame-enter (+ d 1) pkg :eval :void)
     (%p-frame-enter (+ d 2) pkg (concatenate 'string pkg "::BEGIN") :void)
@@ -37981,7 +37997,9 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 (defun p-note-inc (module-name)
   "%INC entry for MODULE-NAME (`strict`) — the module-name face
    of %p-note-inc-path.  Emitted by codegen for the `use`/`no`/`require` of a
-   pragma, which PCL drops at parse time and so never reaches p-use."
+   pragma, which PCL drops at parse time and so never reaches p-use; the
+   package being read has its BEGIN glob all the same (%p-note-begin-glob)."
+  (%p-note-begin-glob *package*)
   (%p-note-inc-path (p-module-to-path module-name)))
 
 (defvar *p-use-import-line* nil
@@ -37993,10 +38011,11 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   "Run BODY, a `use' / `no' statement, as the BEGIN block it is: perl's two
    frames, in the package INTO (nil: the one being read), its calls in void
    context."
-  `(let* ((*pcl-current-package*
-            (pcl-pkg-perl-name (or (and ,into (%pcl-find-package ,into)) *package*)))
+  `(let* ((target (or (and ,into (%pcl-find-package ,into)) *package*))
+          (*pcl-current-package* (pcl-pkg-perl-name target))
           (*p-use-import-line* (and ,end-line *p-src-line*))
           (*wantarray* :void))
+     (%p-note-begin-glob target)
      (when ,end-line (setq *p-src-line* ,end-line))
      (%p-with-phase-frames ("BEGIN" *pcl-current-package*)
        ,@body)))
@@ -38036,13 +38055,13 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   ;; Skip XS-only modules that cannot be transpiled.  Never loaded, so there is
   ;; no $VERSION to check against: a VERSION is not checked here.
   (when (member module-name *p-xs-only-modules* :test #'string=)
-    (p-note-inc module-name)
+    (%p-note-inc-path (p-module-to-path module-name))
     (return-from %p-use t))
   ;; Lexical pragmas (strict/warnings/feature/...): never load the core .pm —
   ;; PCL doesn't model the hint bitmasks they touch.  Reached only via a string
   ;; require (the `if` pragma) or an explicit `require strict`.
   (when (member module-name *p-pragma-modules* :test #'string=)
-    (p-note-inc module-name)
+    (%p-note-inc-path (p-module-to-path module-name))
     (return-from %p-use t))
   (%p-use-load module-name import-args do-import
                (or (and into (%pcl-find-package into)) *package*) version))
@@ -38123,7 +38142,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    replace that unimport by one which only edits the stash (#5790)."
   (%p-as-use-block (into end-line)
     (if (string= module-name "overload")
-        (p-note-inc module-name)
+        (%p-note-inc-path (p-module-to-path module-name))
         (%p-use module-name :do-import nil :version version))
     (when (and do-import
                (p-true-p (ignore-errors (p-can module-name "unimport"))))

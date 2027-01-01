@@ -32,6 +32,12 @@ Also filed, rare: #9081 (a here-doc block over two lines), #9082 (a single-quote
 A scratch prototype, "the variables of a token with their places", equals the rename on 18,611 of 18,616 pairs, and the five others are the rename's errors.  Step 1 is written far enough for a brief.
 Seven open tasks' reproducers equal perl today: #444 #575 #693 #1596 #3698 #5580 #7623, and #2014.
 
+## Session s557h (Opus 5.6 agent, 2027-01-01) -- `use base Foo` between classes that load each other in a circle (#8691)
+
+base.pm asks whether the stash of the class it loaded is empty.  A class whose file is still loading had an empty stash in PCL; perl's holds `BEGIN` from its first `use`.  The runtime now marks that glob (about 20 lines, no change of emission), which cures the circle for a bare word, a constant, a variable and a BEGIN block.
+The task's first idea, the bare word back on the static road, was not taken: of the 55 programs of the table it would turn four that die as in perl (an empty or a missing class, `base` and `parent`) silent, and give back the constants and `Foo::` that s555o cured only if the word is asked first.
+Seen on the way: on the run that first builds a module, what a module under it prints while loading is lost (listed in ns-first-run).
+
 ## Session s556t2 (Opus 5.6 agent, 2026-12-27) -- the import-facts table (step zero of #7300)
 
 A fact a `use` line installs x how the module installs it x where the line stands x how the module is found, each cell run cold and warm: 2,583 cells; on MAIN-READY-205 1,753 identical

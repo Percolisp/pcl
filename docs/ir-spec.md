@@ -6697,6 +6697,12 @@ var ⇒ plain lexical binding, no localization at all).
   package B0; sub hi {"hi"} package main; *A0:: = *B0::;
   print ref(bless {}, "A0"), " ", A0->hi;   # B0 hi
   ```
+  **`BEGIN` is a key** (normative, s557h, #8691 #6694): the first BEGIN block,
+  `use` or `no` a package compiles -- a pragma's too -- makes the glob
+  `*PKG::BEGIN`, with no sub, BEFORE its body runs (`%p-note-begin-glob`, from
+  `p-begin-enter`, `p-use` / `p-unimport` and `p-note-inc`), so the stash of a
+  package whose file is still loading is not empty; `package X;` alone leaves
+  it empty.  `package K; BEGIN { print keys %{"K::"} }` prints `BEGIN`.
 - **A stash element operation asks its ONE key; a deleted glob stays with
   its values (normative, s551c, task #6521).**  The emitted text is
   unchanged: `$P::{k}`, `exists $P::{k}`, `delete $P::{k}` over `(p-stash
@@ -6860,6 +6866,12 @@ var ⇒ plain lexical binding, no localization at all).
   ```perl
   use constant OS => grep { eval "require $_" } @classes;  use base (OS)[0];   # @ISA = the first that loads
   ```
+  **A bare word is no literal here** (s557h, #8691): what the word IS is asked
+  once, by the expression compiler (`Pl::Bareword::kind`), and the class it
+  names goes through the module's own import -- perl's deaths for an empty or a
+  missing class, which the static lowering does not have (#6633), included.
+  Two classes that load each other in a circle pass base.pm's "is empty" test
+  because a loading package's stash holds `BEGIN` (the stash as a hash, above).
 - `SUPER::name` dispatches starting *after* the current sub's home
   package in the linearization, and **finishes the lookup exactly like an
   ordinary method call** (s446m, #533): UNIVERSAL and UNIVERSAL's own

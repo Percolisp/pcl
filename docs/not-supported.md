@@ -585,9 +585,11 @@ the #3695 probe table, `scratch` of s548a):
   false although main imported it (method lookup skips an inherited name);
 * a name `use subs` declares answers `defined &NAME` true (perl: false, it
   is a stub until a body is defined);
-* (s552c, Package-Stash's own t/basic.t) no `BEGIN` key: perl keeps one in a
-  package that compiled a BEGIN block or a `use`; PCL's BEGIN leaves no sub
-  behind (#6694);
+* the `BEGIN` key (perl: a package that compiled a BEGIN block or a `use`; kept
+  since s557h, #6694) is missing when the package's only such statement is one
+  the compiler lowers by itself -- `use constant`, `use vars`, `use overload`,
+  `use VERSION`, a literal `use parent` / `use base` --, and is there for a
+  run-time `require strict` (perl: none);
 * (s550a, the #6311 probe table) the NAMESPACES perl's `%main::` holds from
   the start or that a pragma or a module PCL implements in its runtime makes
   are no keys -- `CORE::`, `Internals::`, `UNIVERSAL::`, `utf8::`, `re::`,
@@ -6860,6 +6862,10 @@ things stay different from perl:
   'c3'` dies "Inconsistent hierarchy".  The cure -- run the module from its text
   and build its fasl after the program, as the script itself does -- is measured
   in #6710.
+  And what a module LOADED BY that compile pass prints to STDOUT while it loads
+  (`package V; use W;`, where W.pm says `BEGIN { print "hi\n" }`) is lost on that
+  one run and printed on every later one (s557h; a module the program itself
+  loads prints at once).
   Owner: #2702.
 * **A program that never ends in an ordinary way is never cached.**  The build
   runs only at an ordinary exit: the end of the program, `exit N`, or an

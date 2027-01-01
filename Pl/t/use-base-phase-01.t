@@ -38,7 +38,7 @@ my $pcl_bin      = "$project_root/pcl";
 plan skip_all => "pcl not found"  unless -x $pcl_bin;
 plan skip_all => "sbcl not found" unless `which sbcl 2>/dev/null`;
 
-plan tests => 19;
+plan tests => 20;
 
 my $dir = tempdir(CLEANUP => 1);
 my $n = 0;
@@ -299,4 +299,41 @@ eval q{ package Ev; use constant PARENT => 'Ub::ParA'; use base PARENT; main::sh
 print eval q{ package No; BEGIN { $main::q = 'No::Such' } use parent $main::q; 1 } ? "ok\n" : "no parent: " . ($@ =~ /^(Can't locate \S+)/)[0] . "\n";
 PL
     both_agree($code, '#7442 #6625 `use base` / `use parent` with a computed argument list');
+}
+
+# #8691: classes that load each other in a CIRCLE.  perl's base.pm asks
+# `%{"Base::"}' after its require, and the base class is still loading: its
+# stash is not empty, because the `use' that started the circle left the glob
+# BEGIN there.  The class as a bare word, computed, a constant, in `use parent',
+# from a BEGIN block, in a circle of three; and a class that really IS empty or
+# has no file dies at the `use' as in perl.  INVERSE: 8840c506f dies "Base class
+# package ... is empty" in each circle.
+{
+    my %file = (
+        'CaBase'   => 'package CaBase; use strict; use warnings; use CaKid; sub new { bless {}, shift } sub who { "who " . ref shift } 1;',
+        'CaKid'    => 'package CaKid; use base CaBase; 1;',
+        'CaPage'   => 'package CaPage; use base CaBase; 1;',
+        'Cb/Base'  => 'package Cb::Base; use Cb::Kid; sub new { bless {}, shift } sub who { "who " . ref shift } 1;',
+        'Cb/Kid'   => 'package Cb::Kid; use constant P => "Cb::Base"; use base P; 1;',
+        'Cc/Base'  => 'package Cc::Base; BEGIN { require Cc::Kid } sub new { bless {}, shift } sub who { "who " . ref shift } 1;',
+        'Cc/Kid'   => 'package Cc::Kid; my $p; BEGIN { $p = "Cc::Base" } use base $p; 1;',
+        'Cd/Base'  => 'package Cd::Base; use strict; use Cd::Kid; sub new { bless {}, shift } sub who { "who " . ref shift } 1;',
+        'Cd/Kid'   => 'package Cd::Kid; use parent Cd::Base; 1;',
+        'Ce/A'     => 'package Ce::A; use Ce::B; use Ce::C; sub new { bless {}, shift } sub who { "who " . ref shift } 1;',
+        'Ce/B'     => 'package Ce::B; use base Ce::A; use Ce::C; 1;',
+        'Ce/C'     => 'package Ce::C; use base Ce::B; 1;',
+        'CfEmpty'  => 'package CfEmpty; 1;',
+        'CfPragma' => 'package CfPragma; use strict; 1;',
+    );
+    make_path(map { "$dir/circ/$_" } qw(Cb Cc Cd Ce));
+    for my $m (sort keys %file) {
+        open(my $h, '>', "$dir/circ/$m.pm") or die $!;
+        print $h "$file{$m}\n";
+        close $h;
+    }
+    both_agree("use lib '$dir/circ';\n" . <<'PL', '#8691 `use base` between classes that load each other in a circle');
+for my $c (qw(CaPage Cb::Base Cc::Base Cd::Base Ce::A)) { eval "use $c; 1" or print "$c: ", $@ =~ /^(.*)/, "\n" }
+for my $c (qw(CaPage CaKid Cb::Kid Cc::Kid Cd::Kid Ce::B Ce::C)) { no strict 'refs'; print "$c [@{\"${c}::ISA\"}] ", eval { $c->new->who } // 'DIED', "\n" }
+for my $c (qw(CfEmpty CfPragma CfNone)) { print "$c: ", eval "package K$c; use base $c; 1" ? "ok\n" : $@ =~ /^(.*)/, "\n" }
+PL
 }

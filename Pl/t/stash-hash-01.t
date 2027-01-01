@@ -32,7 +32,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 27;
+plan tests => 28;
 
 sub run_cl {
     my ($code, $form) = @_;    # FORM: Lisp run after the program (a mechanism row)
@@ -498,4 +498,24 @@ PL
 3 loc
 4 1
 5 sa *S::a
+OUT
+
+# #6694 #8691: a package that compiled a BEGIN block or a `use' -- a pragma too --
+# has the glob BEGIN, without a sub, from the block's start: its stash is not
+# empty while the file is still loading.  `package X;' alone makes an empty one.
+# Expected text: live perl 5.40.3.  INVERSE: 8840c506f lists no BEGIN.
+is(run_cl(<<'PL'), <<'OUT', '#8691 #6694: BEGIN is a key of a package\'s stash from its first BEGIN block / `use`');
+package K; BEGIN { print "1 ", join(",", sort keys %{"K::"}), "\n" } sub f { 1 } BEGIN { print "2 ", join(",", sort keys %{"K::"}), "\n" }
+package P; use strict; package U; use File::Spec (); package E; package R; sub g { 1 }
+package main; no strict 'refs';
+print "3 ", join(" ", map { my $p = $_; "$p=" . join(",", sort keys %{"${p}::"}) . (%{"${p}::"} ? "t" : "f") } qw(P U E R)), "\n";
+print "4 ", exists $K::{BEGIN} ? 1 : 0, defined &K::BEGIN ? 1 : 0, K->can("BEGIN") ? 1 : 0, *{$K::{BEGIN}}{CODE} ? 1 : 0, " ", ref(\$K::{BEGIN}), " ", $K::{BEGIN}, "\n";
+delete $K::{BEGIN}; print "5 ", join(",", sort keys %K::), "\n"; eval q{package K; BEGIN { 1 }}; print "6 ", join(",", sort keys %K::), "\n";
+PL
+1 BEGIN
+2 BEGIN,f
+3 P=BEGINt U=BEGINt E=f R=gt
+4 1000 GLOB *K::BEGIN
+5 f
+6 BEGIN,f
 OUT
