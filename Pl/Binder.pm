@@ -337,7 +337,7 @@ sub _proto_default_refs {
     if (defined $default && $default =~ /[\$\@\%]/) {
       my $a = refaddr $proto;
       my $n0 = scalar @{ $self->{refs}{$a} || [] };
-      $self->_code_refs_doc($proto, $default, $pkg, $cv);
+      $self->_code_refs($proto, $default, $pkg, $cv);
       my $list = $self->{refs}{$a} || [];
       @$list = (@$list[0 .. $n0 - 1], grep { !$left{ $_->{canon} } } @$list[$n0 .. $#$list]);
       delete $self->{refs}{$a} unless @$list;
@@ -380,11 +380,7 @@ sub _token {
   # string eval (perlop "ee").
   $self->_note_string_eval($t, $cv)
     if Pl::PExpr::TokenUtils::subst_e_count($t) >= 2;
-  for my $piece (Pl::PExpr::TokenUtils::interp_texts($t)) {
-    my ($text, $mode) = @$piece;
-    if ($mode eq 'code') { $self->_code_refs($t, $text, $pkg, $cv); next }
-    $self->_interp_refs($t, $text, $mode eq 'regex', $pkg, $cv);
-  }
+  $self->_interp_refs($t, $pkg, $cv);
 }
 
 # ---------------------------------------------------------------------------
@@ -481,7 +477,7 @@ sub text_refs {
     my ($pkg, $cv) = $orig && @$orig ? @{ $orig->[0] }{qw(pkg cv)} : ($self->_pkg_at($t), undef);
     local $self->{rescan} = 1;
     local $self->{refs}{$a} = [];
-    $self->_code_refs_doc($t, $_, $pkg, $cv) for @texts;
+    $self->_code_refs($t, $_, $pkg, $cv) for @texts;
     $new = [ map { +{ %$_, via => 'evaltext' } } @{ $self->{refs}{$a} } ];
   }
   $self->{textc}{$a} = [$sig, $new];
@@ -643,13 +639,7 @@ sub _cur_refs {
     # this arm a rename inside one default lost the OTHER defaults' uses)
     $self->_proto_default_refs($tok, $tok->content, $pkg, $cv);
   }
-  else {
-    for my $piece (Pl::PExpr::TokenUtils::interp_texts($tok)) {
-      my ($text, $mode) = @$piece;
-      if ($mode eq 'code') { $self->_code_refs($tok, $text, $pkg, $cv) }
-      else { $self->_interp_refs($tok, $text, $mode eq 'regex', $pkg, $cv) }
-    }
-  }
+  else { $self->_interp_refs($tok, $pkg, $cv) }
   my $new = $self->{refs}{$a};
   $self->{cur}{$a} = [$sig, $new];
   return $new;
@@ -674,83 +664,26 @@ sub _resolve_cur {
   return $self->_resolve_ord($ord, $asked, $pkg, 1);
 }
 
-# What one interpolating TEXT of token $t names: a list of [CANON or undef,
-# CODE...], one per interpolation -- the variable and the pieces of source perl
-# compiles there (a bareword hash key, `"$h{name}"', is a string, not code).
-# undef when the scanner refuses the text.
-sub interp_names {
-  my ($t, $text, $in_regex) = @_;
-  return [] unless $text =~ /[\$\@]/;
-  # A pattern's EXTENDED flag (the token's trailing /x) decides its `#`
-  # comments, which hold no references (task #3856).
-  my $x = ($in_regex && $t->can('get_modifiers') && ($t->get_modifiers || {})->{x}) ? 1 : 0;
-  my $evs = eval { Pl::InterpScan::scan($text, in_regex => $in_regex ? 1 : 0, x => $x,
-                                        postderef_qq => 1) } or return undef;
-  my @out;
-  for my $ev (@$evs) {
-    my $canon = $ev->{canon};
-    if (!defined $canon && $ev->{form} eq 'magic' && defined $ev->{name}) {
-      $canon = ($ev->{sigil} eq '$#' ? '@' : $ev->{sigil}) . $ev->{name};
-    }
-    my %key = map { ($_->{guts_span}[0] => 1) }
-              grep { $_->{open} eq '{' && $_->{guts_span} } @{ $ev->{chain} || [] };
-    push @out, [$canon, map  { substr($text, $_->[0], $_->[1] - $_->[0]) }
-                        grep { !($key{ $_->[0] }
-                                 && substr($text, $_->[0], $_->[1] - $_->[0]) =~ /^\s*-?[^\W\d]\w*\s*\z/) }
-                        Pl::InterpScan::code_spans($ev)];
-  }
-  return \@out;
-}
-
+# The variables a literal uses -- in its text, in a pattern, in embedded CODE
+# (`@{[ … ]}`, `${\ …}`, a subscript `$x[$i+1]`, an s///e replacement): uses at
+# the host token's position, in the host's scope.  Whose they are and where:
+# TokenUtils::interp_uses, the reading a rename writes by.
 sub _interp_refs {
-  my ($self, $t, $text, $in_regex, $pkg, $cv) = @_;
-  for my $one (@{ interp_names($t, $text, $in_regex) || [] }) {
-    my ($canon, @code) = @$one;
-    $self->_ref($t, $canon, 'interp', $pkg, $cv) if defined $canon;
-    for my $g (@code) {
-      next unless $g =~ /[\$\@%]/;                 # a whole hash `%h` is code too (#4822)
-      if ($g =~ /^\s*\$(\w+)\s*\z/) { $self->_ref($t, "\$$1", 'interp', $pkg, $cv); next }
-      $self->_code_refs($t, $g, $pkg, $cv);
-    }
-  }
+  my ($self, $t, $pkg, $cv) = @_;
+  $self->_add_uses($t, $pkg, $cv, Pl::PExpr::TokenUtils::interp_uses($t));
 }
 
-# Embedded CODE (`@{[ … ]}`, `${\ …}`, a subscript `$x[$i+1]`, an s///e
-# replacement): its variables are uses at the host token's position, in the
-# host's scope -- parsed through Pl::Parser::fragment_doc, the s438f pattern.
+# The same for a piece of CODE that is no interpolation: a signature's default,
+# a literal a string eval may compile.
 sub _code_refs {
   my ($self, $host, $code, $pkg, $cv) = @_;
-  return unless $code =~ /[\$\@%]/;
-  return $self->_code_refs_doc($host, $code, $pkg, $cv);
+  $self->_add_uses($host, $pkg, $cv, Pl::PExpr::TokenUtils::code_uses($code));
 }
 
-sub _code_refs_doc {
-  my ($self, $host, $code, $pkg, $cv) = @_;
-  my $frag = eval { Pl::Parser::fragment_doc($code) };
-  if (!$frag) { $self->{stats}{fragment_fail}++; return }
-  $self->{stats}{fragments}++;
-  my %brace = map { (refaddr($_->[0]) => $_->[1]) }
-              @{ defined &Pl::Parser2::_brace_name_refs ? Pl::Parser2::_brace_name_refs($frag) : [] };
-  for my $ft ($frag->tokens) {
-    if ($ft->isa('PPI::Token::Word')) {
-      $self->{stats}{fragment_decl}++ if $ft->content =~ /^(?:my|our|state)$/;
-      $self->_ref($host, $brace{ refaddr $ft }, 'interp-code', $pkg, $cv) if $brace{ refaddr $ft };
-    }
-    elsif ($ft->isa('PPI::Token::Symbol')) {
-      my $c = _sym_canon($ft);
-      $self->_ref($host, $c, 'interp-code', $pkg, $cv) if defined $c;
-    }
-    elsif ($ft->isa('PPI::Token::ArrayIndex') && $ft->content =~ /^\$#(.+)\z/s) {
-      $self->_ref($host, "\@$1", 'interp-code', $pkg, $cv);
-    }
-    else {
-      for my $piece (Pl::PExpr::TokenUtils::interp_texts($ft)) {
-        my ($text, $mode) = @$piece;
-        if ($mode eq 'code') { $self->_code_refs($host, $text, $pkg, $cv) }
-        else { $self->_interp_refs($host, $text, $mode eq 'regex', $pkg, $cv) }
-      }
-    }
-  }
+sub _add_uses {
+  my ($self, $host, $pkg, $cv, $uses, $unread) = @_;
+  $self->{stats}{fragment_fail}++ if defined $unread;
+  $self->_ref($host, $_->[2], $_->[3], $pkg, $cv) for @$uses;
 }
 
 # ---------------------------------------------------------------------------
@@ -1363,7 +1296,7 @@ sub build_for {
   _row('S', $b->{file}, 'refs=' . ($b->{stats}{refs} // 0), 'bindings=' . scalar(@{ $b->{bindings} }),
        'kinds=' . join(',', map { "$_:$b->{stats}{kind}{$_}" } sort keys %{ $b->{stats}{kind} || {} }),
        'via=' . join(',', map { "$_:$b->{stats}{via}{$_}" } sort keys %{ $b->{stats}{via} || {} }),
-       'captures=' . ($b->{stats}{captures} // 0), 'fragments=' . ($b->{stats}{fragments} // 0),
+       'captures=' . ($b->{stats}{captures} // 0), 'unread=' . ($b->{stats}{fragment_fail} // 0),
        'build_ms=' . $b->{stats}{build_ms}, 'tokens=' . ($b->{last} + 1),
        'eval=' . ($parser->eval_mode ? 1 : 0))
     if $mode eq 'log';

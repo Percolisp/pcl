@@ -474,6 +474,7 @@ sub _canonical_spaced_symbols {
       $c = Pl::PExpr::braced_punct_magic_name($1, $2) // $c;
     }
     $c =~ s/^\$[ \t]+/\$/;
+    $tok->{pcl_spelled} = $tok->content;      # (TokenUtils::code_uses counts places in the source)
     $tok->set_content($c);
   }
   for my $amp (@{ $doc->find(sub {

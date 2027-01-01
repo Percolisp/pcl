@@ -183,9 +183,6 @@ sub ident_char_rx { return _idc() }
 # skipspace, which takes a `#` comment to the end of its line with it.
 my $SPACE     = qr/[ \t\n\r\f\x0B]/;
 my $GAP       = qr/$SPACE(?:$SPACE|#[^\n]*(?:\n|\z))*+/;
-# The gap for a consumer that rewrites names in the text (a rename): `$`, then
-# this or nothing.
-sub gap_rx { return $GAP }
 
 # ── Whole-text driver ──────────────────────────────────────────────────────
 # Walk $text emitting an event per variable reference.  Escape skipping
@@ -310,12 +307,19 @@ sub escape_skip {
 # a\\/b).  Of a BRACKETED literal both brackets lose it, except in a PATTERN
 # (keep_brackets => 1: `qr{a\}b}' is a\}b), where the regex compiler reads it.
 # Not a here-doc's: it has no delimiter.
-sub undelimit {
+sub undelimit { return (undelimit_places(@_))[0] }
+
+# The same reading, and where it dropped a backslash: (the text read, [the
+# positions in it before which one source character is gone]).  A consumer that
+# WRITES in the source (TokenUtils::interp_uses) turns a position of the text
+# read into one of the text written.
+sub undelimit_places {
   my ($text, $open, $close, %opt) = @_;
-  return $text if index($text, '\\') < 0 || $open eq '\\';
-  return $text if $opt{keep_brackets} && $open ne $close;
-  $text =~ s/\\(.)/$1 eq $open || $1 eq $close ? $1 : "\\$1"/gse;
-  return $text;
+  return ($text, []) if index($text, '\\') < 0 || $open eq '\\';
+  return ($text, []) if $opt{keep_brackets} && $open ne $close;
+  my @cut;
+  $text =~ s/\\(.)/$1 eq $open || $1 eq $close ? do { push @cut, $-[0] - @cut; $1 } : "\\$1"/gse;
+  return ($text, \@cut);
 }
 
 # THE VALUE of a single-quoted body (`'…'', `q{…}', a word of `qw', `qx'…'',

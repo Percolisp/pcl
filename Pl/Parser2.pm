@@ -934,8 +934,8 @@ sub _requalify_region {
     # so a global $r read only through such a deref kept the enclosing
     # package's home).
     for my $t (@{ $stmt->find('PPI::Token') || [] }) {
-      my $txt = _interp_token_text($t);
-      next unless defined $txt && $txt =~ /[\$\@]/;
+      my $txt = Pl::PExpr::TokenUtils::interp_source($t);
+      next unless defined $txt && $txt =~ /[\$\@%]/;
       my $bd = Pl::Binder::for_node($self, $t);
       die "PCL internal: no binder holds `" . $t->content . "` at line "
         . ($t->line_number // '?') . " (no-binder) -- the block-package requalifier"
@@ -3959,7 +3959,6 @@ sub _proto_defaults_renamed {
   return undef unless $proto->parent && $proto->parent->isa('PPI::Statement::Sub')
     && $self->fallback_parser->head_is_signature($text, $proto->parent);
   my ($open, $close) = $text =~ /\A(\s*\(\s*).*?(\s*\)\s*)\z/s or return undef;
-  my $interp_fix = _interp_fixer($old, substr($new, 1));
   my $none = sub { 0 };
   my ($n, @out) = (0);
   my $mine = 1;
@@ -3969,7 +3968,7 @@ sub _proto_defaults_renamed {
       my $frag = Pl::Parser::fragment_doc($default)
         or die "PCL internal: cannot re-parse the signature default `$default`\n";
       my $before = $frag->serialize;
-      _rename_use_token($_, $old, $new, $interp_fix, $none) for $frag->tokens;
+      _rename_use_token($_, $old, $new, $none) for $frag->tokens;
       for my $p (@{ _brace_name_refs($frag) }) {
         $p->[0]->set_content(substr($new, 1)) if $p->[1] eq $old;
       }
@@ -4337,7 +4336,7 @@ sub _scan_pkg_global_spellings {
         # read of the same cell that no Symbol token covers.  Pl::InterpScan
         # is THE interpolation scanner (standing rule §8); its `canon` is
         # sigil-resolved ("$main::h{k}" → %main::h) and covers `$#`.
-        my $txt = _interp_token_text($t);
+        my $txt = Pl::PExpr::TokenUtils::interp_source($t);
         next unless defined $txt && index($txt, '::') >= 0;
         for my $e (@{ Pl::InterpScan::scan($txt) }) {
           my $c = $e->{canon};
@@ -4820,213 +4819,8 @@ sub _enclosing_block {
 # so a same-name variable in a sibling block is untouched.  When $skip (a
 # coderef) is given, Symbol/ArrayIndex tokens it accepts are left alone — the
 # promotion pass uses it to keep shadow-scope uses on their original name.
-# Interpolation rewriter: uses of the SAME variable inside interpolating
-# text must follow a rename.  Backslash-parity guard (an escaped \$x is
-# literal text; \\$x interpolates).  Sigil-aware per canon:
-#   $x  → `$x` not followed by [ / { (those are @x/%x ELEMENT interpolations
-#         — different variables), unless that bracket is PATTERN text: a
-#         character class or a quantifier (#7641, _name_reads);
-#   @a  → `@a` (join) and `@a[…]` (slice) but not `@a{…}` (%a slice);
-#         `$a[` (element — immediate `[`: `$a [` does not interpolate as an
-#         element, and `$a->[` is a deref of scalar $a); `$#a`;
-#   %h  → `$h{` (element) and `@h{` (slice); bare %h never interpolates.
-# The `${x}` deref-block form never reaches here (every caller's blocker
-# refuses it first — it is invisible to these regexes).
-# Returns a closure over (TEXT, TOKEN): the text is rewritten in place, the
-# token it came from says which part of it is a pattern; truthy result = text
-# changed.
-sub _interp_fixer {
-  my ($canon, $newbare) = @_;
-  my $sigil = substr($canon, 0, 1);
-  (my $bare = $canon) =~ s/^[\$\@\%]//;
-  # Each arm rewrites the plain spelling AND the braced-interpolation
-  # spelling ("${x}" / "@{x}" / "$#{x}" — E4.1 M2, s353): braces are kept in
-  # the output so adjacency stays unambiguous.  A braced NAME CLOSES the
-  # reference -- "${x}[0]" is $x then the text "[0]", "@{x}{" is @x then
-  # "{" (perl's bug #20716, t/comp/parser.t; InterpScan's reading,
-  # docs/interp-scan.md divergence 2) -- so the braced arms take no
-  # subscript lookahead and belong to the sigil they spell (#4921: the
-  # `${x}[` arm sat in the array family, the `${x}{` / `@{x}{` arm in the
-  # hash family).  A scalar DEREF does take a subscript -- "$$x[0]",
-  # "@$x[1,2]", "$$x{k}" read $x (#4921): the element arm's `(?![\[\{])`
-  # must not exclude it.
-  #
-  # THE ESCAPE GUARD IS A LOOKBEHIND, AND THAT IS LOAD-BEARING (task #1919).
-  # It used to CONSUME the character to the left — `((?:^|[^\\])(?:\\\\)*)` —
-  # so under /g the second of two ADJACENT occurrences had its left context
-  # eaten by the first match and was never seen: `"A[$v$v]"` under a rename
-  # printed `A[7]`, silently, and so did an s/// on both its sides.
-  # `(?<!\\)((?:\\\\)*)` says the same thing zero-width: a position with no
-  # backslash before it, then zero or more backslash PAIRS, i.e. an EVEN
-  # number of backslashes immediately before the sigil.  Measured over
-  # `A[$v$v]` (1 -> 2 substitutions), `A[$v-$v]` (2, unchanged) and
-  # `\\$v$v` (1 -> 2, the escaped-backslash case still correct).
-  # `(?!::)` on the UNBRACED arms: "$x::y" interpolates the qualified global
-  # $x::y, not $x followed by the text "::y", so a rename of $x must not
-  # reach into it (the braced form "${x}::y" DOES mean $x then text, which
-  # is why those arms carry no such guard).
-  # The name's END is the ONE scanner's identifier predicate (#5470,
-  # Pl::InterpScan::ident_char_rx): `\b` read a byte >= 0x80 of a source
-  # without `use utf8` as a word character, so a rename never reached
-  # "$x\x{C2}\x{B2}" -- which the scanner (= perl) reads as $x and two bytes.
-  my $idc = Pl::InterpScan::ident_char_rx();
-  # WHICH variable `$x[` / `$x{` / `@x{` reads is Pl::InterpScan's answer
-  # (_name_reads, asked lazily: only when that spelling occurs): an element of
-  # the array or hash, or -- in a PATTERN -- the variable itself with a
-  # character class or a quantifier behind it (`m{^$D[\\/]}`, #7641), or a
-  # deref of the scalar $x (`$$x[0]`, #6151).  This arm runs FIRST: the
-  # answer's offsets are those of the text as the token holds it.
-  my $bracketed = sub {
-    my ($src, $t) = @_;
-    my ($reads, $n) = (undef, 0);
-    my $named = sub {
-      my ($sg, $at, $open) = @_;
-      $reads //= _name_reads($src, $t);
-      my $as = $reads->{$at} // ($open eq '[' ? '@' : '%') . $bare;
-      return "$sg$bare" if $as ne $canon;
-      $n++;
-      return "$sg$newbare";
-    };
-    # White space behind the `$` (`$ x`, `$ {x}`, `$ x[0]`, #7402): only the
-    # scanner's answer -- in a pattern `x$ y` is an anchor and text, no name.
-    # In ONE substitution with the bracketed spelling: both read offsets of
-    # the text as it came in.
-    my $gapped = sub {
-      my ($head, $at) = @_;
-      $reads //= _name_reads($src, $t);
-      return "$head$bare" if ($reads->{$at} // '') ne $canon;
-      $n++;
-      return "$head$newbare";
-    };
-    if ($src =~ /\$\s/) {
-      my $gap = Pl::InterpScan::gap_rx();
-      $_[0] =~ s/(?<!\\)((?:\\\\)*)(?:([\$\@])\Q$bare\E(?=([\[\{]))|(\$$gap(?:\$+\{?|\{)?\s*)(\Q$bare\E)(?!$idc))/
-                 $1 . (defined $2 ? $named->($2, $-[2] + 1, $3) : $gapped->($4, $-[5]))/gex;
-      return $n;
-    }
-    $_[0] =~ s/(?<!\\)((?:\\\\)*)([\$\@])\Q$bare\E(?=([\[\{]))/$1 . $named->($2, $-[2] + 1, $3)/ge;
-    return $n;
-  };
-  return
-    $sigil eq '$' ? sub {
-      my $n = $bracketed->(@_);
-      $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)([\$\@])\$\Q$bare\E(?!$idc)(?=[\[\{])/$1$2\$$newbare/g;
-      $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)\$\Q$bare\E(?!$idc)(?![\[\{])(?!::)/$1\$$newbare/g;
-      $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)\$\{\s*\Q$bare\E\s*\}/$1\${$newbare}/g;
-      return $n;
-    }
-  : $sigil eq '@' ? sub {
-      my $n = $bracketed->(@_);
-      $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)\@\Q$bare\E(?!$idc)(?!\{)(?!::)/$1\@$newbare/g;
-      $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)\$\#\Q$bare\E(?!$idc)(?!::)/$1\$#$newbare/g;
-      $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)\@\{\s*\Q$bare\E\s*\}/$1\@{$newbare}/g;
-      $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)\$\#\{\s*\Q$bare\E\s*\}/$1\$#{$newbare}/g;
-      return $n;
-    }
-  : sub {
-      my $n = $bracketed->(@_);
-      $n += _rename_hash_in_code($_[0], $bare, $newbare);        # #4822
-      return $n;
-    };
-}
-
-# WHAT EACH NAME OF AN INTERPOLATING TEXT READS: offset of the name => the
-# canon Pl::InterpScan gives its reference (`$x[0]` => @x, `$x{k}` => %x,
-# `$$x[0]` => $x, #6151).  $t, the token the text is the content of, says which
-# part is a PATTERN: there a bracket behind a name may be a character class or
-# a quantifier (perl's intuit_more) and the reference is the variable itself
-# (`$D[\\/]` => $D, #7641) -- the binder's reading (interp_texts) and the
-# pattern lowering's (_pattern_events).  The CODE of an interpolation
-# (`@{[ $$x[0] ]}`, a subscript's guts) and of an s///e replacement is read
-# span by span (Pl::InterpScan::code_spans), a pattern inside it as a pattern.
-sub _name_reads {
-  my ($text, $t) = @_;
-  my %acc;
-  my $pat = ($t->isa('PPI::Token::Regexp::Match')
-          || $t->isa('PPI::Token::Regexp::Substitute')
-          || $t->isa('PPI::Token::QuoteLike::Regexp')) ? ($t->{sections} || [])->[0] : undef;
-  if (!$pat) {
-    _name_reads_in(\%acc, $text, 0);
-    return \%acc;
-  }
-  my ($from, $to) = ($pat->{position}, $pat->{position} + $pat->{size});
-  _name_reads_in(\%acc, substr($text, $from, $to - $from), $from,
-                 in_regex => 1, x => ($t->get_modifiers || {})->{x} ? 1 : 0);
-  my $rest = substr($text, $to);                            # (a replacement)
-  _name_reads_in(\%acc, $rest, $to);
-  if (my $rep = $t->isa('PPI::Token::Regexp::Substitute')
-      && ($t->get_modifiers || {})->{e} && $t->{sections}[1]) {
-    _name_reads_patterns(\%acc, substr($text, $rep->{position}, $rep->{size}), $rep->{position});
-  }
-  return \%acc;
-}
-
-sub _name_reads_in {
-  my ($acc, $text, $off, %mode) = @_;
-  my $evs = eval { Pl::InterpScan::scan($text, postderef_qq => 1, %mode) } || [];
-  for my $ev (@$evs) {
-    $acc->{ $off + $ev->{name_span}[0] } = $ev->{canon}
-      if $ev->{name_span} && defined $ev->{canon};
-    for my $sp (Pl::InterpScan::code_spans($ev)) {
-      my $code = substr($text, $sp->[0], $sp->[1] - $sp->[0]);
-      _name_reads_in($acc, $code, $off + $sp->[0]);
-      _name_reads_patterns($acc, $code, $off + $sp->[0]);
-    }
-  }
-  return;
-}
-
-# The patterns inside CODE: the code is read as a fragment, as the binder reads
-# it (_code_refs_doc), and each pattern token's names are read as a pattern's.
-sub _name_reads_patterns {
-  my ($acc, $code, $off) = @_;
-  return if $code !~ m{=~|!~|\bqr\b|/};
-  my $frag = eval { Pl::Parser::fragment_doc($code) } or return;
-  my @toks = $frag->tokens;
-  return if join('', map { $_->content } @toks) ne $code;
-  for my $t (@toks) {
-    if ($t->isa('PPI::Token::Regexp') || $t->isa('PPI::Token::QuoteLike::Regexp')) {
-      my $in = _name_reads($t->content, $t);
-      $acc->{ $off + $_ } = $in->{$_} for keys %$in;
-    }
-    $off += length $t->content;
-  }
-  return;
-}
-
-# #4822: a WHOLE hash `%h` interpolates nowhere -- "100%h" is text -- but the
-# CODE of an interpolation (`@{[ %h ]}`, `@{[ scalar(keys %h) ]}`) names it
-# like any expression.  Inside the code spans InterpScan reports
-# (Pl::InterpScan::code_spans, the binder's own reading of those spans) the
-# code is read as a fragment (Pl::Parser::fragment_doc, as the binder reads
-# it) and each `%bare` Symbol takes the new name.  $_[0] is rewritten in
-# place; returns the number renamed.
-sub _rename_hash_in_code {
-  my (undef, $bare, $newbare) = @_;
-  return 0 if index($_[0], "%$bare") < 0;
-  my $evs = eval { Pl::InterpScan::scan($_[0], postderef_qq => 1) } || [];
-  my $n = 0;
-  for my $sp (sort { $b->[0] <=> $a->[0] } map { Pl::InterpScan::code_spans($_) } @$evs) {
-    my $code = substr($_[0], $sp->[0], $sp->[1] - $sp->[0]);
-    next if index($code, "%$bare") < 0;
-    # (code PPI cannot read is no use to the binder either -- _code_refs_doc;
-    # a rename that needed it dies at its own rule-12 check)
-    my $frag = eval { Pl::Parser::fragment_doc($code) } or next;
-    my $k = 0;
-    for my $s (@{ $frag->find('PPI::Token::Symbol') || [] }) {
-      next unless $s->content eq "%$bare";
-      $s->set_content("%$newbare");
-      $k++;
-    }
-    next unless $k;
-    substr($_[0], $sp->[0], $sp->[1] - $sp->[0]) = $frag->serialize;
-    $n += $k;
-  }
-  return $n;
-}
-
 # Could this token's text possibly BE interpolating text?  A cheap superset of
-# the exact class list in _fix_interp_token (four isa calls, no tree walk), so
+# TokenUtils::interp_source's class list (four isa calls, no tree walk), so
 # a caller can drop the ~95% of tokens that are whitespace/operators/words
 # before doing anything expensive to them.
 sub _interp_token_candidate {
@@ -5065,47 +4859,62 @@ sub _resync_quote_sections {
   return 1;
 }
 
-# Apply an _interp_fixer closure to ONE token, iff it is interpolating text
-# (double/qq/backtick/qx/regex/readline, or an interpolating heredoc's body).
+# The source of interpolating token $t (TokenUtils::interp_source: double / qq /
+# backtick / qx / a pattern / an s/// / a readline, or an interpolating
+# here-doc's body) with every use of the variable $canon in it renamed to
+# $newbare; undef when it uses none.  WHERE the uses stand is
+# TokenUtils::interp_uses, the reading the binder's refs come from -- text, a
+# pattern and code each by its own rules, and never by a second look for the
+# name here.  The sigil and the braces stay as written.
+sub _interp_renamed {
+  my ($t, $canon, $newbare) = @_;
+  my $src = Pl::PExpr::TokenUtils::interp_source($t);
+  return undef if !defined $src || index($src, substr($canon, 1)) < 0;
+  my ($uses, $unread) = Pl::PExpr::TokenUtils::interp_uses($t);
+  # (rule 12: code nobody could read may hold a use)
+  die sprintf("PCL internal: cannot read the code of a literal at line %s to rename %s in it: %s\n",
+    $t->line_number // '?', $canon, substr($unread, 0, 60))
+    if defined $unread && index($unread, substr($canon, 1)) >= 0;
+  my @mine = sort { $b->[0] <=> $a->[0] } grep { $_->[2] eq $canon } @$uses or return undef;
+  substr($src, $_->[0], $_->[1]) = $newbare for @mine;          # (right to left: the places hold)
+  return $src;
+}
+
+# Write the source back: a here-doc's body line by line as it was cut.
+sub _set_interp_source {
+  my ($t, $src) = @_;
+  if ($t->isa('PPI::Token::HereDoc')) {
+    my $line = qr/[^\n]*\n|[^\n]+/;
+    my @new  = $src =~ /$line/g;
+    for my $l (@{ $t->{_heredoc} }) { my $n = () = $l =~ /$line/g; $l = join '', splice @new, 0, $n }
+    return;
+  }
+  $t->set_content($src);
+  # Rule 12: the section record feeds a VALUE the program then consumes (the
+  # string's own text), so a record this cannot repair DIES naming the token
+  # rather than handing back a quietly shorter string.
+  _resync_quote_sections($t)
+    or die "PCL internal: cannot re-lex " . ref($t)
+         . " after an interpolation rename, so its section record would stay"
+         . " stale and truncate the body: " . $t->content . "\n";
+  return;
+}
+
+# Rename the uses of $canon in ONE token, iff it is interpolating text that has
+# any; true when it did.
 #
 # $skip (optional, same predicate as the symbol loop's) is consulted ONLY once
-# the token is known to be a real rewrite candidate — the fixer has already
-# matched the name.  That ordering is load-bearing for compile time, not just
-# tidiness: $skip is position-based and walks the parent chain and its
-# preceding siblings, so asking it about every token in the file is quadratic
-# (#184 — it cost pack.t 5.8 s → 74 s of transpile when s316b added it).
+# the token is known to use the name.  That ordering is load-bearing for
+# compile time, not just tidiness: $skip is position-based and walks the parent
+# chain and its preceding siblings, so asking it about every token in the file
+# is quadratic (#184 — it cost pack.t 5.8 s → 74 s of transpile when s316b
+# added it).
 sub _fix_interp_token {
-  my ($t, $fix, $skip) = @_;
-  if ($t->isa('PPI::Token::HereDoc')) {
-    return if Pl::PExpr::TokenUtils::heredoc_is_raw($t);  # #301: THE shared predicate
-    my $lines = $t->{_heredoc} || [];
-    my @new = @$lines;                       # rewrite a copy, so $skip can veto
-    my $hit = 0;
-    $hit += ($fix->($_, $t) || 0) for @new;
-    return unless $hit;
-    return if $skip && $skip->($t);
-    @$lines = @new;
-  } elsif ($t->isa('PPI::Token::Quote::Double')
-        || $t->isa('PPI::Token::Quote::Interpolate')
-        || $t->isa('PPI::Token::QuoteLike::Backtick')
-        || $t->isa('PPI::Token::QuoteLike::Command')
-        || $t->isa('PPI::Token::QuoteLike::Regexp')
-        || $t->isa('PPI::Token::QuoteLike::Readline')
-        || $t->isa('PPI::Token::Regexp::Match')
-        || $t->isa('PPI::Token::Regexp::Substitute')) {
-    my $c = $t->content;
-    return unless $fix->($c, $t);
-    return if $skip && $skip->($t);
-    $t->set_content($c);
-    # Rule 12: the section record feeds a VALUE the program then consumes (the
-    # string's own text), so a record this cannot repair DIES naming the token
-    # rather than handing back a quietly shorter string.
-    _resync_quote_sections($t)
-      or die "PCL internal: cannot re-lex " . ref($t)
-           . " after an interpolation rename, so its section record would stay"
-           . " stale and truncate the body: " . $t->content . "\n";
-  }
-  return;
+  my ($t, $canon, $newbare, $skip) = @_;
+  my $new = _interp_renamed($t, $canon, $newbare);
+  return 0 if !defined $new || $skip && $skip->($t);
+  _set_interp_source($t, $new);
+  return 1;
 }
 
 # THE USE INDEX of a statement list (s555m, #6630): which tokens can spell each
@@ -5244,7 +5053,6 @@ sub _rewrite_var_uses {
   my $spans = _use_spans($uses, $stmts);
   my $sigil = substr($canon, 0, 1);
   (my $bare = $canon) =~ s/^[\$\@\%]//;
-  my $interp_fix = _interp_fixer($canon, $newbare);
   for my $s (_uses_in($uses->{sym}{$canon}, $spans)) {
     next unless $s->symbol eq $canon;                 # (renamed since)
     next if $within && !_elem_within($s, $within);
@@ -5274,10 +5082,10 @@ sub _rewrite_var_uses {
     # rewrite was scope-blind, which is why _promote_captured had to
     # refuse the whole promotion whenever an interpolated use met a shadow.
     # It is handed DOWN rather than applied here so that it is asked only
-    # about tokens the fixer actually matched: the symbol loop above filters
+    # about tokens that use the name: the symbol loop above filters
     # on `eq $canon` before calling it, and this loop needs the same
     # discipline — a per-token $skip call is a tree walk per token (#184).
-    _fix_interp_token($t, $interp_fix, $skip);
+    _fix_interp_token($t, $canon, $newbare, $skip);
   }
   # The same use spelled `${x}` / `@{x}` / `%{x}` / `$#{x}` in CODE: a Word
   # inside a Cast's Block, invisible to the Symbol loop -- the ONE helper the
@@ -6674,7 +6482,8 @@ sub _rename_lexical_subs {
       $ren{$nm} = { d => $win, new => _lexsub_spelling($win, $t) };
     }
     next if !%ren;
-    _fix_interp_token($t, sub { _fix_lexsub_interp($_[0], \%ren, sub { $word_is_term->($_[0], $t) }) });
+    my $src = Pl::PExpr::TokenUtils::interp_source($t) // next;
+    _set_interp_source($t, $src) if _fix_lexsub_interp($src, \%ren, sub { $word_is_term->($_[0], $t) });
   }
   return;
 }
@@ -6774,7 +6583,7 @@ sub _word_in_operator_position {
 # it is, Perl, rather than by matching the name in text where it could equally
 # be a string, a hash key or a method name.
 #
-# Signature is _interp_fixer's: rewrite $_[0] in place, return a hit count.
+# Rewrites $_[0] in place, returns a hit count.
 sub _fix_lexsub_interp {
   my ($ren, $word_is_term) = @_[1, 2];      # $_[0] is rewritten IN PLACE
   return 0 if !grep { $_[0] =~ /\b\Q$_\E\b/ } keys %$ren;
@@ -6949,7 +6758,7 @@ sub _binding_uses_plan {
   my ($self, $bd, $b, $old, $new, $at) = @_;
   die sprintf("PCL internal: the binder does not hold every token of the scope of `%s` (line %s), so a use of it could go unrenamed\n",
     $old, $at->line_number // '?') unless $bd->holds($b->{scope_node});
-  my %r = (old => $old, new => $new, fix => _interp_fixer($old, substr($new, 1)));
+  my %r = (old => $old, new => $new);
   ($r{bare} = $old) =~ s/^[\$\@\%]//;
   ($r{newbare} = $new) =~ s/^[\$\@\%]//;
   my (@toks, %seen);
@@ -6990,14 +6799,9 @@ sub _rename_binding_use {
     return ('proto', $self->_rename_in_proto_defaults($t, @$r{qw(old new)}) ? 1 : 0);
   }
   return (ref($t), 0) unless _interp_token_candidate($t);
-  my @text = $t->isa('PPI::Token::HereDoc') ? $t->heredoc : ($t->content);
-  my $was = join '', @text;
-  my $n = 0;
-  $n += ($r->{fix}->($_, $t) || 0) for @text;               # (rewrites the copies)
-  return ('interp', $n ? 1 : 0) if $dry || !$n;
-  _fix_interp_token($t, $r->{fix});
-  my $now = join '', ($t->isa('PPI::Token::HereDoc') ? $t->heredoc : ($t->content));
-  die "PCL internal: the interpolation rewrite left " . ref($t) . " unchanged: $was\n" if $now eq $was;
+  my $src = _interp_renamed($t, $r->{old}, $newbare);
+  return ('interp', defined $src ? 1 : 0) if $dry || !defined $src;
+  _set_interp_source($t, $src);
   return ('interp', 1);
 }
 
@@ -7030,11 +6834,11 @@ sub _last_token {
 # (Shared by the free-capture rename -- _rename_free_eval_captures, #296-B1
 # -- and the one-token signature default rewrite, #4545.)
 sub _rename_use_token {
-  my ($t, $old, $new, $interp_fix, $shadowed) = @_;
+  my ($t, $old, $new, $shadowed) = @_;
   my $sigil = substr($old, 0, 1);
   (my $bare    = $old) =~ s/^[\$\@\%]//;
   (my $newbare = $new) =~ s/^[\$\@\%]//;
-  _fix_interp_token($t, $interp_fix, $shadowed);
+  _fix_interp_token($t, $old, $newbare, $shadowed);
   # `$#x` last-index of a renamed @x (container decls: state @x family)
   if ($sigil eq '@' && $t->isa('PPI::Token::ArrayIndex')
       && $t->content eq "\$#$bare") {
@@ -10191,7 +9995,6 @@ sub _state_qualify_foreign_uses {
   die "PCL internal: state `$cell` has no declaring package\n" unless defined $home;
   (my $cbare = $cell) =~ s/^[\$\@\%]//;
   my $q   = "${home}::$cbare";
-  my $fix = _interp_fixer($cell, $q);
   my %done;
   for my $r ($bd->uses_of($b)) {
     next if !defined $r->{pkg} || $r->{pkg} eq $home;
@@ -10203,7 +10006,7 @@ sub _state_qualify_foreign_uses {
       (my $c = $t->content) =~ s/^(\$#|[\$\@\%])\Q$cbare\E\b/$1$q/ or next;
       $t->set_content($c);
     } else {
-      _fix_interp_token($t, $fix);
+      _fix_interp_token($t, $cell, $q);
     }
   }
   return;
@@ -10557,9 +10360,7 @@ sub _rename_free_eval_captures {
     # commonest shape), which no Symbol-token scan sees.  A rename that hits
     # nothing costs one unused counter value and emits nothing.
     my $new = $old . '__evalcap__' . $self->{_evalcap_counter}++;
-    (my $newbare = $new) =~ s/^[\$\@\%]//;
-    my $interp_fix = _interp_fixer($old, $newbare);
-    _rename_use_token($_, $old, $new, $interp_fix, $never_shadowed)
+    _rename_use_token($_, $old, $new, $never_shadowed)
       for $doc->tokens;
     $self->{_evalcap_names}{$new} = $old;
   }
@@ -10593,29 +10394,6 @@ sub _enclosing_sub_body {
                 || ($w->isa('PPI::Token::Operator') && $w->content eq ':'));
     return $p if $w && $w->isa('PPI::Token::Word') && $w->content eq 'sub';
   }
-  return undef;
-}
-
-# The interpolating TEXT of one token, or undef when the token does not
-# interpolate.  ONE answer to "which tokens interpolate, and what is their
-# text": _scan_pkg_global_spellings
-# (#470, the qualified-name scan) both ask it, and a shape added here is
-# seen by both.  Single quotes, q(), qw() and tr/// are not on the list.
-sub _interp_token_text {
-  my ($t) = @_;
-  if ($t->isa('PPI::Token::HereDoc')) {
-    return undef if Pl::PExpr::TokenUtils::heredoc_is_raw($t);  # #301: THE shared predicate
-    return join '', $t->heredoc;
-  }
-  return $t->content
-    if $t->isa('PPI::Token::Quote::Double')
-    || $t->isa('PPI::Token::Quote::Interpolate')
-    || $t->isa('PPI::Token::QuoteLike::Backtick')
-    || $t->isa('PPI::Token::QuoteLike::Command')
-    || $t->isa('PPI::Token::QuoteLike::Regexp')      # qr/$x/
-    || $t->isa('PPI::Token::QuoteLike::Readline')    # <$fh>
-    || $t->isa('PPI::Token::Regexp::Match')
-    || $t->isa('PPI::Token::Regexp::Substitute');
   return undef;
 }
 

@@ -24,7 +24,7 @@
 #            transpile (exit status = the transpile's: a disagreement DIES)
 #
 # Log rows (TSV, first column = row kind):
-#   S file refs= bindings= kinds= via= captures= fragments= build_ms= tokens= eval=
+#   S file refs= bindings= kinds= via= captures= unread= build_ms= tokens= eval=
 #   D file line col token resolver legacy binder kind note pass   (until s535a)
 #   R file why pass resolver tokens= build_ms=        (a rebuild)
 #   C file <resolver>=<calls>... rebuilds=            (per transpile)
@@ -143,9 +143,9 @@ sub summary {
     elsif ($t eq 'C') { for my $kv (@f[2 .. $#f]) { my ($k, $v) = split /=/, $kv; next if $k eq q{rebuilds}; $calls{$k} += $v // 0 } }
     elsif ($t eq 'E') { (my $m = $f[9] // '') =~ s/ at \S+ line \d+.*//; $e{"$f[5]\t" . substr($m, 0, 90)}++ }
   }
-  printf STDERR "files with a binder: %d  builds: %d  refs: %d  bindings: %d  captures: %d  fragments: %d  build_ms: %d  tokens: %d\n",
+  printf STDERR "files with a binder: %d  builds: %d  refs: %d  bindings: %d  captures: %d  unread: %d  build_ms: %d  tokens: %d\n",
     scalar(keys %files), $s{builds} // 0, $s{refs} // 0, $s{bindings} // 0, $s{captures} // 0,
-    $s{fragments} // 0, $s{build_ms} // 0, $s{tokens} // 0;
+    $s{unread} // 0, $s{build_ms} // 0, $s{tokens} // 0;
   print STDERR "bindings by kind: ", join(' ', map { "$_=$kinds{$_}" } sort keys %kinds), "\n";
   print STDERR "refs by via:      ", join(' ', map { "$_=$via{$_}" } sort keys %via), "\n";
   print STDERR "resolver calls:   ", join(' ', map { "$_=$calls{$_}" } sort keys %calls), "\n";

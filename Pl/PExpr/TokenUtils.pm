@@ -1057,13 +1057,13 @@ sub interp_reads {
   my (@name, @doc);
   for my $piece (interp_texts($t)) {
     my ($text, $mode) = @$piece;
-    my $reads = $mode eq 'code' ? [[undef, $text]]
-              : Pl::Binder::interp_names($t, $text, $mode eq 'regex') or return ();
+    my $reads = $mode eq 'code' ? [[undef, undef, [0, length $text]]]
+              : text_reads($t, $text, $mode eq 'regex') or return ();
     for my $one (@$reads) {
-      my ($canon, @code) = @$one;
+      my ($canon, undef, @code) = @$one;
       push @name, $canon if defined $canon;
-      for my $code (@code) {
-        push @doc, eval { Pl::Parser::fragment_doc($code) } || return ();
+      for my $sp (@code) {
+        push @doc, eval { Pl::Parser::fragment_doc(substr($text, $sp->[0], $sp->[1] - $sp->[0])) } || return ();
       }
     }
   }
@@ -1157,51 +1157,262 @@ sub operand_slots {
 # a tr/// list, the body of qq{} qx{}) as perl reads it -- the delimiters are
 # PPI's section record, the rule is Pl::InterpScan::undelimit.  undef when the
 # token has no such section.
-sub literal_section {
+sub literal_section { return (_section_read(@_))[0] }
+
+# The same, and the PLACE of the text in the token's content (see interp_texts).
+sub _section_read {
   my ($t, $i) = @_;
   my $sec = ($t->{sections} || [])->[$i] or return undef;
   my ($c, $from, $size) = ($t->content, $sec->{position}, $sec->{size});
   my $pattern = $i == 0 && ($t->isa('PPI::Token::Regexp') || $t->isa('PPI::Token::QuoteLike::Regexp'))
              && !$t->isa('PPI::Token::Regexp::Transliterate');
-  return Pl::InterpScan::undelimit(substr($c, $from, $size), substr($c, $from - 1, 1),
-                                   substr($c, $from + $size, 1), keep_brackets => $pattern);
+  return _placed($from, Pl::InterpScan::undelimit_places(
+    substr($c, $from, $size), substr($c, $from - 1, 1), substr($c, $from + $size, 1), keep_brackets => $pattern));
 }
 
-# The interpolating texts of a token: [text, 'dq'|'regex'|'code'].  Raw
-# heredocs, single-quote delimiters (m'' s''' qr'' qx'') and tr/// do not
-# interpolate.  An s///e replacement is CODE.
-sub interp_texts {
+# (the text read, its PLACE): a place is [BASE, [POS, N]...] -- the text starts
+# at BASE of the source, and N source characters are no part of it before its
+# character POS (a dropped backslash, a here-doc's indentation, a here-doc body
+# in the middle of a token's text).
+sub _placed {
+  my ($base, $text, $cuts) = @_;
+  return ($text, [$base, map { [$_, 1] } @$cuts]);
+}
+
+# The source position of character I of a text with that place.
+sub _source_at {
+  my ($place, $i) = @_;
+  my ($at, @cuts) = @$place;
+  $at += $i;
+  for my $c (@cuts) { last if $c->[0] > $i; $at += $c->[1] }
+  return $at;
+}
+
+# A use found in a text, its place moved into the source of that text.
+sub _moved_use {
+  my ($u, $place) = @_;
+  my ($at, $len, @what) = @$u;
+  my $from = _source_at($place, $at);
+  return [$from, _source_at($place, $at + $len - 1) + 1 - $from, @what];
+}
+
+# The SOURCE of an interpolating token, which its places count in and a rename
+# writes to: its content, a here-doc's joined body lines.  undef when the token
+# does not interpolate: a single-quoted literal, qw, tr///, a raw here-doc.
+sub interp_source {
   my ($t) = @_;
   if ($t->isa('PPI::Token::HereDoc')) {
-    return () if heredoc_is_raw($t);
-    return ([join('', $t->heredoc), 'dq']);
+    return undef if heredoc_is_raw($t);                       # #301: THE shared predicate
+    return join '', $t->heredoc;
   }
-  return ([literal_section($t, 0), 'dq']) if $t->isa('PPI::Token::Quote::Interpolate');
-  return ([Pl::InterpScan::undelimit($t->string, '"', '"'), 'dq']) if $t->isa('PPI::Token::Quote::Double');
+  return $t->content
+    if $t->isa('PPI::Token::Quote::Double')
+    || $t->isa('PPI::Token::Quote::Interpolate')
+    || $t->isa('PPI::Token::QuoteLike::Backtick')
+    || $t->isa('PPI::Token::QuoteLike::Command')
+    || $t->isa('PPI::Token::QuoteLike::Regexp')      # qr/$x/
+    || $t->isa('PPI::Token::QuoteLike::Readline')    # <$fh>
+    || $t->isa('PPI::Token::Regexp::Match')
+    || $t->isa('PPI::Token::Regexp::Substitute');
+  return undef;
+}
+
+# The interpolating texts of a token: [text, 'dq'|'regex'|'code', PLACE], the
+# place (_placed) in the token's source (interp_source).  Raw heredocs,
+# single-quote delimiters (m'' s''' qr'' qx'') and tr/// do not interpolate.
+# An s///e replacement is CODE.
+sub interp_texts {
+  my ($t) = @_;
+  my $src = interp_source($t);
+  return () if !defined $src;
+  my $piece = sub { my ($mode, $text, $place) = @_; return [$text, $mode, $place] };
+  return $piece->('dq', $src, [0]) if $t->isa('PPI::Token::HereDoc');
+  return $piece->('dq', _section_read($t, 0)) if $t->isa('PPI::Token::Quote::Interpolate');
+  return $piece->('dq', _placed(1, Pl::InterpScan::undelimit_places($t->string, '"', '"')))
+    if $t->isa('PPI::Token::Quote::Double');
   if ($t->isa('PPI::Token::QuoteLike::Readline')) {
-    (my $s = $t->content) =~ s/^<|>\z//g;
-    return ([$s, 'dq']);
+    (my $s = $src) =~ s/^<|>\z//g;
+    return $piece->('dq', $s, [1]);
   }
   if ($t->isa('PPI::Token::QuoteLike::Backtick')) {
-    (my $s = $t->content) =~ s/^`|`\z//g;
-    return ([Pl::InterpScan::undelimit($s, '`', '`'), 'dq']);
+    (my $s = $src) =~ s/^`|`\z//g;
+    return $piece->('dq', _placed(1, Pl::InterpScan::undelimit_places($s, '`', '`')));
   }
-  if ($t->isa('PPI::Token::QuoteLike::Command')
-      || $t->isa('PPI::Token::QuoteLike::Regexp') || $t->isa('PPI::Token::Regexp::Match')
-      || $t->isa('PPI::Token::Regexp::Substitute')) {
-    my $secs = $t->{sections} || [];
-    return () unless @$secs;
-    return () if ($secs->[0]{type} // '') eq "''";
-    my $regex = !$t->isa('PPI::Token::QuoteLike::Backtick') && !$t->isa('PPI::Token::QuoteLike::Command');
-    my @out = ([literal_section($t, 0), $regex ? 'regex' : 'dq']);
-    if ($t->isa('PPI::Token::Regexp::Substitute') && $secs->[1]) {
-      my %mod = %{ $t->get_modifiers || {} };
-      push @out, [literal_section($t, 1), $mod{e} ? 'code' : 'dq']
-        unless ($secs->[1]{type} // '') eq "''" && !$mod{e};
+  my $secs = $t->{sections} || [];
+  return () unless @$secs;
+  return () if ($secs->[0]{type} // '') eq "''";
+  my @out = $piece->($t->isa('PPI::Token::QuoteLike::Command') ? 'dq' : 'regex', _section_read($t, 0));
+  if ($t->isa('PPI::Token::Regexp::Substitute') && $secs->[1]) {
+    my %mod = %{ $t->get_modifiers || {} };
+    push @out, $piece->($mod{e} ? 'code' : 'dq', _section_read($t, 1))
+      unless ($secs->[1]{type} // '') eq "''" && !$mod{e};
+  }
+  return @out;
+}
+
+# What one interpolating TEXT of token T reads, one entry per interpolation:
+# [CANON or undef, the [start, end) of the variable's NAME, the [start, end) of
+# each piece of source perl compiles there] (a bareword hash key,
+# `"$h{name}"', is a string and no code).  undef when the scanner refuses it.
+sub text_reads {
+  my ($t, $text, $in_regex) = @_;
+  return [] unless $text =~ /[\$\@]/;
+  # A pattern's EXTENDED flag (the token's trailing /x) decides its `#`
+  # comments, which hold no references (task #3856).
+  my $x = ($in_regex && $t->can('get_modifiers') && ($t->get_modifiers || {})->{x}) ? 1 : 0;
+  my $evs = eval { Pl::InterpScan::scan($text, in_regex => $in_regex ? 1 : 0, x => $x,
+                                        postderef_qq => 1) } or return undef;
+  my @out;
+  for my $ev (@$evs) {
+    my $canon = $ev->{canon};
+    if (!defined $canon && $ev->{form} eq 'magic' && defined $ev->{name}) {
+      $canon = ($ev->{sigil} eq '$#' ? '@' : $ev->{sigil}) . $ev->{name};
     }
-    return @out;
+    # `"$x::."': the colons are part of the name (perl reads the package variable
+    # `$x::'), so it is no use of $x -- the code spelling's canon (#5640).
+    $canon .= '::' if defined $canon && $ev->{form} =~ /^(?:plain|deref)\z/
+                   && $ev->{name_span} && substr($text, $ev->{name_span}[1], 2) eq '::';
+    my %key = map { ($_->{guts_span}[0] => 1) }
+              grep { $_->{open} eq '{' && $_->{guts_span} } @{ $ev->{chain} || [] };
+    push @out, [$canon, $ev->{name_span},
+                grep { !($key{ $_->[0] }
+                         && substr($text, $_->[0], $_->[1] - $_->[0]) =~ /^\s*-?[^\W\d]\w*\s*\z/) }
+                     Pl::InterpScan::code_spans($ev)];
   }
+  return \@out;
+}
+
+# THE VARIABLES A LITERAL USES, EACH WITH ITS PLACE (#8536, docs/interp-readers-design-s557.md):
+# ([uses], UNREAD).  A use is [AT, LENGTH, CANON, VIA]: where the variable's
+# NAME -- no sigil, no braces -- stands in the token's source (interp_source),
+# the container it reads (`$x[0]' => @x), and `interp' or, in code, `interp-code'.
+# In text, in a pattern and in code, at any depth.  The ONE reading: the binder
+# takes its refs from it (Binder::_token) and a rename writes at its places
+# (Parser2::_fix_interp_token), so a use the one has is a place the other writes.
+# UNREAD = a piece of the source nobody could read (undef: none): a caller that
+# needs every use must not take the list for whole.
+sub interp_uses {
+  my ($t) = @_;
+  my $src = interp_source($t);
+  return ([], undef) if !defined $src || $src !~ /[\$\@%]/;
+  my $memo = $t->{pcl_interp_uses};
+  return @$memo[1, 2] if $memo && $memo->[0] eq $src;
+  my (@uses, $unread);
+  for my $piece (interp_texts($t)) {
+    my ($text, $mode, $place) = @$piece;
+    my ($in, $bad) = $mode eq 'code' ? code_uses($text) : _text_uses($t, $text, $mode eq 'regex');
+    push @uses, map { _moved_use($_, $place) } @$in;
+    $unread //= $bad;
+  }
+  $t->{pcl_interp_uses} = [$src, \@uses, $unread];
+  return (\@uses, $unread);
+}
+
+# The uses of one interpolating text of token T, places in that text.
+sub _text_uses {
+  my ($t, $text, $in_regex) = @_;
+  my $reads = text_reads($t, $text, $in_regex) or return ([], $text);
+  my (@uses, $unread);
+  for my $one (@$reads) {
+    my ($canon, $name, @code) = @$one;
+    push @uses, [$name->[0], $name->[1] - $name->[0], $canon, 'interp'] if defined $canon;
+    for my $sp (@code) {
+      my $code = substr($text, $sp->[0], $sp->[1] - $sp->[0]);
+      if ($code =~ /^\s*\$(\w+)\s*\z/) {                     # a subscript `[$i]': no parse
+        push @uses, [$sp->[0] + $-[1], length $1, "\$$1", 'interp'];
+        next;
+      }
+      my ($in, $bad) = code_uses($code);
+      push @uses, map { _moved_use($_, [$sp->[0]]) } @$in;
+      $unread //= $bad;
+    }
+  }
+  return (\@uses, $unread);
+}
+
+# The uses of a piece of CODE (`@{[ ... ]}', `${\ ...}', a subscript, an s///e
+# replacement, a signature's default), places in that piece: read as a fragment
+# (Pl::Parser::fragment_doc), token by token; a literal in it has a reading of
+# its own (a `'...'' gives nothing, a pattern is a pattern).
+sub code_uses {
+  my ($code) = @_;
+  return ([], undef) if $code !~ /[\$\@%]/;
+  my $frag = eval { Pl::Parser::fragment_doc($code) } or return ([], $code);
+  my %brace = map { (Scalar::Util::refaddr($_->[0]) => $_->[1]) }
+              @{ defined &Pl::Parser2::_brace_name_refs ? Pl::Parser2::_brace_name_refs($frag) : [] };
+  my ($at, $unread, @uses, @bodies) = (0);
+  for my $ft ($frag->tokens) {
+    my $c     = $ft->{pcl_spelled} // $ft->content;
+    my $place = [$at];
+    my $nl    = @bodies ? index($c, "\n") + 1 : 0;
+    # The here-doc bodies owed stand behind the first newline.
+    if ($nl) {
+      my $body = 0;
+      for my $h (splice @bodies) {
+        my ($len, $in, $bad) = _heredoc_uses($h, $code, $at + $nl + $body);
+        push @uses, @$in;
+        $unread //= $bad;
+        $body += $len;
+      }
+      push @$place, [$nl, $body];
+    }
+    my $len = length $c;
+    my $end = $len ? _source_at($place, $len) : $at;
+    $unread //= $code if !_stands_at($code, $at, substr($c, 0, $nl))
+                      || !_stands_at($code, $end - ($len - $nl), substr($c, $nl));
+    push @uses, map { _moved_use($_, $place) } _code_token_uses($ft, $c, \%brace);
+    if ($ft->isa('PPI::Token::HereDoc')) { push @bodies, $ft }
+    else {
+      my ($in, $bad) = interp_uses($ft);
+      push @uses, map { _moved_use($_, $place) } @$in;
+      $unread //= $bad;
+    }
+    $at = $end;
+  }
+  $unread //= $code if $at != length $code || grep { $_->heredoc } @bodies;
+  return (\@uses, $unread);
+}
+
+sub _stands_at {
+  my ($code, $at, $what) = @_;
+  return $at <= length $code && substr($code, $at, length $what) eq $what ? 1 : 0;
+}
+
+# The variable a token of CODE is, its place in the token's text C as written.
+sub _code_token_uses {
+  my ($ft, $c, $brace) = @_;
+  if ($ft->isa('PPI::Token::Word')) {
+    my $canon = $brace->{ Scalar::Util::refaddr($ft) };
+    return defined $canon ? [0, length $c, $canon, 'interp-code'] : ();
+  }
+  if ($ft->isa('PPI::Token::Symbol')) {
+    my $canon = Pl::Binder::_sym_canon($ft);
+    return () if !defined $canon;
+    my $n = $c =~ /^(?:\$#(?=[+-]\z)|[\$\@%]\{\s*(?=[^\w\s]\s*\}\z)|[\$\@%]\s*)/ ? $+[0] : 1;   # (the sigil, `$ x', `@{+}')
+    return [$n, $c =~ /\}\z/ && $n > 1 ? 1 : length($c) - $n, $canon, 'interp-code'];
+  }
+  return [2, length($1), "\@$1", 'interp-code'] if $ft->isa('PPI::Token::ArrayIndex') && $c =~ /^\$#(.+)\z/s;
   return ();
+}
+
+# A here-doc inside CODE whose body stands at position AT of it: (the length of
+# the body with its terminator line, its uses in CODE, UNREAD).  PPI has taken
+# the indentation of a `<<~' off the lines; the code still has it.
+sub _heredoc_uses {
+  my ($h, $code, $at) = @_;
+  my $indent = $h->{_indentation} // '';
+  my ($pos, $src, $unread, @place) = (0, $at, undef, $at);
+  for my $line ($h->heredoc, $h->{_terminator_line} // ()) {
+    if (length $indent && _stands_at($code, $src, $indent . $line)) {
+      push @place, [$pos, length $indent];
+      $src += length $indent;
+    }
+    $unread //= $line if !_stands_at($code, $src, $line);
+    $pos += length $line;
+    $src += length $line;
+  }
+  my ($in, $bad) = interp_uses($h);
+  return ($src - $at, [map { _moved_use($_, \@place) } @$in], $unread // $bad);
 }
 
 # ==========================================================================
@@ -1218,9 +1429,8 @@ sub is_literal_text {
   return Pl::Parser::word_list_glob_words($t) ? 1 : 0 if $t->isa('PPI::Token::QuoteLike::Readline');
   if ($t->isa('PPI::Token::HereDoc')) { return 0 if heredoc_is_command($t) }
   elsif (!$t->isa('PPI::Token::Quote')) { return 0 }
-  require Pl::Binder;
   for my $piece (interp_texts($t)) {
-    my $names = Pl::Binder::interp_names($t, $piece->[0], 0);
+    my $names = text_reads($t, $piece->[0], 0);
     return 0 if !$names || @$names;
   }
   return 1;
