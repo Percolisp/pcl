@@ -1091,8 +1091,7 @@
                       (p-line 137)
                       (p-let
                         (($m :str
-                            (%pcl-to-string-strict
-                              (p-substr $tmpl (p-cast-$ $ti_ref :strict-lv) 1)
+                            (%pcl-to-string-strict (p-substr $tmpl (p-cast-$ $ti_ref :strict) 1)
                               "$m")))
                         (p-line 138)
                         (p-if (p-str-eq $m "!")
@@ -1418,7 +1417,7 @@
             (p-line 230)
             (p-if
               (p-&& (p-< (p-cast-$ $ti_ref :strict) $tlen)
-                (p-str-eq (p-substr $tmpl (p-cast-$ $ti_ref :strict-lv) 1) "*"))
+                (p-str-eq (p-substr $tmpl (p-cast-$ $ti_ref :strict) 1) "*"))
               (progn (p-line 231)
                 (p-post++ (p-cast-$ $ti_ref :strict-lv))
                 (p-line 231)
@@ -1427,7 +1426,7 @@
             (p-line 233)
             (p-if
               (p-&& (p-< (p-cast-$ $ti_ref :strict) $tlen)
-                (p-str-eq (p-substr $tmpl (p-cast-$ $ti_ref :strict-lv) 1) "["))
+                (p-str-eq (p-substr $tmpl (p-cast-$ $ti_ref :strict) 1) "["))
               (progn
                 (p-match-scope (p-line 234)
                   (p-post++ (p-cast-$ $ti_ref :strict-lv))
@@ -1442,7 +1441,7 @@
                         (p-let
                           (($c :str
                               (%pcl-to-string-strict
-                                (p-substr $tmpl (p-cast-$ $ti_ref :strict-lv) 1)
+                                (p-substr $tmpl (p-cast-$ $ti_ref :strict) 1)
                                 "$c")))
                           (p-line 238)
                           (p-post++ (p-cast-$ $ti_ref :strict-lv))
@@ -1497,7 +1496,7 @@
             (p-if
               (p-&& (p-< (p-cast-$ $ti_ref :strict) $tlen)
                 (p-scalar-ctx
-                  (p-=~ (p-substr $tmpl (p-cast-$ $ti_ref :strict-lv) 1)
+                  (p-=~ (p-substr $tmpl (p-cast-$ $ti_ref :strict) 1)
                     (p-regex :pat "\\d" :flags "" :tier :native))))
               (progn
                 (p-match-scope (p-line 255)
@@ -1508,11 +1507,11 @@
                       (p-while
                         (p-&& (p-< (p-cast-$ $ti_ref :strict) $tlen)
                           (p-scalar-ctx
-                            (p-=~ (p-substr $tmpl (p-cast-$ $ti_ref :strict-lv) 1)
+                            (p-=~ (p-substr $tmpl (p-cast-$ $ti_ref :strict) 1)
                               (p-regex :pat "\\d" :flags "" :tier :native))))
                         (p-line 257)
                         (p-my-= $n
-                          (p-+ (p-* $n 10) (p-substr $tmpl (p-cast-$ $ti_ref :strict-lv) 1)))
+                          (p-+ (p-* $n 10) (p-substr $tmpl (p-cast-$ $ti_ref :strict) 1)))
                         (p-line 257)
                         (p-post++ (p-cast-$ $ti_ref :strict-lv))))
                     (p-line 259)
@@ -2597,8 +2596,7 @@
                                                     (p-line 576)
                                                     (p-let (($iter_base :box (make-p-box nil)))
                                                       (p-my-= $iter_base
-                                                        (p-length
-                                                          (p-cast-$ $result_ref :strict-lv)))
+                                                        (p-length (p-cast-$ $result_ref :strict)))
                                                       (p-line 577)
                                                       (pl-_pack_tmpl $inner
                                                         $ai_ref
@@ -2621,8 +2619,7 @@
                                                     (p-line 582)
                                                     (p-let (($iter_base :box (make-p-box nil)))
                                                       (p-my-= $iter_base
-                                                        (p-length
-                                                          (p-cast-$ $result_ref :strict-lv)))
+                                                        (p-length (p-cast-$ $result_ref :strict)))
                                                       (p-line 583)
                                                       (pl-_pack_tmpl $inner
                                                         $ai_ref
@@ -2644,7 +2641,7 @@
                                             (p-line 594)
                                             (p-let (($cur :box (make-p-box nil)))
                                               (p-my-= $cur
-                                                (p-length (p-cast-$ $result_ref :strict-lv)))
+                                                (p-length (p-cast-$ $result_ref :strict)))
                                               (p-line 595)
                                               (p-let
                                                 (($pad :scalar
@@ -2667,21 +2664,20 @@
                                             (p-line 606)
                                             (p-let (($cur :box (make-p-box nil)))
                                               (p-my-= $cur
-                                                (p-length (p-cast-$ $result_ref :strict-lv)))
+                                                (p-length (p-cast-$ $result_ref :strict)))
                                               (p-line 607)
                                               (p-setf (p-cast-$ $result_ref :strict-lv)
-                                                (p-substr (p-cast-$ $result_ref :strict-lv)
+                                                (p-substr (p-cast-$ $result_ref :strict)
                                                   0
                                                   (p-* (p-int (p-/ $cur $n)) $n))))))
                                         (progn (p-line 609)
                                           (p-let
                                             (($fp :scalar
-                                                (p--
-                                                  (p-length (p-cast-$ $result_ref :strict-lv))
+                                                (p-- (p-length (p-cast-$ $result_ref :strict))
                                                   $nrep)))
                                             (p-line 610)
                                             (p-setf (p-cast-$ $result_ref :strict-lv)
-                                              (p-substr (p-cast-$ $result_ref :strict-lv)
+                                              (p-substr (p-cast-$ $result_ref :strict)
                                                 0
                                                 (p-if (p-< $fp 0) 0 $fp))))))
                                       (p-line 612)
@@ -2699,19 +2695,18 @@
                                                 "$t")))
                                           (p-line 618)
                                           (p-if
-                                            (p-< (p-length (p-cast-$ $result_ref :strict-lv))
-                                              $t)
+                                            (p-< (p-length (p-cast-$ $result_ref :strict)) $t)
                                             (progn (p-line 618)
                                               (p-.= (p-cast-$ $result_ref :strict-lv)
                                                 (p-str-x (p-chr 0)
                                                   (p-- $t
-                                                    (p-length (p-cast-$ $result_ref :strict-lv))))))
+                                                    (p-length (p-cast-$ $result_ref :strict))))))
                                             (p-if
-                                              (p-> (p-length (p-cast-$ $result_ref :strict-lv))
+                                              (p-> (p-length (p-cast-$ $result_ref :strict))
                                                 $t)
                                               (progn (p-line 619)
                                                 (p-setf (p-cast-$ $result_ref :strict-lv)
-                                                  (p-substr (p-cast-$ $result_ref :strict-lv)
+                                                  (p-substr (p-cast-$ $result_ref :strict)
                                                     0
                                                     $t)))))
                                           (p-line 620)
@@ -2741,7 +2736,7 @@
                                           (p-line 627)
                                           (p-let (($cur :box (make-p-box nil)))
                                             (p-my-= $cur
-                                              (p-length (p-cast-$ $result_ref :strict-lv)))
+                                              (p-length (p-cast-$ $result_ref :strict)))
                                             (p-line 628)
                                             (p-if (p-< $cur $abs_tgt)
                                               (progn (p-line 628)
@@ -2750,7 +2745,7 @@
                                               (p-if (p-> $cur $abs_tgt)
                                                 (progn (p-line 629)
                                                   (p-setf (p-cast-$ $result_ref :strict-lv)
-                                                    (p-substr (p-cast-$ $result_ref :strict-lv)
+                                                    (p-substr (p-cast-$ $result_ref :strict)
                                                       0
                                                       $abs_tgt)))))
                                             (p-line 630)
@@ -3202,7 +3197,7 @@
             (p-if (p->= (p-cast-$ $si_ref :strict) $slen) (p-return 0))
             (p-line 783)
             (p-let (($b0 :box (make-p-box nil)))
-              (p-my-= $b0 (p-ord (p-substr $s (p-cast-$ $si_ref :strict-lv) 1)))
+              (p-my-= $b0 (p-ord (p-substr $s (p-cast-$ $si_ref :strict) 1)))
               (p-line 784)
               (p-let (($nb :box (make-p-box nil)) ($code :box (make-p-box nil)))
                 (p-line 785)
@@ -3247,8 +3242,8 @@
         (($ch :box (make-p-box nil))
           ($nrep :box (make-p-box nil))
           ($all :box (make-p-box nil))
-          ($s :box (make-p-box nil))
-          ($si_ref :box (make-p-box nil))
+          ($s :box (make-p-box nil) :captured t)
+          ($si_ref :box (make-p-box nil) :captured t)
           ($push_val :box (make-p-box nil))
           ($checksum_p :box (make-p-box nil)))
         (p-scalar-ctx (p-list-= (vector $ch $nrep $all $s $si_ref $push_val $checksum_p) @_))
@@ -3272,7 +3267,7 @@
                         (p-let (($raw :box (make-p-box nil)))
                           (p-my-= $raw
                             (p-if (p-< (p-cast-$ $si_ref :strict) $slen)
-                              (p-substr $s (p-cast-$ $si_ref :strict-lv) $n)
+                              (p-substr $s (p-cast-$ $si_ref :strict) $n)
                               ""))
                           (p-line 804)
                           (p-incf (p-cast-$ $si_ref :strict-lv) $n)
@@ -3509,7 +3504,7 @@
                                   (p-let
                                     (($lc :num
                                         (%pcl-to-number-strict
-                                          (p-ord (p-substr $s (p-cast-$ $si_ref :strict-lv) 1))
+                                          (p-ord (p-substr $s (p-cast-$ $si_ref :strict) 1))
                                           "$lc")))
                                     (p-line 864)
                                     (p-let
@@ -3596,8 +3591,7 @@
                                         (p-line 875)
                                         (p-if
                                           (p-&& (p-< (p-cast-$ $si_ref :strict) $slen)
-                                            (p-str-eq
-                                              (p-substr $s (p-cast-$ $si_ref :strict-lv) 1)
+                                            (p-str-eq (p-substr $s (p-cast-$ $si_ref :strict) 1)
                                               (p-esc "\\n")))
                                           (p-post++ (p-cast-$ $si_ref :strict-lv)))))))
                                 (p-line 877)
@@ -3910,7 +3904,7 @@
                                                           (%pcl-to-number-strict
                                                             (p-index $s
                                                               (p-esc "\\u0000")
-                                                              (p-cast-$ $si_ref :strict-lv))
+                                                              (p-cast-$ $si_ref :strict))
                                                             "$end")))
                                                       (p-line 960)
                                                       (p-if (p-< $end 0)
@@ -3922,7 +3916,7 @@
                                                       (p-let (($raw :box (make-p-box nil)))
                                                         (p-my-= $raw
                                                           (p-substr $s
-                                                            (p-cast-$ $si_ref :strict-lv)
+                                                            (p-cast-$ $si_ref :strict)
                                                             (p-- $end
                                                               (p-cast-$ $si_ref :strict))))
                                                         (p-line 962)
@@ -3951,7 +3945,7 @@
                                                               (p-< (p-cast-$ $si_ref :strict)
                                                                 $slen)
                                                               (p-substr $s
-                                                                (p-cast-$ $si_ref :strict-lv)
+                                                                (p-cast-$ $si_ref :strict)
                                                                 $n)
                                                               ""))
                                                           (p-line 968)
@@ -4134,7 +4128,7 @@
                                                                               (p-substr $s
                                                                                 (p-cast-$
                                                                                   $si_ref
-                                                                                  :strict-lv)
+                                                                                  :strict)
                                                                                 $slash_n)
                                                                               ""))
                                                                           (p-line 1005)

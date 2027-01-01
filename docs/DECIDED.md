@@ -17,7 +17,7 @@ not-supported.md → only then probe.*
 ## s557q (2027-01-01, Opus 5.6 agent) -- a parenthesised scalar as a nested ternary's arm (#9100); generation v2-26260
 - **#9100: a ternary arm / short-circuit operand's `(vector ...)` never holds a list temp**: "one scalar" read from the node AND from the element's lowered form (`_form_hands_on_list_temp`); a lone such ternary loses the vector around it, several are flattened (ir-spec, normative; beside #6680).
 
-## s557e (2027-01-01, Opus 5.6 agent) -- the bind rule: #8871 #8872 #8772 #5120 #8982; generation v2-26150
+## s557e (2027-01-01, Opus 5.6 agent) -- the bind rule: #8871 #8872 #8772 #5120 #8982; generation v2-26225
 
 - **A raw slot the region DEREFERENCES never holds a bare undef**: where undef enters it (a parameter's bind, a copy-back, a declaration or store, the element a read-only `foreach` binds) it becomes a fresh box holding undef, so every dereference vivifies and no accessor stores back; `%p-viv-slot` and its six compiler macros (#8690) are gone -> ir-spec 3.2c "THE BIND RULE".
 - **Is the box ever seen as a value? No** (234 uses x three ways in): it is the box `f($undef)` has always bound.
