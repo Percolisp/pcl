@@ -2,6 +2,12 @@
 
 Append new entries at the top. One section per session.
 
+## Session s557b (Opus 5.6 agent, 2027-01-01) -- which scalar is raw: a design study (#8980); no code changed
+
+`docs/raw-slot-verdict-design-s557.md`.  The 37 tasks of `raw-slot-verdict` ask seven questions.  Six have a second answerer; one has none: may this raw slot hold undef where perl vivifies.  A scratch build answers it at the bind (an undefined argument of a dereferenced raw parameter gets a fresh box): 99 wrong cells of 216 became 10, the 10 a boxed slot has too, and no sub lost its raw parameters.
+Found on the way: the table of #8871 ran its statements in anonymous subs, whose parameters are always boxed, so it never tested a raw slot; #8873 dies with a boxed parameter too; #2573, #3060 and #3943 no longer reproduce; #8772's cause is one missing pin in the lowering of `while` / `until`.
+Ratio on a loaded box: a small sub with boxed parameters costs 1.2 to 4.7 times the raw one.  New, both silent and rare: #8981, #8982.
+
 ## Session s557c (Opus 5.6 agent, 2027-01-01) -- design: one function from an lvalue to a place (#7072); no fix
 
 `docs/place-lowering-design-s557.md`: 62 places decide what kind of lvalue a form is (40 compile time, 22 run time) and 52 of them let a shape they do not know

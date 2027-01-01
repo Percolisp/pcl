@@ -11,6 +11,10 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s557b (2027-01-01, Opus 5.6 agent) -- raw slots, a design study (#8980)
+
+- **#8772 is ORDINARY** (ruled by the reviewing session: a chunk loop is everyday code): a condition `my` of `while` / `until` with an arithmetic value, changed by a statement of its own in the body, dies; behind a modifier (`$left = $max if ...`) it is right -> `docs/raw-slot-verdict-design-s557.md` 2.
+
 ## s557c (2027-01-01, Opus agent) -- DESIGN, not built: one function from an lvalue to a place (#7072)
 - **PLACE-LOWERING** (keywords: lvalue, alias, `lvalue_context`, `p-setf`, `%p-aliasing-slice-form`): the asker list, the kind x need matrix, the order of the six steps and the guard -> `docs/place-lowering-design-s557.md`; until step 1 lands a new wrapper or consumer is still taught to each asker of its section 1.
 - **A MISSING element handed on as an alias** (probed): a list, `x` and a ternary create it on the write; `||` `&&` `//`, `do { }` and a list slice hand on a read-only undef and the write dies -> the same, 4a.
