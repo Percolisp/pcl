@@ -2370,6 +2370,11 @@ the whitespace, so the text stays round-trip.  **PCL**: `Pl::Parser::_fix_spaced
 merges Cast + Word on the tree and re-parses (Word names only).  Registry §39,
 checker `cast-then-word`; task #3744.
 
+**The CALL sigil** (s557n, #6601; not on the branch): `\& name`, `defined & name`, `& name(1)` are `&name` to perl
+(toke.c `yyl_ampersand` scans the name after the blank).  **PPI** 1.291 and the branch: `Operator[&] Word[name]`.
+**Expected**: one `Symbol[& name]`.  **PCL**: `Pl::Parser::_canonical_spaced_symbols` makes the Symbol where perl
+expects a term; a `&` behind a value stays the operator.
+
 ---
 
 ## 40. A FORMAT body is tokenized as CODE  [CONFIRMED 1.291 and PCL's branch a2fa26a0]

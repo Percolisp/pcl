@@ -21,7 +21,7 @@
 #
 use strict;
 use warnings;
-use Test::More tests => 735;
+use Test::More tests => 738;
 use PPI;
 
 # Significant tokens of a snippet, as "Class=content" strings.
@@ -1606,7 +1606,9 @@ is_deeply( [ stmts("use feature 'try';\ntry { a() } catch (\$e) { b() }\nd();\n"
 # §39 -- whitespace may stand between a sigil and its name (toke.c
 # scan_ident skips it): `my $ bits = 5; print $bits` prints 5.
 {
-    for my $r ( [ 'my $ bits = 5;', 'Symbol=$ bits' ], [ '$ x = 1;', 'Symbol=$ x' ] ) {
+    for my $r ( [ 'my $ bits = 5;', 'Symbol=$ bits' ], [ '$ x = 1;', 'Symbol=$ x' ],
+                [ 'my $r = \& id;', 'Symbol=& id' ], [ '& id(1);', 'Symbol=& id' ],
+                [ 'return & id;', 'Symbol=& id' ] ) {
         my ( $code, $want ) = @$r;
         my @t = map { short_class($_) } toks($code);
         ok( grep( $_ eq $want, @t ), "$code: the sigil and its name are one Symbol" ) or diag "got: @t";
