@@ -14472,8 +14472,11 @@ sub _lower_foreach_stmt {
   my $list_form;
   unless (defined $to_form) {
     # Each item as the place it is (ExprToCL::foreach_list_form).
-    $list_form = $self->_lower_expr(\@list_parts, $stmt, 1, undef, as_items =>
-                   { written => sub { Pl::PExpr::TokenUtils::nodes_write_var([$block], $var ? $name : '$_') } });
+    my $written = sub {
+      return Pl::PExpr::TokenUtils::nodes_write_var([$block], $var ? $name : '$_')
+          || !$loop_my && Pl::PExpr::TokenUtils::nodes_call_code([$block]);
+    };
+    $list_form = $self->_lower_expr(\@list_parts, $stmt, 1, undef, as_items => { written => $written });
   }
   # The loop variable is scoped to the BODY only: register it, lower the
   # body (and a continue block, which sees the loop var), then restore

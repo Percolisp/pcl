@@ -154,7 +154,7 @@ sub _walk {
 sub _rewrite_sort {
   my ($f, $mode) = @_;
   return undef if $mode == SCALAR;
-  my ($cl_mode, $first_arg) = _comparator_mode($f);
+  my ($cl_mode, $first_arg) = comparator_mode($f);
   return undef unless defined $cl_mode;
   my @args = @$f[$first_arg .. $#$f];
   return undef unless $mode == COPYING || _all_fresh(\@args);
@@ -163,7 +163,7 @@ sub _rewrite_sort {
 
 # (MODE, index of the first list argument) for a p-sort form whose comparator
 # is one of the five licensed shapes; the empty list otherwise.
-sub _comparator_mode {
+sub comparator_mode {
   my ($f) = @_;
   my $cmp = $f->[1];
   return (':default', 1) if !ref $cmp || ref $cmp ne 'ARRAY';

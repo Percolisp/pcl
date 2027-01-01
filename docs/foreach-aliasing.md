@@ -42,11 +42,11 @@ on the left of `=`".  Persistent containers alias; transient computed values do 
 | `$a[i]` (array element) | codegen `p-aref` → **`p-aref-box`** | `foreach-aliasing-01.t` |
 | `substr/pos/vec(...)`, or paren-less (`substr $s, 0, 1`, #4308) | codegen → **`p-…-lvalue-cell`** (magic cell) | `lvalue-ref-01.t` |
 
-The element + magic-lvalue rewrites are gated by an **AST-level check** in
-`Pl/Parser.pm` `_foreach_alias_rewrite` (sole list element is a Symbol+Subscript,
-or a substr/pos/vec Word+List or its paren-less call, `_magic_lvalue_call_head`), then a single rewrite of the generated call head to
-its box-returning form.  A two-part match guards against multi-element lists like
-`for ($a[0], $a[1])`.
+Since s557s (#7072 step 2) every item of the list is rendered by
+`ExprToCL::foreach_list_form` from the place record (`Pl::Place::of`, `%PLACE_FORM`,
+need `item`): `docs/ir-spec.md` "The items of an aliasing list" has the whole table,
+with `||`, `do { }`, `x`, list slices, `sort` and `reverse`.  The text and token
+rewrites this page used to describe are gone.
 
 ## Correctly NOT aliased (Perl agrees — pinned by tests)
 
@@ -88,8 +88,7 @@ list position keeps copying.  Concretely, one of:
 
 1. A foreach-list-specific lvalue generation mode for slices/`values` that emits a
    box-returning slice (`p-aslice-box` / `p-hslice-box` / `p-hash-values-box`),
-   parallel to the `p-aref-box` / `p-gethash-box` element forms — gated by the same
-   `_foreach_alias_rewrite` AST check, just for the multi-element slice/`values`
+   parallel to the `p-aref-box` / `p-gethash-box` element forms, just for the multi-element slice/`values`
    shapes.  Lowest blast radius; preferred.
 2. A `*p-foreach-alias*`-style dynamic flag read by the flattener — rejected: it
    couples the shared flattener to loop context and is easy to leak into nested

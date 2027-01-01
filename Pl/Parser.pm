@@ -4167,6 +4167,7 @@ sub _wrap_statement_modifier {
                       [@$expr_parts, @cond_parts],
                       $self->environment->dyn_exit_subs))
               ? ' :dyn t' : '';
+  my $writes = $modifier =~ /^for/ && Pl::PExpr::TokenUtils::nodes_write_var($expr_parts, '$_');
 
   # Generate appropriate control structure
   # Note: 'for' and 'foreach' modifiers use p-foreach (iterate over list),
@@ -4175,7 +4176,7 @@ sub _wrap_statement_modifier {
   if ($modifier eq 'for' || $modifier eq 'foreach') {
     $cl_modifier = 'foreach';
     # The list must be in LIST_CTX (= 1) so split() returns elements not count
-    my $cond_cl = $self->_foreach_list_text(\@cond_parts, $stmt);
+    my $cond_cl = $self->_foreach_list_text(\@cond_parts, $stmt, $writes);
     return "(p-foreach (\$_ $cond_cl)$dyn_arg $expr_cl)";
   }
 
@@ -6764,10 +6765,11 @@ sub _foreach_list_unwrap {
 }
 
 # The foreach LIST as text: each item as the place it is (the ONE reading,
-# ExprToCL::foreach_list_form; Parser2's block foreach asks it too).
+# ExprToCL::foreach_list_form; Parser2's block foreach asks it too).  WRITES: the
+# body writes the loop variable.
 sub _foreach_list_text {
-  my ($self, $parts, $stmt) = @_;
-  my $form = $self->_parse_expression_form($parts, $stmt, 1, as_items => { written => sub { 0 } });
+  my ($self, $parts, $stmt, $writes) = @_;
+  my $form = $self->_parse_expression_form($parts, $stmt, 1, as_items => { written => sub { $writes } });
   return Pl::CLForm::to_flat($form) =~ s/^[ \t]+//r;
 }
 
@@ -6901,7 +6903,7 @@ sub _process_foreach_loop {
   }
 
   my $list_cl = @list_parts
-    ? $self->_foreach_list_text(\@list_parts, $stmt)
+    ? $self->_foreach_list_text(\@list_parts, $stmt, 1)
     : "(list)";
 
   # Convert (progn ...) to (vector ...) for foreach list context

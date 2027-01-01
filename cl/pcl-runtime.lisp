@@ -7976,7 +7976,7 @@
 ;;; the first run and the second, and a string eval, `do FILE' and `pcl -e'
 ;;; were wrong on every run.  A MACRO is expanded by both, so a name whose
 ;;; rewrite changes the ANSWER is one: it asks its compiler macro and calls the
-;;; function.  Four names: p-undef p-grep p-map p-refgen-list.  A compiler
+;;; function.  Two names: p-undef p-map.  A compiler
 ;;; macro that only saves time (p-length, p-join, ...) needs none; the list, one
 ;;; reason each, is Pl/t/compiler-macro-class-01.t, which fails on a new name.
 (defmacro %p-define-rewritten-call (name args function doc)
@@ -12802,152 +12802,6 @@ per element."
       (cons (if (eq (car form) 'p-aslice) '%p-aslice-copy '%p-hslice-copy)
             (cdr form))))
 
-  (defun %p-list-slice-base-form-p (c)
-    "True when C, the container form of a `p-aref-deref', is a LIST -- the
-     emitted base of a list slice `(LIST)[I]': a literal `(vector ...)', a
-     call's `(p-list-ctx ...)', or an ARRAY symbol (`(@a)[I]' unwraps to
-     @a).  A deref `$r->[I]' has a scalar or a value form there, never one
-     of these (#4682)."
-    (or (and (consp c) (member (car c) '(vector p-list-ctx)))
-        (and (symbolp c) (plusp (length (symbol-name c)))
-             (char= (char (symbol-name c) 0) #\@))))
-
-  (defun %p-aliasing-slice-form (form)
-    "FORM rewritten to the VIVIFYING slice read when it IS an rvalue slice, and
-     NIL otherwise (task #1010) — the twin of %p-copying-slice-form above, and
-     the other half of one rule.
-
-     perl creates a slice's missing element AT THE MOMENT AN ALIAS TO IT IS
-     TAKEN: `sub f {} my %h=(a=>1); f(@h{'a','zz'}); exists $h{zz}` is 1, and
-     so are the foreach, the map/grep block and the `\\(…)` spellings, while a
-     consumer that merely COPIES the values (a list assignment, join, sort,
-     push, an interpolation, scalar context) creates nothing — every shape
-     probed against perl 5.40.3, scratch/s473b/probe/m1010b.pl.  Only the
-     CONSUMER knows which it is, exactly as in #1205, so the rewrite is made
-     where the consumer is visible: p-foreach / p-foreach-raw (macros), the
-     p-map / p-grep / p-refgen-list compiler macros, and the emitter's
-     `p-viv-slice' marker on a slice in a USER SUB's argument list — the one
-     site with no runtime form to look at.  A consumer this rule misses keeps
-     the aliasing read it has today, i.e. the status quo, never a wrong value.
-
-     An ELEMENT is a one-slot slice (task #4086, ir-spec §3.2d): `$a[0]`,
-     `$h{k}`, `$r->[0]`, `$r->{k}` in the same consumer is the alias to that
-     slot, taken by the box accessor the slice readers themselves call
-     (p-aref-box / p-gethash-box, and the -deref twins), so `for ($_[0],
-     \"lit\") { s/x/z/ }` writes the caller's argument as `for (@_[0], …)`
-     already did.
-
-     A LIST SLICE `(LIST)[I]' is the selected elements THEMSELVES (perl's
-     pp_lslice hands on the list's own SVs, #4682): `for ((@a, $x)[3])' and
-     `w((@a)[1])' reach $x / $a[1].  Its emitted shape is the deref head over
-     a LIST container -- a `(vector ...)', a `(p-list-ctx ...)' or the bare
-     `@a' of the one-array list -- and it becomes %p-lslice-aliases, never
-     the eager element box (which grew @a for `for ((@a)[8])')."
-    (cond
-      ((and (consp form) (member (car form) '(p-aslice p-hslice)))
-       (cons (if (eq (car form) 'p-aslice) '%p-aslice-viv '%p-hslice-viv)
-             (cdr form)))
-      ((and (consp form) (= (length form) 3) (eq (car form) 'p-aref-deref)
-            (%p-list-slice-base-form-p (second form)))
-       (cons '%p-lslice-aliases (cdr form)))
-      ;; the one-index list slice's LIST-context spelling (#3100) is the same
-      ;; slice: a scalar IDX is a one-index slice to %p-lslice-aliases too
-      ((and (consp form) (eq (car form) 'p-lslice-1) (<= 3 (length form) 4))
-       (list '%p-lslice-aliases (second form) (third form)))
-      ((%p-element-read-form-p form)
-       (list 'vector (cons (%p-elem-box-head (car form)) (cdr form))))
-      ;; an ASSIGNMENT to an element is that element: `for ($h{a} = 1) { $_++ }'
-      ((%p-assigned-element-form form)
-       (list 'vector (%p-assigned-element-form form)))
-      ;; a TERNARY is the item its chosen arm is (#8141): `map { $_++ } $c ?
-      ;; $h{k} : $h{j}'; the other arm is neither evaluated nor vivified
-      ((and (consp form) (eq (car form) 'p-if) (= (length form) 4))
-       (let ((arms (%p-aliasing-slice-args (cddr form))))
-         (and arms (list* 'p-if (cadr form) arms))))
-      ;; A MAGIC-LVALUE CALL -- substr (at most three arguments), pos, vec --
-      ;; is its write-through CELL over its target's PLACE, as the emitter
-      ;; gives a sole one or one of several single values: `for ($x,
-      ;; substr($v,1), @b)' and the paren-less `substr $y, 1' reach $v / $y
-      ;; through the flattened list too (#4684).
-      ((and (consp form) (member (car form) '(p-substr p-substr-bytes p-pos p-vec)))
-       (%p-magic-lvalue-alias-form form))
-      ;; `scalar(E)' of a scalar PLACE is E itself (perl's scalar() returns
-      ;; the operand's SV, #4685): `for (scalar($x))' / `map { } scalar($m)'
-      ;; alias $x / $m, the element or the deref, as one slot.
-      ((and (consp form) (eq (car form) 'p-scalar) (= (length form) 2))
-       (%p-scalar-alias-form (second form)))
-      (t nil)))
-
-  (defun %p-element-read-form-p (form)
-    "True when FORM is an ELEMENT read: an element head over a variable, an
-     element chain or -- a deref head -- the reference some EXPRESSION answers
-     (`$o->m->{k}', `shift->[0]', `${ f() }{k}', #8200: the slot is as much a
-     place there as under `$r->{k}', and the box readers are functions, so the
-     container still runs once).  A deref read may carry its strict-refs
-     marker as a fourth item.  Never a LIST SLICE `(lstat $p)[2,4]', which is
-     emitted with the p-aref-deref head too: over a list container
-     (%p-list-slice-base-form-p), with a list index, or over a list operator's
-     own form (%p-deref-of-value-p tells it from a reference)."
-    (and (consp form) (<= 3 (length form) 4)
-         (member (car form) '(p-aref p-gethash p-aref-deref p-gethash-deref))
-         (or (= (length form) 3)
-             (and (keywordp (fourth form))
-                  (member (car form) '(p-aref-deref p-gethash-deref))))
-         (let ((c (second form)) (i (third form)))
-           (and (or (symbolp c)
-                    (and (consp c)
-                         (member (car c) '(p-aref p-gethash p-aref-deref
-                                           p-gethash-deref p-viv-container
-                                           p-viv-array-container)))
-                    (%p-deref-of-value-p (car form) c i))
-                (not (and (consp i)
-                          (member (car i) '(vector p-.. p-... p-flatten-args
-                                            list))))))))
-
-  (defun %p-deref-of-value-p (head c i)
-    "True when the deref read HEAD of the container form C at I takes an
-     element of the REFERENCE C answers.  A hash element always does: perl has
-     no list slice with braces.  An ARRAY element does when C is in scalar
-     context by its form, or when I is one scalar by its form (a one-index
-     list slice is `p-lslice-1', another head); anything else may be a list
-     slice over a list operator, `(split ...)[@i]', and keeps the plain read."
-    (and (consp c)
-         (case head
-           (p-gethash-deref t)
-           (p-aref-deref
-            (and (not (%p-list-slice-base-form-p c))
-                 (or (member (car c) '(p-scalar-ctx p-shift p-pop p-cast-$ p-if
-                                       p-|| p-// p-&&))
-                     (and (eq (car c) 'p-insensitive-call) (null (second c)))
-                     (numberp i)
-                     (and i (symbolp i) (char= (char (symbol-name i) 0) #\$)))
-                 t))
-           (t nil))))
-
-  (defun %p-scalar-alias-form (x)
-    "X, the operand of a `p-scalar' read in an aliasing consumer, as the
-     one-slot `(vector PLACE)' alias when X is a scalar place -- a `$'
-     variable, a scalar deref, another `p-scalar' of one, or an ELEMENT, which
-     is perl's LAZY element here as in an argument slot (`for (scalar($h{zz}))'
-     creates nothing, a write through it does: the `-argbox' readers) -- or
-     NIL (an aggregate's count, a call's last value: a fresh value)."
-    (cond
-      ((and (symbolp x) x (plusp (length (symbol-name x)))
-            (char= (char (symbol-name x) 0) #\$))
-       (list 'vector x))
-      ((and (consp x) (eq (car x) 'p-cast-$))
-       (list 'vector (cons 'p-cast-$-box (cdr x))))
-      ((and (consp x) (eq (car x) 'p-scalar) (= (length x) 2))
-       (%p-scalar-alias-form (second x)))
-      ((%p-element-read-form-p x)
-       (list 'vector (cons (ecase (car x)
-                             (p-aref 'p-aref-argbox)
-                             (p-gethash 'p-gethash-argbox)
-                             (p-aref-deref 'p-aref-deref-argbox)
-                             (p-gethash-deref 'p-gethash-deref-argbox))
-                           (cdr x))))
-      (t nil)))
-
   (defun %p-elem-box-head (head)
     "The eager-lvalue (`-box') accessor of the element read HEAD."
     (ecase head
@@ -12956,83 +12810,31 @@ per element."
       (p-aref-deref 'p-aref-deref-box)
       (p-gethash-deref 'p-gethash-deref-box)))
 
-  (defun %p-alias-place-form (tgt)
-    "TGT, the target form of a magic-lvalue call, as a PLACE the cell can
-     write through -- a variable as itself, an element as its `-box' read, a
-     scalar deref as p-cast-$-box -- or NIL when it is none of these (then
-     the call keeps its value read, the status quo)."
-    (cond
-      ((and tgt (symbolp tgt)) tgt)
-      ((and (consp tgt)
-            (member (car tgt) '(p-aref p-gethash p-aref-deref p-gethash-deref)))
-       (cons (%p-elem-box-head (car tgt)) (cdr tgt)))
-      ((and (consp tgt) (eq (car tgt) 'p-cast-$))
-       (cons 'p-cast-$-box (cdr tgt)))
-      (t nil)))
-
-  (defun %p-magic-lvalue-alias-form (form)
-    "FORM, a `p-substr' / `p-pos' / `p-vec' call, as its `-lvalue-cell' over
-     its target's place, or NIL: a 4-argument substr is a VALUE (the replaced
-     text), and a target that is no place keeps the read (#4684)."
-    (let ((place (%p-alias-place-form (second form))))
-      (and place
-           (not (and (member (car form) '(p-substr p-substr-bytes))
-                     (> (length form) 4)))
-           (list* (ecase (car form)
-                    (p-substr 'p-substr-lvalue-cell)
-                    (p-substr-bytes 'p-substr-bytes-lvalue-cell)
-                    (p-pos 'p-pos-lvalue-cell)
-                    (p-vec 'p-vec-lvalue-cell))
-                  place (cddr form)))))
-
   (defun %p-marked-slice-form (form)
-    "FORM with the SLICE that the emitter's `p-viv-slice' marker names
-     rewritten to its vivifying read, or NIL when there is none.  The marker is
-     placed on the ARGUMENT, and the emitter may have wrapped the slice in a
-     value form before it: a `($)' prototype imposes scalar context, so
-     `opt @r[0,1]' arrives as `(p-list-scalar (p-aslice @r 0 1))'.  perl
-     vivifies there too, and vivifies EVERY key of the slice, not just the one
-     the scalar read keeps — `sub sc ($) {} my %h; sc(@h{\"zz\",\"yy\"})' creates
-     both (probed 5.40.3).  The wrappers descended into are a CLOSED, named
-     set; any other head keeps today's read (a miss is the status quo)."
-    (or (%p-aliasing-slice-form form)
-        (and (consp form) (null (cddr form))
-             (member (car form) '(p-list-scalar p-list-ctx p-scalar-ctx
-                                  p-void-ctx p-caller-ctx))
-             (let ((inner (%p-marked-slice-form (cadr form))))
-               (and inner (list (car form) inner))))))
+    "The vivifying read of the SLICE that the emitter's `p-viv-slice' marker
+     names (task #1010).  perl creates a slice's missing element AT THE MOMENT
+     AN ALIAS TO IT IS TAKEN: `sub f {} my %h=(a=>1); f(@h{'a','zz'}); exists
+     $h{zz}' is 1, and so are the foreach, the map / grep list and `\\(...)',
+     while a consumer that COPIES the values creates nothing.
 
-  (defun %p-aliasing-slice-list-form (form)
-    "FORM — a foreach's LIST, or an ITEM of a list -- with every SLICE and
-     ELEMENT in it rewritten to its vivifying read, or NIL when there is none.
-     THREE shapes, because the emitter builds a one-item list as the item
-     itself and a longer one as `(p-flatten-args (list …))' -- without the
-     second, `for (@h{x}, @g{y})' vivified neither, which is a rule that
-     answers differently for the same program written two ways -- and a
-     ternary's arm of single scalars as `(vector …)'.  An item that is itself
-     a PARENTHESISED list is the second shape again, at any depth: `map {...}
-     ($h{a}, $x)', `for ($x, ($h{a}, $y))' (#8143)."
-    (or (%p-aliasing-slice-form form)
-        (and (consp form) (eq (car form) 'p-flatten-args) (null (cddr form))
-             (consp (cadr form)) (eq (car (cadr form)) 'list)
-             (let ((new (%p-aliasing-slice-args (cdr (cadr form)))))
-               (and new (list 'p-flatten-args (cons 'list new)))))
-        (and (consp form) (eq (car form) 'vector)
-             (let ((new (%p-aliasing-slice-args (cdr form))))
-               (and new (list 'p-flatten-args (cons 'list new)))))))
+     A LIST SLICE `(LIST)[I]' is the selected elements THEMSELVES (perl's
+     pp_lslice hands on the list's own SVs, #4682): %p-lslice-aliases.  Its
+     form is the deref head over the list, or the one-index list slice's
+     LIST-context spelling p-lslice-1 (#3100).
 
-  (defun %p-aliasing-slice-args (items)
-    "ITEMS, each rewritten by %p-aliasing-slice-list-form, or NIL when none of
-     them changes — the shared body of the p-map / p-grep compiler macros and
-     of that function."
-    (let ((any nil)
-          (new nil))
-      (setf new (mapcar (lambda (i)
-                          (let ((v (%p-aliasing-slice-list-form i)))
-                            (cond (v (setf any t) v)
-                                  (t i))))
-                        items))
-      (and any new)))
+     The emitter may have put a value form around the slice: a `($)' prototype
+     imposes scalar context, so `opt @r[0,1]' arrives as `(p-list-scalar
+     (p-aslice @r 0 1))', and perl vivifies EVERY key there too.  Anything else
+     under the marker is a compiler error (rule 12)."
+    (let ((head (and (consp form) (car form))))
+      (case head
+        (p-aslice (cons '%p-aslice-viv (cdr form)))
+        (p-hslice (cons '%p-hslice-viv (cdr form)))
+        ((p-aref-deref p-lslice-1)
+         (list '%p-lslice-aliases (second form) (third form)))
+        ((p-list-scalar p-list-ctx p-scalar-ctx p-void-ctx p-caller-ctx p-scalar)
+         (list head (%p-marked-slice-form (second form))))
+        (t (error "p-viv-slice: ~S is no slice" head)))))
 
   ;; A SLICE THAT IS A MAP BLOCK'S VALUE IS READ AS VALUES (task #2515 (ii),
   ;; s501q).  p-map COPIES every value its block returns (%p-map-copy-scalar,
@@ -14834,24 +14636,20 @@ per element."
   (expand-autoviv-for-array form))
 
 ;;; ── THE ALIASING-SLICE MARKER (task #1010) ────────────────────────────────
-;;; The consumer decides whether a slice's missing slots are created (see
-;;; %p-aliasing-slice-form), and four of the five consumers are macros the
-;;; runtime owns.  The fifth is a USER SUB CALL: `f(@h{'a','zz'})` lowers to a
-;;; plain CL call `(pl-f (p-hslice %h "a" "zz"))`, and a function cannot see
-;;; its argument's FORM — so the EMITTER marks it, exactly as it marks a
+;;; The consumer decides whether a slice's missing slots are created, and the
+;;; EMITTER knows the consumer: a user sub's argument, an item of a foreach,
+;;; map or grep list, `\(...)'.  It marks the slice there, exactly as it marks a
 ;;; dereferenced container (#1241):
 ;;;
 ;;;     f(@h{'a','zz'})  ->  (pl-f (p-viv-slice (p-hslice %h "a" "zz")))
 ;;;
-;;; The marker expands at COMPILE time through the one rewrite rule, so it
-;;; costs nothing at run time, and it is the identity on anything that is not
-;;; a slice.  A translator reads it as: "the elements of this slice are about
-;;; to be ALIASED; create the ones that are missing."  docs/ir-spec.md §3.2d.
+;;; The marker expands at COMPILE time, so it costs nothing at run time.  A
+;;; translator reads it as: "the elements of this slice are about to be
+;;; ALIASED; create the ones that are missing."  docs/ir-spec.md §3.2d.
 (defmacro p-viv-slice (form)
   "FORM (a SLICE) is consumed by something that ALIASES its elements — perl's
-   lvalue-context slice, which creates a missing key/index.  Identity on any
-   other form."
-  (or (%p-marked-slice-form form) form))
+   lvalue-context slice, which creates a missing key/index."
+  (%p-marked-slice-form form))
 
 ;;; ── VIVIFYING A CHAIN ROOT THAT MAY BE A RAW SLOT (task #1241) ─────────────
 ;;; `expand-autoviv` turns a deref-rooted chain into
@@ -15152,7 +14950,7 @@ per element."
      side, the lvalue -- or NIL when FORM is anything else.  Asked where a form
      stands as a PLACE: p-setf's target (a ternary's arm, `C ? $h{a} = 1 :
      $h{b} = 2', and an element of a list assignment, `($h{a} = 1) = 2',
-     #7742) and an item of an aliasing consumer (%p-aliasing-slice-form).  The
+     #7742).  The
      compiler asks for the same box by its lvalue context where it sees the
      consumer itself (`($h{a} = 1) .= \"x\"', an argument, `\\').  The place is
      %p-elem-place-form's: container and key once, a chain vivified.  A plain
@@ -20018,7 +19816,7 @@ which is one of #1140's escape spellings (probed)."
    read-only undef (pp_lslice puts &PL_sv_undef there): a read is undef and
    grows nothing, a write is `Modification of a read-only value attempted'
    -- `w((@a)[9])' and `for ((@a, $x)[9]) { $_ = 1 }' die, never extend @a
-   or write a temporary.  Emitted only by %p-aliasing-slice-form."
+   or write a temporary.  Emitted only by p-viv-slice."
   (let* ((iv (if (and (vectorp idx) (not (stringp idx))) idx (vector idx)))
          (cells (p-aref-deref list iv))
          (src (%p-listslice-array (unbox list))))
@@ -21955,7 +21753,10 @@ carries a continue block.  Every other foreach is emitted exactly as before."
     (or (numberp f) (stringp f) (and (consp f) (eq (car f) 'p-esc))))
 
   (defun %p-ro-wrap (f)
-    (if (%p-ro-literal-p f) `(%p-ro-box ,f) f))
+    (cond ((%p-ro-literal-p f) `(%p-ro-box ,f))
+          ((and (consp f) (member (car f) '(vector p-flatten-args)))   ; (A, (B, C))
+           (%p-ro-literal-list-form f))
+          (t f)))
 
   (defun %p-ro-literal-list-form (list)
     "LIST with each literal element wrapped read-only (see the note above)."
@@ -22024,15 +21825,6 @@ drift apart the way two copies would."
   (when (and (consp list) (eq (car list) 'p-..) (= (length list) 3))
     (return-from %expand-foreach
       (%expand-foreach-range rawp var (second list) (third list) body-and-keys env)))
-  ;; A foreach ALIASES each element to the loop variable, so a SLICE in the
-  ;; list vivifies its missing slots at the moment the list is built — perl's
-  ;; own rule, and the element spelling `for ($h{zz}) {}` already had it (the
-  ;; emitter gives a single element its eager `-box' accessor).  One rewrite
-  ;; rule, five consumers: %p-aliasing-slice-form (task #1010).  Both loops
-  ;; take it: the read-only (raw) verdict is about the loop VARIABLE, and perl
-  ;; vivifies even when the body never touches it (probed, empty body).
-  (setf list (or (%p-aliasing-slice-list-form list) list))
-
   (multiple-value-bind (label continue-form body myp dynp arraysp derefp)
       (parse-loop-keys body-and-keys)
     ;; `:arrays` binds the slot AS IT STANDS, which is the read-only verdict's
@@ -34591,7 +34383,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-26650"
+(defparameter *pcl-cache-generation* "v2-26700"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")
@@ -38452,8 +38244,8 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
         (%p-grep-cells one)
         (apply #'%p-collect-list items))))
 
-(defun %p-grep-items (fn &rest items)
-  "Perl grep - fn receives item as $_ parameter.
+(defun p-grep (fn &rest items)
+  "Perl grep - fn receives item as $_ parameter, ALIASED.
    Accepts (fn @array) or (fn elem1 elem2 ...) or mixed.
    The items are walked through %p-walk-cells.  The result is preallocated at
    the input length, so the push never grows it (task #2772)."
@@ -38471,20 +38263,6 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                         (vector-push slot result))))))
       (if (simple-vector-p arr) (walk svref) (walk aref)))
     result))
-
-;;; map and grep ALIAS $_ to each element (that is why `map { $_ .= "!" } @a`
-;;; writes through), so a SLICE among their items vivifies its missing slots,
-;;; as perl does.  A COMPILER MACRO is how a function sees its arguments'
-;;; FORMS; it declines by returning the whole form, so any call it cannot read
-;;; — an `apply', a funcall through a code ref — keeps today's aliasing read.
-;;; One rewrite rule for all five consumers: %p-aliasing-slice-form (#1010).
-(define-compiler-macro p-grep (&whole form fn &rest items)
-  (let ((new (%p-aliasing-slice-args items)))
-    (if new `(p-grep ,fn ,@new) form)))
-
-(%p-define-rewritten-call p-grep (fn &rest items) %p-grep-items
-  "Perl grep: FN receives each of ITEMS, aliased, as $_ (%p-grep-items; the
-   aliasing rewrite of the items is p-grep's compiler macro).")
 
 (defun %p-map-items (fn &rest items)
   "Perl map - fn receives item as $_ parameter.
@@ -38545,21 +38323,18 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
     result))
 
 (define-compiler-macro p-map (&whole form fn &rest items)
-  ;; Three rewrites, each p-map's own consumer knowledge: a slice among the
-  ;; ITEMS is aliased by $_ and vivifies (#1010); a slice that is the BLOCK'S
-  ;; VALUE is copied and reads values (#2515 (ii), %p-map-copying-block); a
-  ;; block whose value is a literal list hands it over as a CL list to
-  ;; p-map-flat (#3122, %p-map-list-block).
-  (let* ((new (%p-aliasing-slice-args items))
-         (blk (%p-map-copying-block fn))
+  ;; Two rewrites of the BLOCK: a slice that is its VALUE is copied and reads
+  ;; values (#2515 (ii), %p-map-copying-block); a block whose value is a literal
+  ;; list hands it over as a CL list to p-map-flat (#3122, %p-map-list-block).
+  (let* ((blk (%p-map-copying-block fn))
          (lst (%p-map-list-block (or blk fn))))
-    (cond (lst `(p-map-flat ,lst ,@(or new items)))
-          ((or new blk) `(p-map ,(or blk fn) ,@(or new items)))
+    (cond (lst `(p-map-flat ,lst ,@items))
+          (blk `(p-map ,blk ,@items))
           (t form))))
 
 (%p-define-rewritten-call p-map (fn &rest items) %p-map-items
   "Perl map: FN receives each of ITEMS, aliased, as $_ (%p-map-items; the
-   rewrites of the items and the block are p-map's compiler macro).")
+   rewrites of the block are p-map's compiler macro).")
 
 ;;; A LIST BUILDER WHOSE LIST NOBODY READS BUILDS NONE (task #8114,
 ;;; docs/ir-spec.md "A discarded list is not built").  perl's pp_mapwhile keeps
@@ -38638,18 +38413,18 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
       (apply #'p-map-flat fn items)
       (%p-run-map fn items (null *wantarray*))))
 
-(defun %p-grep-void (fn &rest items)
+(defun p-grep-void (fn &rest items)
   "`grep' in VOID context: FN run over ITEMS, nothing kept."
   (%p-run-grep fn items nil))
 
-(defun %p-grep-count (fn &rest items)
+(defun p-grep-count (fn &rest items)
   "`grep' in SCALAR context: how many of ITEMS FN answers true for."
   (%p-run-grep fn items t))
 
-(defun %p-grep-tail (fn &rest items)
+(defun p-grep-tail (fn &rest items)
   "`grep' as a sub's value: %p-map-tail's rule."
   (if (eq *wantarray* t)
-      (apply #'%p-grep-items fn items)
+      (apply #'p-grep fn items)
       (%p-run-grep fn items (null *wantarray*))))
 
 (defun p-sort-void (&rest items)
@@ -38667,12 +38442,11 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   "`values' as a sub's value: p-keys-tail's rule."
   (if (eq *wantarray* t) (p-values collection) (p-keys-count collection)))
 
-;;; The heads the compiler emits are MACROS over those functions, not functions
-;;; with a compiler macro: what is rewritten is the MEANING of a call (which
-;;; element or slice $_ aliases), and SBCL's EVAL applies a top-level function
-;;; call without asking its compiler macro, so a program's first run (from text)
-;;; and its second (the fasl) would differ (#8235).  The rewrites themselves are
-;;; those of p-map and p-grep, asked for, so the rules exist once.
+;;; The p-map heads the compiler emits are MACROS over those functions: SBCL's
+;;; EVAL applies a top-level function call without asking its compiler macro, so
+;;; a program's first run (from text) and its second (the fasl) would differ
+;;; (#8235).  The rewrites themselves are those of p-map, asked for, so the rules
+;;; exist once.
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (defun %p-list-builder-call (form head function flat)
     "FORM, a call of a -void / -count / -tail head, as a call of FUNCTION whose
@@ -38697,14 +38471,8 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   "`map' whose value is discarded (%p-map-void).")
 (%p-define-list-builder-head p-map-count p-map %p-map-count
   "`map' in scalar context (%p-map-count).")
-(%p-define-list-builder-head p-grep-void p-grep %p-grep-void
-  "`grep' whose value is discarded (%p-grep-void).")
-(%p-define-list-builder-head p-grep-count p-grep %p-grep-count
-  "`grep' in scalar context (%p-grep-count).")
 (%p-define-list-builder-head p-map-tail p-map %p-map-tail
   "`map' as a sub's value (%p-map-tail)." %p-map-flat-tail)
-(%p-define-list-builder-head p-grep-tail p-grep %p-grep-tail
-  "`grep' as a sub's value (%p-grep-tail).")
 
 (defun %p-glob-code (glob)
   "The CODE slot of typeglob GLOB, unboxed, or NIL."
@@ -40251,18 +40019,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
     `(let ((,v ,src))
        (loop for ,x across ,v do (vector-push-extend ,x ,dest)))))
 
-;;; `\(@h{'a','zz'})` takes a REFERENCE to each element, which is the loudest
-;;; alias there is, so its missing slots vivify (perl, probed).  Compiler
-;;; macro for the same reason as p-map's: p-refgen-list is a function.
-(define-compiler-macro p-refgen-list (&whole form val)
-  (let ((new (%p-aliasing-slice-form val)))
-    (if new `(p-refgen-list ,new) form)))
-
-(%p-define-rewritten-call p-refgen-list (val) %p-refgen-items
-  "Perl \\(LIST): one reference per element of VAL (%p-refgen-items; the
-   aliasing rewrite of a slice is p-refgen-list's compiler macro).")
-
-(defun %p-refgen-items (val)
+(defun p-refgen-list (val)
   "Perl \\(LIST) — distribute reference generation over list elements.
    Receives the list-context value of the parenthesized expression and returns
    a fresh vector with one ref per element (spreading flatten-markers and arrays).

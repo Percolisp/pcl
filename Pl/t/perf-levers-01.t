@@ -527,7 +527,7 @@ PERL
     my $negs = () = ($one =~ /\(p-foreach \(\$x \@a\)/g);
     is($negs, 8, '#1409 NEGATIVE: all eight write/escape shapes (n1-n8) decline to the boxed foreach')
       or diag("negs=$negs");
-    like($one, qr/\(p-foreach-raw \(\$x \(p-aslice \@a 0 1\)\)/,
+    like($one, qr/\(p-foreach-raw \(\$x \(p-viv-slice \(p-aslice \@a 0 1\)\)\)/,
          '#1409 NEGATIVE: a lone SLICE is read-only but not a bare array — no run');
     like($one, qr/\(p-foreach-raw \(\$x \(p-cast-\@ \$r :strict-lv\)\)/,
          '#1409 NEGATIVE: a lone DEREF is read-only but not a bare array — no run');

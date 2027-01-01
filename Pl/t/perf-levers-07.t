@@ -110,7 +110,8 @@ unlike($cl, qr/\(p-sub pl-writer[^\n]*\n[^\n]*\n[^\n]*\n\s*\(p-args-body :copy/,
 unlike(transpile($COPY, '-args-copy'), qr/:copy/, 'PCL_OPT=-args-copy removes the :copy marker');
 
 # #2515 (ii) is a compiler macro (runtime-only): read its expansion out of the
-# loaded runtime.  The ITEM-side rewrite (#1010) is the control.
+# loaded runtime.  The ITEM side (#1010) is the control: the compiler marks the
+# slice (s557s, #7072 step 2; it was p-map's compiler macro).
 my ($lfh, $lfile) = tempfile(SUFFIX => '.lisp', UNLINK => 1);
 print $lfh <<'LISP';
 (in-package :pcl)
@@ -118,11 +119,6 @@ print $lfh <<'LISP';
   (and (search "%p-aslice-copy"
          (string-downcase (prin1-to-string (funcall (compiler-macro-function 'p-map)
                                    '(p-map (lambda ($_) (p-aslice @d $_ 1)) (p-.. 0 3)) nil))))
-       t))
-(format t "item ~a~%"
-  (and (search "%p-aslice-viv"
-         (string-downcase (prin1-to-string (funcall (compiler-macro-function 'p-map)
-                                   '(p-map (lambda ($_) $_) (p-aslice @d 0 1)) nil))))
        t))
 (format t "asciichar ~a~%" (and (fboundp '%p-ascii-case-char) (equal (%p-case-map-ascii (coerce (list #\a (code-char 233) #\B) 'string) t nil) (coerce (list #\A (code-char 233) #\B) 'string)) t))
 (format t "nottail ~a~%"
@@ -134,7 +130,7 @@ LISP
 close $lfh;
 my $mech = `sbcl @sbcl_rt --load $lfile 2>&1`;
 like($mech, qr/^blk T$/mi,  '#2515 (ii): a map block whose value is a slice reads it with %p-aslice-copy');
-like($mech, qr/^item T$/mi, 'control: a slice among the map ITEMS still vivifies (#1010)');
+like(transpile('my @d = (1); my @m = map { $_ } @d[0, 1];'), qr/\(p-map \(lambda .*\(p-viv-slice \(p-aslice \@d 0 1\)\)/s, 'control: a slice among the map ITEMS still vivifies (#1010)');
 like($mech, qr/^nottail NIL$/mi, '#2515 (ii): a slice that is not the block value is left alone');
 like($mech, qr/^asciichar T$/mi, '#2535: the bytes arm maps in one loop (%p-ascii-case-char) and keeps a high char');
 

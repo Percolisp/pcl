@@ -1,4 +1,4 @@
-;;; pcl: pipeline=v2 gen=v2-26650
+;;; pcl: pipeline=v2 gen=v2-26700
 ;;;; Copyright (c) 2025-2026 the PCL authors
 ;;;; This is free software; you can redistribute it and/or modify it under the
 ;;;; same terms as the Perl 5 programming language system itself.
@@ -1615,7 +1615,8 @@
                 (p-.
                   (p-join ""
                     (p-map (lambda ($_) (p-line 310) (p-chr (p-bit-or $_ #x80)))
-                      (p-aslice @bytes (p-.. 0 (p-- (p-array-last-index @bytes) 1)))))
+                      (p-viv-slice
+                        (p-aslice @bytes (p-.. 0 (p-- (p-array-last-index @bytes) 1))))))
                   (p-chr (p-aref @bytes -1)))))))))))
 
 (p-sub pl-_unpack_read_int

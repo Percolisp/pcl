@@ -16,6 +16,7 @@ use Pl::PExpr qw(SCALAR_CTX LIST_CTX VOID_CTX INHERIT_CTX);
 use Pl::CLForm qw(cl_sym cl_pkg);
 use Pl::CaseMods ();
 use Pl::Place ();
+use Pl::ClassicSort ();
 use Pl::InterpScan ();
 use Pl::Passes ();
 use Pl::RegexTier ();     # the regex-literal TIER fact — ir-spec §10 regex row
@@ -2775,44 +2776,43 @@ sub _is_glob_slot_node {
 #                `writes_args', the resolver that also boxes a caller's variable):
 #                an element behind a reference or an operator is its value, which
 #                costs no cell in the container
-#   item         an item of a foreach list
-#   item_below   the same below an operator that hands it on, in a loop that writes
-#   item_macro   an item of a map / grep / sort list: the read; the run time's
-#                macro finds the place in the form (%p-aliasing-slice-form)
+#   item         an item of the list a foreach, map, grep, `\(...)' or a sort by
+#                more than `$a OP $b' walks: the element itself, and a missing one
+#                is CREATED as the list is built (perl's OP_GREPSTART).  Below an
+#                operator that chose it: alias_fixed, as in an argument
+#   item_ro      the same in a foreach whose body writes no item: what creates
+#                nothing is read
 # and ONE: 1 in a `$' prototype slot, which imposes scalar CONTEXT and nothing
 # else (#2860): one scalar place stands there as it is, anything else is read
 # through p-scalar.
 our %PLACE_FORM = (
-  scalar  => { alias => \&_place_scalar, alias_fixed => { form => \&_place_scalar, gap => ['#165 a variable in a raw slot, below an operator'] } },
-  elem    => { alias => \&_place_elem_cell, alias_ro => \&_place_elem_cell_ro, alias_fixed => \&_place_elem_fixed },
+  scalar  => { alias => \&_place_scalar, item => \&_place_read,
+               alias_fixed => { form => \&_place_scalar, gap => ['#8981 an argument: a variable in a raw slot, below an operator'] } },
+  elem    => { alias => \&_place_elem_cell, alias_ro => \&_place_elem_cell_ro, alias_fixed => \&_place_elem_fixed, item => \&_place_elem_box },
   deref   => { alias => \&_place_deref, alias_ro => \&_place_read },
   slice   => { alias => \&_place_viv_slice },
   agg     => { alias => \&_place_read },       # the callee's @_ takes the cells
   glob    => { alias => \&_place_read },
   magic   => { alias => \&_place_magic_cell },
-  arylen  => { alias => \&_place_magic_cell },
-  ternary => { alias => \&_place_ternary },
-  either  => { alias => \&_place_either, alias_ro => \&_place_read },
-  list    => { alias => \&_place_list, alias_ro => \&_place_read },
+  arylen  => { alias => \&_place_magic_cell, item => { form => \&_place_read, gap => ['#1480 $#a as an item'] } },
+  ternary => { alias => \&_place_ternary, item => \&_place_item_ternary },
+  either  => { alias => \&_place_either, alias_ro => \&_place_read, item_ro => \&_place_read },
+  list    => { alias => \&_place_list, alias_ro => \&_place_read, item => \&_place_item_list },
   lslice  => { alias => \&_place_lslice, alias_ro => \&_place_viv_slice },
   rep     => { alias => { form => \&_place_rep, gap => ['#9020 an array or a hash, repeated'] }, alias_ro => \&_place_read },
   assign  => { alias => { form => \&_place_assigned, gap => ['#8421 a target that assigns', '#7850 a list assignment'] } },
   incdec  => { alias => \&_place_read },
   decl    => { alias => \&_place_read },
-  do      => { alias => { form => \&_place_do, gap => ['#1008 a variable in a raw slot', '#9020 a last statement that is compound or has a modifier'] }, alias_ro => \&_place_read },
-  call    => { alias => 'copy' },
+  do      => { alias => { form => \&_place_do, gap => ['#8981 an argument: a variable in a raw slot', '#9020 a last statement that is compound or has a modifier'] },
+               alias_ro => \&_place_read, item_ro => \&_place_read },
+  call    => { alias => 'copy', item => \&_place_item_call, item_ro => 'copy' },
   const   => { alias => 'copy' },
   value   => { alias => 'copy' },               # scalar(LIST) too, where perl hands on the last one: #9020
 );
 for my $row (values %PLACE_FORM) {
-  $row->{$_} //= $row->{alias} for qw(alias_ro alias_fixed);
-  $row->{item_macro} = { form => \&_place_as_written, gap => ['#7072 found by the run time'] };
-  $row->{$_} = $row->{item_macro} for qw(item item_below);
+  $row->{$_} //= $row->{alias} for qw(alias_ro alias_fixed item);
+  $row->{item_ro} //= $row->{item};
 }
-$PLACE_FORM{elem}{item}       = \&_place_elem_box;
-$PLACE_FORM{$_}{item_below}   = \&_place_item_cell for qw(elem lslice);
-$PLACE_FORM{magic}{item}      = \&_place_magic_cell;
-$PLACE_FORM{$_}{item_below}   = \&_place_handed_on for qw(ternary either call);
 
 sub place_form {
   my ($self, $p, $need, $one) = @_;
@@ -2876,32 +2876,39 @@ sub _place_scalar {
 
 sub _place_elem_cell { my ($self, $p) = @_; return $self->_place_under($p, 'argbox') }
 
-# The element's box itself: a foreach creates a missing element as its list is
-# built (perl's OP_GREPSTART).  The head of the READ is changed, so the container
-# chain above it stays as a read has it.
+# The element's box itself, a missing element created.  The head of the READ is
+# changed, so the container chain above it stays as a read has it.  Under
+# `scalar' perl defers the element (#4685).
 sub _place_elem_box {
   my ($self, $p) = @_;
-  my $form = $self->_place_as_written($p);
-  return $self->_one_scalar_item_p($p) ? _write_through_form($form) : $form;
+  return $self->_place_elem_cell($p) if grep { $_ eq 'scalar' } @{ $p->{via} };
+  my $form = $self->_place_read($p);
+  return _write_through_form($form) // $form;
 }
 
-sub _place_as_written { my ($self, $p) = @_; return $self->gen_node_form($p->{top}) }
+# A ternary or a list is its arms or members, each an item (#8141, #8143).
+sub _place_item_ternary { my ($self, $p, $need) = @_; return $self->_place_arms($p, $need, 0, @{ $p->{arms} }) }
 
-# ... below an operator: the lazy cell.
-sub _place_item_cell {
+sub _place_item_list {
+  my ($self, $p, $need) = @_;
+  my $form = $self->_place_arms($p, $need, 0, @{ $p->{items} });
+  return $form if _form_head($form) ne 'vector' || !grep { $self->_place_of($_)->{many} } @{ $p->{items} };
+  return ['p-flatten-args', ['list', 'list', @{$form}[1 .. $#$form]]];      # a member is a list
+}
+
+# perl's `sort' and `reverse' answer their operands themselves; a missing element
+# is no place (#8422), no slice creates one there, and an LV (substr, pos, $#a) is
+# read.  Every other call copies.
+sub _place_item_call {
   my ($self, $p) = @_;
-  my $form = $self->_place_as_written($p);
-  my $box  = grep({ $_ eq 'scalar' || $_ eq 'comma' } @{ $p->{via} }) ? undef : _write_through_form($form);
-  return $form if !$box || $box->[0] !~ /-box\z/;
-  return [$box->[0] =~ s/-box\z/-argbox/r, @{$box}[1 .. $#$box]];
-}
-
-# An operator that hands its operands on, in a foreach list whose body writes.
-sub _place_handed_on {
-  my ($self, $p, $need, $one) = @_;
-  my @ids = $p->{kind} eq 'call' ? ($p->{fn} // '') =~ /\A(?:sort|reverse)\z/ ? @{ $p->{args} } : () : @{ $p->{arms} };
-  return $self->_place_as_written($p) if !@ids || !_bare_item_p($p);
-  return $self->_place_arms($p, 'item_below', 0, @ids);
+  return $self->_place_read($p) if ($p->{fn} // '') !~ /\A(?:sort|reverse)\z/;
+  my (@on, @call);
+  for my $id (@{ $p->{args} }) {
+    if ($self->_place_of($id)->{kind} eq 'call') { push @call, $id }
+    elsif (!grep { $_->{kind} =~ /\A(?:slice|magic|arylen)\z/ } Pl::Place::handed_on($self->expr_o, $id)) { push @on, $id }
+  }
+  local $self->{_arm_need} = { %{ $self->{_arm_need} || {} }, map { $_ => ['item', 0] } @call };
+  return $self->_place_arms($p, 'alias_fixed', 0, @on);
 }
 
 sub _place_elem_cell_ro {
@@ -2998,9 +3005,8 @@ sub _place_assigned {
 # A SLICE in an argument list is in perl's lvalue context: its elements are
 # aliased into @_ and the missing ones are CREATED AT THE CALL (#1010; probed:
 # `f(@h{"a","zz"})' creates $h{zz}, `f($h{zz})' does not).  A called function
-# cannot see its argument's form, so the slice is MARKED and the runtime's one
-# rewrite rule (%p-aliasing-slice-form) expands the marker at compile time.
-# Builtins are never marked: they copy.
+# cannot see its argument's form, so the slice is MARKED (p-viv-slice).  The list
+# of a foreach / map / grep marks it too; every other builtin copies.
 sub _place_viv_slice {
   my ($self, $p) = @_;
   my $form = $self->_place_read($p);
@@ -3039,24 +3045,21 @@ sub _user_arg_form {
 sub foreach_list_form {
   my ($self, $id, $written) = @_;
   my $p = $self->_place_of($id);
+  my $need = $written->() ? 'item' : 'item_ro';
   my @item = $p->{kind} eq 'list' ? map { $self->_place_of($_) } @{ $p->{items} } : ($p);
   my $one = @item && !grep { !$self->_one_scalar_item_p($_) && !(@item > 1 && $_->{kind} eq 'magic' && !$_->{many}) } @item;
-  return ['vector', map { $self->place_form($_, 'item') } @item] if $one;
-  return $self->gen_node_form($id) if @item != 1;
-  return $self->place_form($p, $p->{kind} =~ /\A(?:ternary|either|call)\z/ && $written->() ? 'item_below' : 'item');
+  return $one ? ['vector', map { $self->place_form($_, $need) } @item] : $self->place_form($p, $need);
 }
 
-# Is the item P exactly one scalar by its shape: a `$' variable, an element or a
-# dereference that starts at a variable, a reference `\X', `[...]', `{...}'?
+# Is the item P exactly one scalar by its shape: a `$' variable, an element, a
+# dereference, a reference `\X', `[...]', `{...}'?
 sub _one_scalar_item_p {
   my ($self, $p) = @_;
-  return 0 if !_bare_item_p($p);
-  my $elem = $p->{kind} eq 'elem';
-  $p = $self->_place_of($p->{base}) while $p->{kind} eq 'elem';
+  return 0 if grep { $_ ne 'paren' } @{ $p->{via} };
   my $k = $p->{kind};
-  return 1 if $k eq 'scalar' || $k eq 'deref' && $p->{sigil} eq '$' || $elem && $k eq 'agg';
+  return 1 if $k eq 'scalar' || $k eq 'elem' || $k eq 'deref' && $p->{sigil} eq '$';
   my $n = $self->expr_o->get_a_node($p->{id});
-  return 0 if $elem || $k ne 'value' || !$self->expr_o->is_internal_node_type($n);
+  return 0 if $k ne 'value' || !$self->expr_o->is_internal_node_type($n);
   return 1 if $n->{type} eq 'arr_init' || $n->{type} eq 'hash_init';
   return 0 if $n->{type} ne 'prefix_op';
   my $kid = $self->expr_o->get_node_children($p->{id});
@@ -3066,8 +3069,9 @@ sub _one_scalar_item_p {
   return $o->{kind} eq 'deref' ? $o->{sigil} eq '$' : ref($self->expr_o->get_a_node($o->{id})) =~ /\APPI::Token::(?:Symbol|Magic)\z/;
 }
 
-# The item itself: nothing but parentheses stand around it.
-sub _bare_item_p { my ($p) = @_; return !grep { $_ ne 'paren' } @{ $p->{via} } }
+# Does `sort' alias its operands as map does?  Not with no comparator and not with
+# `$a OP $b' or `$b OP $a', which perl turns into an operator of its own.
+sub _sort_walks_items_p { my ($cmp) = @_; return !Pl::ClassicSort::comparator_mode(['p-sort', $cmp]) }
 
 # Does FORM, the argument P as NEED renders it, stand in a `$' slot as it is?
 sub _is_one_scalar {
@@ -3716,7 +3720,7 @@ sub gen_funcall_form {
                           $first_arg_node->{type} eq 'anon_sub');
     if (!$is_lambda_form) {
       my $expr_form = $self->gen_node_form($kids->[1]);
-      my @rest = map { $self->place_form($self->_place_of($kids->[$_]), 'item_macro') } 2 .. $#$kids;
+      my @rest = map { $self->place_form($self->_place_of($kids->[$_]), 'item') } 2 .. $#$kids;
       # each element's EXPR is a match scope, as the block form's body is
       # (#684; Pl::Parser2::_match_scoped's gate)
       $expr_form = ['p-match-scope', $expr_form]
@@ -4016,9 +4020,11 @@ sub gen_funcall_form {
     $self->lvalue_context(1) if $needs_lvalue;
     # `keys %{ $h{k} }' creates the hash it walks (#3720), like `%{ X } = ...'.
     local $self->{_hash_walk_operand} = $kid if $func_name =~ /^(?:CORE::)?(?:keys|values|each)\z/;
+    my $item = $i > 1 && ($cl_func eq 'p-map' || $cl_func eq 'p-grep' || $cl_func eq 'p-sort' && _sort_walks_items_p($args[0]));
+    delete local $self->{_arm_need}{$kid} if $item;       # an item here, whatever reads the answer
     my $arg = defined $dup_src ? $dup_src
             : $place           ? $self->place_form($place, $need, $impose_scalar)
-            : $i > 1 && $cl_func =~ /\Ap-(?:map|grep|sort)\z/ ? $self->place_form($self->_place_of($kid), 'item_macro')
+            : $item            ? $self->place_form($self->_place_of($kid), 'item')
             :                    $self->gen_node_form($kid);
     $self->lvalue_context($saved_lvalue);
     # A CORE builtin's `$` slot (its prototype: core_arg_context, the reading
@@ -5065,7 +5071,7 @@ sub gen_prefix_op_form {
       my $raw_ctx   = $self->expr_o->get_node_context_raw($node_id);
       my $saved_ctx = $self->expr_o->get_node_context($node_id);
       $self->expr_o->set_node_context($operand_id, LIST_CTX);
-      my $list_form = $self->gen_node_form($operand_id);
+      my $list_form = $self->place_form($self->_place_of($operand_id), 'item');
       $self->expr_o->set_node_context($operand_id, $saved_ctx);
       # \(LIST) is a list operator: in explicit scalar/void context it yields
       # a ref to the LAST element (comma-operator semantics); otherwise the
@@ -6828,7 +6834,7 @@ sub _gen_backslash_multi_term_form {
     if ($self->_is_refgen_spread_node($kid_id)) {
       my $saved = $self->expr_o->get_node_context($kid_id);
       $self->expr_o->set_node_context($kid_id, LIST_CTX);
-      my $kid_form = $self->gen_node_form($kid_id);
+      my $kid_form = $self->place_form($self->_place_of($kid_id), 'item');
       $self->expr_o->set_node_context($kid_id, $saved);
       push @parts, ['spread', ['p-refgen-list', $kid_form]];
     } else {

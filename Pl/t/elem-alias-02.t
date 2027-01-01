@@ -14,7 +14,7 @@
 #     PPI::Token::Magic, and the single-scalar test asked ref-eq 'Symbol';
 #     `for my $e ($_[0])` also escaped the callee's writes-through-@_ scan;
 #   * an element in a MIXED foreach / map / grep list (`for ($_[0], "lit")`):
-#     the runtime's ONE aliasing rewrite (%p-aliasing-slice-form) knew only
+#     the runtime's ONE aliasing rewrite (the compiler's since s557s) knew only
 #     slices; an element is now a one-slot slice taken by the same box
 #     accessor (p-aref-box / p-gethash-box / the -deref twins);
 #   * each element of a parenthesised `\(E1, E2)` (the one-element `\(ELEM)`

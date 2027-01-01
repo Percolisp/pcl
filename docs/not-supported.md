@@ -1527,8 +1527,8 @@ What still COPIES (beyond the copy-back's reach):
   `STORE` appends the record separator through `$self->_fixrecs($rec)` — under
   PCL `$lines[1] = "x"` writes the record WITHOUT its separator (the file on
   disk is corrupted, silently).
-- a raw-slot `my` variable below `||`, `&&`, `//` or `do { }` (`$c->($x || 0)`; #165
-  #1008), a list or a slice under `scalar(...)` (#9020), an array
+- a raw-slot `my` variable below `||`, `&&`, `//` or `do { }` (`$c->($x || 0)`;
+  #8981), a list or a slice under `scalar(...)` (#9020), an array
   under `x` and a `do` block whose last statement is compound or has a modifier (#9020).
 
 **Affected tests:** `perl-tests/args.t` rows touching coderef/method-dispatch

@@ -2014,7 +2014,7 @@ op/numconvert.t	1446	0	0	0	XDIFF	not-supported.md §Integers are unbounded: PCL 
 op/numify.t	32	0	21	11	XDIFF	not-supported.md section "Warnings-gated diagnostics are absent (`use warnings` is not modelled)" — ALL 11 diverging rows (21/11 vs perl 32/0) are `numifying '…' trigger a warning`, i.e. perl's `Argument "…" isn't numeric`. The VALUE each string numifies to is asserted separately and PCL passes those. Owner task #221; visible since s399 (#323).	0
 op/numify_chkflags.t	14	0	0	0	DIFF	undef-fn:main::pl-Dump; aborted-forms:1: Can't locate loadable object for module this module in @INC	0
 op/oct.t	79	0	79	0	OK		0
-op/or.t	13	1	11	3	DIFF		0
+op/or.t	13	1	13	1	OK		0
 op/ord.t	38	0	38	0	OK		0
 op/overload_integer.t	2	0	2	0	OK		0
 op/override.t	36	0	10	12	DIFF	s551r round: 9/13 -> 10/12 = s550a (MAIN-READY-141, #6148 member 2: the bareword `file` in `do file` is its own string; MR-140 9/13 -> MR-141 10/12): row 31 "no crash with CORE::GLOBAL::do stub" passes | s492c #1870: the import and CORE::GLOBAL override spellings; 6 fail rows fixed, shortfall 16 -> 14	0

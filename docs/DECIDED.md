@@ -23,6 +23,10 @@ not-supported.md → only then probe.*
 - **A history row recorded by `MAIN-READY-N:` is merge N's, also when one gate carried several merges** (#9182), unless a commit between names a number in between -> `docs/review-calendar.md`.
 - **`&NAME` right behind a value is the operator and the word** (#9140; `$x &MASK`), decided at the document (`Pl::Parser::_canonical_spaced_symbols`, `_behind_value`), not in PExpr; `print $fh &f` stays the call; behind a constant's name, `do { }` or `[...]` it stays a dropped statement (#9260) -> `docs/ppi-upstream-bugs.md` 83.
 
+## s557s (2027-01-01, Opus 5.6 agent) -- place-lowering step 2, the list of foreach / map / grep / sort (#7072); generation v2-26700
+- **WHAT IS `$_` AN ALIAS OF** (keywords: foreach list, map, grep, sort, item, `p-viv-slice`, `||`, `do`, `x`, list slice): the place its operand is, need `item` of `%PLACE_FORM`; the compiler says it, no runtime macro reads the list; a missing element is created by the list itself and is a read-only undef below an operator, `sort LIST` and `reverse` -> ir-spec 3.2d "The items of an aliasing list", guard `place-list-01.t`.
+- **a `do` block of SEVERAL statements copies its value in perl**, one of ONE statement hands the variable on (thirteen shapes probed) -> the same; the package-variable half is #9222.
+
 ## s557y (2027-01-01, Opus 5.6 agent) -- perl's fatals raised as bare Lisp errors (#1427); runtime functions only, no generation
 - **is this `error` in the runtime a perl die or a PCL bug** (keywords: uncaught, backtrace, exit 1, 255, `%p-die-error`, tidy): the rule and the census of all 177 raises -> `docs/uncaught-errors.md`; ir-spec 7.5.
 - **dereference**: `${ f() } = 5`, `$#{$hashref} = 3`, `local $aref->{k}`, `local $hashref->[0]` die as perl's (`%p-not-a-ref`, `%p-deref-undef`).

@@ -1,5 +1,6 @@
 # taken-at: 5323d9e 2026-08-15
 # s557e (2027-01-01, Opus 5.6, EDITED BY HAND): ref.t 207/8 -> 206/9 and postfixderef.t 103/18 -> 101/20 -- rows 42 43 and 65 66 passed on nothing (fail-baseline's note); TOTAL 18855 -> 18852.
+# s557s (2027-01-01, Opus 5.6, EDITED BY HAND): or.t 11/2 -> 13/0 -- rows 9 and 10 pass (#165: an operand of `||` is a foreach item itself, `pos` too); TOTAL +2.
 # s556k (2026-12-27, Opus 5.6, EDITED BY HAND): sub.t 56/2 -> 55/2 -- row 61 `ref($RT129916::{foo})` is a TODO row perl FAILS (the stash element of a package`s sub is a glob); PCL passed it while the element was a bare CODE reference (#8628): perl's `not ok # TODO` now, a row that passed on a wrong answer; it moves to the row shortfall (7 -> 8).  TOTAL 18863 -> 18862 (scratch/s556k/legs/sweep.log).
 # s556l (2026-12-27, Opus 5.6, EDITED BY HAND): pos.t 21/9 -> 23/7 -- rows 4 and 20 pass (#1457); TOTAL 18861 -> 18863.
 # s555w (2026-12-25, Opus 5.6, EDITED BY HAND; the sweep in scratch/s555w/legs/final.log): array.t 172 -> 174 (#7817 #1306, two rows that were skipped assert), split.t 188/5 -> 191/2 (#7070, rows 149-151).
@@ -581,7 +582,7 @@ negate.t	OK	47	0	47
 not.t	OK	20	0	24
 num.t	OK	56	0	56
 oct.t	OK	79	0	79
-or.t	OK	11	2	14
+or.t	OK	13	0	14
 ord.t	OK	38	0	38
 pack.t	OK	5652	73	14722
 parent.t	OK	7	2	9

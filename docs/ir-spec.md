@@ -2639,86 +2639,61 @@ that asymmetry is perl's: `for ($h{zz}){}`, `\$h{zz}` and `map {…} $h{zz}`
 vivify, while `f($h{zz})` does NOT — a sub argument that is one element is
 perl's lazy *defelem*, created only if the callee writes to it.
 
-**How the IR says it.**  Four of the five aliasing consumers are runtime
-forms that can see the slice as a FORM — `p-foreach` / `p-foreach-raw`, and
-`p-map` / `p-grep` / `p-refgen-list` (macros over a function, as `p-undef` is:
-a bare compiler macro is not asked for a top-level form that EVAL applies,
-#8235) — so PCL rewrites
-`p-aslice` / `p-hslice` there into the vivifying readers `%p-aslice-viv` /
-`%p-hslice-viv` (which ask the eager element accessors `p-aref-box` /
-`p-gethash-box`, so a slice and a single element vivify by one piece of
-code).  The fifth is a user sub or method CALL, where the argument is an
-ordinary function argument and no form is visible to the callee, so the
-emitter marks it:
+**How the IR says it (s557s, #7072 step 2).**  The COMPILER says it, in every
+aliasing consumer alike -- a user call's argument, a `foreach`, `map`, `grep`
+list, a `sort` list whose comparator walks it, `\(...)`: the slice carries a
+marker,
 
-    f(@h{'a','zz'})  ->  (pl-f (p-viv-slice (p-hslice %h "a" "zz")))
+    f(@h{'a','zz'})          ->  (pl-f (p-viv-slice (p-hslice %h "a" "zz")))
+    for (@h{'a','zz'}) { }   ->  (p-foreach ($_ (p-viv-slice (p-hslice %h "a" "zz"))))
 
 `p-viv-slice` reads as *"the elements of this slice are about to be ALIASED;
-create the ones that are missing"*.  Like the `p-viv-container` markers it is
-a compile-time rewrite with no run-time cost, it is the IDENTITY on anything
-that is not a slice, and it descends through the value wrappers the emitter
-may have put in between (`p-list-scalar` for a `($)` prototype, the context
-binds).  A backend may implement it as one vivifying slice reader.  A
-consumer this rule does not reach keeps the plain aliasing read, which is
-the status quo, never a wrong value.
+create the ones that are missing"*.  It takes a SLICE (`p-aslice`, `p-hslice`, a
+list slice, or one of them under a context wrapper) and any other form is a
+compile error (rule 12).  It is a compile-time rewrite with no run-time cost; a
+backend may implement it as one vivifying slice reader.  No runtime macro looks
+at the list of `p-foreach`, `p-map`, `p-grep` or `p-refgen-list` any more: what
+stands there is what runs, and the last three are functions.
 
-**An ELEMENT in an aliasing consumer is a one-slot slice (normative, s532a,
-#4086 / #3862).**  In a foreach list, a `map` / `grep` list and each term of
-`\(E1, E2, …)`, an element (`$a[i]`, `$h{k}`, `$r->[i]`, `$r->{k}`, and the
-`@_` element `$_[i]`) is ALIASED, never copied, and taken by the same box
-accessor the vivifying slice readers call (`p-aref-box` / `p-gethash-box` /
-`p-aref-deref-box` / `p-gethash-deref-box`): the runtime's one rewrite
-(`%p-aliasing-slice-form`) turns an element form -- its container a variable,
-an element chain or, under a deref head, any expression that answers the
-reference (`$o->m->{k}`, `shift->[0]`, `${ f() }{k}`; it runs once, #8200),
-with or without the strict-refs marker; a LIST SLICE `(lstat $p)[2,4]` uses
-the same head and stays a list -- into `(vector BOX-ACCESSOR)`,
-and `\(E1, E2)` references each term in lvalue context exactly as `\E` does.
-Example: `sub f { for ($_[0], "lit") { $_ .= "+" } } my $v = "x";
-eval { f($v) }; print $v` prints `x+` (then the literal's write dies).  An
-`@_` element in a foreach list is a WRITE of the caller's argument exactly
-when the body writes the loop variable (the callee's writes-through-`@_`
-fact, #189).  The `-deref-box` accessors check what the read checks: a string
-at a strict site dies, and so does, at any strictness, an undef that is a VALUE
-and no place to vivify into (`for (none()->{k}) {}`: `Can't use an undefined
-value as a HASH reference`).
+**The items of an aliasing list (normative, s557s, #7072 step 2).**  Each item of
+a `foreach`, `map`, `grep` or `sort` list and each term of `\(E1, E2, …)` is the
+PLACE its operand is ("The place record" below), rendered by the need `item`:
 
-**The rewrite enters a PARENTHESISED list, a TERNARY and an element ASSIGNMENT
-(normative, s556b, #8143 / #8141 / #7742).**  perl's list is flat, so in a
-foreach, `map` or `grep` list `($h{a}, $x)` inside the list -- emitted as
-`(p-flatten-args (list …))`, or `(vector …)` as a ternary's arm -- is its items
-again, at any depth; `(p-if C A B)` is the item its chosen arm is, the other
-arm neither evaluated nor vivified; `$h{a} = V` (any assignment operator) is the
-element.  Each element is taken by the box accessor, so a missing one is
-created: `map { 1 } ($h{q}, 1)` leaves `$h{q}` undef, as in perl.  Example:
-`map { $_ .= "x" } ($h{a}, $r->{k})` writes both elements.
+| the item | the form |
+|---|---|
+| a scalar variable, `$$r`, `${ f() }` | its box |
+| an element | its EAGER box (`p-gethash-box`, `p-aref-box`, `-deref-box`): a missing one is created, as perl does |
+| an array, a hash | itself; the consumer walks its cells |
+| a slice | `(p-viv-slice S)`: missing ones are created |
+| a list slice `(LIST)[I]` | `(p-viv-slice (p-aref-deref L I))`: the selected cells; an index past either end is a read-only undef, nothing grows (#4682) |
+| `substr` (two or three arguments), `pos`, `vec` | the `-lvalue-cell` |
+| `(A, B)`, `(X) x N` | each member is an item, at any depth |
+| `C ? A : B` | the chosen arm is an item; the other is neither evaluated nor created (#7875) |
+| `X = V`, `X OP= V` | X |
+| `A \|\| B`, `A && B`, `A // B`, `do { X }` of one statement | the operand it hands on, by the need `alias_fixed`: a missing element is a read-only undef |
+| `sort LIST`, `reverse LIST` | the operands they hand on, by `alias_fixed`; a slice creates nothing there and an LV (`substr`, `pos`) is read |
+| `scalar(E)` of an element | the LAZY `-argbox` cell (#4685) |
+| anything else | its value |
 
-**The same rewrite gives the three other one-value shapes their CELL in an
-aliasing consumer (normative, s536i).**  In a foreach list (sole element,
-one of several, or a list the flattener spreads), a `map` / `grep` list and
-a user-sub argument (`p-viv-slice` marks it):
-- a LIST SLICE `(LIST)[I]` -- `(p-aref-deref L I)` over a LIST container (a
-  `(vector …)`, a `(p-list-ctx …)`, the bare `@a` of `(@a)[I]`) -- is
-  `(%p-lslice-aliases L I)`: the selected elements as their own cells (perl's
-  `pp_lslice` hands on the list's SVs); an index past either end of the
-  flat list is a READ-ONLY undef (`%p-ro-box`, perl's `&PL_sv_undef`): a
-  read grows nothing, a write dies `Modification of a read-only value
-  attempted` (#4682).  `for ((@a, $x)[3]) { $_ = 8 }` writes `$x`;
-  `w((@a)[1])` with `$_[0] .= "w"` writes `$a[1]`; `w((@a)[9])` dies.
-- a magic-lvalue CALL -- `substr` with at most three arguments, `pos`, `vec`
-  -- is its `-lvalue-cell` over its target's place (a variable, an element's
-  `-box` read, `p-cast-$-box`); a target that is no place keeps the read
-  (#4684).  `for ($x, substr($v, 1), @b) { $_ .= "+" }` writes `$v`.
-- `scalar(E)` of a scalar place is E as one slot: a variable, a scalar deref
-  (`p-cast-$-box`), and an ELEMENT as its LAZY `-argbox` cell -- perl creates
-  nothing for `for (scalar($h{zz})) {}` and creates the key on a write
-  (#4685).  `\scalar(E)` is `\E` (`\scalar($h{z})` creates the key as
-  `\$h{z}` does).
-The variables such a cell reaches are boxed by VarAnnotator: the foreach
-list's ONE slot walk (`_ev_foreach_alias_list`, one level into a list slice,
-a nested paren group or `scalar(...)`, and a magic call's target) and the
-map / grep list's operand walk (`_tw_alias_list_operands`, which also boxes
-a bare `$x` in `map { $_ .= "X" } $x`).
+Example: `map { $_ .= "x" } ($h{a} || $r->{k}), (sort { $a cmp $b } $x, $y)[0]`
+writes the element and the variable.  The need `item_ro` is `item` where the body
+provably writes no item (no write of the loop variable, no call of a sub): only an
+`@_` element differs, it stays a read and is no write through `@_` (#189).
+**`sort`** asks the same table only when perl walks its operands: a comparator that
+perl turns into an operator (`$a <=> $b`, `$b cmp $a`, none) reads them and
+creates nothing; any other (`sort { lc $a cmp lc $b } $h{zz}`) creates `$h{zz}`,
+as perl does (#1353).  Either way a plain `my @l = sort ...` of variables boxes no
+element.
+The `-deref-box` accessors check what the read checks: a string at a strict site
+dies, and so does, at any strictness, an undef that is a VALUE and no place to
+vivify into (`for (none()->{k}) {}`: `Can't use an undefined value as a HASH
+reference`).
+The variables an item reaches are boxed by VarAnnotator, which reads the same
+record (`Pl::Place::handed_on`; `_ev_foreach_alias_list`, `_tw_alias_list_operands`,
+`_ev_do_tails`).  Guards: `Pl/t/place-list-01.t`, `Pl/t/place-one-answerer-01.t`.
+Residue: `$#a` as an item (#1480); a literal that `map` or `sort` hands on can be
+written (#9220); a slice below `sort` or `reverse` (#9221); a package variable at
+the end of a `do` block of several statements, which perl copies (#9222).
 
 **A slice that is a `map` block's VALUE reads values (normative, s501q,
 #2515).**  `p-map` copies every value its block returns (perl's
@@ -4412,6 +4387,7 @@ there:
 | `alias` | the argument itself; an item of a list, of `(X) x N`; an arm of `?:` | LAZY: reads undef, the first write creates it (`p-gethash-argbox`, `p-aref-argbox`) |
 | `alias_fixed` | below an operator that CHOSE it: `\|\|` `&&` `//`, `do { X }`, `(LIST)[I]` | FIXED: perl's read-only undef; a write dies, nothing is created |
 | `alias_ro` | as `alias`, the callee known to write no argument | a read; no cell |
+| `item`, `item_ro` | an item of an aliasing list ("The items of an aliasing list", 3.2d) | EAGER: created |
 
 `(p-fixed-cell CELL)` is the FIXED head: CELL is what an `-argbox` accessor
 answered; an element that is there is its own cell, a missing one is a read-only
@@ -4423,8 +4399,8 @@ passes `$a[1]`.  A list operator's members are handed on one by one, so
 A `do` block hands on its value when it is ONE expression.  A raw-slot variable
 handed to an unseen callee, at any depth of a list, is one `p-copy-back` box,
 however often it is named.  Guards: `Pl/t/place-one-answerer-01.t`,
-`Pl/t/place-arg-01.t`.  Residue: a raw variable below `||` or `do` (#165 #1008),
-a `do` block of more than one statement (#1008), an assignment as the target of
+`Pl/t/place-arg-01.t`.  Residue: a raw variable below `||` or `do`
+as an ARGUMENT (#8981), an assignment as the target of
 another (#8421), a list assignment (#7850).
 
 **`keys`, `values` and `each` create the hash they walk (normative, s555y,

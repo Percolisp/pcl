@@ -236,6 +236,15 @@ What the next step finds, beyond 3a and 3b:
 - A write-through cell (`substr`, `vec`) over a raw-slot variable DIES at the write, where the copy was silent: whoever renders one below an operator must have its target boxed (C38).
 - A native runtime sub with a fixed lambda list (`utf8::decode`) takes ONE cell, never the vector of a one-index list slice.
 
+**STATUS, step 2 (s557s, 2027-01-01, generation v2-26700): DONE.**  C30, C31, C34, R2, R3 and R5 are gone; C35 (`_magic_lvalue_call_head`) is left to one caller, VarAnnotator's token walk of a foreach list.  The needs are `item` and `item_ro` (a foreach whose body writes no item).
+What differed from this design:
+- **Two rules of creation, not one.**  A list walked as items (foreach, map, grep, `\(...)`, a sort with a comparator perl keeps) creates a missing element as it is BUILT; what an operator, `sort LIST` or `reverse` hands on is a read-only undef.  So `item` is a need of its own beside `alias_fixed`.
+- **perl's answer for `do { ...; X }` of several statements is a copy**; only the block of one statement is its place.
+- **R2 to R5 were four things**: the rewrite of elements, of `scalar`, of LVs, and of slices.  Only the last is left, `p-viv-slice`, and it takes slices alone.  With the rewrite gone `p-grep` and its siblings and `p-refgen-list` are functions; `p-map` stays a macro for its BLOCK (#2515 #3122).
+- **#1480 was left** (the brief): it is the one word `item` in the row `arylen` -- the cell `_place_magic_cell` exists -- and array.t 172.
+- **#9180 was not closed**: it is the same in a foreach and a map list, but the record has no evaluation order yet; the array beside the slice would have to be flattened before the slice runs.
+What step 3 (`\`) finds: both `p-refgen-list` sites ask the table already; C7 is still a reading of `of` for `\X`, and `\do { $f }` is right through VarAnnotator's `_ev_do_tails`; C20, C26, C27 and R8 are untouched.
+
 **Why this order.**  The alias need comes first: it holds 586 of the 925 silent cells, and moving it touches no store.  Arguments before lists,
 because their askers already work on nodes and sit in one file; the lists have to come up from tokens and from macros.  Stores come last: they
 are right today, so a mistake there can only cost.

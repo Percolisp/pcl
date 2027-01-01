@@ -714,7 +714,12 @@ sub _operand_way {
   return _callee_way($w, $idx, $array) if $w;
   # Nothing at this level: the bracket around it.
   my $up = $first->parent;
-  $up = $up->parent if $up && $up->isa('PPI::Statement');
+  my $stmt = $up && $up->isa('PPI::Statement') ? $up : undef;
+  $up = $up->parent if $stmt;
+  if ($stmt && $up && $up->isa('PPI::Structure::Block') && $up->schildren == 1) {
+    my $do = $up->sprevious_sibling;                    # `do { X }' is X (#1008); of more statements, a copy
+    return (undef, $do, $up) if $do && $do->isa('PPI::Token::Word') && $do->content eq 'do';
+  }
   return ('') if !$up || !$up->isa('PPI::Structure::List');
   my $co = $up->parent;
   return (_loop_way($co, $up)) if $co && $co->isa('PPI::Statement::Compound');

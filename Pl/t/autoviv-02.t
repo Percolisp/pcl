@@ -354,8 +354,8 @@ PL
 # ELEMENT already — `for ($h{zz}) {}` emits the eager `-box' accessor and
 # `f($h{zz})` the LAZY `-argbox' one, which is perl's own asymmetry — but the
 # slice emitters never consulted it, so every one of these read without
-# creating.  ONE rewrite rule now (%p-aliasing-slice-form), five consumers:
-# the two foreach macros, the p-map / p-grep / p-refgen-list compiler macros,
+# creating.  ONE rule (the compiler's %PLACE_FORM since s557s), five consumers:
+# the two foreach forms, map, grep and \(...),
 # and the emitter's `p-viv-slice' marker on a user sub's slice argument (a
 # called function cannot see its argument's form).
 #

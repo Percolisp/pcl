@@ -1763,9 +1763,10 @@ sub _if_cond_uctx {
 # slot walk of _ev_foreach_alias_list below, for every spelling: the sole
 # element (the paren-less `substr $x, …` included, #4308), one of several
 # single values (#4581), one element of a list the flattener spreads (#4684:
-# the runtime's %p-aliasing-slice-form gives that one its cell).  The call's
+# ExprToCL's place table gives that one its cell).  The call's
 # target is the first Symbol
-# inside the parens, or the token right after the Word.
+# inside the parens, or the token right after the Word.  (_ev_foreach_magic_slot.)
+
 # Is this slot a magic-lvalue call?  (The list itself is written from the tree:
 # ExprToCL::foreach_list_form.)
 # `substr(...)` / `pos(...)` / `vec(...)` is Word + argument-List.  The
@@ -1804,6 +1805,21 @@ sub _ev_foreach_magic_slot {
           : $slot->[1]->isa('PPI::Token::Symbol') ? $slot->[1] : undef;
   _ev($ctx, $arg->content, 'magic-lvalue-arg')
     if $arg && $arg->content =~ /^\$/;
+}
+
+# `do { $x }' is $x itself (#1008): in an aliasing list, or under `\', the
+# variable needs its box.  A block of several statements answers a copy (probed).
+sub _ev_do_tails {
+  my ($ctx, $parts) = @_;
+  for my $do (grep { ref($_) eq 'PPI::Token::Word' && $_->content eq 'do' } map { $_->isa('PPI::Token') ? $_ : $_->tokens } @$parts) {
+    my $b = $do->snext_sibling;
+    next if !$b || !$b->isa('PPI::Structure::Block') || $b->schildren != 1;
+    for my $t (($b->schildren)[0]->tokens) {
+      _ev($ctx, $t->content, 'do-tail-alias')
+        if ref($t) eq 'PPI::Token::Symbol' && $t->content =~ /^\$\w+$/ && $t->symbol eq $t->content
+        && Pl::PExpr::TokenUtils::written_by($t) =~ /^(?:alias|ref)\z/;
+    }
+  }
 }
 
 # A TERNARY slot `$c ? $x : $y` IS its chosen arm (#7111), so each arm is an
@@ -1895,6 +1911,7 @@ sub _tw_stmt_expr {
   my @parts = grep { ref $_ && $_->significant && !_semi($_) } @$parts;
   return unless @parts;
 
+  _ev_do_tails($ctx, \@parts);
   # Trailing statement modifier: `EXPR if COND` — the native setf path
   # requires !$mod (D12), so root writes under a modifier box (write-cond);
   # while/until/for modifiers lower whole-statement via v1 → same treatment.
@@ -2716,9 +2733,9 @@ sub _tw_mark_magic_lvalue_args {
 # The list operands of an ALIASING consumer that has no token-level veto of
 # its own -- a map / grep list (#4685): `$_` aliases each element, so every
 # bare `$name` the list hands on as ITSELF needs its box.  Itself means: the
-# operand, one inside a paren group, the LIST of a list slice `(LIST)[I]`
-# (#4682) and the operand of `scalar(...)` (#4685); a magic-lvalue call's
-# target is boxed by the magic-arg rule (#4684).  An element or a deref is
+# operand, one inside a paren group, a list slice, a repetition, an operand of
+# `||' `&&' `//', a ternary's arm, of `scalar(...)' (Pl::Place::handed_on), of
+# sort and reverse; a magic-lvalue call's target.  An element or a deref is
 # already a live box; anything else is an expression whose value is fresh.
 sub _is_ternary {
   my ($xo, $id) = @_;
@@ -2732,36 +2749,17 @@ sub _is_ternary {
 
 sub _tw_alias_list_operands {
   my ($ctx, $xo, @ids) = @_;
-  for my $id (@ids) {
-    my $n = $xo->get_a_node($id);
-    my $k = $xo->get_node_children($id) || [];
-    if (!$xo->is_internal_node_type($n)) {
-      _ev($ctx, $n->content, 'map-alias-list')
-        if ref($n) eq 'PPI::Token::Symbol' && !@$k;
-      next;
+  for my $p (map { Pl::Place::handed_on($xo, $_) } @ids) {
+    my $args = $p->{args} || [];
+    if ($p->{kind} eq 'scalar') {
+      my $n = $xo->get_a_node($p->{id});
+      _ev($ctx, $n->content, 'map-alias-list') if ref($n) eq 'PPI::Token::Symbol';
     }
-    my $t = $n->{type} // '';
-    if ($t eq 'tree_val' || $t eq 'progn') {
-      _tw_alias_list_operands($ctx, $xo, @$k);
+    elsif ($p->{kind} eq 'magic' && $p->{fn} ne 'keys') {
+      _tw_mark_lvalue($ctx, $xo, $args->[0], 'magic-lvalue-arg') if @$args && ($p->{fn} ne 'substr' || @$args <= 3);
     }
-    elsif ($t eq 'ternary') {               # it IS the chosen arm (#7111)
-      _tw_alias_list_operands($ctx, $xo, @$k[1, 2]);
-    }
-    elsif ($t eq 'a_ref_acc' && @$k) {
-      my $b = $xo->get_a_node($k->[0]);
-      _tw_alias_list_operands($ctx, $xo, $k->[0])
-        if $xo->is_internal_node_type($b)
-        && ($b->{type} // '') =~ /^(?:tree_val|progn)$/;
-    }
-    elsif ($t eq 'funcall' && @$k) {
-      my $w = $xo->get_a_node($k->[0]);
-      my $nm = ref($w) eq 'PPI::Token::Word' ? $w->content : '';
-      if ($nm =~ /^(?:CORE::)?scalar$/ && @$k == 2) {
-        _tw_alias_list_operands($ctx, $xo, $k->[1]);
-      }
-      elsif (($nm eq 'substr' && @$k <= 4) || $nm eq 'vec' || $nm eq 'pos') {
-        _tw_mark_lvalue($ctx, $xo, $k->[1], 'magic-lvalue-arg') if @$k > 1;
-      }
+    elsif ($p->{kind} eq 'call' && ($p->{fn} // '') =~ /\A(?:sort|reverse)\z/) {
+      _tw_alias_list_operands($ctx, $xo, @$args);
     }
   }
 }

@@ -42,7 +42,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 40;
+plan tests => 42;
 
 sub run_cl {
     my ($code) = @_;
@@ -168,10 +168,15 @@ test_cl('both spellings alias a subscript CHAIN',
 unlike(transpile(q{
 my @a=(1,2); my %h=(a=>1,b=>2); sub f { "x" }
 for (@a) { $_="w" }  for (keys %h) { $_="w" }  for (@a[0,1]) { $_="w" }
-for (f()) { $_="w" } for ($h{a}, @a) { $_="w" }
+for (f()) { $_="w" }
 $_="w" for (@a);     $_="w" for (keys %h);
 }), qr/p-(?:gethash|aref)(?:-deref)?-box|-lvalue-cell/,
     'alias rewrite claims no non-element list, either spelling');
+
+# An element BESIDE an array is its place too (s557s, #7072 step 2; until then
+# this loop was part of the snippet above and lost the write).
+test_cl('an element beside an array is written through',
+    q{my @a=(1,2); my %h=(a=>1,b=>2); for ($h{a}, @a) { $_="w" } print "$h{a}$h{b}@a\n";}, "w2w w\n");
 
 # --- #267 step 2 (s370): the write-through those heads buy, at runtime.
 test_cl('multi-element list aliases every element, both spellings (#267)',

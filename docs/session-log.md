@@ -87,6 +87,15 @@ Read on the way: a task whose own reproducer is right can still stop the file th
 - **#9140**: PPI lexes `&MASK` behind a value as a call.  `_canonical_spaced_symbols` splits it where `_behind_value` is certain.  113 lines beside perl: base 64 differ, tree 7 (three where perl itself refuses the line, one the same on the base, three stay dropped statements: behind a constant's name twice, behind `do { }`).  `print $x&MASK;` printed NOTHING on the base: silent, now right.
 - **Bars** (on cd75b8e55, main 6aaac0118 = -213): corpus-diff 111 files + 6 shapes identical, silent drops 5; emission-ab 77 `lib` files identical; full gate 393 files / 14,302 rows PASS; sweep TOTAL passing 18,863, GATE clean, 0 new; ir-conform 337 / 0; ir-host-leak 30; everyday 116 of 122 (second run); closed-set table `term` 3,166 of 3,948, NEW 0, two dropped cells behind a value now equal (cause line 12 -> 10).  After the last rebase (over -214): the targeted files, corpus-diff and emission-ab only.
 
+## Session s557s (Opus 5.6 agent, 2027-01-01) -- place-lowering, step 2: the list of foreach, map, grep and sort (#7072); generation v2-26700
+
+(a) The list asks the place record: `ExprToCL::foreach_list_form` writes a foreach's list from its tree, map / grep / sort operands go through `%PLACE_FORM`.  Eight functions of Parser and Parser2 that read tokens or finished text are gone.  No cell of either table moved; the emission of `lib/` is identical; 8 corpus files differ: seven foreach lists with a TRAILING COMMA are `(vector ...)` and not `p-flatten-args` (the old splitter gave up on the empty last element), and one lone scalar stands in a `(vector ...)`.
+(b) The gaps: below `||` `&&` `//`, `do { X }`, `x`, a list slice, a ternary, sort and reverse the item is the operand itself; a missing element is created where perl creates it and read-only where perl hands one on.  R2, R3, R5 left the runtime; `p-viv-slice` takes slices only; `p-grep`, its three siblings and `p-refgen-list` are functions.
+Tables (base 9c05310fa -> tree): `place-cross` 4,969 -> 5,180 of 6,126 equal, 51 more only differ in the text of perl's message; `places` 1,299 -> 1,303 of 1,405; NEW 0.  The batch's own matrix (72 lists x 14 consumers): 229 -> 16 rows differ.
+Learned: a `do` block of several statements COPIES its value in perl; `sort { $a <=> $b }` and `sort LIST` create nothing, any other comparator creates a missing element; `scalar($h{zz})` is deferred, `+$h{zz}` is not.
+Two rows that pinned the old mechanism were rewritten stronger: `for ($h{a}, @a)` writes `$h{a}` (foreach-aliasing-01), the slice marker is asked of the compiler (perf-levers-07).
+Filed: #9220 (a literal that map / sort hands on can be written), #9221 (a slice below sort), #9222 (a package variable at the end of a longer `do` block).  Left: #1480, #9180.
+
 ## Session s557y (Opus 5.6 agent, 2027-01-01) -- perl's fatals raised as bare Lisp errors (#1427); runtime functions only, no generation
 
 The census of every raise in `cl/*.lisp` (177 sites: 14 perl, 3 refusals, 138 internal, 20 re-raised or caught, 2 unsure) and the one-line program of each perl site: `docs/uncaught-errors.md`.

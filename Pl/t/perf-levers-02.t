@@ -210,8 +210,9 @@ PERL
     my $mx = expand(
         '(p-array-= @v (p-aslice @a 1 2))',
         '(p-array-= @w (p-hslice %h @k))',
-        '(p-foreach ($_ (p-aslice @a 1 2)) (p-print $_))',
+        '(p-foreach ($_ (p-viv-slice (p-aslice @a 1 2))) (p-print $_))',
         '(p-print (p-aslice @a 1))',
+        '(p-viv-slice (p-aslice @a 1 2))',
     );
     my @l = split /\n/, $mx;
     like($l[0], qr/\(%p-aslice-copy \@a 1 2\)/,
@@ -228,8 +229,9 @@ PERL
     # perl creates the missing slots when the list is built (`my @a=(1); for
     # (@a[0,3]) {}` leaves four elements — probed 5.40.3, guard
     # Pl/t/autoviv-02.t row 14).  #1205's own claim is the row above and is
-    # unchanged: a foreach must never get the COPYING read.
-    like($l[2], qr/\(%p-aslice-viv \@a 1 2\)/,
+    # unchanged: a foreach must never get the COPYING read.  Since s557s
+    # the COMPILER marks the slice (#7072 step 2; its row: perf-levers-07.t).
+    like("$l[2] $l[4]", qr/\(p-viv-slice \(p-aslice \@a 1 2\)\).* \(%p-aslice-viv \@a 1 2\)\z/,
          '#1010: ... the alias-building call it walks VIVIFIES (was p-aslice)');
     unlike($l[3], qr/%p-aslice-copy/,
            '#1205 NEGATIVE: a slice that is merely printed keeps the generic path');

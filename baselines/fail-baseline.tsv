@@ -1,4 +1,5 @@
 # s557e (2027-01-01, Opus 5.6, EDITED BY HAND -- four rows ARRIVE, from four that passed on nothing): ref.t 42 43 and postfixderef.t 65 66 (`%$ref', `&$ref' of the undefined *STDERR{FORMAT}): perl reads `@$ref' of an undef without vivifying it, and PCL does now (#8871).
+# s557s (2027-01-01, Opus 5.6, EDITED BY HAND -- two rows LEAVE): or.t 9 and 10 pass (#165: `for (pos $x || pos $y)` hands on the operand itself).
 # s556l (2026-12-27, Opus 5.6, EDITED BY HAND -- two rows LEAVE, one is RE-KEYED): pos.t 4 "pos() set inside //g" and 20 "s///g setting pos through a defelem" pass (#1457: pos() is the start of the match while an s/// replacement runs); pos.t 12 "pos *glob works" #1457 (b) -> #8850.  One-file sweep scratch/s556l/leg1.log.
 # s556s1 (2026-12-27, Opus 5.6, EDITED BY HAND -- two rows LEAVE; the sweep in scratch/s556s1/legs/e4.log): local.t 306 "[perl #52740]" (a stash element named by a constant) and yadayada.t 33 (`print D ... A;` is a range: the word before an operator is no handle) pass (#7073).
 # s556e follow-up (2026-12-27, Opus 5.6, EDITED BY HAND -- two rows LEAVE): magic.t 188 "ENV store downgrades utf8 in setenv" and 189 "... key in setenv" pass (#1458 a, by #8569).
@@ -296,8 +297,6 @@ multideref.t	46	RT #130727 error	''	Can't use an undefined value as an ARRAY ref
 multideref.t	48	RT #130727 part 2: error	'The function main::pl-local is undefined. at (eval 0) line 0. '	Can't use an undefined value as an ARRAY reference	NS:local on hash/array elements and typeglobs (RT #130727) + #1451 (pl-local undefined)
 multideref.t	1	strict refs	''	Can't use string	PCL does not model `use strict refs` (not-supported.md 'use strict refs -- what is still not enforced': the WRITE path, #2403), so the deref of the string 'foo' does not die.  Cause CORRECTED s473b: it is no longer #1456 ('a string in an element slot is not a symbolic ref') -- that IS fixed, the write is symbolic now -- it is the missing strict-hints model.
 multideref.t	2	strict refs, not exist	''	''	PCL does not model `use strict refs` (not-supported.md 'use strict refs -- what is still not enforced': the WRITE path, #2403): s473b closed #1456, so $a[0]{k}=7 with $a[0] eq 'foo' now writes $strict_refs::foo{k} SYMBOLICALLY as perl does under `no strict`, instead of clobbering the slot -- perl DIES here under strict and %foo stays empty.  The paired row `no strict refs, exist` left this file by EDIT in the same commit (it PASSES now); TOTAL passing unchanged.
-or.t	10	|| propagates lvaluish context to its lhs	'1'	'2'	#165
-or.t	9	|| propagates lvaluish context to its rhs	''	'1'	#165
 pack.t	14611		'Ã¾b '	'þb '	PARKED: pack/unpack (USER 2026-09-06)
 pack.t	14687	. based shrink properly updates group starts	'12     a'	'12  a'	PARKED: pack/unpack (USER 2026-09-06)
 pack.t	14682	. relative to counted group, extend	'12345     '	'12345  '	PARKED: pack/unpack (USER 2026-09-06)

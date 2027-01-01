@@ -179,7 +179,7 @@ test_cl('#4581 for (substr(...), substr(...), $x, $h{k}) writes every window',
 # #4684 (s536i): the same calls in a list the FLATTENER spreads -- one that also
 # holds an array, or a paren-less `substr $y, 1` / `pos $q` among several
 # elements -- and in a map / grep list: each call is its write-through cell
-# there too (the runtime's %p-aliasing-slice-form), its target boxed by the
+# there too (ExprToCL's place table), its target boxed by the
 # one foreach slot walk.  The writes landed on copies.  Probed under perl 5.40.3.
 test_cl('#4684 a magic-lvalue call in a flattened foreach list, a modifier list or a map list writes its target',
     q{my $x = "x"; my $v = "vw"; my @b = (1, 2);

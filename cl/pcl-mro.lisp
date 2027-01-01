@@ -1,4 +1,4 @@
-;;; pcl: pipeline=v2 gen=v2-26650
+;;; pcl: pipeline=v2 gen=v2-26700
 ;;;; Copyright (c) 2025-2026 the PCL authors
 ;;;; This is free software; you can redistribute it and/or modify it under the
 ;;;; same terms as the Perl 5 programming language system itself.
@@ -303,7 +303,8 @@
                         (p-line 100)
                         (p-foreach
                           ($c
-                            (p-aslice @linear (p-.. (p-+ $i 1) (p-array-last-index @linear))))
+                            (p-viv-slice
+                              (p-aslice @linear (p-.. (p-+ $i 1) (p-array-last-index @linear)))))
                           :dyn
                           t
                           :my
