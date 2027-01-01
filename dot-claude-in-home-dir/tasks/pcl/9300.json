@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "FOUND s557y (the census of #1427, docs/uncaught-errors.md), the same on main e6cef4d3c.\n\n    use integer; my $z = 0; my $r = 5 % $z;      # perl: Illegal modulus zero at F line N.     PCL: `arithmetic error division-by-zero signalled`; uncaught: a backtrace, exit 1\n    use integer; my $z = 0; my $r = 5 / $z;      # perl: Illegal division by zero              the same\n    my @a = (1, 2); my $n = 9**9**9 / 9**9**9; print $a[$n];   # perl: 1    PCL: dies, floating-point-invalid-operation\n\nWHERE: the first two are EMITTED as bare `rem` / `truncate` (Pl/ExprToCL.pm `_integer_op_form`), so the cure changes the emission (a generation bump) and sits on an arithmetic path: measure it.  When the result is unused SBCL may drop the operation, and then nothing dies at all.  The third is the index coercion.\nPROBE: the worktree's scratch/s557y/p/n.pl (rows int0 int1 nanidx).",
+   "found_by" : "s557y (census of #1427)",
+   "frequency" : "rare",
+   "frequency_reason" : "a zero divisor under `use integer`, a NaN as a subscript; no program of the samples does either",
+   "id" : "9300",
+   "mechanism" : "location-caller-warnings",
+   "mechanism_reason" : "a host condition where perl has a fatal of its own",
+   "status" : "pending",
+   "subject" : "LOUD (rare): perl fatals whose text is SBCL's own condition -- `use integer` with a zero divisor (`5 / 0`, `5 % 0`), and a NaN array subscript (perl lives there: element 0)",
+   "triage" : "in",
+   "triage_reason" : "perl dies with its own text and status, or lives"
+}
