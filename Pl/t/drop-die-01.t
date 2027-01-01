@@ -60,7 +60,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 15;
+plan tests => 16;
 
 sub write_pl {
     my ($code) = @_;
@@ -226,4 +226,16 @@ PL
     ok($out14 =~ /^before\nafter 1 11 12\n122ii01o\n/m && $err14 !~ /statement dropped/,
        'a CODE brace of a re-declared name is renamed with it: nothing dropped, perl\'s answer (#6643 #6662)')
         or diag("out: $out14\nerr: $err14");
+    # the program this row held while the statement was dropped, word for word
+    my ($cl15, $err15) = transpile_dropping(<<'PL');
+my @a = (1); print "before\n";
+if ($ENV{PCL_T_NEVER_SET_6643}) { my $d = sub { my @a = (1, 2); return $#{a} }; }
+my @r = map { my @a = ($_) x 2; scalar(@a) } 1 .. 2; print "after @a @r\n";
+my $d = sub { my @a = (1, 2); return $#{a} };
+print "not reached\n";
+PL
+    my $out15 = run_cl($cl15);
+    ok($out15 eq "before\nafter 1 2 2\nnot reached\n" && $err15 !~ /statement dropped/,
+       'the program that was dropped before s557u runs to its last line (#6662)')
+        or diag("out: $out15\nerr: $err15");
 }

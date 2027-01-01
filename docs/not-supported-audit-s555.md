@@ -321,7 +321,7 @@ One program per form; all nine still differ as listed: `TRUE`.
 | ns-version-check-gaps | TRUE | `died: strict version 99 required--this is only version 1.13 at (eval 1) line 1. (exit 0)` | `accepted (exit 0)` | first differing line |
 | ns-socket-subset | TRUE | `140 (exit 0)` | `94 (exit 0)` | first differing line |
 | ns-import-effect-conditions | TRUE | `2 (exit 0)` | `1 (exit 0)` | first differing line |
-| ns-seam-shadow-brace | TRUE | `1 (exit 0)` | `<none> (exit 255)` | first differing line |
+| ns-seam-shadow-brace | TRUE | `1 (exit 0)` | `<none> (exit 255)` | first differing line; gone since s557u (#6662) |
 | ns-qualified-beside-lexical | TRUE | `2g (exit 0)` | `22 (exit 0)` | first differing line |
 | ns-my-init-reads-inner | TRUE | `<5 1> (exit 0)` | `< 1> (exit 0)` | first differing line |
 | ns-list-refgen-deref | TRUE | `2 SCALAR (exit 0)` | `1 ARRAY (exit 0)` | first differing line |
