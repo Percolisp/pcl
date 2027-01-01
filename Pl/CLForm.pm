@@ -258,6 +258,41 @@ sub _ends_in_comment {
   return $com;
 }
 
+# _flat's answer when it is at most $max characters, else undef -- what the
+# layout below asks (a form goes on one line only when that line is short).
+# It stops at the first part past $max, so a question costs at most about $max
+# steps whatever the subtree holds.  Rendering the whole subtree for it at
+# every level was quadratic in time and, with every level's text alive, cubic
+# in memory (#213, #7572).  Nothing is remembered on a node: a form may be
+# changed after it was printed.
+sub _flat_within {
+  my ($f, $max) = @_;
+  return undef if $max < 0;
+  if (!ref $f || is_raw($f)) {
+    my $s = ref $f ? $$f : $f;
+    return undef if !defined $s || length($s) > $max || _no_flat($s);
+    return $s;
+  }
+  return undef if is_raw_wrap($f);
+  my ($head, @args) = @$f;
+  my $left = $max - 2;                                  # the two parens
+  my ($text, $sep) = ('(', '');
+  if ($head ne 'list') {
+    $text .= $head;
+    $left -= length $head;
+    $sep = ' ';
+  }
+  for my $a (@args) {
+    $left -= length $sep;
+    my $p = _flat_within($a, $left);
+    return undef if !defined $p;
+    $left -= length $p;
+    $text .= $sep . $p;
+    $sep = ' ';
+  }
+  return $left < 0 ? undef : "$text)";
+}
+
 sub _flat {
   my ($f) = @_;
   # One frame per nesting level, and the emitted form nests each `my`'s block
@@ -398,27 +433,75 @@ sub to_string {
   $depth //= 0;
   _raw_census($f) if !$depth && $ENV{PCL_E2_RAW_CENSUS};
   return $f unless ref $f;
+  return $$f if is_raw($f);
+  my $o = { out => [], tail => '', line => 0 };
+  _print($o, $f, $depth);
+  return join('', @{ $o->{out} });
+}
+
+# THE TEXT UNDER WAY: {out} its pieces in order, joined once at the end (no
+# level returns or copies its subtree's text: #213), {tail} the text after the
+# last newline, {line} a number that changes at every piece holding a newline
+# -- the two that _close_form needs to read a form's last line.
+sub _put {
+  my ($o, $s) = @_;
+  push @{ $o->{out} }, $s;
+  my $nl = rindex($s, "\n");
+  if ($nl < 0) { $o->{tail} .= $s }
+  else         { $o->{tail} = substr($s, $nl + 1); $o->{line}++ }
+  return;
+}
+
+# Each of @$forms at $depth, on a line of its own ("\n" and the indentation
+# before it); $first = 1: the first goes where the text stands.
+sub _print_lines {
+  my ($o, $forms, $depth, $first) = @_;
+  no warnings 'recursion';
+  my $nl = "\n" . ('  ' x $depth);
+  for my $a (@$forms) {
+    _put($o, $nl) if !$first;
+    $first = 0;
+    _print($o, $a, $depth);
+  }
+  return;
+}
+
+# The pairs of the keyword plist @$args at $depth, one a line, the first where
+# the text stands.
+sub _print_pairs {
+  my ($o, $args, $depth) = @_;
+  no warnings 'recursion';
+  my $nl = "\n" . ('  ' x $depth);
+  for (my $i = 0; $i < @$args; $i += 2) {
+    _put($o, ($i ? $nl : '') . $args->[$i] . ' ');
+    _print($o, $args->[$i + 1], $depth);
+  }
+  return;
+}
+
+sub _print {
+  my ($o, $f, $depth) = @_;
+  no warnings 'recursion';   # same as _flat: one frame per nesting level (#1531)
+  return _put($o, $f) if !ref $f;
   # Raw chunks pass through verbatim: re-indenting would corrupt string
   # literals that contain newlines, and alignment is only cosmetic.
-  return $$f if is_raw($f);
+  return _put($o, $$f) if is_raw($f);
+  # Where this form's text starts, for _close_form.
+  my @start = (scalar(@{ $o->{out} }), $o->{line}, length $o->{tail});
   if (is_raw_wrap($f)) {
-    my $ind1 = '  ' x ($depth + 1);
-    my $out = $f->{open}
-      . join('', map { "\n$ind1" . to_string($_, $depth + 1) } @{ $f->{body} });
-    # Closers appended to text that ends inside a `;` comment are swallowed
-    # by the comment (v1's fallback echoes skipped statements as `;; …` raw
-    # lines — local.t's stash delete-local) — drop them to their own line
-    # then.  Byte-identical everywhere else.
-    $out .= "\n" . ('  ' x $depth) if _ends_in_comment($out);
-    return $out . (')' x $f->{closes});
+    _put($o, $f->{open});
+    _print_lines($o, $f->{body}, $depth + 1, 0);
+    return _close_form($o, \@start, $depth, $f->{closes});
   }
-  my $flat = _flat($f);
-  return $flat if defined $flat && length($flat) + 2 * $depth <= ONE_LINE_MAX;
+  my $flat = _flat_within($f, ONE_LINE_MAX - 2 * $depth);
+  return _put($o, $flat) if defined $flat;
   # A `(declare (notinline OP…))` -- a top-level `local`'s inlining guard,
   # 26 operator names -- is one line, as v1's text printed it: a declaration
   # is read as one unit, never as 26 lines of names.
-  return $flat if defined $flat && $f->[0] eq 'declare'
-    && ref $f->[1] eq 'ARRAY' && ($f->[1][0] // '') eq 'notinline';
+  if ($f->[0] eq 'declare' && ref $f->[1] eq 'ARRAY' && ($f->[1][0] // '') eq 'notinline') {
+    $flat = _flat($f);
+    return _put($o, $flat) if defined $flat;
+  }
 
   my ($head, @args) = @$f;
   my $ind1 = '  ' x ($depth + 1);
@@ -449,7 +532,10 @@ sub to_string {
       # after the init rather than one atom per line -- `:perl` and `"$x"` on
       # separate lines would be unreadable and is not what a plist looks like.
       my $tail = @facts ? "\n$ind1" . join(' ', @facts) : '';
-      return _close("($n $c\n" . $ind1 . to_string($init, $depth + 1) . $tail, $depth);
+      _put($o, "($n $c\n$ind1");
+      _print($o, $init, $depth + 1);
+      _put($o, $tail) if $tail ne '';
+      return _close_form($o, \@start, $depth, 1);
     }
     # A PLIST that did not fit flat (`p-sub`'s facts, ir-spec §5.1) breaks
     # between PAIRS, never between a key and its value: a `:captures` alone on
@@ -458,14 +544,13 @@ sub to_string {
     # the shape a plist has and nothing else has here — a leading keyword atom
     # and an even length, with every key position a keyword atom.
     if (@args && @args % 2 == 0 && _is_plist(\@args)) {
-      my @pairs;
-      for (my $i = 0; $i < @args; $i += 2) {
-        push @pairs, $args[$i] . ' ' . to_string($args[$i + 1], $depth + 1);
-      }
-      return _close('(' . join("\n$ind1", @pairs), $depth);
+      _put($o, '(');
+      _print_pairs($o, \@args, $depth + 1);
+      return _close_form($o, \@start, $depth, 1);
     }
-    return _close('(' . join("\n$ind1", map { to_string($_, $depth + 1) } @args),
-                  $depth);
+    _put($o, '(');
+    _print_lines($o, \@args, $depth + 1, 1);
+    return _close_form($o, \@start, $depth, 1);
   }
   # A HEADED KEYWORD PLIST breaks between PAIRS, never between a key and its
   # value — the same argument the headless-plist arm below makes, applied where
@@ -476,49 +561,56 @@ sub to_string {
   # Keyed on the SHAPE and nothing else: an argument run that merely starts
   # with a keyword (`p-die :loc "…" "msg"`) has odd length and is not one.
   if (@args >= 2 && @args % 2 == 0 && _is_plist(\@args)) {
-    my @pairs;
-    for (my $i = 0; $i < @args; $i += 2) {
-      push @pairs, $args[$i] . ' ' . to_string($args[$i + 1], $depth + 1);
-    }
-    my $first = shift @pairs;
-    return _close("($head $first", $depth) unless @pairs;
-    return _close("($head $first\n" . join("\n", map { $ind1 . $_ } @pairs), $depth);
+    _put($o, "($head ");
+    _print_pairs($o, \@args, $depth + 1);
+    return _close_form($o, \@start, $depth, 1);
   }
   # A `local` macro's HEADER -- what it localizes and the value it installs,
   # the arguments before its &body -- stays on the head line when it fits
   # flat, as `let`'s binding list does; the body goes one form per line.
   if (my $n = $HEADER_ARGS{$head}) {
     if (@args > $n) {
-      my @h = map { _flat($_) } @args[0 .. $n - 1];
-      my $line = (grep { !defined } @h) ? undef : join(' ', "($head", @h);
-      if (defined $line && length($line) + 2 * $depth < ONE_LINE_MAX) {
-        return _close("$line\n"
-          . join("\n", map { $ind1 . to_string($_, $depth + 1) } @args[$n .. $#args]), $depth);
+      my $line = _flat_within([$head, @args[0 .. $n - 1]], ONE_LINE_MAX - 2 * $depth);
+      if (defined $line) {
+        chop $line;                                     # the body comes before its `)`
+        _put($o, $line);
+        _print_lines($o, [@args[$n .. $#args]], $depth + 1, 0);
+        return _close_form($o, \@start, $depth, 1);
       }
     }
   }
   # Keep short scrutinee args (var/list pairs of let/foreach) on the head line
   # when the first arg fits flat; body args go one per line.
-  my $first = @args ? _flat($args[0]) : undef;
-  if (defined $first && length($head) + length($first) + 2 * $depth < ONE_LINE_MAX) {
+  my $first = @args
+    ? _flat_within($args[0], ONE_LINE_MAX - 1 - 2 * $depth - length($head)) : undef;
+  if (defined $first) {
     my @rest = @args[1 .. $#args];
-    return "($head $first)" unless @rest;
-    return _close("($head $first\n"
-      . join("\n", map { $ind1 . to_string($_, $depth + 1) } @rest), $depth);
+    return _put($o, "($head $first)") if !@rest;
+    _put($o, "($head $first");
+    _print_lines($o, \@rest, $depth + 1, 0);
+    return _close_form($o, \@start, $depth, 1);
   }
-  return _close("($head\n"
-    . join("\n", map { $ind1 . to_string($_, $depth + 1) } @args), $depth);
+  _put($o, "($head");
+  _put($o, "\n") if !@args;
+  _print_lines($o, \@args, $depth + 1, 0);
+  return _close_form($o, \@start, $depth, 1);
 }
 
-# Append a form's closing paren, dropping it to its own line when the body
-# text ENDS inside a `;` comment — a raw residue chunk with a trailing
-# comment would otherwise swallow the paren (the guard raw_wrap always had;
-# with the E2.final root flip raw chunks can sit anywhere in a tree).
-# Byte-identical output whenever the last line is comment-free.
-sub _close {
-  my ($out, $depth) = @_;
-  $out .= "\n" . ('  ' x $depth) if _ends_in_comment($out);
-  return $out . ')';
+# Append a form's $n closing parens, dropping them to their own line when the
+# form's text ENDS inside a `;` comment — a raw residue chunk with a trailing
+# comment would otherwise swallow them (v1's fallback echoes skipped statements
+# as `;; …` raw lines; with the E2.final root flip raw chunks can sit anywhere
+# in a tree).  Byte-identical output whenever the last line is comment-free,
+# and the form's own last line says so without its text: only one that holds a
+# `;` is read whole (_ends_in_comment's own first question, #213 s335).
+sub _close_form {
+  my ($o, $start, $depth, $n) = @_;
+  my ($from, $line, $col) = @$start;
+  my $last = $o->{line} == $line ? substr($o->{tail}, $col) : $o->{tail};
+  _put($o, "\n" . ('  ' x $depth))
+    if index($last, ';') >= 0
+       && _ends_in_comment(join('', @{ $o->{out} }[$from .. $#{ $o->{out} }]));
+  return _put($o, ')' x $n);
 }
 
 sub to_program {
