@@ -4606,12 +4606,13 @@
 
 (defun %p-unsupported-value (site operand &optional detail)
   "Perl-visible fatal for a VALUE-PRODUCING case SITE does not implement.
-   Never returns: the point is that no plausible-looking value escapes.
+   Never returns: the point is that no plausible-looking value escapes.  It is
+   a perl die (#1427): one line, trappable, perl's exit status.
    DETAIL, when given, is appended the way %p-announce-unsupported appends it,
    so the two halves of the family print the same shape."
   (if detail
-      (error "PCL: ~A: ~A is not implemented — ~A" site operand detail)
-      (error "PCL: ~A: ~A is not implemented" site operand)))
+      (%p-die-error nil "PCL: ~A: ~A is not implemented — ~A" site operand detail)
+      (%p-die-error nil "PCL: ~A: ~A is not implemented" site operand)))
 
 (defun p-unparsable-quote (text)
   "The value of a quote-like literal whose delimiters the compiler could not
@@ -14718,7 +14719,7 @@ per element."
 
 (defun %p-glob-place-unsupported (form)
   "A typeglob reached p-setf's box fallback: no glob-assignment form for it."
-  (error "PCL: assignment to the typeglob form ~S is not supported (#4442)" form))
+  (%p-die-error nil "PCL: assignment to the typeglob form ~S is not supported (#4442)" form))
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (defun %p-viv-marker-p (form)
