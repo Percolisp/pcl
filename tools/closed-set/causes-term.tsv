@@ -1,0 +1,42 @@
+# causes-term.tsv -- the cause of each differing cell of the table term (term.pl; s557n, docs/term-reducer-design-s557.md).
+# KEY <TAB> FIELD=REGEX[;FIELD=REGEX] <TAB> class <TAB> CELLS (how many differing cells the line stands for) ; the FIRST matching line wins.
+# A cell's NAME is `TABLE row', its SHAPE is `TABLE column'.  Keys: an open task (#N), NS:<id>, ROW:<slug>.
+# A ROW is a rare cause that is listed and not filed:  # ROW:slug <TAB> frequency <TAB> reproducer <TAB> perl prints <TAB> PCL prints <TAB> what it is
+# ROW:print-to-an-unknown-word	rare	$_ = "x"; print Foo; print "ok\n"	ok	Foook	a word that names no handle PCL has seen is read as a value or as a call in print's handle slot (`print Foo "x"' dies "Undefined subroutine"); perl takes it as the handle, here one nobody opened, and prints nothing.  Pl::Bareword's slot `print' answers not-known
+# ROW:print-handle-then-operator	rare	open GG, ">&", \*STDOUT; $_ = "x\n"; print GG || 5	x	GG	an operator that cannot begin a term stands behind the handle: perl prints $_ to it, PCL prints the word; `print({$fh} - 1)' and `print(GG - 1)', only inside parentheses, lose the handle too (perl: the term -1)
+# ROW:sort-code-reference-first	rare	$c = sub { $b <=> $a }; print scalar(@r = sort $c, 9), "\n"	2	1	a code reference that is the first ELEMENT of sort's list is taken for the comparator: decided at run time (%p-sort-classic), where perl reads the comma
+# ROW:sort-call-with-a-blank	rare	sub f { $b <=> $a } print sort(f (1)), "\n"	1	0	`sort(NAME (LIST))' with a blank before the list: perl's comparator NAME, PCL's call of it
+# ROW:sort-package-word	rare	@r = sort Kl::, 9; print "@r\n"	9 Kl::	9 Kl	a word with a trailing `::' as an element of sort's list: perl keeps the colons of a package it does not know there, PCL drops them
+# ROW:glob-scalar-invocant	rare	sub Ob::m { shift; "m(@_)" } $VO = bless {}, "Ob"; print ${*VO}->m(3), "\n"	m(3)	m()	an object read out of a glob's SCALAR slot and called directly: the method's arguments are lost at run time (the emission is right)
+# ROW:slice-assign-returns-short	rare	@a = (1, 2, 3); print scalar(@r = (@a[0, 1] = 5)), "\n"	2	1	a slice assignment in list context yields the slice's elements; PCL yields as many as the right side has
+# ROW:glob-assign-a-name	rare	*GG = 5; print *GG, "\n"	*main::5	*main::GG	a plain string or number assigned to a glob names another glob, which the first one becomes; PCL's glob keeps its name
+# ROW:term-after-a-block	rare	print map({ $_ } * 2), "\n"	*main::2	the statement is dropped	behind the block of map, sort or a (&;@) sub perl expects a term: `* 2' is the glob *2, `% 2' the hash %2; behind `do { }' an operator: `do { 3 } &id(3)' is a bit-and.  PPI tokenizes both the other way
+#1952	name=^chain \$\{ S. E \}$	BLOCK	21
+#1877	shape=->\*\{N\}$	CHAIN	40
+#1877	name=^two ->\*\{N\}$	CHAIN	20
+#1877	name=^(chain \@\$r|two \@\{ \})\[i\]$	CHAIN	30
+ROW:glob-scalar-invocant	name=^(chain \$\{\*g\}|two ->\*\*)$	RUNTIME	8
+#7781	name=^chain &(\$c|\{ \})$;shape=->\( \)( empty)?$	CAST	4
+#5700	name=^chain &(\$c|\{ \})$	CAST	34
+#2096	name=^block "	BLOCK	18
+#1952	name=^block 	BLOCK	146
+#7571	name=^front \$\$\$rsr$;shape=^front T(\+\+|--)$	CAST	2
+#8202	shape=^front T(\+\+|--)$	CAST	8
+#6601	name=^front & id\(1\)$	CAST	15
+#7521	name=^front &\$\$r(cr\(1\)|cc->\(1\))$	CAST	34
+#5700	name=^front &(\$|\{\$)c[ach]\}?->	CAST	69
+ROW:slice-assign-returns-short	name=^front \@.*\[0,1\]$;shape=^front T = 5$	RUNTIME	3
+ROW:glob-assign-a-name	name=^front \*;shape=^front T = 5$	RUNTIME	4
+#9070	shape=^front -?T \*\* 2$	CAST	37
+NS:ns-indirect-object-scalar	name=^indir .*(\$|\{ E)	OBJECT	274
+ROW:term-after-a-block	name=^indir ;shape=^indir [*%] 2$	PPI	20
+#8053	name=^indir 	END	174
+#5621	name=^handle system	SLOT	16
+#5622	name=^handle (print|sort)\(?[ ]?\$(\$x|\{\$x\}).*;pclclass=^(DROP|LOUD)$	SLOT	44
+ROW:sort-code-reference-first	name=^handle sort.*\$;shape=^handle , 9$	RUNTIME	6
+ROW:sort-call-with-a-blank	name=^handle sort\(a sub name	SLOT	1
+ROW:sort-package-word	name=^handle sort Class::	SLOT	1
+ROW:print-handle-then-operator	name=^handle print.?(handle|\{ E)	SLOT	5
+ROW:print-to-an-unknown-word	name=^handle print.?(unseen |lower |Q::|caps )?Class|^handle print.?(lower|caps|STDERR-like)	WORD	130
+ROW:term-after-a-block	name=^after ;shape=^after ([*%] 2|&id\(3\))$	PPI	12
+#6309	name=^after 	END	56
