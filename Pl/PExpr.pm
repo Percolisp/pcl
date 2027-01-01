@@ -267,6 +267,9 @@ sub is_internal_node_type { shift->token_utils->is_internal_node_type(@_) }
 my %AFTER_A_VALUE = map { $_ => 1 }
   qw(-> => . .. ... = == != > >= <= <=> =~ !~ | || && ^ ? : eq ne lt gt le ge cmp isa), ',';
 
+# The list operators whose slot (_indirob) is read where the word is.
+my %SLOT_SITE = (sort => 'comparator', system => 'program', exec => 'program');
+
 # WHAT IS THE WORD TOK, standing in SLOT?  Pl::Bareword::kind, the one answerer
 # (#7073), given the site this parse stands at.  NAME: the word's text where it
 # is not the token's own (`-WORD`).
@@ -3684,40 +3687,16 @@ sub handle_subcalls {
     #   Structure::List → Statement → [Block, rest...]
     if ($self->is_list($next)) {
       my $func_name = $now->content();
-      # Paren-wrapped indirect-object block form:
-      #   system({ PROG } LIST) / exec({ PROG } argv...)
-      # The leading brace block is the program path, the rest is argv.  The
-      # funcall is marked `indirect_program`: the emitter spells it
-      # (p-system :program PROG LIST...) so the runtime never uses the shell
-      # and LIST[0] is argv[0], not an argument (#2082).
-      if ($func_name eq 'system' || $func_name eq 'exec') {
-        my @inner_ch = _brace_tokens($next);
-        # Inside parens, PPI tokenises `{ PROG }` as an anon-hash Constructor,
-        # not a Block — accept either, as long as it opens with `{`.
-        if (@inner_ch
-            && ref($inner_ch[0]) =~ /^PPI::Structure::(?:Block|Constructor)$/
-            && $inner_ch[0]->start && $inner_ch[0]->start->content eq '{') {
-          my $block = $inner_ch[0];
-          my @rest_ch = @inner_ch[1 .. $#inner_ch];
-          if (@rest_ch && ref($rest_ch[0]) eq 'PPI::Token::Operator'
-              && $rest_ch[0]->content eq ',') {
-            shift @rest_ch;
-          }
-
-          my($top_node, $top_id) = $self->make_node_insert('funcall');
-          $top_node->{indirect_program} = 1;
-          my $node_id = $self->make_node($now);
-          $self->add_child_to_node($top_id, $node_id);
-
-          # Block inner expression → program argument.
-          $self->add_child_to_node($top_id, $self->_block_value($block));
-
-          if (@rest_ch) {
-            my $rest_expr = $self->cleanup_for_parsing(\@rest_ch);
-            my $rest_ids  = $self->parse_list($rest_expr);
-            $self->add_child_to_node($top_id, $_) for @$rest_ids;
-          }
-
+      # The slot inside the parentheses: `sort(f LIST)', `system({ PROG } LIST)'.
+      if ($SLOT_SITE{$func_name}) {
+        my @run = _brace_tokens($next);
+        if (my $slot = $self->_indirob(\@run, 0, $SLOT_SITE{$func_name}, $#run, 1)) {
+          my ($top_node, $top_id) = $self->_slot_call($now, $slot);
+          my @rest = @run[$slot->{end} + 1 .. $#run];
+          shift @rest if $slot->{kind} eq 'block' && @rest
+                      && ref($rest[0]) eq 'PPI::Token::Operator' && $rest[0]->content eq ',';
+          $self->add_child_to_node($top_id, $_)
+            for @rest ? @{ $self->parse_list($self->cleanup_for_parsing(\@rest)) } : ();
           splice @$e, $i, 2, $top_node;
           next;
         }
@@ -3725,61 +3704,6 @@ sub handle_subcalls {
       if ($func_name eq 'grep' || $func_name eq 'map' || $func_name eq 'sort') {
         # PPI wraps the list content in a Statement — unwrap it
         my @inner_ch = _brace_tokens($next);
-        # sort( NAME LIST ) — named comparator in paren form
-        # e.g. sort( Backwards @arr ) where Backwards is a sub name
-        if ($func_name eq 'sort'
-            && @inner_ch
-            && $inner_ch[0]->isa('PPI::Token::Word')) {
-          my $comp_name = $inner_ch[0]->content();
-          # If NAME is followed immediately by (...), it's a function call: sort(func(args))
-          # not a comparator: sort(NAME LIST).
-          my $is_funcall = (@inner_ch >= 2 && ref($inner_ch[1]) eq 'PPI::Structure::List');
-          my $role = $is_funcall ? '' : $self->_sort_word_role($inner_ch[0], $inner_ch[1]);
-          if ($role eq 'element') {
-            my($top_node, $top_id) = $self->make_node_insert('funcall');
-            my $list = $self->cleanup_for_parsing(
-              [_marked_word_token($inner_ch[0], '_bareword_string'), @inner_ch[1 .. $#inner_ch]]);
-            $self->add_child_to_node($top_id, $_)
-              for $self->make_node($now), @{ $self->parse_list($list) };
-            splice @$e, $i, 2, $top_node;
-            next;
-          }
-          if ($role eq 'comparator') {
-            my($top_node, $top_id) = $self->make_node_insert('funcall');
-            my $node_id = $self->make_node($now);
-            $self->add_child_to_node($top_id, $node_id);
-            my($lambda_node, $lambda_id) = $self->make_node_insert('inline_lambda');
-            $lambda_node->{params}          = ['$a', '$b'];
-            $lambda_node->{body_cl}         = 'nil';
-            $lambda_node->{for_func}        = 'sort';
-            $lambda_node->{comparator_name} = $comp_name;
-            $self->add_child_to_node($top_id, $lambda_id);
-            my @rest_ch = @inner_ch[1..$#inner_ch];
-            if (@rest_ch) {
-              my $rest_expr = $self->cleanup_for_parsing(\@rest_ch);
-              my $rest_ids  = $self->parse_list($rest_expr);
-              for my $rid (@$rest_ids) {
-                $self->add_child_to_node($top_id, $rid);
-              }
-            }
-            splice @$e, $i, 2, $top_node;
-            next;
-          }
-        }
-        # sort( $subref LIST ) — the scalar comparator in paren form: the same
-        # question and the same node as the bare `sort $subref LIST` below.
-        if ($func_name eq 'sort'
-            && $self->_sort_scalar_is_comparator($inner_ch[0], $inner_ch[1])) {
-          my($top_node, $top_id) = $self->make_node_insert('funcall');
-          my $node_id = $self->make_node($now);
-          $self->add_child_to_node($top_id, $node_id);
-          $self->add_child_to_node($top_id, $self->_sort_scalar_comparator($now, $inner_ch[0]));
-          my $rest_expr = $self->cleanup_for_parsing([@inner_ch[1 .. $#inner_ch]]);
-          $self->add_child_to_node($top_id, $_) for @{ $self->parse_list($rest_expr) };
-          splice @$e, $i, 2, $top_node;
-          next;
-        }
-
         # #153 FOLD chunk 2, paren spelling: grep({a=>1}->{a}, LIST) — the
         # brace group is an anon-hash TERM (see _ctor_deref_verdict), so
         # re-bless it into the Constructor it is and fall through to the
@@ -3872,6 +3796,16 @@ sub handle_subcalls {
       bless $next, 'PPI::Structure::Block';
     }
 
+    # The slot of a paren-less `sort f LIST', `system { PROG } LIST'.
+    if ($now->isa('PPI::Token::Word') && $SLOT_SITE{$now->content}
+        and my $slot = $self->_indirob($e, $i + 1, $SLOT_SITE{$now->content}, $#$e)) {
+      # (notes for the detector's table that the word is read as the builtin, #2610)
+      $self->environment->get_prototype($now->content) if $slot->{kind} eq 'block' && $self->has_environment;
+      my ($top_node, $top_id) = $self->_slot_call($now, $slot);
+      $self->_take_rest_as_args($e, $i, $top_id, $top_node, $slot->{end} + 1);
+      next;
+    }
+
     # Handle grep/map { BLOCK } LIST pattern
     # Uses Parser.pm callback for multi-statement blocks
     # Also handles: sub { ... } (anonymous subs)
@@ -3884,31 +3818,6 @@ sub handle_subcalls {
       if ($self->environment) {
         my $proto = $self->environment->get_prototype($func_name);
         $has_block_proto = $proto && $proto->{has_block_arg};
-      }
-
-      # Indirect-object block form: system { PROG } LIST / exec { PROG } LIST.
-      # Here the brace block is NOT a code block — it is the real program path,
-      # while LIST supplies the argv (whose first element may differ from PROG,
-      # a nuance the spawn cannot express).  The funcall is marked
-      # `indirect_program`, which the emitter spells (p-exec :program PROG
-      # LIST...) — never the shell, LIST[0] not an argument (#2082).
-      if ($func_name eq 'system' || $func_name eq 'exec') {
-        my($top_node, $top_id) = $self->make_node_insert('funcall');
-        $top_node->{indirect_program} = 1;
-        my $node_id = $self->make_node($now);
-        $self->add_child_to_node($top_id, $node_id);
-
-        # Parse the block's inner expression as the program argument.
-        $self->add_child_to_node($top_id, $self->_block_value($next));
-
-        # The remaining elements are the LIST (argv), and it ends where every
-        # paren-less list operator's does — before a same-level and/or/xor:
-        # `exec { "sh" } "n", "-c", $cmd or die` is (exec … ) or die in perl.
-        # This site used to take EVERYTHING to the end, so the `or die` became
-        # an argv element and the program ran with a die in its argument list
-        # (#2082 review probe).  _take_rest_as_args is the one copy of that rule.
-        $self->_take_rest_as_args($e, $i, $top_id, $top_node);
-        next;
       }
 
       # Indirect-object block form with a SUPER::-qualified method:
@@ -4093,51 +4002,6 @@ sub handle_subcalls {
       }
     }
 
-    # Handle sort NAME LIST — named comparator sub (not a block form)
-    # e.g. sort compare @list  →  (p-sort (lambda ($a $b) (pl-compare)) @list)
-    # The lambda params $a/$b create dynamic bindings (since defvar makes them special),
-    # so named comparator subs that read $a/$b as globals see the values.
-    if ($now->isa('PPI::Token::Word') && $now->content() eq 'sort'
-        && $next->isa('PPI::Token::Word')) {
-      my $comp_name = $next->content();
-      my $role = $self->_sort_word_role($next, $e->[$i + 2]);
-      $e->[$i + 1] = _marked_word_token($next, '_bareword_string') if $role eq 'element';
-      if ($role eq 'comparator') {
-        my($top_node, $top_id) = $self->make_node_insert('funcall');
-        my $sort_id = $self->make_node($now);
-        $self->add_child_to_node($top_id, $sort_id);
-
-        # Inline lambda that wraps the named comparator call
-        # body_cl is a placeholder; comparator_name drives ExprToCL codegen
-        my($lambda_node, $lambda_id) = $self->make_node_insert('inline_lambda');
-        $lambda_node->{params}          = $self->_sort_pair($now);
-        $lambda_node->{body_cl}         = 'nil';
-        $lambda_node->{for_func}        = 'sort';
-        $lambda_node->{comparator_name} = $comp_name;
-        $self->add_child_to_node($top_id, $lambda_id);
-
-        # Parse remaining elements (after sort + NAME) as the list
-        $self->_take_rest_as_args($e, $i, $top_id, $top_node);
-        next;
-      }
-    }
-
-    # Handle sort $scalar LIST — scalar variable as comparator (coderef, string, glob, glob ref)
-    # e.g. sort $sortsub 4,1,3,2  →  (p-sort (lambda ($a $b) (funcall (p-sort-get-fn $sortsub) $a $b)) ...)
-    # Only when a TERM follows the scalar (_sort_scalar_is_comparator, the one
-    # question for this form and the parenthesised one): `sort $ar->@*`,
-    # `sort $text =~ /re/g`, `sort $p, $q` sort a LIST that starts with it.
-    if ($now->isa('PPI::Token::Word') && $now->content() eq 'sort'
-        && $self->_sort_scalar_is_comparator($next, $e->[$i + 2])) {
-      my($top_node, $top_id) = $self->make_node_insert('funcall');
-      my $sort_id = $self->make_node($now);
-      $self->add_child_to_node($top_id, $sort_id);
-      $self->add_child_to_node($top_id, $self->_sort_scalar_comparator($now, $next));
-
-      $self->_take_rest_as_args($e, $i, $top_id, $top_node);
-      next;
-    }
-
     next
         if !$self->is_list($next);
 
@@ -4205,25 +4069,20 @@ sub handle_subcalls {
     #   print($fh LIST)  print(STDERR LIST)  print({EXPR} LIST)
     # Extract the filehandle from the front of the list (it has no separating
     # comma) and prepend it as the funcall's first child.
-    my ($paren_fh_id, $fh_heal);
+    my $paren_fh_id;
+    my @run = $next->children;
     if ($func_name eq 'print' || $func_name eq 'say' || $func_name eq 'printf') {
-      ($paren_fh_id, $fh_heal) = $self->_extract_paren_filehandle($next);
+      my @t = _brace_tokens($next);
+      if (my $slot = $self->_indirob(\@t, 0, 'handle', $#t, 1)) {
+        $paren_fh_id = $self->_handle_node($slot, $slot->{end} >= $#t);
+        @run = @t[$slot->{end} + 1 .. $#t];
+      }
     }
 
     # Replace the two items in expr with a subtree:
     my($top_node, $top_id) = $self->make_node_insert('funcall');
 
-    my $c_ids   = $self->_argument_run_ids($now, [$next->children]);
-    # Args are built (make_nodes_from_list copies before mutating): re-attach the
-    # pruned filehandle token so the shared PPI tree is pristine for any re-parse.
-    if ($fh_heal) {
-      my ($fh_el, $anchor) = @$fh_heal;
-      if ($anchor && $anchor->parent) { $anchor->insert_before($fh_el) }
-      elsif ($next->isa('PPI::Node')) {
-        my ($expr) = grep { $_->isa('PPI::Statement') } $next->children;
-        ($expr || $next)->add_element($fh_el);
-      }
-    }
+    my $c_ids   = $self->_argument_run_ids($now, \@run);
     my $node_id = $self->make_node($now);
 
     # A bareword in a `*` slot means the same thing with parens as without —
@@ -4517,31 +4376,7 @@ sub handle_subcalls {
     # print $fh LIST         (variable filehandle)
     my $filehandle_id;
     if (($sub_name eq 'print' || $sub_name eq 'say' || $sub_name eq 'printf') && $i + 1 <= $end_pars) {
-      my $maybe_fh = $e->[$i + 1];
-      my $is_fh = 0;
-
-      # Track filehandle expression end position (for multi-token expressions)
-      my $fh_end = $i + 1;  # Start at first token after print/say
-
-      # A word: `print FH LIST', and `print FOO . "b"' for a constant FOO.
-      if ($self->is_word($maybe_fh)) {
-        $is_fh = $self->_is_print_handle_word($e, $fh_end, $end_pars);
-      }
-      # Check for block filehandle syntax: print {$expr} LIST
-      elsif (ref($maybe_fh) eq 'PPI::Structure::Block') {
-        $is_fh = 1;
-        # Block is always a filehandle - contents will be parsed below
-      }
-      # Check for variable filehandle: print $scalar TERM
-      # Only SIMPLE scalars can be filehandles (not $hash{key}, $arr[0])
-      # Complex expressions need block form: print {$expr} LIST
-      elsif ($self->_is_scalar_fh_token($maybe_fh)) {
-        if ($fh_end + 1 <= $end_pars) {
-          my $after = $e->[$fh_end + 1];
-          $is_fh = $self->_is_print_term_start($after);
-        }
-        # Nothing follows → it's an argument, not a filehandle
-      }
+      my $slot = $self->_indirob($e, $i + 1, 'handle', $end_pars);
 
       # #2920: after a bareword HANDLE a TERM is expected, so `*` there starts
       # a GLOB, never a multiplication -- `print STDERR * 2, "\n"` prints
@@ -4551,43 +4386,22 @@ sub handle_subcalls {
       # had no case for, so the whole statement was DROPPED.  The pair becomes
       # the one glob Symbol `*NAME` (the spelling PPI gives `*FOO` with no
       # space, which already lowers).
-      if ($is_fh && $self->is_word($maybe_fh) && $fh_end + 2 <= $end_pars) {
-        my ($star, $nm) = @$e[$fh_end + 1, $fh_end + 2];
+      if ($slot && $slot->{kind} eq 'word' && $i + 3 <= $end_pars) {
+        my ($star, $nm) = @$e[$i + 2, $i + 3];
         if (ref($star) eq 'PPI::Token::Operator' && $star->content eq '*'
             && ((ref($nm) eq 'PPI::Token::Number' && $nm->content =~ /\A[0-9]+\z/)
                 || (ref($nm) eq 'PPI::Token::Word' && $nm->content =~ /\A\w+(?:::\w+)*\z/))) {
-          splice @$e, $fh_end + 1, 2, PPI::Token::Symbol->new('*' . $nm->content);
+          splice @$e, $i + 2, 2, PPI::Token::Symbol->new('*' . $nm->content);
           $end_pars--;
         }
       }
 
-      if ($is_fh) {
-        my($fh_node, $fh_id) = $self->make_node_insert('filehandle');
-
-        # Handle block syntax: parse block contents
-        if (ref($maybe_fh) eq 'PPI::Structure::Block') {
-          my @block_children = _brace_tokens($maybe_fh);
-          # A single word: a handle's name, or a call (#4261)
-          if (@block_children == 1 && $self->is_word($block_children[0])) {
-            my $kind = $self->word_kind($block_children[0], 'block');
-            $self->add_child_to_node($fh_id, $kind eq 'call' ? $self->parse(\@block_children)
-              : $self->make_node($kind eq 'handle' ? $block_children[0]
-                                 : _marked_word_token($block_children[0], '_bareword_runtime')));
-          } elsif (@block_children) {
-            $self->add_child_to_node($fh_id, $self->_block_value($maybe_fh));
-          }
-        }
-        # Handle simple variable or bareword: just make node from token
-        else {
-          my $fh_name_id = $self->make_node($maybe_fh);
-          $self->add_child_to_node($fh_id, $fh_name_id);
-          $self->_mark_lone_print_word($fh_node, $maybe_fh) if $fh_end >= $end_pars;
-        }
-
-        $filehandle_id = $fh_id;
-        # Remove the filehandle token from expression list
-        splice @$e, $i + 1, 1;
-        $end_pars -= 1;
+      if ($slot) {
+        $filehandle_id = $self->_handle_node($slot, $slot->{end} >= $end_pars);
+        # Remove the handle from the expression list
+        my $n = $slot->{end} - $i;
+        splice @$e, $i + 1, $n;
+        $end_pars -= $n;
         # `say FH LIST` where `say` is the USER's sub (no `say` feature here)
         # is perl's indirect object syntax, FH->say(LIST) -- IO::Handle::say,
         # which IS the builtin: print LIST and a newline to FH (#4703).  The
@@ -5228,69 +5042,6 @@ sub _sign_glued_after_space {
           && $after && !$after->isa('PPI::Token::Whitespace')) ? 1 : 0;
 }
 
-
-# Detect and extract a filehandle from the front of a paren-form print:
-#   print(FH LIST)   print($fh LIST)   print({EXPR} LIST)
-# The filehandle is the first significant token inside the parens, separated
-# from the first real argument by whitespace (no comma). On success this prunes
-# the filehandle token from the PPI list (so the remaining tokens parse as the
-# args) and returns the new filehandle node id; otherwise returns undef and
-# leaves the list untouched (it's an ordinary parenthesised argument list).
-sub _extract_paren_filehandle {
-  my ($self, $list) = @_;
-
-  # Find the inner expression node that actually holds the tokens.
-  my ($expr) = grep { ref($_) =~ /^PPI::Statement/ } $list->children;
-  $expr ||= $list;
-  my @kids = grep { ref($_) !~ /Whitespace/ } $expr->schildren;
-  return undef if !@kids;
-
-  my $first  = $kids[0];
-  my $second = $kids[1];
-
-  # The first token must look like a filehandle, and the second must start a
-  # new term (no separating comma → not a normal argument list).
-  my $is_fh = 0;
-  if (@kids == 1) {
-    # `print(FH)' prints $_ to the handle, as `print FH;' does
-    return undef if !$self->is_word($first) || $self->word_kind($first, 'print_lone') eq 'call';
-    $is_fh = 1;
-  }
-  elsif ($self->is_word($first) && ($self->word_kind($first, 'print') eq 'handle'
-                                    || $self->_term_before_string($first, $second))) {
-    $is_fh = 1;            # bareword: print(STDERR ...), print(main::STDOUT ...)
-  }
-  elsif ($self->_is_scalar_fh_token($first)) {
-    $is_fh = 1;            # scalar: print($fh ...)
-  }
-  elsif (ref($first) eq 'PPI::Structure::Block') {
-    $is_fh = 1;            # block: print({EXPR} ...)
-  }
-  return undef unless $is_fh && (!$second || $self->_is_print_term_start($second));
-
-  # Build the filehandle node.
-  my ($fh_node, $fh_id) = $self->make_node_insert('filehandle');
-  if (ref($first) eq 'PPI::Structure::Block') {
-    $self->add_child_to_node($fh_id, $self->_block_value($first));
-  }
-  else {
-    my $name_id = $self->make_node($first);
-    $self->add_child_to_node($fh_id, $name_id);
-    $self->_mark_lone_print_word($fh_node, $first) if @kids == 1;
-  }
-
-  # Prune the filehandle token from the PPI list so the rest parses as args.
-  # This mutates the SHARED PPI tree, which is a problem because v2 parses the
-  # same statement twice (VarAnnotator's analysis pass, then the emission pass):
-  # after the first prune the second parse no longer sees the filehandle and
-  # drops it (`print($fh …)` → `(p-print …)` with no fh).  So return a heal token
-  # `[$first, $anchor]` the caller re-inserts once it has built the arg nodes —
-  # leaving the tree pristine after each parse.  ($anchor is the sibling the fh
-  # preceded, or undef if it was last.)
-  my $anchor = $first->next_sibling || undef;
-  $first->remove;
-  return ($fh_id, [$first, $anchor]);
-}
 
 
 # ----------------------------------------------------------------------
@@ -6658,6 +6409,91 @@ sub _runtime_op_word {
   return $w;
 }
 
+# THE SLOT OF A LIST OPERATOR (perly.y: `LSTOP indirob listexpr', indirob :
+# BAREWORD | scalar | block): the handle of print / printf / say, the comparator
+# of sort, the program of system / exec.  What stands at $k of the run @$e, whose
+# last element is $last: { kind, toks, end } -- kind word / scalar / block, or
+# `element' for the word of sort that is an item of its list --, or undef.
+# PAREN: the run is the inside of `print( ... )'.
+# No names are known here.  A word is Pl::Bareword's, asked through the site's own
+# rule; a scalar is the indirob where a term follows it (toke.c, case '$').
+sub _indirob {
+  my ($self, $e, $k, $site, $last, $paren) = @_;
+  return undef if $k > $last;
+  my $t = $e->[$k];
+  my $after = $k < $last ? $e->[$k + 1] : undef;
+  my ($kind, $end) = ('', $k);
+  if ($self->is_word($t)) {
+    if ($site eq 'handle') {
+      $kind = 'word' if $self->_is_print_handle_word($e, $k, $last);
+    } elsif ($site eq 'comparator' && !($paren && ref($after) eq 'PPI::Structure::List')) {
+      my $role = $self->_sort_word_role($t, $after);
+      $kind = $role eq 'comparator' ? 'word' : $role;
+    }
+  } elsif (ref($t) =~ /\APPI::Structure::(?:Block|Constructor)\z/ && $t->start && $t->start->content eq '{') {
+    $kind = 'block' if $site eq 'program'
+      || $site eq 'handle' && ref($t) eq 'PPI::Structure::Block'
+         && (!$paren || $after && $self->_is_print_term_start($after));
+  } elsif ($self->_is_scalar_fh_token($t)) {
+    $kind = 'scalar' if $site ne 'program' && $after && $self->_is_print_term_start($after);
+  }
+  # ... which is its text
+  ($e->[$k], $end) = (_marked_word_token($t, '_bareword_string'), $k - 1) if $kind eq 'element';
+  return $kind ? { kind => $kind, toks => [@$e[$k .. $end]], end => $end } : undef;
+}
+
+# The handle node of print's slot.  LONE: nothing stands behind it.
+sub _handle_node {
+  my ($self, $slot, $lone) = @_;
+  my ($node, $id) = $self->make_node_insert('filehandle');
+  my $t = $slot->{toks}[0];
+  if ($slot->{kind} eq 'block') {
+    my @in = _brace_tokens($t);
+    # A single word: a handle's name, or a call (#4261)
+    if (@in == 1 && $self->is_word($in[0])) {
+      my $kind = $self->word_kind($in[0], 'block');
+      $self->add_child_to_node($id, $kind eq 'call' ? $self->parse(\@in)
+        : $self->make_node($kind eq 'handle' ? $in[0] : _marked_word_token($in[0], '_bareword_runtime')));
+    } elsif (@in) {
+      $self->add_child_to_node($id, $self->_block_value($t));
+    }
+  } else {
+    $self->add_child_to_node($id, $self->make_node($t));
+    $self->_mark_lone_print_word($node, $t) if $lone;
+  }
+  return $id;
+}
+
+# The call of sort / system / exec with its slot read: the head, then the slot.
+# The caller adds the list behind it.
+sub _slot_call {
+  my ($self, $word, $slot) = @_;
+  my ($node, $id) = $self->make_node_insert('funcall');
+  $self->add_child_to_node($id, $self->make_node($word));
+  my $t = $slot->{toks}[0];
+  if ($slot->{kind} eq 'element') {          # an item of the list
+    return ($node, $id);
+  } elsif ($word->content eq 'sort') {
+    my ($cmp, $cmp_id) = $self->make_node_insert('inline_lambda');
+    $cmp->{params}   = $self->_sort_pair($word);
+    $cmp->{body_cl}  = 'nil';                # ExprToCL writes the call
+    $cmp->{for_func} = 'sort';
+    if ($slot->{kind} eq 'word') {
+      $cmp->{comparator_name} = $t->content;
+    } else {
+      $cmp->{scalar_cmp} = 1;                # resolved at run time
+      $self->add_child_to_node($cmp_id, $_)
+        for @{ $self->parse_list($self->cleanup_for_parsing([ @{ $slot->{toks} } ])) };
+    }
+    $self->add_child_to_node($id, $cmp_id);
+  } else {
+    # never the shell, and the list's first element is argv[0] (#2082)
+    $node->{indirect_program} = 1;
+    $self->add_child_to_node($id, $self->_block_value($t));
+  }
+  return ($node, $id);
+}
+
 # THE WORD after `sort', bare or inside its parentheses (toke.c KEY_sort,
 # force_word): perl takes it for the comparator's name whether it knows the sub
 # or not, and with nothing or only an infix operator behind it the name's TEXT
@@ -6672,42 +6508,10 @@ sub _sort_word_role {
   return $op ne '' && $AFTER_A_VALUE{$op} ? 'element' : 'comparator';
 }
 
-# Is TOK, the first thing after `sort` (bare or inside its parentheses), the
-# SUBREF comparator of `sort SUBREF LIST`?  perl's grammar is `LSTOP indirob
-# listexpr` with `indirob: scalar`, and perl takes the scalar for the indirob
-# exactly when what FOLLOWS it starts a term (toke.c, case '$': the one rule
-# for every list operator's indirect-object slot, print's filehandle
-# included).  An infix operator, a comma or nothing makes the scalar the
-# first element of the LIST: `sort $text =~ /re/g`, `sort $n > 0 ? A : B`,
-# `sort $p, $q`, `sort $x;` (#5510 -- each took the scalar as the comparator:
-# a drop, a raw `NIL is undefined`, or the first element silently gone).
-# ONE predicate for the two forms, and the filehandle slot's own two halves
-# (_is_scalar_fh_token, _is_print_term_start) -- no second answer.
-sub _sort_scalar_is_comparator {
-  my ($self, $tok, $after) = @_;
-  return 0 unless $self->_is_scalar_fh_token($tok);
-  return 0 unless defined $after;
-  return $self->_is_print_term_start($after) ? 1 : 0;
-}
-
-# The comparator node of `sort $subref LIST` (bare and parenthesised): an
-# inline lambda over the sort's pair whose one child is the scalar;
-# ExprToCL's scalar_cmp arm resolves it at run time.
-sub _sort_scalar_comparator {
-  my ($self, $sort_word, $tok) = @_;
-  my($lambda_node, $lambda_id) = $self->make_node_insert('inline_lambda');
-  $lambda_node->{params}     = $self->_sort_pair($sort_word);
-  $lambda_node->{body_cl}    = 'nil';
-  $lambda_node->{for_func}   = 'sort';
-  $lambda_node->{scalar_cmp} = 1;  # flag: scalar comparator
-  my $scalar_ids = $self->parse_list($self->cleanup_for_parsing([$tok]));
-  $self->add_child_to_node($lambda_id, $scalar_ids->[0]) if @$scalar_ids;
-  return $lambda_id;
-}
-
 sub _take_rest_as_args {
-  my ($self, $e, $i, $top_id, $top_node) = @_;
-  if ($i + 2 < scalar(@$e)) {
+  my ($self, $e, $i, $top_id, $top_node, $from) = @_;
+  $from //= $i + 2;
+  if ($from < scalar(@$e)) {
     # The argument run of a paren-less list operator (block-form grep/map/
     # sort, a (&@)-prototype sub, `sort NAME LIST`) ends where every other
     # paren-less list operator's does: before a same-level and/or/xor
@@ -6716,14 +6520,14 @@ sub _take_rest_as_args {
     # a ':' that closes an ENCLOSING ternary (`$c ? grep { … } @a : ()` —
     # swallowing `: ()` orphaned the colon and dropped the statement).
     # Same rule, same helper, as the operator-loop list-op path.
-    my $end = $self->_listop_arg_ceiling($e, $i + 2, $#$e);
-    my @rest = @$e[$i + 2 .. $end];
+    my $end = $self->_listop_arg_ceiling($e, $from, $#$e);
+    my @rest = @$e[$from .. $end];
     my $rest_list = $self->cleanup_for_parsing(\@rest);
     my $rest_ids  = $self->parse_list($rest_list);   # usually one element
     $self->add_child_to_node($top_id, $_) for @$rest_ids;
     splice @$e, $i, $end - $i + 1, $top_node;
   } else {
-    splice @$e, $i, 2, $top_node;
+    splice @$e, $i, $from - $i, $top_node;
   }
   return;
 }
