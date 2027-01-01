@@ -7953,8 +7953,8 @@
         (let ((target (p-box-value ref)))  ; Get the target $x box
           (if (p-box-p target)
               (box-set target new-value)  ; Set the target's value
-              (error "Cannot dereference non-reference (target not a box): ~A" target)))
-        (error "Cannot dereference non-reference: ~A" ref))))
+              (%p-not-a-ref "SCALAR")))
+        (%p-not-a-ref "SCALAR"))))
 
 ;;; ============================================================
 ;;; Value System - Perl's dynamic typing
@@ -18113,13 +18113,13 @@ per element."
               ;; Already an array ref: unwrap one more level
               ((p-box-p inner)
                (let ((v (unbox inner)))
-                 (if (and v (vectorp v) (not (stringp v))) v inner)))
+                 (if (and v (vectorp v) (not (stringp v))) v (%p-not-a-ref "ARRAY"))))
               ((and inner (vectorp inner) (not (stringp inner))) inner)
               ;; Symbolic ref — `$#{'main::ga'} = 1` — through the one resolver
               ;; @{"name"} uses (task #1249(2)); the raw string reached
               ;; %p-extend-to / (setf fill-pointer) and died on a CL string.
               ((stringp inner) (%p-symref-array inner))
-              (t arr)))
+              (t (%p-not-a-ref "ARRAY"))))      ; was SBCL's type error (#1427)
          (nli (truncate (to-number new-last-index)))
          (new-len (1+ nli))
          (cur-len (length a)))
@@ -41169,7 +41169,10 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
       ;; = 5` is perl's read-only `$1` (%p-symref-scalar-set dies so).
       ((numberp inner)
        (setf (p-cast-$ (to-string inner) site) new-value))
-      (t (error "Cannot dereference non-reference: ~A" inner)))))
+      ;; A raw UNDEF (a call's answer: `${ f() } = 5') has no place to vivify:
+      ;; perl dies at the write with or without strict refs (#1427).
+      ((or (null inner) (eq inner *p-undef*)) (%p-deref-undef "SCALAR" :strict))
+      (t (%p-not-a-ref "SCALAR")))))
 
 (defun %p-glob-scalar-box (glob)
   "The SCALAR slot of GLOB — the cell `${*FH}` reads and writes (#2056), made
@@ -44942,7 +44945,9 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    the scope's view gets its cell first (%p-sig-view-cell, #5333), so the
    local installs.  Third value: T when that cell was made here -- the
    restore then removes the key and leaves the signal at its default, as
-   perl's delete magic does (%p-lhe-restore)."
+   perl's delete magic does (%p-lhe-restore).  HV that is no hash (`local
+   $aref->{k}') is perl's `Not a HASH reference', not GETHASH's type error."
+  (unless (hash-table-p hv) (%p-not-a-ref "HASH"))
   (multiple-value-bind (b found) (gethash kv hv)
     (if (or found (null *p-sig-outer-views*))
         (values b found nil)
