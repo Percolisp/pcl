@@ -1,0 +1,16 @@
+{
+   "activeForm" : "Reading why the PPI expectation checker misses two sections",
+   "blockedBy" : [],
+   "blocks" : [],
+   "description" : "FOUND s557 (2027-01-01, the reviewing session; reported by s556t2, whose predecessor had seen it on main at MAIN-READY-203).  LABEL: tooling (a tool test; not in the gate, not in CI).\n\n    prove tools/t/ppi-expect-check.t      # main a46a5acb4: Failed tests 124-125 of 132\n    #   Failed test '§72 flagged (percent-as-modulo) on the installed PPI 1.291' (line 109); the same for §74\n\nThe rows assert that the checker (the `fixed` rows of the registry, run on the INSTALLED PPI) still FLAGS the mis-lex the vendored branch fixed.  Not read: whether the checker changed, the registry rows 72 / 74 moved, or the probe text.  The cheap measurement: `git bisect` with `prove tools/t/ppi-expect-check.t` between the last session that ran tools/t green and main (one second a step).  Sibling, fixed the same day by edit: tools/t/ns-ids.t rows 5-6 (an Example: line of docs/not-supported.md, entry ns-use-list-before-load of s556g, was not a one-line program).\n\nWHY IT WAS NOT SEEN: no batch runs `prove tools/t/` unless it touches a tool; the gate is Pl/t only.",
+   "found_by" : "bar",
+   "frequency" : "rare",
+   "frequency_reason" : "no program meets it",
+   "id" : "9000",
+   "mechanism" : "tooling",
+   "mechanism_reason" : "a tool test of the PPI expectation checker",
+   "status" : "pending",
+   "subject" : "TOOLING: tools/t/ppi-expect-check.t rows 124-125 fail on main -- the expect-state checker no longer flags sections 72 and 74 (percent-as-modulo) on the installed PPI 1.291",
+   "triage" : "tooling",
+   "triage_reason" : "a tool test"
+}

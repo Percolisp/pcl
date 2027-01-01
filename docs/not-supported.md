@@ -2305,8 +2305,7 @@ so it is evaluated first.  A `use` line inside LIST runs in its right place.
 **Rationale:** listed (rare): seen only when LIST has a side effect M's body can
 observe, or calls into M itself (`use M M::defaults()`).
 
-Example: with `M.pm` = `package M; print "loaded\n"; sub import {} 1;` the line
-``use M do { print "arg\n"; 5 };`` prints perl `loaded arg`, PCL `arg loaded`.
+Example: ``BEGIN { open my $f, ">", "Mnsl.pm" or die; print $f 'package Mnsl; print "loaded\n"; sub import {} 1;'; close $f } use lib "."; use Mnsl do { print "arg\n"; 5 }; unlink "Mnsl.pm";`` -- first differing line: perl `loaded`, PCL `arg` (perl prints `loaded` then `arg`, PCL `arg` then `loaded`).
 
 ---
 
