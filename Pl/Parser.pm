@@ -456,9 +456,14 @@ sub _elide_format_declarations {
 # §9): PCL's PPI makes it ONE Magic token keeping the braced text, and the
 # compiler's spelling is the plain one (`@+`), as
 # Pl::PExpr::braced_punct_magic_name decides for the string scanner too.
+#
+# And a spaced CALL SIGIL (`\& name`, `defined & name`, `& name(1)`, #6601): PPI
+# reads Operator `&` and Word, the compiler's one spelling is the Symbol `&name`.
+# perl reads the sigil where it expects a term, so a `&` behind a value or behind
+# a word that is no builtin with an operand stays the bitwise operator.
 sub _canonical_spaced_symbols {
   my ($doc, $src) = @_;
-  return if defined $src && $src !~ /\$[ \t]|[\$\@%]\{/;   # the source names none
+  return if defined $src && $src !~ /\$[ \t]|[\$\@%]\{|(?<!&)&\s/;   # the source names none
   my $syms = $doc->find(sub {
     ($_[1]->isa('PPI::Token::Symbol') || $_[1]->isa('PPI::Token::Magic'))
       && $_[1]->content =~ /^(?:\$[ \t]|[\$\@%]\{\s*[^\w\s{}]\s*\}\z)/
@@ -471,7 +476,27 @@ sub _canonical_spaced_symbols {
     $c =~ s/^\$[ \t]+/\$/;
     $tok->set_content($c);
   }
+  for my $amp (@{ $doc->find(sub {
+         $_[1]->isa('PPI::Token::Operator') && $_[1]->content eq '&' }) || [] }) {
+    my $name = $amp->snext_sibling;
+    next if !$name || !$name->isa('PPI::Token::Word') || _token_autoquoted($name)
+         || !_sigil_position($amp);
+    $amp->insert_before(PPI::Token::Symbol->new('&' . $name->content));
+    $amp->delete;
+    $name->delete;
+  }
   return;
+}
+
+# Does perl expect a TERM at the operator token TOK, so that it is a sigil there?
+sub _sigil_position {
+  my ($tok) = @_;
+  my $prev = $tok->sprevious_sibling or return 1;
+  return 1 if $prev->isa('PPI::Token::Cast');
+  return $prev->content !~ /^(?:\+\+|--|->)\z/ if $prev->isa('PPI::Token::Operator');
+  state $arity = Pl::PExpr::Config->new->known_no_of_params;
+  return $prev->isa('PPI::Token::Word') && !_token_autoquoted($prev)
+      && ($prev->content =~ /^(?:return|goto)\z/ || ($arity->{$prev->content} // 0) ne '0');
 }
 
 # Perl allows whitespace between a sigil and its identifier (`my $ bits = …`
