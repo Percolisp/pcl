@@ -11153,7 +11153,7 @@ sub _lower_sub_inner {
                   ($tail_param ? (cl_sym($tail_param)) : ())]]);
     }
     # Old convention with boxed params + synthesized list-assign binding.
-    $vi->{$_} = { unboxable => 0 } for @$params;
+    $vi = _pin_boxed($vi, @$params);
     return $self->_sub_form($clname, $sub,
             ['p-args-body', $self->_args_copy_mark(\@body_stmts),
               ($nshift ? (['list', ':shifts', $nshift]) : ()),
@@ -12009,7 +12009,7 @@ sub _lower_goto_wraps {
           local $self->{_goto_hoisted} = { map { $_ => 1 } @hoist };
           $self->_lower_block(\@prefix, $vi, undef);
         };
-        my $vi2 = { %$vi, map { $_ => { unboxable => 0 } } @hoist };
+        my $vi2 = _pin_boxed($vi, @hoist);
         return (_decl_let([map { _decl_fresh($_, $vi) } @hoist],
                  ['catch', $tag, @pre_forms],
                  $self->_lower_block([@s[$k .. $#s]], $vi2, $tail_ctx)));
@@ -12063,7 +12063,7 @@ sub _lower_goto_wraps {
         ? $self->_goto_hoist_decls([ @s[0 .. $labels[-1][0] - 1] ]) : [];
       if (!$dup && !$backward && $any_goto && $ghoist && (@$ghoist || !$decl_stmt)) {
         my @gh = @$ghoist;
-        my $gvi = @gh ? { %$vi, map { $_ => { unboxable => 0 } } @gh } : $vi;
+        my $gvi = _pin_boxed($vi, @gh);
         my @tags = map { ':' . cl_sym('pcl-goto-' . $_->[1]) } @labels;
         my (@segs, $start);
         $start = 0;
@@ -12305,7 +12305,7 @@ sub _lower_decl_stmt_kinds {
   if ($d->{decl} eq 'my-lead') {
     my $sname = $d->{name};
     $self->_reg_lex($sname);
-    my $vi2 = { %$vi, $sname => { unboxable => 0 } };
+    my $vi2 = _pin_boxed($vi, $sname);
     return (_decl_let([_decl_fresh($sname, $vi)],
              $self->_lower_expr([@{ $d->{rest} }], $first, ':void'),
              $self->_lower_block(_rest_list($rest), $vi2, $tail_ctx),
@@ -12494,7 +12494,7 @@ sub _lower_decl_scalar {
     # carry a raw verdict); the wrap's selection already refused
     # modifiers, self-init, and re-declaration.
     $self->_reg_lex($name);
-    my $vi2 = { %$vi, $name => { unboxable => 0 } };
+    my $vi2 = _pin_boxed($vi, $name);
     return (@declmod_eval,
             ($lowprec_run
               ? ($self->_lower_expr($lowprec_run, $first, ':void'))
@@ -12556,7 +12556,7 @@ sub _lower_decl_scalar {
     # ('inherit'): `sub f { my $t = 1, $u = 2 }` returns 2 in scalar context
     # but the LIST (1, 2) in list context, because the comma operator does.
     if ($lowprec_run) {
-      my $vi2 = { %$vi, $name => { unboxable => 0 } };
+      my $vi2 = _pin_boxed($vi, $name);
       return (@declmod_eval,
               _decl_let([_decl_entry($name, ':box', '(make-p-box nil)', $vi)],
                $self->_lower_expr($lowprec_run, $first,
@@ -12681,7 +12681,7 @@ sub _lower_decl_list {
   if ($self->{_goto_hoisted}
       && !grep { !$self->{_goto_hoisted}{$_} } @$vars) {
     $self->_reg_lex(@$vars);
-    my $vi2 = { %$vi, map { $_ => { unboxable => 0 } } @$vars };
+    my $vi2 = _pin_boxed($vi, @$vars);
     return (($has_init ? ($assign_form->()) : ()),
             $self->_lower_block(_rest_list($rest), $vi2, $tail_ctx));
   }
@@ -14077,6 +14077,7 @@ sub _lower_compound {
     local $self->{_live_lex}       = { %{ $self->{_live_lex} // {} } };
     local $self->{_let_bound_vars} = { %{ $self->{_let_bound_vars} // {} } };
     $self->_reg_lex(@list_mys) if @list_mys;
+    $vi = _pin_boxed($vi, @list_mys);
     my $loop = $self->_lower_foreach_stmt($c, $stmt, $vi, $tail_ctx, \@dyn);
     ($loop) = $self->_match_scoped($loop) if !_loop_head_writes($loop);
     return $self->_wrap_cond_mys($loop, @list_mys);
@@ -14114,6 +14115,7 @@ sub _lower_if_stmt {
   # register the names as let-bound around cond+body lowering, then wrap the
   # result in a fresh boxed let (lexical shadow of any outer same-named var).
   my @cond_mys = $self->_cond_my_names(map { $_->{cond} } @clauses);
+  $vi = _pin_boxed($vi, @cond_mys);
   my (%sv_live, %sv_lb);
   if (@cond_mys) {
     %sv_live = %{ $self->{_live_lex} // {} };
@@ -14183,6 +14185,7 @@ sub _lower_while_stmt {
   my $block  = $c->{block};
   # `my` in the loop condition scopes to the loop — register + wrap (as for if).
   my @cond_mys = $self->_cond_my_names($cond_s);
+  $vi = _pin_boxed($vi, @cond_mys);                               # #8772
   my (%sv_live, %sv_lb);
   if (@cond_mys) {
     %sv_live = %{ $self->{_live_lex} // {} };
@@ -14263,6 +14266,7 @@ sub _lower_cfor_stmt {
   my @init_mys = $init_s ? $self->_cond_my_names($init_s) : ();
   if (@init_mys >= 2) {
     my @head_mys = $self->_cond_my_names($cond_s, $step_s);
+    $vi = _pin_boxed($vi, @head_mys, @init_mys);
     $self->_reg_lex(@head_mys, @init_mys);
     my $initform = ['list', $self->_lower_expr([_strip_semi($init_s->schildren)], $stmt)];
     my $cond = $cond_s
@@ -14297,6 +14301,7 @@ sub _lower_cfor_stmt {
   my @head_mys = grep { !defined $name || $_ ne $name }
                  $self->_cond_my_names($cond_s, $step_s, $init_s);
   $self->_reg_lex(@head_mys) if @head_mys;
+  $vi = _pin_boxed($vi, @head_mys);
   $self->_reg_lex($name) if $name;
   # #138: a SINGLE `my` with a comma tail (`for (my $i = 0, $j = 9; …)`) —
   # the tail is not part of $i's init (perl: `(my $i = 0), ($j = 9)`), and
@@ -14310,7 +14315,7 @@ sub _lower_cfor_stmt {
   if ($name && defined $init && defined _lowprec_idx($init, 0)) {
     my @ik = _strip_semi($init_s->schildren);
     $lowprec_run = [@ik[1 .. $#ik]];
-    $vi = { %$vi, $name => { unboxable => 0 } };
+    $vi = _pin_boxed($vi, $name);
   }
 
   # (The s286b ++-step carve-out — re-analyze WITHOUT the step, emit
@@ -18407,6 +18412,24 @@ sub _fh_late_store {
             grep { defined }
             map { $self->{_fh_late}{ refaddr($stmt) . "\0" . $_ } } @names;
   return @set ? ['progn', @set, $form] : $form;
+}
+
+# THE ONE PIN: the verdict hash VI with the scalars NAMES held in a BOX, whatever
+# the verdict said -- for every lowering that binds a name boxed itself (a head
+# `my', a hoisted one, a comma tail, the general @_ copy).  The statements
+# below read the verdict, and a raw store into a name that is bound to a box
+# replaces the box (#8772).  The entry's other facts (`captured', `kept') stand;
+# what describes a raw slot goes.  The caller's hash is not changed.
+sub _pin_boxed {
+  my ($vi, @names) = @_;
+  return $vi if !@names;
+  my %new = %$vi;
+  for my $n (grep { /^\$/ } @names) {
+    my %e = %{ $vi->{$n} // {} };
+    delete @e{qw(coerce strbuf numonly)};
+    $new{$n} = { %e, unboxable => 0 };
+  }
+  return \%new;
 }
 
 # Wrap a lowered construct FORM in a fresh let binding boxed cells for the

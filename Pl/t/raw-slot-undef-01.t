@@ -262,6 +262,23 @@ for my $i (1 .. $n) {
 }
 PL
 
+# ---- a boxed `my' of a head -----------------------------------------------
+
+both_ways('#8772 a `my` of a loop or if condition is changed in the body', <<'PL');
+sub a { my $n = 0; while (my $j = 2 - $n) { $j++; $n++ } $n }
+sub b { my $n = 0; until (my $j = ($n > 2)) { $j++; $n++ } $n }
+sub c { my $n = 2; my $r = ''; while (my $k = $n * 2) { $k = $k - 1; $n--; $r .= "$k " } $r }
+sub d { my $n = 2; my $r = ''; while (my $k = $n . "x") { last if $n < 1; $k .= "y"; $n--; $r .= "$k " } $r }
+sub e { my $done = 0; my $r = ''; while (my $left = 10 - $done) { if ($left > 4) { $left = 4 } $done += $left; $r .= "$left," } $r }
+sub f { my $done = 0; my $r = ''; while (my $left = 10 - $done) { my $n = $left; while ($left > 0) { $left -= 1; $done++ } $r .= "$n," } $r }
+sub g { my $n = 3; my $r = ''; while (my $s = $n - 1) { my $f = sub { $s++ }; $f->(); $r .= $s; $n-- } $r }
+sub h { my $n = 3; my $r = ''; if ((my $s = $n . "q") gt "1") { $s .= "y"; $r = $s } elsif ((my $q = 4 - $n) > 0) { $q++; $r = $q } $r }
+sub i { my $n = 3; my $r = ''; for (; my $s = $n - 1; $n--) { $s++; $r .= $s; $s .= "k"; $r .= $s } $r }
+sub j { my $i = 0; my $c = 0; until (my $i = ($i > 2)) { $i++; last if $c++ > 5 } "$i $c" }
+for my $n ('a' .. 'j') { print "$n ", eval { &$n() } // "D $@", "\n" }
+PL
+
+
 # ---- the IR -------------------------------------------------------------------
 
 {
