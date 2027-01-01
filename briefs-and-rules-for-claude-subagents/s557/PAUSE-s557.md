@@ -283,3 +283,26 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
     allows it).
 - TO CLOSE at the records commit: #9060 #9001 #9000 #8900, and #8301 (fixed by s555aa; its cells re-keyed).
 - IN FLIGHT (eight): s556j s556z s557d s557e s557f s557g s557h s557k.
+
+## 14:26 -- s557g MERGED (the design read of #8536; docs only) and its steps 0 + 1 cut as s557m; EIGHT ordinary silent wrongs open
+
+- s557g (Opus 5.6; 200,381 tokens, 102 calls, 1,843 s), `docs/interp-readers-design-s557.md`, ACCEPTED: 69 readers of
+  a literal's text, 15 through the scanner alone, 54 with rules of their own (46 compile time, 8 run time).  Eleven
+  shapes differ from perl, nine silent, TWO ORDINARY AND SILENT, both in the rename (`Parser2::_interp_fixer` reads
+  code as text): **#9080** (`s/(\w)/lk(\%m,$1)/ge`, `"${\$c}"`: an empty variable when a file-level `my` is
+  used in a sub) and **#9085** (a whole hash in `s///e` code).  Rare, filed: #9081 #9082 #9083 #9084.  Structure
+  pays for ONE reader (the rename); the rest is a long tail (three fixes named: #9084, one table of punctuation
+  variables, #6639).  Reproducers equal to perl now, for the rows leg: #444 #575 #693 #1596 #3698 #5580 #7623 #2014.
+- **s557m** (brief `s557/s557m-prompt.md`; ids 9120-9139; generation v2-26300): step 0 (dead code out) and step 1
+  (`TokenUtils::interp_uses`: names WITH places, binder and rename read the same list; commit b = a missed use
+  DIES; the guard `Pl/t/interp-one-reader-01.t`).  A name-resolution change: the sweep and the gate-SET scan are
+  its bars.
+- **#9070 (filed by s557f, still running): `$$r ** 2` gives undef** -- a cast has precedence 90, `**` 91, `++` 92;
+  ordinary, silent.  It is step 1 of the term reducer's plan; the build batch is cut when s557f reports.
+- The ordinary silent wrongs open: 8 = #6710 #8830 (import), #8623 #8652 #8656 (s556j holds them), #8871 (s557e),
+  #9070, #9080, #9085 (s557m).  CLAUDE.md says 8.
+- s557k asked (not blocking): may it make the printer (`CLForm::to_string` / `_flat` / `_close`) cheaper with the
+  text byte-identical?  The 1,000-deep ternary (#7572) never reaches SBCL: pl2cl takes 1.5 GB at 300 levels, 71 % in
+  the printer.  ANSWERED YES as its member 4 (how the text is COMPUTED; not what is printed -- the indentation
+  rule is a shape and postponed by the owner).  Its member 1: `_promote_captured` is already linear on main.
+- IN FLIGHT (eight): s556j s556z s557d s557e s557f s557h s557k s557m.  NEXT FREE id (mine): 9140.
