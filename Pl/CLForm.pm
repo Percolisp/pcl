@@ -191,6 +191,21 @@ sub raw {
 
 sub is_raw { ref($_[0]) eq 'Pl::CLForm::Raw' }
 
+# A FINISHED FORM WRITTEN ANEW IN PLACE: the one function that does it, because
+# an answer remembered about the form, or about any form around it, is stale
+# afterwards, and nothing on those forms shows it (#9181).  $REWRITES is what a
+# memo compares (ExprToCL::_holds_match_op).  Pl/t/form-rewrite-01.t holds every
+# other write into an array under Pl/ to a list with its reason.
+our $REWRITES = 0;
+sub rewrite {
+  my ($form, $new) = @_;
+  die "PCL internal: only a list form is rewritten in place\n"
+    if ref($form) ne 'ARRAY' || ref($new) ne 'ARRAY';
+  @$form = @$new;
+  $REWRITES++;
+  return $form;
+}
+
 # A raw OPEN chunk from the original generator that deliberately leaves
 # $closes forms unclosed (v1's `local` machinery emits `(let ((…))` /
 # `(p-local-… …` opens and defers the closes to block end, counted in

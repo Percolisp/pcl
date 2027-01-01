@@ -15797,8 +15797,7 @@ sub _note_tail_expr {
       die "PCL internal: a place of a do block is no form\n" if ref($new) ne 'ARRAY';
       local $weak->{_let_bound_vars} = \%lb;
       $weak->_seam_lex_assign_fix($new);
-      @$form = @$new;
-      $Pl::ExprToCL::FORM_REWRITES++;      # answers read off it are stale
+      Pl::CLForm::rewrite($form, $new);
     });
   return;
 }

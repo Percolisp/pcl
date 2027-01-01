@@ -1293,8 +1293,7 @@ EOF
   my $inner = ['p-gethash', '%h', '$k'];
   my $outer = ['progn', $inner];
   is($gen->_holds_match_op($outer), 0, 's557k: a form without a match');
-  @$inner = ('p-gethash', '%h', ['p-=~', '$s', 'x']);
-  $Pl::ExprToCL::FORM_REWRITES++;
+  Pl::CLForm::rewrite($inner, ['p-gethash', '%h', ['p-=~', '$s', 'x']]);
   is($gen->_holds_match_op($outer), 1, 's557k: the same form, rewritten to hold one');
 }
 
