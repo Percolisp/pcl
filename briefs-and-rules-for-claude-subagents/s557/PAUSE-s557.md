@@ -554,3 +554,28 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
   then ONE full sweep on that tip = the sweep of s557n + s557q + s557m together.  Then: ff, ONE merge gate
   (-212 = s557q, -213 = s557m), push.  Close then: #9100; #9080 #9081 #9082 #9085.
 - s557e: still in its own bars (gate3 leg); it joins the stack only if its report is here before that gate.
+
+## 21:00 -- THE OWNER ASKED WHETHER THE BOX IS REALLY FULL: it was not (20:57: load 10 of 16 cores, 9.6 GB of 13 available, four legs) -- FOUR BATCHES LAUNCHED; my "no new launch until the round ends" is WITHDRAWN
+
+- The hold was mine (the round's time-limited samples time out under load); the owner's word for s557 is to fill
+  the box, and the round handles its timeouts by alone re-runs.  MEASURE BEFORE HOLDING: `uptime`, `free -m`,
+  the HEAVY holders -- at every notice, and launch when there is room.
+- LAUNCHED (Opus 5.6, fresh worktrees; briefs in this directory):
+  - **s557r** `acdffcd8c67c836f5`: the term reducer's steps 4 + 5 (the block, the slot; #1952 #2096 half #938
+    member 2, #5621 #5622); ids 9200-9219, v2-26450.
+  - **s557s** `a550e06700e89aff6`: place-lowering step 2 (the list of foreach / map / grep / first / sort; #165
+    #1008 #1353 #7873 #7875 #8141 #8422, a look at #9180; NOT #1480: triage decision); ids 9220-9239, v2-26500.
+  - **s557v** `ab78f95aa9f10be68`: #9181 (the in-place rewrite memo needs no promise), #9182 (the calendar's
+    several-numbers-one-gate hole), #9140 (`$x &MASK`); ids 9260-9269, v2-26600 only if member 3 moves emission.
+  - **s557w** `a102552f0f0ebce2b`: THE ROWS LEG without the sample baselines (lists A-D of its brief; it reports
+    the sample rows, I edit them after the round); ids 9270-9289, no generation.
+- s557m: light bars green on `6aeaf7423` (on `9fa20b85b`), ir-conform 337 / 0; THE STACK'S SWEEP runs since 20:58.
+- STILL HELD, with the reason: the harness batch #8561 #8562 (a companion `--all --quick` per batch: memory; and
+  the round's companion rows); `fresh-draw-cpanx` and the two graced samples (time-limited runs: after the round);
+  the interpolation tail (design section 5: #9084, the punctuation-variable table #2741 #5232 #7650 #8400, #6639;
+  step 2 #9083 on tokens after PPI) -- LAUNCH WHEN s557m IS ON MAIN (same files); the term reducer's step 6 after
+  s557r; place steps 3-6 after s557s.
+- **#6710 (the one ordinary silent wrong in no batch) NEEDS THE OWNER**: DECIDED s555 -- its cure (text first, fasl
+  after) changes when every module's fasl is made, first-run cost up to +37 % measured on one module; the owner
+  sees the cost before it starts.  TO RAISE.
+- IN FLIGHT (nine): s556z s557e s557m s557p s557r s557s s557v s557w; s557q done, on local main.  MY NEXT FREE ID 9183.
