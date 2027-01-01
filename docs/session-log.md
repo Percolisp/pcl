@@ -16,6 +16,16 @@ through in silence.  As kinds x needs: 85 cells, 14 that nobody answers, 46 with
 pure-move half was built as a prototype in scratch: the emission of 189 files is unchanged.
 Tables on `ca7e3c6dd`: `places` 1,303 of 1,405 (4 rows of #7095 FIXED), `place-cross` 4,966 of 6,126, the same 1,160 cells as s556p5.
 Six open tasks' reproducers equal perl today: #258 #967 #1492 #1922 #2638 #8140.
+## Session s557i (Opus 5.6 agent, 2027-01-01) -- the instruments batch on MAIN-READY-205 (4db39b193, code ca7e3c6dd, v2-25950): measurement only
+
+- **Calendar**: 25 due, 0 soon of 41, no BROKEN row.  17 of the DUE rows carry the grace of s557 (the round s556z, the quiet window); `scaling-map` is not due and was not run.
+- **Mechanism clusters**: eleven flagged at 12:06, ten once this session had filed tasks (the four-session window moved on and `local-forms` left).  Against s556i: `interpolation-scan` and `raw-slot-verdict` are new; `tap-layer`, `referent-kind`, `size-limits`, `phase-model` left.  Every flagged cluster is named by an open design task (`raw-slot-verdict` since #8980 of this session; the calendar counted it as without one at 12:06).
+- **Everyday**: 116 of 122, nothing moved.  The one run, at load 12-15, read 114: Archive-Tar-Compress and Math-BigInt-BigFloat timed out at 60 s, as in s556i's cold run; both equal perl when run again by themselves.
+- **Closed sets `--quick`**: 7,027 of 7,974 (twelve tables), NEW 0.  Against the same cells of the whole run on -199: six became identical -- four `utime` cells (#5760, s556o), `undef %Foo::` (#2634, s556k) and `*{$code}{NAME}` (#1829, silent on -203, dies as in perl on -204 = s556k).  The table `op-matrix` run again WHOLE has two more of the last kind, all its `gelem` cells on a code reference: its row in `causes-op-matrix.tsv` goes from 20 to 17, 5,992 of 6,920 cells, NEW 0.  No cell went the other way.  No row or column is empty that is not keyed.
+- One cell only looked worse: `new_ok-alias_fail`.  The `alias` cells of the table `tap`, run alone, call the alias `my` and so test nothing (#9001).
+- **#8301** (a failed method call names "- line 1") is fixed since d6e6d9ce2 (s555aa): its reproducer equals perl.  Its seven `new_ok` cells differ now by the line inside PCL's own Test/More.pm and need a key before the task closes.
+- `baselines/op-matrix.tsv`, the sixteen times larger whole matrix, is NOT edited: it was not run, and its 30-odd other `gelem` cells on a code reference have probably moved too; #1829 itself stays open (`rv2gv`, and the scalar, array and hash references).
+- No history row: `--quick` cannot record one, and the everyday row of this code is in.
 
 ## Session s556k (Opus 5.6 agent, 2026-12-27) -- four small ones of draw round 1 (#8620 #8653 #8628 #8630)
 
