@@ -841,20 +841,14 @@ sub parse {
       # (#2085's brace group OPENING a deref block, `%{{ map … }}`, is PPI's
       # Constructor since PPI §59, group AP: no Block reaches this arm.)
       if (_block_is_hash_constructor($e1) || _block_is_empty($e1)) {
-        my @list    = $e1->children();
-        if (@list == 1 && ref($list[0]) eq 'PPI::Statement') {
-          @list = $list[0]->children();
-        }
-        my $e_list  = $self->cleanup_for_parsing(\@list);
+        my $e_list  = $self->cleanup_for_parsing([_brace_tokens($e1)]);
         $e_list     = $self->remove_expression_object_around($e_list);
         my $x = $self->parse_list($e_list);
         my($top_node, $top_id) = $self->make_node_insert('hash_init');
         for (@$x) { $self->add_child_to_node($top_id, $_) }
         return $top_id;
       }
-      my @list    = $e1->children();
-      $e          = \@list;
-      return $self->parse($e);
+      return $self->_block_value($e1);
     }
 
     say "parse: ///// Just 1! Ref: ", ref($e1)     if 1 & DEBUG;
@@ -3005,10 +2999,7 @@ sub _precollapse_dyn_glob_slots {
 # arbitrary expression here cannot make ordinary hash access $h{$k} mis-parse.
 sub _glob_slot_spec {
   my ($self, $block) = @_;
-  my @ch = grep { ref($_) !~ /Whitespace|Comment/ } $block->children();
-  if (@ch == 1 && $ch[0]->isa('PPI::Statement')) {
-    @ch = grep { ref($_) !~ /Whitespace|Comment/ } $ch[0]->children();
-  }
+  my @ch = _brace_tokens($block);
   return () unless @ch;
   # Lone bareword slot — restricted to the known slot names so an unknown bareword
   # isn't silently swallowed as a glob slot (it falls through to normal parsing).
@@ -3043,9 +3034,7 @@ sub _attach_glob_slot {
     # Unrecognized lone bareword (e.g. *name{SOMEWORD}): keep its text verbatim,
     # defaulting to SCALAR for an empty block — matches the historical static
     # *name{SLOT} behavior (p-glob-slot returns undef for an unknown slot).
-    my @ch = grep { ref($_) !~ /Whitespace|Comment/ } $block->children();
-    @ch = grep { ref($_) !~ /Whitespace|Comment/ } $ch[0]->children()
-        if @ch == 1 && $ch[0]->isa('PPI::Statement');
+    my @ch = _brace_tokens($block);
     $node->{slot_name} = @ch ? $ch[0]->content() : 'SCALAR';
   }
 }
@@ -3066,16 +3055,38 @@ sub _embedded_block {
   return $self->parser->embed_block($block, $kind);
 }
 
+# What stands inside a brace group or a parenthesised list: PPI wraps the tokens
+# of ONE statement in a PPI::Statement, which is taken off here and nowhere else.
+# Several statements come back as they are.
+sub _brace_tokens {
+  my ($group) = @_;
+  my @ch = $group->schildren;
+  @ch = $ch[0]->schildren if @ch == 1 && $ch[0]->isa('PPI::Statement');
+  return @ch;
+}
+
+# THE VALUE OF A BLOCK IN TERM POSITION (perly.y, block : '{' stmtseq '}'), as a
+# node: the operand of a cast, the handle of print, the program of system / exec.
+# Asked after the questions of the braces themselves: a name (`${ name }'), a hash.
+sub _block_value {
+  my ($self, $block) = @_;
+  return $self->parse([ $block->children ]);
+}
+
+# ... and its LIST, for a slot that takes one (`SUPER::m { $self, @args }').
+sub _block_list {
+  my ($self, $block) = @_;
+  my @t = _brace_tokens($block) or return ();
+  return @{ $self->parse_list($self->cleanup_for_parsing(\@t)) };
+}
+
 # Is the brace group $block an anonymous-hash constructor rather than a BLOCK?
 # A map/grep/(&@) body or a lone term brace group: a hash only when it opens
 # with `WORD =>` (the intuit_more-style guess).  (The brace group that OPENS a
 # deref block, `%{{ map … }}`, #2085, is PPI's Constructor since PPI §59.)
 sub _block_is_hash_constructor {
   my ($block) = @_;
-  my @ch = grep { ref($_) !~ /Whitespace|Comment/ } $block->children();
-  if (@ch == 1 && $ch[0]->isa('PPI::Statement')) {
-    @ch = grep { ref($_) !~ /Whitespace|Comment/ } $ch[0]->children();
-  }
+  my @ch = _brace_tokens($block);
   return @ch >= 2
       && ref($ch[0]) eq 'PPI::Token::Word'
       && ref($ch[1]) eq 'PPI::Token::Operator'
@@ -3087,10 +3098,7 @@ sub _block_is_hash_constructor {
 # sibling above, so the two answer the same question about the same shape.
 sub _block_is_empty {
   my $block = shift;
-  my @ch = grep { ref($_) !~ /Whitespace|Comment/ } $block->children();
-  if (@ch == 1 && $ch[0]->isa('PPI::Statement')) {
-    @ch = grep { ref($_) !~ /Whitespace|Comment/ } $ch[0]->children();
-  }
+  my @ch = _brace_tokens($block);
   return scalar(@ch) == 0;
 }
 
@@ -3183,10 +3191,7 @@ sub plain_name_token {
 # lowers — no new emission case (rule 11).
 sub _block_caret_name {
   my $block = shift;
-  my @ch = grep { ref($_) !~ /Whitespace|Comment/ } $block->children();
-  if (@ch == 1 && $ch[0]->isa('PPI::Statement')) {
-    @ch = grep { ref($_) !~ /Whitespace|Comment/ } $ch[0]->children();
-  }
+  my @ch = _brace_tokens($block);
   return undef unless @ch == 2
                    && ref($ch[0]) eq 'PPI::Token::Operator'
                    && $ch[0]->content() eq '^'
@@ -3206,10 +3211,7 @@ sub _block_caret_name {
 # is accepted as it is.  undef for anything else.
 sub _block_word_subscript {
   my $block = shift;
-  my @ch = grep { ref($_) !~ /Whitespace|Comment/ } $block->children();
-  if (@ch == 1 && $ch[0]->isa('PPI::Statement')) {
-    @ch = grep { ref($_) !~ /Whitespace|Comment/ } $ch[0]->children();
-  }
+  my @ch = _brace_tokens($block);
   return undef unless @ch == 2 && ref($ch[0]) eq 'PPI::Token::Word';
   my $w = $ch[0]->content();
   return undef unless $w =~ /\A[A-Za-z_]\w*(?:::\w+)*\z/;
@@ -3232,10 +3234,7 @@ sub _block_word_subscript {
 
 sub _block_sole_bareword {
   my $block = shift;
-  my @ch = grep { ref($_) !~ /Whitespace|Comment/ } $block->children();
-  if (@ch == 1 && $ch[0]->isa('PPI::Statement')) {
-    @ch = grep { ref($_) !~ /Whitespace|Comment/ } $ch[0]->children();
-  }
+  my @ch = _brace_tokens($block);
   return undef unless @ch == 1 && ref($ch[0]) eq 'PPI::Token::Word';
   my $w = $ch[0]->content();
   # `NAME::` names the package's stash, `%{Foo::}` = `%Foo::` (#2634).
@@ -3248,10 +3247,7 @@ sub _block_sole_bareword {
 # is its document-level twin (the rename / requalify / binder passes).
 sub _block_sole_digits {
   my $block = shift;
-  my @ch = grep { ref($_) !~ /Whitespace|Comment/ } $block->children();
-  if (@ch == 1 && $ch[0]->isa('PPI::Statement')) {
-    @ch = grep { ref($_) !~ /Whitespace|Comment/ } $ch[0]->children();
-  }
+  my @ch = _brace_tokens($block);
   return undef unless @ch == 1 && ref($ch[0]) eq 'PPI::Token::Number';
   my $d = $ch[0]->content();
   return $d =~ /\A\d+\z/ ? $d : undef;
@@ -3555,11 +3551,7 @@ sub handle_subcalls {
         $ref_id = $self->parse([ @$e[$i + 1 .. $callee_end] ]);
       } else {
         # &{expr}(args) — parse the expression inside the braces
-        my @blk_ch = grep { ref($_) !~ /Whitespace/ } $next->children();
-        if (@blk_ch == 1 && $blk_ch[0]->isa('PPI::Statement')) {
-          @blk_ch = grep { ref($_) !~ /Whitespace/ } $blk_ch[0]->children();
-        }
-        $ref_id = @blk_ch ? $self->parse(\@blk_ch) : undef;
+        $ref_id = _brace_tokens($next) ? $self->_block_value($next) : undef;
       }
       if (defined $ref_id) {
         my($top_node, $top_id) = $self->make_node_insert('ref_funcall');
@@ -3654,13 +3646,7 @@ sub handle_subcalls {
       # (p-system :program PROG LIST...) so the runtime never uses the shell
       # and LIST[0] is argv[0], not an argument (#2082).
       if ($func_name eq 'system' || $func_name eq 'exec') {
-        my @outer_ch = grep { ref($_) !~ /Whitespace/ } $next->children();
-        my @inner_ch;
-        if (@outer_ch == 1 && $outer_ch[0]->isa('PPI::Statement')) {
-          @inner_ch = grep { ref($_) !~ /Whitespace/ } $outer_ch[0]->children();
-        } else {
-          @inner_ch = @outer_ch;
-        }
+        my @inner_ch = _brace_tokens($next);
         # Inside parens, PPI tokenises `{ PROG }` as an anon-hash Constructor,
         # not a Block — accept either, as long as it opens with `{`.
         if (@inner_ch
@@ -3679,13 +3665,7 @@ sub handle_subcalls {
           $self->add_child_to_node($top_id, $node_id);
 
           # Block inner expression → program argument.
-          my @bc = grep { ref($_) !~ /Whitespace/ } $block->children();
-          if (@bc == 1 && ref($bc[0]) eq 'PPI::Statement') {
-            my @sc = grep { ref($_) !~ /Whitespace/ } $bc[0]->children();
-            @bc = @sc if @sc;
-          }
-          my $prog_expr = $self->cleanup_for_parsing(\@bc);
-          $self->add_child_to_node($top_id, $self->parse($prog_expr));
+          $self->add_child_to_node($top_id, $self->_block_value($block));
 
           if (@rest_ch) {
             my $rest_expr = $self->cleanup_for_parsing(\@rest_ch);
@@ -3699,13 +3679,7 @@ sub handle_subcalls {
       }
       if ($func_name eq 'grep' || $func_name eq 'map' || $func_name eq 'sort') {
         # PPI wraps the list content in a Statement — unwrap it
-        my @outer_ch = grep { ref($_) !~ /Whitespace/ } $next->children();
-        my @inner_ch;
-        if (@outer_ch == 1 && $outer_ch[0]->isa('PPI::Statement')) {
-          @inner_ch = grep { ref($_) !~ /Whitespace/ } $outer_ch[0]->children();
-        } else {
-          @inner_ch = @outer_ch;
-        }
+        my @inner_ch = _brace_tokens($next);
         # sort( NAME LIST ) — named comparator in paren form
         # e.g. sort( Backwards @arr ) where Backwards is a sub name
         if ($func_name eq 'sort'
@@ -3786,11 +3760,7 @@ sub handle_subcalls {
           }
           # If rest is a single Structure::List, expand its children
           if (@rest_ch == 1 && ref($rest_ch[0]) eq 'PPI::Structure::List') {
-            @rest_ch = grep { ref($_) !~ /Whitespace/ } $rest_ch[0]->children();
-            # Unwrap inner Statement if present
-            if (@rest_ch == 1 && $rest_ch[0]->isa('PPI::Statement')) {
-              @rest_ch = grep { ref($_) !~ /Whitespace/ } $rest_ch[0]->children();
-            }
+            @rest_ch = _brace_tokens($rest_ch[0]);
           }
 
           my($top_node, $top_id) = $self->make_node_insert('funcall');
@@ -3884,14 +3854,7 @@ sub handle_subcalls {
         $self->add_child_to_node($top_id, $node_id);
 
         # Parse the block's inner expression as the program argument.
-        my @bc = grep { ref($_) !~ /Whitespace/ } $next->children();
-        if (@bc == 1 && ref($bc[0]) eq 'PPI::Statement') {
-          my @sc = grep { ref($_) !~ /Whitespace/ } $bc[0]->children();
-          @bc = @sc if @sc;
-        }
-        my $prog_expr = $self->cleanup_for_parsing(\@bc);
-        my $prog_id   = $self->parse($prog_expr);
-        $self->add_child_to_node($top_id, $prog_id);
+        $self->add_child_to_node($top_id, $self->_block_value($next));
 
         # The remaining elements are the LIST (argv), and it ends where every
         # paren-less list operator's does — before a same-level and/or/xor:
@@ -3918,16 +3881,7 @@ sub handle_subcalls {
         my $node_id = $self->make_node($now);
         $self->add_child_to_node($top_id, $node_id);
 
-        my @bc = grep { ref($_) !~ /Whitespace|Comment/ } $next->children();
-        if (@bc == 1 && ref($bc[0]) eq 'PPI::Statement') {
-          my @sc = grep { ref($_) !~ /Whitespace|Comment/ } $bc[0]->children();
-          @bc = @sc if @sc;
-        }
-        if (@bc) {
-          my $blk_expr = $self->cleanup_for_parsing(\@bc);
-          my $blk_ids  = $self->parse_list($blk_expr);
-          $self->add_child_to_node($top_id, $_) for @$blk_ids;
-        }
+        $self->add_child_to_node($top_id, $_) for $self->_block_list($next);
         if ($i + 2 < scalar(@$e)) {
           my @rest = @$e[$i + 2 .. $#$e];
           my $rest_list = $self->cleanup_for_parsing(\@rest);
@@ -4586,30 +4540,15 @@ sub handle_subcalls {
 
         # Handle block syntax: parse block contents
         if (ref($maybe_fh) eq 'PPI::Structure::Block') {
-          my @block_children = $maybe_fh->children();
-          # Filter to just the expression (skip whitespace)
-          @block_children = grep { ref($_) !~ /Whitespace/ } @block_children;
-          # Unwrap PPI::Statement if present
-          if (@block_children == 1 && ref($block_children[0]) eq 'PPI::Statement') {
-            my @stmt_children = $block_children[0]->children();
-            @stmt_children = grep { ref($_) !~ /Whitespace/ } @stmt_children;
-            @block_children = @stmt_children if @stmt_children;
-          }
+          my @block_children = _brace_tokens($maybe_fh);
           # A single word: a handle's name, or a call (#4261)
           if (@block_children == 1 && $self->is_word($block_children[0])) {
             my $kind = $self->word_kind($block_children[0], 'block');
-            if ($kind ne 'call') {
-              my $fh_name_id = $self->make_node($kind eq 'handle' ? $block_children[0]
-                                 : _marked_word_token($block_children[0], '_bareword_runtime'));
-              $self->add_child_to_node($fh_id, $fh_name_id);
-            } else {
-              my $fh_expr_id = $self->parse(\@block_children);
-              $self->add_child_to_node($fh_id, $fh_expr_id);
-            }
+            $self->add_child_to_node($fh_id, $kind eq 'call' ? $self->parse(\@block_children)
+              : $self->make_node($kind eq 'handle' ? $block_children[0]
+                                 : _marked_word_token($block_children[0], '_bareword_runtime')));
           } elsif (@block_children) {
-            # Complex expression - parse it
-            my $fh_expr_id = $self->parse(\@block_children);
-            $self->add_child_to_node($fh_id, $fh_expr_id);
+            $self->add_child_to_node($fh_id, $self->_block_value($maybe_fh));
           }
         }
         # Handle simple variable or bareword: just make node from token
@@ -5136,8 +5075,7 @@ sub _fold_braced_punct_magic {
              && $cast->content =~ /^[\$\@\%]$/;
     my $blk = $e->[$i + 1];
     next unless ref($blk) eq 'PPI::Structure::Block' && $blk->start eq '{';
-    my @inner = grep { !$_->isa('PPI::Token::Whitespace') }
-                map  { $_->isa('PPI::Statement') ? $_->schildren : $_ } $blk->children;
+    my @inner = _brace_tokens($blk);
     next unless @inner == 1 && ref($inner[0]) eq 'PPI::Token::Operator';
     my $name = braced_punct_magic_name($cast->content, $inner[0]->content)
       or next;
@@ -5307,12 +5245,7 @@ sub _extract_paren_filehandle {
   # Build the filehandle node.
   my ($fh_node, $fh_id) = $self->make_node_insert('filehandle');
   if (ref($first) eq 'PPI::Structure::Block') {
-    my @bk = grep { ref($_) !~ /Whitespace/ } $first->schildren;
-    if (@bk == 1 && ref($bk[0]) =~ /^PPI::Statement/) {
-      @bk = grep { ref($_) !~ /Whitespace/ } $bk[0]->schildren;
-    }
-    my $inner = $self->parse([@bk]);
-    $self->add_child_to_node($fh_id, $inner);
+    $self->add_child_to_node($fh_id, $self->_block_value($first));
   }
   else {
     my $name_id = $self->make_node($first);
