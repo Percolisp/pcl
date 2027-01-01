@@ -45,10 +45,10 @@ implemented in `Pl/InterpScan.pm` or not at all.
 - `undelimit($text, $open, $close, %opt)` (s557a, #8810) — the text of a
   delimited literal as perl reads it (toke.c scan_str), the step BEFORE any
   scan: what `scan` is given by the emission and by the binder
-  (`TokenUtils::literal_section`, `interp_texts`) is this text.  The rename side
-  (`_interp_fixer`, `_name_reads`) and `VarAnnotator`'s quote-leaf scan still
-  walk the SOURCE text, whose offsets they need; `escape_skip` hides the same
-  characters there.
+  (`TokenUtils::literal_section`, `interp_texts`) is this text.  `undelimit_places`
+  (s557m) also says where a backslash was taken out, so a place in this text is
+  a place in the SOURCE.  `VarAnnotator`'s quote-leaf scan still walks the source
+  text; `escape_skip` hides the same characters there.
 - `Pl/t/interp-scan-01.t` — 180 assertions, three layers over one row table:
   the PROBE TABLE re-derives every recorded verdict from the running perl at
   test time (a perl drift fails loudly), the classifier must match each
@@ -168,8 +168,8 @@ probe-and-guard (fix) or by clamping to the event subset it consumes today.
     `ref_text($text, $ev)` is the reference's source without it (what a consumer
     compiles or asks "is it braced?"); `ungap($text)` takes every gap out for a
     consumer that only COLLECTS names, deliberately wide, with a regular
-    expression of its own; the rename (`_interp_fixer`) replaces a name behind a
-    gap only where the scanner's canon says so (`_name_reads`).  Not after `@`,
+    expression of its own; the rename writes at the event's `name_span`
+    (`TokenUtils::interp_uses`).  Not after `@`,
     not in a pattern (`$ ` is the anchor).  Left: `"@$ x"` is the array `@$` and
     text in perl (#8400).
 
@@ -224,8 +224,20 @@ guard rows), then the rename machinery, then StringInterpolation:
    (`Parser2::_name_reads`, offset of the name => canon; a pattern's section
    scanned `in_regex`, code spans and an s///e replacement included): in a
    PATTERN `$D[\\/]` / `$D{2}` read the scalar, so the rename of `$D` rewrites
-   them and that of `@D` / `%D` does not.  The other substitution regexes and
-   `_interp_names` stay; still open.
+   them and that of `@D` / `%D` does not.  **(s557m, #388 consumer 2:
+   DONE for the rename.)**  `TokenUtils::interp_uses($token)` is THE answer to
+   "which variables does this literal use, and where does each name stand":
+   `[AT, LENGTH, CANON, VIA]` per use in the token's source, from `scan`'s
+   events (text, pattern) and from the tokens of the fragment (code: a `\` is
+   the reference operator there, a bare `%h` is a hash, `'$n'` is text).  The
+   binder's refs (`Binder::_interp_refs`) and the rename
+   (`Parser2::_interp_renamed`, a splice at the places) are its two readers, so
+   they cannot disagree; the third result is code PPI could not read, and a rename
+   of a name it spells dies.  `_interp_fixer` (ten regexes), `_name_reads`,
+   `_rename_hash_in_code`, `_interp_names` and `_interp_token_text` are deleted.
+   `_rewrite_var_uses` ends by asking the binder for a use it did not reach.
+   Still with a scan of their own: VarAnnotator's quote leaf, and the readers
+   `docs/interp-readers-design-s557.md` lists for steps 2 and later.
 3. **StringInterpolation — DONE s426.**  `parse_interpolated_variable` is a
    `scan_one` dispatcher over (sigil, form, chain); the node BUILDING and the
    case-mod/literal outer loop stayed.  Four shapes are built as leaf tokens
@@ -295,9 +307,9 @@ differ goes to the dq path.
   the name, as in toke.c), XID_Continue within `\w` with it; `local
   $Pl::InterpScan::UTF8_SOURCE`, set by `Pl::Parser2::parse` from the same
   `use utf8` statement test that decides the source decode.  Asked by every
-  name scan here, VarAnnotator's quote-leaf USE scan, and the rename side's
-  `_interp_fixer` / `_interp_names` (and the deleted `_interp_canon`; their `\b` had read a
-  high byte as a word character, so a rename never reached `"$q²"`).  A lone
+  name scan here, VarAnnotator's quote-leaf USE scan, and, while it had regexes
+  of its own, the rename side (their `\b` had read a high byte as a word
+  character, so a rename never reached `"$q²"`).  A lone
   Latin-1 graphic byte in braces (`"${\xE9}"`) is still a one-character name
   (toke.c's VALID_LEN_ONE_IDENT).  Residue: `use utf8` is FILE-wide (a `no utf8`
   block is read decoded: the standing approximation, #2192), and an eval text

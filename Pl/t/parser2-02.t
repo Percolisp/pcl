@@ -105,7 +105,7 @@ my $sr = Pl::Parser2->parse_code(
 like($sr, qr/\$x__shadow__\d+/, 'seam my-shadow renamed, file stays native');
 
 # An INTERPOLATED use of the shadow inside the block FOLLOWS the rename
-# (M-A: _rename_decl_within rewrites interp text via _interp_fixer) — the
+# (M-A: _rename_decl_within rewrites interp text via _interp_renamed) — the
 # file stays native instead of gating.  Interp text outside the shadow's
 # block keeps the OUTER name.
 my $si = Pl::Parser2->parse_code(

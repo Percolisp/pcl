@@ -126,7 +126,7 @@ print abs1('C:\\x'), abs1('zz'), "\n";
 PL
 
 # ── 5c. #7641: the RENAME of such a lexical reaches the name inside the
-#    pattern too (Parser2::_name_reads: the scanner says what `$D[` reads).  In
+#    pattern too (TokenUtils::interp_uses: the scanner says what `$D[` reads).  In
 #    a module the promoted cell is `$D__file__N`; the fixer took `$D[\\/]` for
 #    an element of @D and left the old name, so the pattern interpolated EMPTY
 #    (File::Spec::Win32's rel2abs answered `\<cwd>\q\a`).  Both rows fail on

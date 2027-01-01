@@ -43,6 +43,16 @@ Bars: `place-cross` 4,823 -> 4,969 SAME (146 of its 170 moved cells; 24 more are
 New, silent and ordinary: #9070, `$$r ** 2` gives undef (a cast has precedence 90, `**` 91); one number repairs it, #8202 and #7571.  Six steps; three were built in scratch and make 341 cells equal.
 The reproducers of #671 and #3325 equal perl today.
 
+## Session s557m (Opus 5.6 agent, 2027-01-01) -- the rename of a variable inside a literal writes at the places the binder reads (#9080 #9081 #9082 #9085); generation v2-26300
+
+- **Step 0**: `_interp_names` and the facts `{disq}` `{interp}` `{family}` deleted; nobody read them (emission of 317 files identical).
+- **The move**: `TokenUtils::interp_uses` gives every variable of a literal with its place.  The binder takes its refs from it, `Parser2::_interp_renamed` splices there.  Ten regexes and four helpers out.  Right now: `s/(\w)/lk(\%m,$1)/ge`, `"${\$c}"`, `s/X/join ",", sort keys %h/e`, a here-doc's `@{[ ]}` over two lines, `'$n'` inside code, a gap before a subscript.
+- **The check**: `_rewrite_var_uses` ends by asking the binder for a use it did not reach, and dies on one.
+- the old rename run beside the new one at every rename the compiler makes, 3,269 files: 
+  1,495 programs (`perl-tests`, perl's `t/`, everyday, shapes, Rosetta) 681 pairs, 1,774 modules (`lib`, CPAN-R1 to R4, `--module`) 853 pairs; **all 1,534 equal**, and the emission of every file identical.  The five pairs where the prototype and the regexes differed are names these files never rename; the shapes themselves are in the rows
+- The check refuses nothing new: `tools/gate-set-scan.pl` gives the same 638 verdicts on base and tree, and the 3,269 files above the same exit status.
+- Guard `Pl/t/interp-one-reader-01.t`; 27 rows in `Pl/t/interp-rename-sections-01.t`, 15 of them fail on the base.  Readers with an escape rule of their own under `Pl/`: 18 -> 8 lines.
+
 ## Session s557t (Opus 5.6 agent, 2027-01-01) -- four small tool faults (#9060 #9001 #9000 #8900); no compiler, runtime or shim code
 
 - **#9060**: the calendar counts a history row as of merge N when the commit that recorded it is `MAIN-READY-N: ...` and N is the next number after the row's sha.  `merge-rosetta` reads 0 of 1; no other row moved.

@@ -6007,7 +6007,7 @@ row, and `Pl::Parser2::_scan_pkg_global_spellings`, which is that scan.
    because an unqualified `${x}` IS the lexical's own spelling.
 3. the qualified name inside a NON-interpolating string, which reaches the
    package variable when that string is `eval`ed: `eval '$main::y = 3'`.
-   The scan reads interpolating tokens only (`_interp_token_text`), so a
+   The scan reads interpolating tokens only (`TokenUtils::interp_source`), so a
    single-quoted literal is invisible to it.
 
 ```perl

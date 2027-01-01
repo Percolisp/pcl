@@ -12,8 +12,8 @@ package Pl::InterpScan;
 # every consumer: the dq-string/heredoc parser (StringInterpolation.pm), the
 # regex-pattern interpolator (ExprToCL::_gen_interp_regex_pattern — whose
 # private walk this scanner exists to DELETE), and the rename/requalify
-# machinery (_interp_canon / _interp_names / _interp_fixer, %canon_pat,
-# VarAnnotator's quote scans).  Per the s379 standing rule (§8): new
+# machinery (through TokenUtils::interp_uses, which the binder reads
+# too, s557m; VarAnnotator's quote scans).  Per the s379 standing rule (§8): new
 # interpolation behavior is implemented HERE or not at all.
 #
 # The grammar is perl's own tokenizer (toke.c, read from the 5.40.3 source):
@@ -649,8 +649,6 @@ sub _scan_dollar {
 # (under strict, "${m}[0]" dies "Global symbol $m" — the SCALAR, never @m),
 # "${x}{k}" prints 'SX{k}', "${^CAPTURE}[1]" prints "[1]", and "${ar}->@*"
 # stays literal even with postderef_qq on.
-# (Consequence recorded in docs/interp-scan.md: _interp_fixer's
-# "${x}[ is @x-family" arm has the sigil family WRONG.)
 #
 # A braced EXPRESSION does NOT close it.  `${ EXPR }` is the deref of a
 # value and perl continues into a subscript chain exactly as `$name[` does

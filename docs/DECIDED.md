@@ -11,6 +11,9 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s557m (2027-01-01, Opus 5.6 agent) -- the rename writes where the binder reads; generation v2-26300
+- **which variables does a literal use, and where does each name stand** (keywords: `interp_uses`, rename, interpolation, s///e, `"${\$c}"`, `keys %h`): `TokenUtils::interp_uses`, asked by the binder AND the rename; `_interp_fixer` and its helpers are gone; a use the rename misses dies (`_assert_uses_met`); guard `Pl/t/interp-one-reader-01.t` -> `docs/interp-scan.md` "Rename machinery", ir-spec 2b, `docs/interp-readers-design-s557.md` section 4.
+
 ## s557q (2027-01-01, Opus 5.6 agent) -- a parenthesised scalar as a nested ternary's arm (#9100); generation v2-26260
 - **#9100: a ternary arm / short-circuit operand's `(vector ...)` never holds a list temp**: "one scalar" read from the node AND from the element's lowered form (`_form_hands_on_list_temp`); a lone such ternary loses the vector around it, several are flattened (ir-spec, normative; beside #6680).
 
@@ -29,7 +32,7 @@ not-supported.md → only then probe.*
 - **a new asker of one of these questions fails** `Pl/t/term-one-reader-01.t`; the cells are the closed-set table `term` (3,948; `docs/closed-set-reads-s543.md` "s557n").
 
 ## s557g (2027-01-01, Opus agent) -- DESIGN, not built: who reads the text of a literal (#8536)
-- **INTERPOLATION READERS** (keywords: `_interp_fixer`, rename, `interp_reads`, second scanner, s///e code): 69 readers, 54 with rules of their own; only the RENAME is silently wrong (it reads code as text: #9080 #9085). The list, `interp_uses` (names with places), the steps and the guard -> `docs/interp-readers-design-s557.md`; until step 1 lands no new arm goes into `_interp_fixer`.
+- **INTERPOLATION READERS** (keywords: `_interp_fixer`, rename, `interp_reads`, second scanner, s///e code): 69 readers, 54 with rules of their own; only the RENAME is silently wrong (it reads code as text: #9080 #9085). The list, `interp_uses` (names with places), the steps and the guard -> `docs/interp-readers-design-s557.md`; steps 0 and 1 are BUILT (s557m).
 - **the wide "might this text name X" scans stay as they are**: a wrong yes only loses an optimization -> the same, 1b and section 4.
 
 ## s557h (2027-01-01, Opus 5.6 agent) -- classes that load each other in a circle, `use base` with a bare word (#8691); runtime only, no generation

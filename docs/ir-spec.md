@@ -202,8 +202,14 @@ itself carries no host-specific semantics beyond them.
   **Interpolating text names what `Pl::InterpScan` reads (normative, s548d,
   #6151).**  A region's candidates in a string, a regex or a heredoc are the
   binder's refs at the token (`Binder::use_canons`: the scanner's event canon,
-  the code of `@{[ … ]}` included), and the rename of an aggregate never
-  reaches a deref's name (`Parser2::_name_reads`): `"$$r{k}"`,
+  the code of `@{[ … ]}` included), and the rename of a variable
+  writes at the places that same reading gives (`TokenUtils::interp_uses`, the
+  names of a literal with their offsets; s557m, #9080 #9085), so what the binder
+  calls a use of `$x` is what the rename changes, in text, in a pattern and in
+  the code of `@{[ … ]}`, `${\ … }`, a subscript and an s///e replacement
+  (`"${\$c}"`, `s/X/keys %h/e`); code nobody can read that spells the name, and a
+  use the rename did not reach, DIE at compile time.  An aggregate's rename so
+  never reaches a deref's name: `"$$r{k}"`,
   `"$$r[0]"`, `"@$r[0,1]"`, `"@$r{…}"` and `"$#$r"` read the SCALAR `$r`,
   never `%r` / `@r`.  Example: `{ package C; my $s = {k => 1}; print
   "$$s{k}\n" }` prints 1 (it died at compile time, "the binder holds no record

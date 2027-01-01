@@ -120,6 +120,8 @@ In both the variable belongs to the sub, so nothing is renamed and both are righ
 
 ## 4. The change
 
+**STEPS 0 AND 1 ARE BUILT (s557m, v2-26300); "What was built" at the end of this section says what differs from the plan.**
+
 **What the scanner side lacks is the PLACE.**  The binder knows every variable a literal uses, in text, pattern and code, at any depth, and returns names.  The rename needs to write at
 them, so it looks for them again.  `_name_reads` already gives places, but reads code as text, and serves one of the ten arms.
 
@@ -180,6 +182,20 @@ None exists: `Pl/t/interp-scan-01.t` and its five siblings check answers, and th
 
 That lookbehind is the mark of a reader that decides "is this sigil escaped?", which is where both ordinary wrongs came from.  The guard does NOT see a wide reader
 (`\Q$name\E`), a character walk, or anything in `cl/`.  A test for every regex with a sigil in it was tried: 151 lines in 11 files, most of them about symbols and not literals.
+
+### What was built (s557m)
+
+- Step 0 also took the fact `{family}`: it was written and never read, like the other two.
+- `interp_uses(TOKEN)` returns `([AT, LENGTH, CANON, VIA] ..., UNREAD)`.  UNREAD is the text of code PPI could not read.  The binder counts it (`unread=` in its log row); the
+  rename dies only when that text spells the name it is renaming.  The uses are kept on the token, keyed by its source.
+- The binder has no reader of its own left: `Binder::interp_names` became `TokenUtils::text_reads`, and a signature's default and a text a string eval may compile go through
+  `code_uses`, the same walk over a fragment.  The map from read text to source is `InterpScan::undelimit_places`.
+- All callers of the rename go through `Parser2::_interp_renamed` (the new text) and `_set_interp_source` (write it back: a here-doc's lines, a quote's sections).
+- The name of `"$x::."` takes its colons (#5640's reading): the rename no longer writes into it, and a renamed `$x` leaves `$x::` alone (the lowering still reads `$x` where no rename runs: #5640 stays open).
+- The check of commit b is `_assert_uses_met`; it asks the binder that already holds the statements and never builds one.
+- The guard compares with the binder's refs, not with `interp_names`, which is gone.  A section (part 2) proves the check by taking the splice away.
+- Measured inside the compiler, one pair per token and binding really renamed: the old rename run beside the new one at every rename the compiler makes, 3,269 files: 
+  1,495 programs (`perl-tests`, perl's `t/`, everyday, shapes, Rosetta) 681 pairs, 1,774 modules (`lib`, CPAN-R1 to R4, `--module`) 853 pairs; **all 1,534 equal**, and the emission of every file identical.  The five pairs where the prototype and the regexes differed are names these files never rename; the shapes themselves are in the rows
 
 ## 5. The rest is a long tail: three fixes worth doing
 

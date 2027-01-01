@@ -5892,7 +5892,7 @@ sub _promote_captured {
   # counts only its OWN sigil (#3061): `$x`, `@x` and `%x` are three
   # variables, and every rewrite this promotion performs keys on the canonical
   # symbol -- token rewrites on ->symbol (PPI answers `@x` for `$x[0]`), the
-  # interp fixer's scalar arm carries `(?![\[\{])` -- so a sibling of another
+  # rename inside a literal on the scanner's canon -- so a sibling of another
   # sigil can neither be renamed by nor block this one (array.t bug-70171 for
   # the container side; `my $e; my @e; sub rf { $e ? $e[1] : 0 }` for the
   # scalar side, which the old all-sigils count refused, killing the file).
@@ -5906,8 +5906,8 @@ sub _promote_captured {
   # every rewrite this promotion performs already keys on the CANONICAL symbol
   # — the Symbol loop tests `$s->symbol eq '$x'`, which PPI answers `@x` for
   # the `$x[0]` element spelling; the ArrayIndex loop runs for `@`-canons only;
-  # and the interp fixer's scalar arm carries `(?![\[\{])`, so `"$x[0]"` /
-  # `"$x{k}"` in a string are left alone too.  Nothing in the rewrite was
+  # and inside a literal the scanner's canon decides (interp_uses), so `"$x[0]"`
+  # / `"$x{k}"` in a string are left alone too.  Nothing in the rewrite was
   # relying on the veto, so keeping it only refused correct promotions — most
   # of them where the container is a DIFFERENT variable declared inside a sub
   # (`my ($name, $ref, @attrs) = @_;` beside a file `my $attrs`, op/attrproto.t).
@@ -5921,8 +5921,8 @@ sub _promote_captured {
   # *text* form the token rewrites cannot reach at all, shadows or not.)
   # (The `${x}` deref-block refusal that sat here is GONE, task #2645: the
   # rewrite below reaches a code-level `${x}` through _brace_name_refs, the
-  # helper the span pass has used since #264, and the interp fixer already
-  # rewrites the braced spelling inside strings.  It was spelling- and
+  # helper the span pass has used since #264, and the rename inside a literal
+  # rewrites the braced spelling there.  It was spelling- and
   # sigil-blind -- `@{x}` refused a promotion of `$x` -- and on refusal the
   # sub silently read the PACKAGE variable.)
   # M-F: a promoted SCALAR cell becomes eval-visible when its renamed decl
@@ -6200,7 +6200,7 @@ sub _eval_reach_promoted {
 # the bare word — references the variable through a Word token the symbol
 # rewrite never sees, so a rename would split the variable.  The blockers
 # refuse on THIS shape only (E4.1 M2, s353); the old whole-content text scan
-# also tripped on "${x}" inside string literals, which _interp_fixer now
+# also tripped on "${x}" inside string literals, which _interp_renamed
 # rewrites (both live Moo events were that spelling, probed to their source
 # lines in Method::Generate::{Constructor,Accessor}).
 # `${name}` / `@{name}` / `%{name}` / `$#{name}` written at CODE level is NOT a
@@ -6289,7 +6289,7 @@ sub _shadow_rename_blocker {
   return "multiple declarations" if $decls != 1 && !$shadow_ok;
   return "no declaration" if $decls == 0;
   # Interpolated uses ("$x" / /$x/ / "${x}" / heredoc / <$x>) are handled:
-  # the rename (_rename_binding) rewrites them via _interp_fixer (M-A;
+  # the rename (_rename_binding) rewrites them via _interp_renamed (M-A;
   # braced spellings since M2, s353).  Only a CODE-level brace-deref
   # (`${x}` as Cast+Block — the name lives in a Word token the symbol
   # rewrite never sees) keeps the refusal; the old whole-content text scan
@@ -6341,7 +6341,7 @@ sub _symbol_confined_to {
 # Container (`state @x` / `state %h`) variant of _shadow_rename_blocker: same
 # multiple-declaration and brace-deref refusals (keyed on the full sigil'd
 # name), plus the classic string-eval refusal.  Interpolated `@x` text is
-# handled by the rename's interp fixer (M-A), like scalars.
+# handled by the rename (_interp_renamed, M-A), like scalars.
 sub _state_container_blocker {
   my ($self, $root, $sym, $eval_ok) = @_;
   my $old = $sym->content;
@@ -6759,7 +6759,7 @@ sub _lexsub_renamable {
 # had become every one of those.)  Each use is rewritten as it is spelled: a
 # Symbol keeps its access sigil (`$x[0]`/`$x{k}`/`@x{...}` of a container, a
 # cast's `$$x[0]` of the scalar), `$#x`, the name inside a `${x}` brace,
-# interpolated text through _interp_fixer (M-A), a one-token signature's
+# interpolated text through _interp_renamed (M-A), a one-token signature's
 # default (#4545).  A literal text a string eval may compile is no use the
 # rename can reach: the callers' string-eval blockers decide those.
 # RULE 12: no binding for $sym, a scope the table does not hold whole (a
