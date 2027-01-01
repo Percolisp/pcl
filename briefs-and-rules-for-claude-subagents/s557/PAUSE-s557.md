@@ -188,3 +188,27 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
   sections 72 / 74 to 24 since s543f): YES for that one file -- the limit was my brief's and meant the compiler; the
   module is loaded by the checker tool and two tests only (grepped).
 - IN FLIGHT (six): s556j s556z s557a s557d s557e s557t.
+
+## 13:50 -- s557a MERGED = MAIN-READY-206 `31744bcf0` (v2-26050): #8810 closed; 5 ordinary silent wrongs open
+
+- Report (Opus 5.6; 323,830 tokens, 104 calls, 5,569 s): ONE function, `Pl::InterpScan::undelimit`, reached
+  through `Pl::PExpr::TokenUtils::literal_section`, for `m` `qr` both halves of `s`, `/e` and `/ee` code, `tr`,
+  `q` `qq` `qx`, backticks, `"..."` and the binder's texts; two copies deleted (`_rx_undelimit`,
+  `StringInterpolation::_undelimit`); a pattern in brackets keeps its backslash.  A second silent wrong of the
+  same path fixed: `s/x/\"$v\"/` kept its backslashes.  Its table 132 lines, main differs in 65, the tree in 1
+  (a `(?{ })` block, listed).  corpus-diff 2 of 111 files (one line each, the class), `lib/**` identical, drop
+  census 78 -> 78 (my brief expected a fall: no census file holds the `s///e` shape).  Sweep 18,862, 0 new; gate
+  388 / 13,869; ir-conform 337 / 0; everyday 116 -> 116; companion `re/pat.t` `re/subst.t` `op/split.t`
+  `op/tr.t` the same counts base and tree.
+- MY PROBE (`scratchpad/p206/a.pl`, 30 lines: every delimiter kind, the bracketed forms, a doubled backslash, a
+  metacharacter as the delimiter (`m.a\.b.` is ANY character in perl), `tr` ranges, `s{a}/b\/c/`, `/x`, `qw`,
+  backticks): perl / main / tree -- the tree equals perl in 30 of 30; main is wrong from line 1 and dies at the
+  `s///e` line.  ACCEPTED.
+- Merge gate on merged main: **388 files / 13,869 rows PASS** (744 s, load 15), Rosetta 629 cold then 630,
+  everyday 116 of 122 twice (`review/merge-gate-206.log`, END rc=0 13:50:09).
+- s556j told (13:17): it is the SECOND parser batch now -- rebase over -206, generation v2-26200, its full sweep
+  and full gate repeated on that tree.
+- NOT probed by the batch, its own words: the rename code and VarAnnotator's quote scan still read the source text
+  with its backslashes; it could matter only when the delimiter is itself a sigil (`qq$a\$b$`).  Not filed: no
+  program is known.
+- IN FLIGHT (five): s556j s556z s557d s557e s557t.

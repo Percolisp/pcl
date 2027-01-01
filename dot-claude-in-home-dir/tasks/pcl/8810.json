@@ -10,7 +10,7 @@
    "id" : "8810",
    "mechanism" : "interpolation-scan",
    "mechanism_reason" : "the readers of a pattern, a replacement and its code take the raw text; only _regex_case_mod_pattern undoes the escaped delimiter",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: the backslash before a NON-BRACKET delimiter stays in a pattern, a replacement and s///e code -- `qr/a\\/b/` prints a\\/b (perl: a/b), `split m|\\||, \"a|b\"` splits at a bar (perl: an alternation), `s/(\\d+)/$1\\/2/e` is dropped",
    "triage" : "in",
    "triage_reason" : "valid perl; silent (a wrong string, a wrong match), loud in s///e"
