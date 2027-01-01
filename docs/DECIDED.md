@@ -45,7 +45,7 @@ not-supported.md → only then probe.*
 - **a `use` / phase block takes its compile-phase place from its END**, so one inside its argument runs first -> ir-spec 9.0e; the LIST still precedes the load: NS:ns-use-list-before-load.
 - **`use lib "$FindBin::Bin/lib"` is read at transpile time (#3201)**: `Pl::IncDirs`, keyed on overlay facts (`:pcl_script_dir`, `:pcl_compile_time`), no module name in `Pl/`; `BEGIN { unshift @INC, LIST }` too -> docs/shipped-modules.md "The compile-time facts".
 
-## s556o (2026-12-27, Opus 5.6 agent) -- `utime` counts the files it changed (#5760); generation v2-26000
+## s556o (2026-12-27, Opus 5.6 agent) -- `utime` counts the files it changed (#5760); generation v2-26200
 
 - **`utime` answers the files CHANGED (sb-posix:utime without times answers -1 and signals nothing); `chmod` `chown` `unlink` `kill` always did** -> ir-spec "What `utime` answers", guard `fileio-02.t`.
 - **`utime`: only perl's OWN undef in BOTH times is "now", any other undefined time is 0**; the form decides, by `open`'s `%p-open-name-form`, and in `@_` a bare undef is the call's literal -> ir-spec; what the form does not see is NS:ns-utime-own-undef.
@@ -69,6 +69,15 @@ not-supported.md → only then probe.*
 - a `use` / `no` line is a BEGIN block for the capture question (#8622) -> `_use_lines` joins the capturers in `_rename_captured_file_lexicals` and `_check_sub_captures`; ir-spec §2b.3 `$x__file__N`.
 - a file-level `@x` / `%x` declared again elsewhere, captured by a sub, with a string eval in the file: promoted, its cell published per eval word like a scalar's (#8660) -> `_promote_captured`; ir-spec "which rename may pass `eval_ok`".
 - still refused, loudly: the same name declared twice at file level, both captured, with an eval; a named sub inside an `if` body that reads the head's `my`.
+
+## s556j (2026-12-27, Opus 5.6 agents) -- whose prototype, whose word (#8652 #8623 #8656 #8657 #8666 #5701); generation v2-26200
+- **A prototype record belongs to the package it was registered in**: a package with no record of a name does not know it, whatever another package has (`Pl::Environment::_proto_record`; nobody's: a builtin's seed row, `lexical_names`) -> ir-spec "A prototype record belongs to ONE package" (#8652; supersedes the flat table's answer of #421).
+- **An eval request also carries the prototypes of every package its text names in a `package` statement**, qualified; they are in the cache key (#8623) -> ir-spec 9.1 piece 4.
+- **The prototype walk skips no module by NAME**: only a shim of PCL's `lib/` that says `# pcl-shim: no-parse-facts` about itself (Carp, Data::Dumper) (#8656) -> `docs/shipped-modules.md`.  Supersedes the skip list of #478 / #6645.  Cost: a warm transpile of a program that uses File::Temp reads its 240 KB record, +0.3 s CPU (#8790).
+- **Every package a used file declares is known below the `use`** (`Environment::loaded_packages`, in the proto cache's record), so `throw Error::Simple(...)` is the method call (#8657).
+- **`use M 'name';` restricts as `use M ('name');` does; a `use` with no list imports no @EXPORT_OK name when @EXPORT is known** (#8666).  Narrows #733's second merge, which is deleted.
+- **print WORD / print(WORD) of a word nothing knows is the HANDLE unless the image holds a sub** (`p-print-word`, slot `print_lone`), never its text (#5701; supersedes s556s1's line).
+- The three CPAN-R4 distributions whose `(&)` import the parse misses: what each door would have had to know -> task #7300.
 
 ## s556r2 (2026-12-27, Opus 5.6 agent) -- CPAN-D3, draw round 1 of kind 4: 63 of 90 distributions (70.0 %), files 212 of 276, on the code of MAIN-READY-197
 
@@ -95,7 +104,7 @@ not-supported.md → only then probe.*
 - **what a bare word is, is asked of `Pl::Bareword::kind(NAME, SLOT, SITE)` and of nothing else**; the slots are data; `not-known` is no evidence, the site asks the image or keeps the loud call -> `docs/ir-spec.md` "BAREWORDS", guard `Pl/t/bareword-one-answerer-01.t`.  Supersedes every older line here that names `_bareword_callable_here`, `print_slot_handle`, `fh_bareword_shape`, `all_caps_shape`, `class_bareword_shape`, `%p-expr-slot-defers-to-sub` or `p-defined-fh`.
 - **a builtin's handle slot CALLS any sub known there** (`tell F`, `close F`, `eof F`), an ordinary one too, not only a `()` one: re-probed on 5.40.3 by a sub that prints; the older ruling read a warning's text (#1291 #640).
 - **`defined WORD` is no test of a handle**: the word is its text, so true; under strict perl refuses it (#398).
-- **a word nothing knows after print keeps its value** (`print Hello;`): it may be a constant the compiler did not see (#5701, #8602).
+- **a word nothing knows after print keeps its value** (`print Hello;`): it may be a constant the compiler did not see (#5701, #8602).  **SUPERSEDED, s556j: the handle, unless the image holds a sub.**
 - **the table `barewords` (3,828 cells, 3,241 that perl accepts)** -> `docs/closed-set-reads-s543.md` s556s1.
 
 ## s556p5 (2026-12-27, Opus agent) -- plan study 5 (#8509): feature interactions
@@ -130,7 +139,6 @@ not-supported.md → only then probe.*
 
 - **is a clean held-out draw in sight; unseen causes; Chao, Good-Turing; the rate form of exit criterion 2** -- scripts yes (1 new ordinary silent wrong in 249 units), CPAN not at today's rate (11 in 448: 2.5 per 100, 1.2 - 4.4), whether that rate falls is not readable from the records -> `docs/details-plan-s556.md` 3; `tools/draw-forecast.pl` takes it again at the next draw.
 
-
 ## s556b (2026-12-26, Opus agent) -- an assignment as a place (#7742), a parenthesised map / grep / foreach list (#8143), side effects in the places table (#8209); generation v2-25100
 
 - **An assignment to an ELEMENT hands out the element where a place is asked** (`C ? $h{a} = 1 : $h{b} = 2`, `($h{a} = 1) = 2`, `for ($h{a} = 1)`; #7742 #8234): ONE rewrite, the runtime's `%p-assigned-element-form` over `%p-elem-place-form`; no emission change -> ir-spec 6.1, 10d.  The loud death since -178 was #7070's; before it the store was lost in silence.
@@ -151,7 +159,6 @@ not-supported.md → only then probe.*
 ## s556c (2026-12-26, Opus agent) -- a timed row that measures growth, not seconds (#8460)
 
 - **timed row, scaling ratio, absolute bound in disguise** -- `8 * perl + 0.5 s` is an absolute half second when perl needs milliseconds, and flaked on CI; a row that guards against GROWTH times N and 4N in one program, best of five per loop, `t(4N) <= 6 x t(N) + 0.02 s` (linear 4, the quadratic base 18 to 25) -> `Pl/t/local-glob-slot-01.t`, last row.
-
 
 ## s556 (2026-12-26, the reviewing session) -- the fourth method review: what changes in how we work
 
@@ -756,7 +763,7 @@ not-supported.md → only then probe.*
 - **Hash::Util::FieldHash is a plain-Perl tied hash** (`lib/Hash/Util/FieldHash.pm`, must-win; `builtin::hide_tie`): refaddr keys, field hash registers / idhash does not, existing pairs kept.  No GC of entries (ns-fieldhash-no-gc, #6686).  A tied hash's key reaches FETCH / STORE / EXISTS / DELETE AS GIVEN on four more runtime paths (%p-tie-key); the two left are listed (#6687).
 - **Package::Stash's backend is PCL's own** (`lib/Package/Stash/PP.pm`, must-win, from the API documentation; the real front + Module::Implementation pick it): symbolic refs only; live stash hashes stay DEFERRED (ruling).  Inexact, listed: ns-package-stash-pp (#6681-#6684, #6692-#6694); Package-Stash-0.40's own tests 18 of 27 files as perl's.  `*x{SCALAR}` is made by p-backslash (a reference out of a sub too).
 - **A glob install of a REFERENCE after `delete $P::{x}` puts the name back** (`%p-glob-var-slot-symbol`, the slot it writes is un-marked, as a CODE install always was; the deleted sub stays gone) -> ir-spec stash paragraph, stash-hash-01.t.  Answering a marked name's slots as a new glob's was tried and taken back (a glob value outside `%p-glob-detach`'s ring would read empty) -> #6682.
-- **#6645: the prototype walk never skips a shim that DECLARES A PROTOTYPE** (Pl::Parser::shim_declares_prototypes; the skip's own premise read from the data): B::Hooks::EndOfScope and File::Glob are walked; the B::Hooks overlay is gone, File::Glob's stays (duplicate, #6691).  "Every shipped module" was measured and NOT kept: +22 % warm transpile (Carp's walk pays the proto cache's first use) -> #6691.
+- **#6645: the prototype walk never skips a shim that DECLARES A PROTOTYPE** (Pl::Parser::shim_declares_prototypes; the skip's own premise read from the data): B::Hooks::EndOfScope and File::Glob are walked; the B::Hooks overlay is gone, File::Glob's stays (duplicate, #6691).  "Every shipped module" was measured and NOT kept: +22 % warm transpile (Carp's walk pays the proto cache's first use) -> #6691.  **SUPERSEDED, s556j (#8656): no list of names at all.**
 - **#6600: an anonymous sub whose body says `goto` pushes a frame** (anon_reads_frames counts goto beside caller): p-goto-sub replaces the GOER's frame.
 - **#6622: a run statement followed by `__END__` / `__DATA__` is the file value** (Parser2's segment loop keeps the End / Data statement in the top list).  `package X;` + a named sub tail in eval mode stays listed (#6688).
 - **#6680: a ternary arm / short-circuit right operand in LIST context is a FLAT list** (ir-spec, normative; ONE helper `_flat_list_operand_form` at the two wrappers, gen_comma_form's rule; "provably one scalar" = the existing `_push_item_is_scalar` or a ternary of two such, so an arm of scalars pays nothing).  `($c ? @a : @b) = LIST` is a scalar box-set: listed, #6689.

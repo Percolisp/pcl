@@ -68,16 +68,19 @@ has prototypes => (
 );
 
 # The SAME entries, keyed by the DECLARING package: { bare => { pkg => info } }.
-# `prototypes` above is one flat bare-name table, so two packages declaring the
-# same sub name with different prototypes collide and the LAST registration
-# wins for every call site (task #421: a silent wrong in one declaration order,
-# a DROP in the other).  This table is consulted ONLY when a bare name has more
-# than one declaring package — with 0 or 1 the flat table IS that entry, so
-# every non-colliding program takes exactly the path it took before.
+# `prototypes` above is one flat bare-name table: the LAST registration of a
+# name, whatever its package.  A name this table holds is answered from here
+# alone (_proto_record): a package with no row does not have the sub (#421,
+# #8652).
 has pkg_prototypes => (
     is => 'rw',
     default => sub { {} },
 );
+
+# The names whose record is LEXICAL, not a package's: a `my sub`, a name `use
+# builtin` imports.  Such a name is seen across a `package` statement, so the
+# flat record answers in every package that has none of its own.
+has lexical_names => (is => 'rw', default => sub { {} });
 
 # THE PARSE CLOCK and the REGISTRATION SITE (task #2871).  perl applies a
 # prototype only to calls it parses AFTER the declaration that carries it
@@ -451,6 +454,36 @@ has known_packages => (
     default => sub { {} },
 );
 
+=head2 loaded_packages
+
+The packages a loaded file defines, by name, with the site of the C<use> that
+loads it (undef: before everything here).  A C<use> of Error.pm makes the
+package Error::Simple known to perl below that line (#8657).  Never merged into
+C<known_packages>, which is what THIS unit declares.
+
+=cut
+
+has loaded_packages => (
+    is => 'rw',
+    default => sub { {} },
+);
+
+# Every package a unit that loads this one's file gets to know.
+sub defined_packages {
+    my ($self) = @_;
+    my %all = (%{ $self->known_packages }, %{ $self->loaded_packages });
+    delete $all{main};
+    return [ sort keys %all ];
+}
+
+# The packages NAMES are known from the `use` at SITE on (the first one counts).
+sub note_loaded_packages {
+    my ($self, $names, $site) = @_;
+    my $known = $self->loaded_packages;
+    exists $known->{$_} or $known->{$_} = $site for @$names;
+    return;
+}
+
 =head2 referenced_packages
 
 Hash of package names referenced in code (e.g., from Foo::bar() calls).
@@ -619,12 +652,10 @@ sub raw_prototype {
 
 # THE one prototype lookup (task #421).  A qualified spelling names its own
 # package; an unqualified one is resolved in the CURRENT package, which is
-# what perl resolves it in.  The per-package table is consulted only when the
-# bare name actually has competing declarations — otherwise the flat table is
-# that same entry, and this stays a pure no-op.  When the current package has
-# no declaration of its own the flat table answers, because that is how an
-# IMPORTED sub's prototype reaches a call site (imports are recorded under the
-# exporting module's name, or under no package at all).
+# what perl resolves it in.  A record belongs to the package it was registered
+# in (a declaration's, or the one an import lands in): in a package with no
+# record of its own the word is UNKNOWN, whatever another package has under
+# that name (#8652) -- a builtin's seed row excepted, which is nobody's.
 sub _proto_entry {
     my ($self, $name, $raw) = @_;
     my $rec = $self->_proto_record($name);
@@ -780,6 +811,12 @@ sub _proto_shape_key {
 # `use` path) and a unit's own declaration (add_prototype, the unit path).
 sub overlay_conflict_check {
     my ($qname, $orec, $overlay, $rec, $file) = @_;
+    # `()` has two records: a sub head's, and the one that names its maximum
+    # (a glob-assigned `sub () {...}`).  For an agreement they are one; a
+    # name's own FACTS keep them apart (_site_chain: the later one replaces).
+    my $empty = sub { !@{ $_[0]{params} || [] } && ($_[0]{min_params} // -1) == 0
+                      && !length($_[0]{proto_string} // '') };
+    return if $empty->($orec) && $empty->($rec);
     return if _proto_shape_key($orec) eq _proto_shape_key($rec);
     my $text = sub { '(' . ($_[0]{proto_string} // '') . ')' };
     die "PCL: facts overlay conflict for $qname: $overlay declares "
@@ -922,13 +959,26 @@ sub _proto_record {
     # only by qualified calls (`Test2::API::context_do { … }`) is in no
     # import list, so the flat table has never heard of it — its record
     # arrives through add_pkg_prototype and lives in the per-package table
-    # alone.  (With a single add_prototype-written key the two tables hold
-    # the same entry, so answering per-package here changes nothing else.)
-    return $per->{$q} if defined $q && $per && exists $per->{$q};
-    return $self->prototypes->{$bare} if !$per || keys(%$per) < 2;
+    # alone.
     my $pkg = $q // ($self->current_package // 'main');
-    return $per->{$pkg} if exists $per->{$pkg};
-    return $self->prototypes->{$bare};
+    return $per->{$pkg} if $per && exists $per->{$pkg};
+    # A name some package owns is not this one's; a name nobody owns is a
+    # builtin's seed row (or no record at all).
+    return $per && %$per && !$self->lexical_names->{$bare}
+         ? $BUILTIN_SEED->{$bare} : $self->prototypes->{$bare};
+}
+
+# The record of NAME as a loaded module's facts hold it, for the merge that
+# reads ANOTHER unit's environment: the module's own package first (#3143),
+# else whichever the walk met -- a name the module installs at run time from
+# another package is a hint of last resort there (`over_import`, #7191).  A
+# builtin's seed row is nobody's: it does not hide what the walk met.
+sub module_prototype {
+    my ($self, $module, $name) = @_;
+    my $own = defined $module ? $self->get_prototype("${module}::$name") : undef;
+    return $own if $own && (!exists $BUILTIN_SEED->{$name}
+                            || exists(($self->pkg_prototypes->{$name} || {})->{$module}));
+    return $self->prototypes->{$name} // $own;
 }
 
 =head2 add_pkg_prototype($name, $sig_info, $package)
@@ -1756,6 +1806,8 @@ sub clone {
         scope_level      => $self->scope_level,
         lvalue_subs      => { %{$self->lvalue_subs} },
         package_stack    => [ @{$self->package_stack} ],
+        lexical_names    => { %{$self->lexical_names} },
+        loaded_packages  => { %{$self->loaded_packages} },
         known_packages   => { %{$self->known_packages} },
     );
 }

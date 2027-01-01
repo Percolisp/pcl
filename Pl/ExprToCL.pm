@@ -4039,6 +4039,10 @@ sub gen_funcall_form {
   } else {
     $call = [$cl_func, @args];
   }
+  # `print WORD;' of a word only the image can place (#5701)
+  my $first_arg = @$kids > 1 ? $self->expr_o->get_a_node($kids->[1]) : undef;
+  $call = ['p-print-word', _cl_string_literal_form($first_arg->{image_word}), $call]
+    if $self->expr_o->is_internal_node_type($first_arg) && defined $first_arg->{image_word};
   # `use open`'s layers are LEXICAL, so they go on THIS site (task #1222).
   $call = $self->_wrap_default_layers($cl_func, $call,
                                       $self->expr_o->get_a_node($kids->[0]));

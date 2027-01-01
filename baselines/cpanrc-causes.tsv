@@ -40,6 +40,7 @@
 # 2 NEW in the run, both identical alone: DB-Handy 1012_in_index.t (TIMEOUT) and Acme-Shining pod.t (exit 141 = SIGPIPE, no output, once in seven runs): no row.  Devel-Confess sig.t line 2 -> 11.
 # s555aa (2026-12-25), one-file run, confined: Dir-Self t/Dir-Self.t equals perl (#5101, past #7404), 1 row LEFT by edit.
 # s555ae (2026-12-26; one-file, confined, v2-25400): 2 rows LEFT by edit -- MPGA 02-flow (#7408: eq_hash compares deeply), provide provide.t (#7415: pass is a sub of Test::More, no name of the runtime); Test-Fork failed_fork.t re-keyed #6260 -> #3820.
+# s556j (2026-12-27, v2-25800, one-file confined): Data-Dumper-Concise sugar.t leaves, equal to perl (#8656: a module named Data::Dumper::... is read).
 cpanrc/Acme-Crap/t/warnings.t	DIFF	8	LOUD	NS:ns-bigint -- [listed; loud] overload::constant's q (string) handler is ignored, so the literals behind `!` are plain strings
 
 cpanrc/Acme-Magic-Pony/t/00-load.t	TIMEOUT	-	TIMEOUT	NS:ns-xs -- [listed; timeout] `use CPAN` loads Safe and so Opcode, which is XS; 56 s to that death alone, past the 60 s in the run
@@ -124,7 +125,6 @@ cpanrc/Data-Dimensions/t/05_prefix.t	DIFF	2	LOUD	NS:ns-lvalue-subs -- [open-key;
 
 cpanrc/Data-Dumper-Concise/t/concise.t	DIFF	1	DROPPED	NS:ns-b -- [listed; loud] $Data::Dumper::Deparse needs B::Deparse; behind it a block call of an imported (&@) sub is dropped
 
-cpanrc/Data-Dumper-Concise/t/sugar.t	DIFF	11	DROPPED	NS:ns-begin-installed-parse -- [listed; dropped] a (&@) sub installed by the module's own import: its block call is dropped
 
 cpanrc/Devel-Confess/t/color.t	DIFF	2	LOUD	#6308 -- [open-key; loud] $^X is the real perl and the test hands it PCL's @INC: the child dies in PCL's own Scalar::Util
 

@@ -41,6 +41,8 @@ my @want = (
     [ alone     => lc => 'call', study => 'call', above => 'call', LATER => 'string', nope => 'not-known' ],
     [ print     => above => 'call', KON => 'call', BOTH => 'call', fh => 'handle', LATER => 'handle', Other => 'not-known',
                    NOPE => 'handle', 'Foo::NOPE' => 'handle', nope => 'not-known', Nope => 'not-known' ],
+    [ print_lone => above => 'call', KON => 'call', fh => 'handle', LATER => 'handle', study => 'call', lc => 'call',
+                   NOPE => 'not-known', nope => 'not-known', 'Foo::NOPE' => 'not-known' ],
     [ star      => above => 'call', fh => 'handle', NOPE => 'handle', nope => 'not-known', LATER => 'handle' ],
     [ block     => above => 'call', fh => 'handle', LATER => 'handle', NOPE => 'not-known' ],
     [ user_star => above => 'call', fh => 'string', NOPE => 'not-known', nope => 'not-known' ],

@@ -36,7 +36,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 21;
+plan tests => 24;
 
 sub write_pl {
     my ($code) = @_;
@@ -104,6 +104,25 @@ both_agree('use Scalar::Util qw(blessed); my $o = bless {}, "K";
 
 both_agree('*h = sub ($) { 7 }; my $n = eval q{my @r = (h 1, 2); scalar @r}; print "$n\n";',
            'a RUN-TIME glob assignment governs a LATER eval (s512 p07)');
+
+# ---- a `package' statement inside the text (#8623, s556j) ------------------
+#
+# perl reads the text below `package T;' in T's stash.  INVERSE: all
+# three rows fail on 2609b018d.
+
+both_agree('package T; sub mk (&) { "X" . $_[0]->() } sub two ($$) { "@_" } package main; my @a = (1, 2, 3);
+            print eval(q{package T; my $z = mk { return 4 }; "z$z"}), "|", eval(q{package T; two(@a, 5)}), "|",
+                  eval(q{package T { mk { 3 } }}), "|", eval("package T ;\nmk { 6 }"), "\n"; print "err: $@\n" if $@;',
+           'the prototypes of the package the text switches to');
+
+both_agree('sub T::f { "f(@_)" } my @a = (1, 2, 3); my $t = q{package T; f(@a)}; print eval($t), "|";
+            eval q{sub T::f ($) { "g(@_)" }}; print eval($t), "\n";',
+           'the same text again after its package\'s sub got a prototype: a new cache key');
+
+both_agree('package T; sub mk (&) { "X" . $_[0]->() } package U; sub mk { "U(@_)" } package main;
+            print eval(q{package U; my $r = mk 1, 2; package T; $r . mk { 3 }}), "|", eval(q{package U; mk(1, 2)}), "\n";
+            print "err: $@\n" if $@;',
+           'two switches in one text: each call is read in its own package');
 
 # ---- the cache key, a qualified name, another package ---------------------
 

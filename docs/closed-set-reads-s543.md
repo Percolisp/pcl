@@ -515,6 +515,7 @@ builtin's handle slot, a user's `*` slot, filetest and stat, class of bless / ti
 
     BEFORE (d713f3330, v2-25300): barewords: 2,656 of 3,241 identical (585: 286 loud, 285 silent, 14 dropped statements)
     AFTER  (s556s1, v2-25650):      barewords: 3,038 of 3,241 identical (203: 86 loud, 117 silent, 0 dropped statements)
+    s556j (v2-25800):               barewords: 3,056 of 3,241 identical (#5701 17 cells, #6698 one)
 
 ## s556m: the operator matrix, whole (2026-12-27, #8539)
 

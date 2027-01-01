@@ -45,7 +45,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 83;
+plan tests => 85;
 
 sub run_cl {
     my ($code) = @_;
@@ -345,7 +345,7 @@ test_cl('a qualified name with NO sub behind it is still the string',
 
 # #4762 (s537a): the same name with NOTHING after it -- the RHS of an
 # assignment, a `return` operand, the sole element of a paren list, the last
-# print argument -- was CALLED and died "Undefined subroutine &Foo::nob".
+# print argument (alone after print it is the handle, #5701) -- was CALLED and died "Undefined subroutine &Foo::nob".
 # The no-previous-token position takes the same run-time answer: the string
 # when no sub exists, a call when one does (imported, BEGIN-installed); a sub
 # the file declares BELOW stays the string (perl does not know it yet).
@@ -353,8 +353,8 @@ test_cl('a qualified name with NO sub behind it is still the string',
 test_cl('#4762: an unknown qualified name with nothing after it is the string',
     qq{no warnings;\nmy \$y = Foo::nob; print "\$y\\n";\nsub r1 { return Foo::ret } print r1(), "\\n";\n}
   . qq{my \@i = (Foo::Bar); print "\@i\\n";\nmy \$z = Foo::late; print "\$z\\n";\nsub Foo::late { "LATE" }\n}
-  . qq{print Foo::nob;\nprint "\\n";},
-    "Foo::nob\nFoo::ret\nFoo::Bar\nFoo::late\nFoo::nob\n");
+  . qq{print "", Foo::nob;\nprint "\\n";\n\$_ = "T"; print Foo::nob; print "|\\n";},
+    "Foo::nob\nFoo::ret\nFoo::Bar\nFoo::late\nFoo::nob\n|\n");
 test_cl('#4762: ... and a sub that exists at run time is still CALLED',
     qq{$USE_EXT\nBEGIN { *Imp::run = sub { "IMP" } }\nsub Foo::early { "EARLY" }\n}
   . qq{my \$v = Ext::yes; my \$w = Imp::run; my \$x = Foo::early;\nprint "\$v \$w \$x\\n";},
@@ -787,4 +787,18 @@ test_cl(q{open / close of a handle a VALUE names; `goto &each' is the user's sub
 open("SN", "<", $0) or print "no"; my $l = <SN>; print defined $l ? 1 : 0, close("SN") ? 1 : 0, "|";
 sub G { 99 } open(G, "<", $0); print defined fileno(G) ? 1 : 0, defined fileno("99") ? 1 : 0, close(G) ? 1 : 0, "|";
 package H; sub each { "mine @_" } sub f { goto &each } package main; print H::f(1, 2), "\n";
+PROG
+# #5701 (s556j): a word alone after print / printf / say, with or without
+# parentheses, is the HANDLE unless a sub of that name exists -- never its own
+# text.  Probed 5.40.3.  INVERSE: both rows fail on 2609b018d.
+test_cl('print WORD / print(WORD) of a word nothing knows prints $_ to the unopened handle WORD (#5701)',
+    <<'PROG', "||||||fail|topic|\n");
+$_ = "topic"; print(NOSUCH); print "|"; print(nosuch); print "|"; print Hello; print "|"; printf(NOSUCH); print "|";
+printf Hello; print "|"; print(Foo::Bar); print "|"; print "fail" if !print(NOSUCH); print "|";
+open(OUT, ">&", \*STDOUT); select((select(OUT), $| = 1)[0]); $| = 1; print(OUT); print "|\n";
+PROG
+test_cl('print(CONST) / print CONST of a constant installed out of the compiler\'s sight prints its value (#5701)',
+    <<'PROG', "val|val|val|hi\n");
+BEGIN { no strict 'refs'; my $n = "VAL"; *{"main::$n"} = sub () { "val" }; $n = "Greet"; *{"main::$n"} = sub { "hi" } }
+$_ = "topic"; print(VAL); print "|"; print VAL; print "|"; printf(VAL); print "|"; print Greet; print "\n";
 PROG

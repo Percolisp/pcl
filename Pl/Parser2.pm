@@ -1257,7 +1257,7 @@ sub _premerge_use_constant_prototypes {
     # module declaring the SAME name merged into A (positioned at the
     # require): every call above the require read the name as unknown -- the
     # string "_INTERNAL_DEBUG" in Log::Log4perl::Appender::new, true.
-    local $fp->environment->package_stack->[-1] = _package_of_element($at);
+    local $fp->environment->package_stack->[-1] = $self->_package_of_element($at);
     # ... with a literal scalar's FOLD (task #4982), so a sub body lowered
     # before the in-stream statement folds its uses too.  A COMPUTED list's
     # known names (#6147) get the record without a fold: the value is the
@@ -1277,7 +1277,7 @@ sub _premerge_glob_const_prototypes {
     my @k = grep { $_->significant } $stmt->children;
     next if @k < 4;
     next if !($k[0]->isa('PPI::Token::Symbol')
-              && $k[0]->content =~ /^\*(?:\w+(?:::\w+)*::)?(\w+)$/);
+              && $k[0]->content =~ /^\*((?:\w+(?:::\w+)*::)?\w+)$/);
     my $name = $1;
     next if !($k[1]->isa('PPI::Token::Operator') && $k[1]->content eq '=');
     # `*NAME = \&OTHER` inside BEGIN (task #83): the glob alias runs during
@@ -1293,7 +1293,8 @@ sub _premerge_glob_const_prototypes {
         && $k[3]->isa('PPI::Token::Symbol') && $k[3]->content =~ /^&/) {
       next unless $in_begin;
       $self->environment->add_prototype($name,
-        { params => [], min_params => -1, is_proto => 0 }, undef,
+        { params => [], min_params => -1, is_proto => 0 },
+        $self->_package_of_element($stmt),
         Pl::PExpr::TokenUtils::decl_site($stmt));
       next;
     }
@@ -1312,31 +1313,15 @@ sub _premerge_glob_const_prototypes {
       max_params => 0,
       is_proto   => 1,
       proto_string => '',
-    }, undef, $site);
+    }, $self->_package_of_element($stmt), $site);
   }
 }
 
-# Which package does this element compile in?  A `package NAME;` statement
-# governs its following siblings; a `package NAME { … }` block governs its
-# contents.  Walk out through the enclosing nodes, checking the preceding
-# siblings at each level and then the parent itself.
+# The package an element of this unit compiles in: in a string eval outside any
+# `package` of the text, the eval's own.
 sub _package_of_element {
-  my ($el) = @_;
-  for (my $n = $el; $n; $n = $n->parent) {
-    for (my $p = $n->sprevious_sibling; $p; $p = $p->sprevious_sibling) {
-      # A `package NAME { ... }` BLOCK governs only its own contents, never
-      # the statements after it (task #3870: index.t's `package o { use
-      # overload ... }` put the file's later `use constant`s in `o`).
-      next if ref $p && $p->isa('PPI::Statement::Package')
-              && grep { $_->isa('PPI::Structure::Block') } $p->schildren;
-      return $p->namespace
-        if ref $p && $p->isa('PPI::Statement::Package') && $p->namespace;
-    }
-    my $par = $n->parent or last;
-    return $par->namespace
-      if $par->isa('PPI::Statement::Package') && $par->namespace;
-  }
-  return 'main';
+  my ($self, $el) = @_;
+  return Pl::Parser::package_of_element($el, $self->eval_mode ? $self->eval_pkg : undef);
 }
 
 # `use subs LIST` PREDECLARES the names in the package it appears in, and that
@@ -1384,7 +1369,7 @@ sub _record_use_overrides {
     next if $type ne 'use' && $type ne 'no';
     my $mod = $inc->module // '';
     next if $mod eq '';
-    my $pkg = _package_of_element($at);
+    my $pkg = $self->_package_of_element($at);
     my $loc = $at->location || [0, 0];
     if ($type eq 'no') {
       $self->_record_no_override_end($inc, $mod, $pkg, $loc);
@@ -1457,7 +1442,7 @@ sub _record_no_override_end {
   my $env  = $self->environment;
   local $!;
   my $menv = $self->fallback_parser->_extract_module_prototypes($mod) or return;
-  return if !$menv->raw_prototype('unimport');
+  return if !$menv->module_prototype($mod, 'unimport');
   for my $name ($self->_use_imported_names($inc, $mod)) {
     next if $name !~ /\A\w+\z/;
     $env->end_builtin_override($pkg, $name, $loc->[0], $loc->[1]);
@@ -1490,7 +1475,7 @@ sub _record_glob_overrides {
       $env->add_global_builtin_override($name, $loc->[0], $loc->[1]);
       next;
     }
-    next if _package_of_element($sym) eq $target;
+    next if $self->_package_of_element($sym) eq $target;
     $env->add_builtin_override($target, $name, $loc->[0], $loc->[1]);
   }
 }
@@ -1582,7 +1567,7 @@ sub _premerge_one_include {
   # that package's stash, and the in-parse re-merge registers it there --
   # registered under `main` here, the re-merge of a later `require` became
   # the package's FIRST record and hid every call above it.
-  local $fp->environment->package_stack->[-1] = _package_of_element($at);
+  local $fp->environment->package_stack->[-1] = $self->_package_of_element($at);
   if ($type eq 'use') {
     my $module = $inc->module or return;
     return $fp->merge_re_import($inc) if $module eq 're';
@@ -1630,7 +1615,7 @@ sub _import_directive_uses {
     next if ref $st ne 'PPI::Statement';
     my ($word, @rest) = $st->schildren;
     next if !$word || !$word->isa('PPI::Token::Word');
-    local $env->package_stack->[-1] = _package_of_element($st);
+    local $env->package_stack->[-1] = $self->_package_of_element($st);
     my $rec = $env->raw_prototype($word->content);
     next if ref($rec) ne 'HASH' || !$rec->{import_directive};
     my $text = _directive_use_text(\@rest) // next;
@@ -2755,6 +2740,13 @@ sub parse {
                   @{ $child->find('PPI::Statement::Sub') || [] });
       for my $sub (@subs) {
         next unless $sub->name && !$sub->isa('PPI::Statement::Scheduled');
+        # The package the sub is declared in: its records go there and are
+        # asked for there (a qualified name carries its own).
+        my $sub_pkg = $self->_effective_pkg($sub, $seg->{pkg});
+        my $own_rec = sub {
+          my $n = $sub->name;
+          return $self->environment->raw_prototype($n =~ /::/ ? $n : "${sub_pkg}::$n");
+        };
         # A signature _normalize_signature_subs rewrote into the classic
         # spelling (#2514): its CALL SITES keep the record the signature made
         # (so no call parses differently), and its DEFINITION is now a plain
@@ -2767,9 +2759,9 @@ sub parse {
           # A `:prototype(…)` attribute's record (from_attr) IS the prototype
           # even beside a signature -- never overwritten (the guard the
           # unnormalized branch below carries; s500a #2533).
-          my $prev_attr = $self->environment->raw_prototype($sub->name);
+          my $prev_attr = $own_rec->();
           $self->environment->add_prototype($sub->name, $sig_rec,
-                                            $self->_effective_pkg($sub, $seg->{pkg}),
+                                            $sub_pkg,
                                             Pl::PExpr::TokenUtils::decl_site($sub))
             if !($prev_attr && $prev_attr->{from_attr});
         }
@@ -2811,21 +2803,21 @@ sub parse {
           # bare name with different prototypes (task #421).  A `:prototype(…)`
           # attribute's record (from_attr) IS the prototype even beside a
           # signature — never overwritten (the v1 twin: _register_sub_prototype).
-          my $prev_attr = $self->environment->raw_prototype($sub->name);
+          my $prev_attr = $own_rec->();
           $self->environment->add_prototype($sub->name, $sig_info,
-                                            $self->_effective_pkg($sub, $seg->{pkg}),
+                                            $sub_pkg,
                                             Pl::PExpr::TokenUtils::decl_site($sub))
             if !($prev_attr && $prev_attr->{from_attr});
         }
-        $self->environment->add_declared_sub($sub->name, $self->_effective_pkg($sub, $seg->{pkg}),
+        $self->environment->add_declared_sub($sub->name, $sub_pkg,
                                              Pl::PExpr::TokenUtils::decl_site($sub));
         # #2871: a `:prototype(…)` record was registered by the attribute
         # pre-pass on the document as first BUILT; the token repairs may have
         # reparsed it since, and a site on another document answers for every
         # call.  Re-site it on THIS one (the record itself is kept).
-        my $attr_rec = $self->environment->raw_prototype($sub->name);
+        my $attr_rec = $own_rec->();
         $self->environment->add_prototype($sub->name, $attr_rec,
-                                          $self->_effective_pkg($sub, $seg->{pkg}),
+                                          $sub_pkg,
                                           Pl::PExpr::TokenUtils::decl_site($sub))
           if $attr_rec && $attr_rec->{from_attr};
         # Same default signature v1's _process_sub_statement registers for a
@@ -2833,11 +2825,11 @@ sub parse {
         # bareword `foo` is a CALL (pl-foo), not the string "foo".  A
         # :prototype-attribute proto (from_attr) is compile-time in perl —
         # never clobber it with the default.
-        my $prev_proto = $self->environment->raw_prototype($sub->name);
+        my $prev_proto = $own_rec->();
         if (!$has_proto && !$sig_rec && !($prev_proto && $prev_proto->{from_attr})) {
           $self->environment->add_prototype($sub->name,
                                             { params => [], min_params => -1, is_proto => 0 },
-                                            $self->_effective_pkg($sub, $seg->{pkg}),
+                                            $sub_pkg,
                                             Pl::PExpr::TokenUtils::decl_site($sub));
         }
         # Forward declaration `sub foo;` (no block) reserves the name only — v1
@@ -2889,11 +2881,12 @@ sub parse {
         next unless ($s->type // '') eq 'BEGIN' && $s->block;
         for my $fact (Pl::Parser::glob_sub_alias_stmts($s->block)) {
           my $fp   = $self->fallback_parser;
-          my $info = $fp->_glob_alias_sig_info($fact) or next;
           # ... in the package the statement compiles in: a `package P;`
           # inside the BEGIN body governs it (s551e: an eval text compiles
           # its subs there; the `use` collection is positioned the same way).
-          local $fp->environment->package_stack->[-1] = _package_of_element($fact->{stmt});
+          # The TARGET of the alias is named from there too.
+          local $fp->environment->package_stack->[-1] = $self->_package_of_element($fact->{stmt});
+          my $info = $fp->_glob_alias_sig_info($fact) or next;
           $fp->_register_sub_prototype($fact->{stmt}, $fact->{name}, $info,
                                        'glob-alias', 0, $fact->{site_flags});
         }
@@ -3567,7 +3560,7 @@ sub _detect_table_form {
   for my $s (@{ $env->get_declared_subs || [] }) {
     my $name = $s->{name} // next;
     my $pkg  = $s->{package} // 'main';
-    $def->($pkg, $name, $env->raw_prototype($name), $last{"$pkg\0$name"});
+    $def->($pkg, $name, $env->raw_prototype("${pkg}::$name"), $last{"$pkg\0$name"});
   }
   my $per = $env->pkg_prototypes;
   for my $name (sort keys %$per) {
@@ -6660,8 +6653,10 @@ sub _rename_lexical_subs {
     # under the SOURCE name) travels with the rename: sub_proto_text reads it
     # by the definition's name to print the p-sub `:prototype` fact (#2533,
     # s500a — t/op/attrproto.t `my sub lexsub1(bar) : prototype(baz)`).
-    my $attr_rec = $self->environment->raw_prototype($d->{name});
-    $self->environment->add_prototype($d->{new}, $attr_rec)
+    $self->environment->lexical_names->{ $d->{new} } = 1 if !$d->{our};
+    my $pkg = $self->_package_of_element($d->{st});
+    my $attr_rec = $self->environment->raw_prototype("${pkg}::$d->{name}");
+    $self->environment->add_prototype($d->{new}, $attr_rec, $pkg)
       if $d->{new} ne $d->{name} && $attr_rec && $attr_rec->{from_attr};
   }
   # A sibling redeclaration in the SAME scope ends the earlier one's claim
@@ -10491,8 +10486,9 @@ sub _rename_exception_mys {
 # merge's records, so a definition or a `use` inside the eval text replaces
 # them -- the same registration path a module merge takes (rule 11).  An
 # unqualified NAME is the eval package's sub (flat + per-package table); a
-# QUALIFIED one is another package's, reached only by that spelling, so it goes
-# in the per-package table alone (the merge's add_pkg_prototype rule).
+# QUALIFIED one is another package's, reached by that spelling or below a
+# `package` statement of the text (#8623), so it goes in the per-package table
+# alone (the merge's add_pkg_prototype rule).
 # A built-in's NAME is not registered: displacing a built-in is the override
 # registry's question (#2779, #2873), and a prototype alone would parse the
 # call by the sub's prototype and then call the built-in.
@@ -10509,6 +10505,8 @@ sub _register_eval_protos {
       $self->fallback_parser->parse_prototype_or_signature("($text)"));
     if ($name =~ /\A(.+)::([^:]+)\z/) {
       my ($owner, $bare) = ($1, $2);
+      # (sent because the text switches to OWNER, not because it spells the name)
+      next if exists $builtins->{$bare} && index($self->code // '', $name) < 0;
       $env->add_pkg_prototype($bare, $rec, $owner);
     } else {
       next if exists $builtins->{$name};

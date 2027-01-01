@@ -190,8 +190,11 @@ what the real module does and why a static parse cannot see it:
 overlay through the SAME walk that reads the module's source and merges the
 two: an overlay prototype fills an ABSENCE; the export lists and tags are
 UNIONED (an import list's `:tag` / `:DEFAULT` expands through them).  A
-module on the walk's cost skip list (`File::*`, `IO::*`, ...) gets the
-overlay's facts alone.  The facts then reach call sites through the two
+shim of PCL's `lib/` whose header says `# pcl-shim: no-parse-facts` is not
+walked (a compile-time cost: `Carp`, `Data::Dumper`) and gets the overlay's
+facts alone.  The skip is that file's own claim (its subs carry no prototype;
+checked by `Pl/t/module-prototype-scan-01.t`), never a list of names: until
+s556j a list of prefixes skipped a user's own `IO::Util` too (#8656).  The facts then reach call sites through the two
 existing paths: a `use` registers them at its own position (#2871, so a call
 ABOVE the `use` does not see them), and the module's own unit registers
 them at its `package` statement.  The overlay's bytes (or "none") are part of
@@ -219,8 +222,9 @@ detector: the name must be GONE from the log -- if it is still there as a
 disagreement, the overlay's prototype is wrong.  Shipped today: File::Path,
 Sub::Quote, Moo::_Utils, IO::Socket::UNIX, Text::Wrap, Capture::Tiny, File::Glob, Mojo::Util
 (#6849: `steady_time ()`, installed by a call at load time),
-IO::Compress::Base::Common (s515a, #3205: the prototype scan skips every `IO::`
-module by name, so its `($)` subs reached callers unprototyped).
+IO::Compress::Base::Common (s515a, #3205; written while the prototype walk skipped
+every `IO::` module by name -- since s556j it reads the real file, and the overlay
+only agrees with it).
 
 ### The import-directive fact (task #4881, ruled s541)
 

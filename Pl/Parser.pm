@@ -155,37 +155,34 @@ sub must_win_shim {
   my ($file) = @_;                       # "List/Util.pm"
   return $_must_win{$file} if exists $_must_win{$file};
   my $path = "$_pcl_lib_dir/$file";
-  my $hit;
+  return $_must_win{$file} = _shim_header_says($path, 'must-win') ? $path : undef;
+}
+
+# Does the file at PATH carry the line `# pcl-shim: MARK` in its header?
+sub _shim_header_says {
+  my ($path, $mark) = @_;
+  my $hit = 0;
   if (-f $path && open my $fh, '<', $path) {
     while (my $line = <$fh>) {
       last if $. > 60;
-      if ($line =~ /^# pcl-shim: must-win\b/) { $hit = $path; last }
+      if ($line =~ /^# pcl-shim: \Q$mark\E\b/) { $hit = 1; last }
     }
     close $fh;
   }
-  return $_must_win{$file} = $hit;
+  return $hit;
 }
 
-# Does PCL ship MODULE as a shim (a file in its lib/) that DECLARES A
-# PROTOTYPE?  The prototype walk's cost skip (_extract_module_prototypes) rests
-# on "these modules have no prototypes affecting codegen"; a shim that declares
-# one breaks the premise, so it is never skipped (s552c, #6645).  A cheap read
-# of the shim's own text, memoised like must_win_shim: `sub NAME (` at the
-# start of a line (shims use no signatures).  "File::Glob" -> lib/File/Glob.pm.
-my %_shim_protos;
-sub shim_declares_prototypes {
-  my ($module) = @_;
-  return $_shim_protos{$module} if exists $_shim_protos{$module};
-  (my $file = "$module.pm") =~ s{::}{/}g;
-  my $hit = 0;
-  if (open my $fh, '<', "$_pcl_lib_dir/$file") {
-    while (my $line = <$fh>) {
-      last if $line =~ /^__(?:END|DATA)__\b/;
-      if ($line =~ /^\s*sub\s+[A-Za-z_]\w*\s*\(/) { $hit = 1; last }
-    }
-    close $fh;
-  }
-  return $_shim_protos{$module} = $hit;
+# Is the module file at PATH a shim of PCL's lib/ that says it holds NO PARSE
+# FACTS (`# pcl-shim: no-parse-facts`)?  The prototype walk skips such a file: a
+# cost measure for the few shims nearly every program loads (walking Carp's cost
+# +22 % of a warm transpile, s552c).  The claim is the shim's own, beside its
+# code, and is made of the FILE FOUND, never of a name: a user's module is
+# always read (#8656).  Pl/t/module-prototype-scan-01.t checks the claim.
+my %_no_parse_facts;
+sub shim_without_parse_facts {
+  my ($path) = @_;
+  return 0 if index($path, "$_pcl_lib_dir/") != 0;
+  return $_no_parse_facts{$path} //= _shim_header_says($path, 'no-parse-facts');
 }
 
 # Track modules currently being parsed (cycle detection)
@@ -1234,7 +1231,7 @@ sub _extract_prototype_attributes {
       my $si = $self->parse_prototype_or_signature($proto, $stmt);
       $si->{from_attr} = 1;
       $si->{attr_text} = $proto;          # raw: perl keeps the whitespace
-      $self->environment->add_prototype($name, $si, undef,
+      $self->environment->add_prototype($name, $si, package_of_element($stmt, $self->eval_pkg),
                                         Pl::PExpr::TokenUtils::decl_site($stmt));
       _delete_attribute_and_colon($attr);
       $changed = 1;
@@ -1574,6 +1571,10 @@ sub collect_prototypes {
   # see glob_sub_alias_fact above).  Resolved AFTER the walk so a target
   # declared below its alias still answers.
   for my $fact (glob_sub_alias_stmts($doc)) {
+    # ... in the package the statement compiles in: the target is named from
+    # there and the alias is that package's.
+    local $self->environment->package_stack->[-1]
+      = package_of_element($fact->{stmt}, $self->eval_pkg);
     my $info = $self->_glob_alias_sig_info($fact) or next;
     $self->_register_sub_prototype($fact->{stmt}, $fact->{name}, $info,
                                    'glob-alias', 0, $fact->{site_flags});
@@ -1607,15 +1608,19 @@ sub _walk_prototype_facts {
   # the prototype record is keyed by its DECLARING package (task #3143) --
   # `sub decode($$;$)` in Encode and a prototype-less `sub decode` in
   # Encode::XS are two subs, and the second must not shadow the first.
-  my $stack = $self->environment->package_stack;
-  my $saved = $stack->[-1];
+  # The stack is asked for at every use: an `=> sub {...}` in a `use` line is
+  # lowered on the way, and that puts a COPY of the array back, so a reference
+  # held here would be to an array nobody reads (`use overload ...;` between
+  # two packages: every sub below was recorded under the first one).
+  my $env   = $self->environment;
+  my $saved = $env->package_stack->[-1];
   for my $child ($node->schildren) {
     if ($child->isa('PPI::Statement::Package')) {
       my $ns = $child->namespace;
       my ($blk) = grep { $_->isa('PPI::Structure::Block') } $child->schildren;
-      $stack->[-1] = $ns if defined $ns;
+      $env->package_stack->[-1] = $ns if defined $ns;
       $self->_walk_prototype_facts($blk) if $blk;
-      $stack->[-1] = $saved if $blk;
+      $env->package_stack->[-1] = $saved if $blk;
       next;
     }
     # (PPI::Statement::Scheduled — BEGIN/END/… — ISA Statement::Sub; it is a
@@ -1634,7 +1639,7 @@ sub _walk_prototype_facts {
       $self->_walk_prototype_facts($child);
     }
   }
-  $stack->[-1] = $saved;
+  $env->package_stack->[-1] = $saved;
 }
 
 # --------------------------------------------------------------------------
@@ -7433,6 +7438,29 @@ sub sub_code_package {
   return $home eq $cur ? undef : $cur;
 }
 
+# The package an element compiles in.  A `package NAME;` statement governs its
+# following siblings; a `package NAME { … }` block governs its contents.  Walk
+# out through the enclosing nodes, checking the preceding siblings at each
+# level and then the parent itself; under none, ROOT (an eval's package) or main.
+sub package_of_element {
+  my ($el, $root) = @_;
+  for (my $n = $el; $n; $n = $n->parent) {
+    for (my $p = $n->sprevious_sibling; $p; $p = $p->sprevious_sibling) {
+      # A `package NAME { ... }` BLOCK governs only its own contents, never
+      # the statements after it (task #3870: index.t's `package o { use
+      # overload ... }` put the file's later `use constant`s in `o`).
+      next if ref $p && $p->isa('PPI::Statement::Package')
+              && grep { $_->isa('PPI::Structure::Block') } $p->schildren;
+      return $p->namespace
+        if ref $p && $p->isa('PPI::Statement::Package') && $p->namespace;
+    }
+    my $par = $n->parent or last;
+    return $par->namespace
+      if $par->isa('PPI::Statement::Package') && $par->namespace;
+  }
+  return $root // 'main';
+}
+
 sub sub_proto_text {
   my ($self, $stmt) = @_;
   my $name = $stmt->name;
@@ -8375,6 +8403,7 @@ sub _emit_builtin_import {
   return if $type eq 'no';
   for my $n (grep { exists $BUILTIN_TERM_PROTO{$_} }
              map { @{ $BUILTIN_BUNDLE_TERMS{$_} // [$_] } } @names) {
+    $self->environment->lexical_names->{$n} = 1;
     $self->environment->add_prototype($n, _imported_record(
       $self->parse_prototype_or_signature($BUILTIN_TERM_PROTO{$n})));
   }
@@ -9785,7 +9814,7 @@ sub _find_module_file {
 
 
 # How _extract_module_prototypes answered each module, process-wide as its own
-# memo is: { skip => 1 } (the skip list below), { path => undef } (no file),
+# memo is: { skip => 1 } (a shim that states no parse facts), { path => undef } (no file),
 # { path => FILE, shim => 0|1, overlay => 0|1 }.  Read by use_unresolved_reason.
 my %_module_how;
 
@@ -9808,8 +9837,7 @@ sub _extract_module_prototypes {
   # whether its result depended on where the process started.  An L1 hit must
   # report both to the walk that is asking, exactly as a fresh walk would.
   state $walk  = {};
-  # Set (possibly to undef) only for modules that reached path resolution — a
-  # module the skip list answers for is not a dependency of anything.
+  # Set (possibly to undef) only for modules that reached path resolution.
   state $paths = {};
 
   # The facts overlay each module resolved to (task #2878); undef = none.
@@ -9821,49 +9849,11 @@ sub _extract_module_prototypes {
     _note_overlay_dep($module, $overlays);
     return $cache->{$module};
   }
-  # HOW the module was answered goes to %_module_how below (s552a): the skip
-  # list, no file, PCL's shim, a facts overlay or a file -- what
+  # HOW the module was answered goes to %_module_how below (s552a): a shim
+  # skipped for cost, no file, PCL's shim, a facts overlay or a file -- what
   # use_unresolved_reason reads.
 
-  # Skip known core modules that don't have prototypes affecting codegen.
-  # (List::Util is intentionally NOT skipped: its shim declares block
-  # prototypes — first/any/reduce/pair* (&@) — that the block-form parser
-  # needs, so its prototypes must be extracted from lib/List/Util.pm.
-  # File::Spec[::Functions] is NOT skipped either: sub-EXISTENCE is data too —
-  # a bareword before a comma is a call only for a KNOWN sub, so skipping the
-  # shim made `catfile(updir, ...)` read updir as the string "updir"
-  # (op/signatures.t keywords block, s316l — same lesson as List::Util.)
-  # POSIX and Time::HiRes left for the SAME reason in s492c (#1997/#1992):
-  # both now have real shims whose CONSTANTS are `()`-prototype subs, and a
-  # `()` prototype is a PARSE fact — without it `INT_MAX - 1` reads as
-  # `INT_MAX(-1)` and swallows the rest of the argument list (probed).
-  # Scalar::Util left in s513d (#2870): its shim carries the real `($)`
-  # prototypes, and `blessed $o && $o->isa("K")` is blessed($o) && ... in perl
-  # -- skipped, it parsed as blessed($o && ...), silently (probed).
-  # Cwd left in s536g (#4601): perl's `cwd` / `getcwd` carry NO prototype, so
-  # a bare `cwd` is a call only where Cwd's export made it a known sub -- the
-  # fact the core arity table used to fake as `cwd => 0` for every file.
-  # A module PCL ships as a shim that DECLARES A PROTOTYPE is never skipped
-  # (s552c, #6645; shim_declares_prototypes): the skip is a cost measure for
-  # modules with no prototypes affecting codegen, and a shim's prototypes are
-  # the data rule 9a puts there -- B::Hooks::EndOfScope's `on_scope_end (&)`
-  # was stated a second time in a facts overlay because `B::` caught it.  (Not
-  # every shipped module: walking Carp's shim for nearly every file cost +22 %
-  # of a warm transpile, measured s552c.)
-  if ($module =~ /^(Carp|
-                    XSLoader|DynaLoader|Exporter|base|parent|strict|warnings|
-                    utf8|bytes|overload|mro|B::|File::(?!Spec)|IO::|Data::Dumper)/x
-      && !shim_declares_prototypes($module)) {
-    # The facts overlay (task #2878) is DATA about the module, not a walk of
-    # it: a module skipped for cost still gets the facts its overlay states.
-    my $overlay = $self->_facts_overlay_path($module);
-    $overlays->{$module} = $overlay;
-    _note_overlay_dep($module, $overlays);
-    $_module_how{$module} = { skip => 1 };
-    return $cache->{$module} =
-      $overlay ? $self->_facts_overlay_env($module, $overlay) : undef;
-  }
-  # (There used to be a second skip here, of `Test2::*` and `Test::*` BY NAME —
+  # (There used to be a skip here, of `Test2::*` and `Test::*` BY NAME —
   # everything but Test::More.  It was a compile-time cost measure and it cost
   # CORRECTNESS: a `(&)` prototype such a module declares never reached the
   # block-form parser, so `blk { 42; }` was DROPPED and `blk { 42 }` was
@@ -9901,6 +9891,16 @@ sub _extract_module_prototypes {
   # and "does not resolve at all" (a dist's t/lib can change either).
   $paths->{$module} = $module_path;
   Pl::ProtoCache::note_dep('mod', $module, $module_path);
+  if (defined $module_path && shim_without_parse_facts($module_path)) {
+    # The facts overlay (task #2878) is DATA about the module, not a walk of
+    # it: a module skipped for cost still gets the facts its overlay states.
+    my $overlay = $self->_facts_overlay_path($module);
+    $overlays->{$module} = $overlay;
+    _note_overlay_dep($module, $overlays);
+    $_module_how{$module} = { skip => 1 };
+    return $cache->{$module} =
+      $overlay ? $self->_facts_overlay_env($module, $overlay) : undef;
+  }
   $_module_how{$module} = { path => $module_path };
   return $cache->{$module} = undef unless $module_path;
   my $overlay = $self->_facts_overlay_path($module);
@@ -10192,6 +10192,10 @@ sub _walk_module_prototypes {
   # produced — the prototype records and the export names — one JSON file
   # per module, so a facts-only walk can be diffed against it.
   _dump_proto_oracle($module, $module_path, $module_env) if $ENV{PCL_PROTO_ORACLE};
+
+  # The packages the file declares are known to its user (#8657).
+  $module_env->add_package($_->namespace)
+    for grep { $_->namespace } @{ $doc->find('PPI::Statement::Package') || [] };
 
   # Record @EXPORT/@EXPORT_OK names: _merge_module_prototypes imports exported
   # plain subs for their EXISTENCE (a bareword before a comma is a call only
@@ -10589,7 +10593,7 @@ sub _merge_module_prototypes {
   # module itself imported and re-exports).
   my $own = sub {
     my ($name) = @_;
-    return $module_env->get_prototype(defined $module ? "${module}::$name" : $name);
+    return $module_env->module_prototype($module, $name);
   };
 
   # $module is undef for a path-required FILE, which has no package name to
@@ -10654,6 +10658,7 @@ sub _merge_module_prototypes {
   #   context.  Any old-style prototype ($-proto) is a context signal now, so a
   #   plain ($$) sub propagates too — not just block/ref prototypes.
   # This is a simplification - full implementation would track @EXPORT
+  my %default = map { $_ => 1 } @{ ($module_env->import_sets || {})->{''} || [] };
   for my $name (keys %{$module_env->prototypes}) {
     my $proto = $own->($name);
     next unless $proto;
@@ -10711,8 +10716,11 @@ sub _merge_module_prototypes {
     # goes with it when THIS unit is merged into another, where the record is a
     # hint how a qualified CALL parses and not a sub that exists (`use X;
     # X::Y->m` with a `use constant Y` in X::Y called the sub &X::Y, #6850).
+    # So is an @EXPORT_OK name when the module's @EXPORT is known: a `use' with
+    # no list does not import it (#8666: `-LIM' is its text there).
     if ($needs_import) {
-      $add->($name, $proto, !$module_env->export_names->{$name});
+      $add->($name, $proto, !$module_env->export_names->{$name}
+                            || (%default && !$default{$name}));
     }
   }
   # ... and with no list, an @EXPORT name the facts hold no record of.
@@ -10841,42 +10849,6 @@ sub use_module_version_token {
 # arrives and every `is(...)` argument loses scalar context (three
 # cpan-tests/Test-Simple files moved).  Only a caller that KNOWS every
 # argument is a name may ask for it; `use subs` is such a caller.
-# The UNPARENTHESISED single-quote import list (`use Perl::OSType 'os_type';`)
-# — task #733, RULED s451: the reading comes from the MODULE, never from the
-# syntax, because `use Test::More 'no_plan'` is the identical shape and
-# 'no_plan' is an ARGUMENT.
-#
-# TWO measurements shaped this (both re-taken s452ab, see the task):
-#
-#  1. WHICH module fact.  The ruling named the @EXPORT/@EXPORT_OK scan, but
-#     that scan reads LITERAL `qw()` only and BOTH modules build their export
-#     list from a variable — `export_names` is EMPTY for Perl::OSType AND for
-#     Test::More — so keying on it would decide nothing at all.  The fact that
-#     does decide is the module's own declared subs, which
-#     `_extract_module_prototypes` already collects: Perl::OSType's records
-#     carry `os_type`, Test::More's do NOT carry `no_plan` (it is a plan
-#     keyword, not a sub).  Same rule, stronger data.
-#
-#  2. NON-RESTRICTING, which is what makes it safe.  The s451z damage was not
-#     the READING but the RESTRICTION: a non-empty import list makes
-#     _merge_module_prototypes import ONLY those names, so Test::More's
-#     `is($$;$)` never arrived and every `is(...)` argument lost scalar
-#     context.  So this runs as a SECOND merge on top of the ordinary one
-#     (the same function, restricted to the bare names) instead of replacing
-#     it — a name the module does not declare adds nothing, and a name it
-#     does adds one prototype and takes none away.
-#
-# Returns the quoted words the module does NOT know (s552a): an argument to
-# its own import, or a name its source never shows -- the reading gives up on
-# both (use_unresolved_reason).
-sub _merge_bare_quote_imports {
-  my ($self, $stmt, $module_env, $had_imports, $module) = @_;
-  return if $had_imports || !$module_env;
-  my @bare = $self->bare_quote_import_names($stmt, $module_env, $module);
-  $self->_merge_module_prototypes($module_env, \@bare, $module) if @bare;
-  my %known = map { $_ => 1 } @bare;
-  return grep { !$known{$_} } $self->_parse_use_import_list($stmt, bare_quote => 1);
-}
 
 # THE ONE READING of an unparenthesised quoted import list (#733, widened by
 # #2879): a quoted string is an IMPORT NAME exactly when the MODULE knows it --
@@ -10898,8 +10870,8 @@ sub _module_knows_import_name {
   my ($module_env, $module, $name) = @_;
   return 1 if $name =~ /\A:(\w+)\z/
            && exists $module_env->import_sets->{ $1 eq 'DEFAULT' ? '' : ":$1" };
-  return 1 if defined $module && $module_env->get_prototype("${module}::$name");
-  return ($module_env->get_prototype($name) || ($module_env->export_names || {})->{$name}) ? 1 : 0;
+  return ($module_env->module_prototype($module, $name)
+          || ($module_env->export_names || {})->{$name}) ? 1 : 0;
 }
 
 # Are the words of a `use MODULE qw(...)` / `use MODULE (...)` list ARGUMENTS
@@ -10914,9 +10886,16 @@ sub _import_list_is_arguments {
   return (grep { _module_knows_import_name($module_env, $module, $_) } @$imports) ? 0 : 1;
 }
 
+# An `import` the module only TOOK from one whose import the compiler reads
+# (`use Exporter 'import'`) is not its own.
 sub _module_declares_import {
   my ($module_env, $module) = @_;
-  return $module_env && ($module_env->pkg_prototypes->{import} || {})->{$module} ? 1 : 0;
+  my $per = $module_env && $module_env->pkg_prototypes->{import} || {};
+  my $rec = $per->{$module} or return 0;
+  return 1 if ref($rec) ne 'HASH' || !$rec->{from_module};
+  my @from = grep { $_ ne $module } keys %$per;
+  our %IMPORT_READ_BY_COMPILER;
+  return @from && !(grep { !$IMPORT_READ_BY_COMPILER{$_} } @from) ? 0 : 1;
 }
 
 # Is the `use` statement STMT's import list the literal empty list -- `use M
@@ -10953,12 +10932,21 @@ sub merge_use_facts {
   my $menv = $self->_extract_module_prototypes($module);
   my @gaps;
   if ($menv) {
+    # (`use M ()` loads the file too)
+    $self->environment->note_loaded_packages($menv->defined_packages,
+                                             $self->environment->reg_site);
+    # #733: `use M 'name';` without parens is the list `use M ('name');` is --
+    # and it RESTRICTS as that one does (#8666: `use List::Util 'sum'` gave the
+    # unit every other sub of the module) -- when the module knows a word of it.
+    # Of a module that knows none, the words are arguments (`'no_plan'`).
+    my $bare = !@imports;
+    @imports = $self->_parse_use_import_list($inc, bare_quote => 1) if $bare;
     my @args;
-    @args = splice(@imports) if _import_list_is_arguments($menv, $module, \@imports);
+    @args = splice(@imports)
+      if $bare ? !(grep { _module_knows_import_name($menv, $module, $_) } @imports)
+               : _import_list_is_arguments($menv, $module, \@imports);
     @gaps = (@args, $self->_merge_module_prototypes($menv, \@imports, $module,
                                                     none => use_imports_nothing($inc)));
-    # #733: `use M 'name';` with no parens — see _merge_bare_quote_imports.
-    push @gaps, $self->_merge_bare_quote_imports($inc, $menv, @imports + @args, $module);
   }
   $self->_ask_perl_about_use($inc, $at // $inc, $module, $menv, \@gaps)
     if !$self->collect_prototypes_only && Pl::AskPerl::asks_about($module);
@@ -10971,7 +10959,7 @@ sub merge_use_facts {
 # the module (%_module_how) and the import names the ONE merge gave up on
 # (GAPS, _merge_module_prototypes' result).
 #   * `use M ()` calls no import: nothing to resolve;
-#   * a module the skip list answers, PCL's own shim, a module with a facts
+#   * PCL's own shim (walked or skipped for cost), a module with a facts
 #     overlay: resolved by construction (the run loads THAT, not perl's copy);
 #   * no file found: unresolved -- unless the unit defines that package
 #     itself (AT, the line's element in its unit: read from the unit, and a
@@ -10993,7 +10981,10 @@ sub merge_use_facts {
 # builtin-override pre-merge predeclares the names).  Core pragmas are
 # language (rule 9a's exception); any other pragma with its own import is
 # asked like a module (`use if COND, M => LIST` imports M's names).
-our %IMPORT_READ_BY_COMPILER = map { $_ => 1 } qw(vars subs);
+# Exporter's import is the reading of @EXPORT / @EXPORT_OK / %EXPORT_TAGS that
+# module_import_sets does; a module that takes that sub (`use Exporter
+# 'import'`) declares no import of its own (_module_declares_import).
+our %IMPORT_READ_BY_COMPILER = map { $_ => 1 } qw(vars subs Exporter);
 
 sub use_unresolved_reason {
   my ($self, $inc, $module, $menv, $gaps, $at) = @_;
@@ -11158,7 +11149,7 @@ sub _ask_perl_answer_env {
     my $rec = $self->_sub_sig_info(undef, defined $p ? "($p)" : undef, 0);
     $aenv->add_prototype($n, $rec);
     push @names, $n;
-    my $static = $menv && $menv->get_prototype("${module}::$n");
+    my $static = $menv && $menv->module_prototype($module, $n);
     push @dis, "$n:(" . ($static->{proto_string} // (($static->{min_params} // -1) == 0 ? '' : '-'))
                 . ')>(' . (defined $p ? $p : '-') . ')'
       if $static && Pl::Environment::_proto_shape_key($static)

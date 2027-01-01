@@ -473,6 +473,7 @@ sub _env_from_record {
   $env->export_names({ map { ($_ => 1) } @{ $rec->{export_names} || [] } });
   $env->import_sets($rec->{import_sets} || {});
   $env->import_effects($rec->{import_effects} || {});
+  $env->note_loaded_packages($rec->{packages} || []);
   # get_prototype resolves an unqualified name in the CURRENT package when a
   # bare name has competing declarations, so the walk's end state is part of
   # the record.
@@ -521,6 +522,7 @@ sub store {
     export_names    => [ sort keys %{ $env->export_names // {} } ],
     import_sets     => $env->import_sets // {},
     import_effects  => $env->import_effects // {},
+    packages        => $env->defined_packages,
     deps            => $deps || [],
   };
   my $json = eval { _json()->encode($rec) };

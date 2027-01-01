@@ -10,6 +10,8 @@
 # in this file differs from core.
 #
 # Not must-win: a program's own -I copy is used as it is.
+# pcl-shim: no-parse-facts -- its subs have no prototype, so the prototype walk
+# skips this file (a compile-time cost, Pl::Parser::shim_without_parse_facts).
 
 #
 # Data/Dumper.pm

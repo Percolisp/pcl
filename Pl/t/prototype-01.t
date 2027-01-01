@@ -795,24 +795,25 @@ END_MODULE
   # is the same env the user's merge read):
   my $menv = $parser->fallback_parser->_extract_module_prototypes('FactsWalk');
   ok($menv, 'facts walk: FactsWalk was extracted') or diag 'no module env';
+  # (A record belongs to its package, #8652: the module's is asked by name.)
   my %want = (top_level => '&@', in_begin => '$', in_block => '\@',
               nested_named => ';$', in_anon_body => '$$$', attr => '$;$');
   for my $name (sort keys %want) {
-    my $p = $menv && $menv->get_prototype($name);
+    my $p = $menv && $menv->get_prototype("FactsWalk::$name");
     ok($p && $p->{is_proto} && ($p->{proto_string} // '') eq $want{$name},
        "facts walk: sub $name collected with prototype ($want{$name})")
       or diag explain $p;
   }
   for my $c (qw(PI ALPHA BETA)) {
-    my $p = $menv && $menv->get_prototype($c);
+    my $p = $menv && $menv->get_prototype("FactsWalk::$c");
     ok($p && $p->{min_params} == 0 && !@{ $p->{params} // [] },
        "facts walk: use constant $c collected as a zero-arg term") or diag explain $p;
   }
-  my $sig = $menv && $menv->get_prototype('sig');
+  my $sig = $menv && $menv->get_prototype('FactsWalk::sig');
   ok($sig && !$sig->{is_proto} && @{ $sig->{params} // [] } == 2,
      'facts walk: a signature sub (exported by FactsSig, use\'d by FactsWalk) records its two params')
     or diag explain $sig;
-  ok($menv && $menv->get_prototype('inner_plain'),
+  ok($menv && $menv->get_prototype('FactsWalk::inner_plain'),
      'facts walk: a TRANSITIVE use (FactsInner) merges its plain @EXPORT sub into the module env');
   ok($menv && !$menv->get_prototype('BEGIN'),
      'facts walk: a BEGIN block is not collected as a sub named BEGIN');
@@ -875,21 +876,28 @@ END_PERL
        '#421: and its block became a lambda');
 }
 
-# INVERSE GUARD: a bare name declared in exactly ONE package keeps taking the
-# flat table — that is the path an IMPORTED prototype reaches a call site by,
-# and it must not be narrowed to the declaring package.
+# INVERSE GUARD: an IMPORTED prototype still reaches the importer's call site,
+# and ONLY the importer's (#8652; the row used to want the block form for a
+# `w {...}` of a package that has no `w` -- perl 5.40.3 reads that one as
+# `do {...}->w`: "Can't locate object method "w" via package "2"").
 {
   my $cl = transpile(<<'END_PERL');
 { package Q; sub w(&) { my ($c) = @_; $c->() } }
 package main;
 my $r = Q::w { 1 };
+BEGIN { *w = \&Q::w }
 my $s = w { 2 };
+package Other;
+my $t = eval { w { 3 } };
 END_PERL
   unlike($cl, qr/PARSE ERROR/,
          '#421 inverse: a single-package prototype still reaches an outside call site');
   my @lambdas = $cl =~ /pl-w\s*\(p-anon-sub "main"\s*\(lambda/g;
   is(scalar(@lambdas), 2,
-     '#421 inverse: BOTH the qualified and the unqualified call take the block form');
+     '#421 inverse: the qualified and the IMPORTED call take the block form');
+  my @other = $cl =~ /pl-w\s*\(p-anon-sub "Other"\s*\(lambda/g;
+  is(scalar(@other), 0,
+     '#8652: ... and the same word in a package that has no such sub does not');
 }
 
 # The table itself: two declaring packages, both entries kept.

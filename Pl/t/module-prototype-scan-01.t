@@ -45,7 +45,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 12;
+plan tests => 27;
 
 my $libdir = tempdir(CLEANUP => 1);
 
@@ -196,4 +196,96 @@ use My::ExGlob;
 sub f { \@_ } my \$fh = \\*STDOUT;
 print g1 { f(1, 2) } => {}; print " "; print g2 { f(a => 1) }, 1, 2; print " ";
 print { \$fh } "h", "\\n";
+PL
+
+# #8656 (s556j): the walk skipped a module by NAME PREFIX (`IO::', `File::',
+# `Carp', `B::', `Exporter', ...), so a user's own IO::Util lost its prototypes.
+# The skip is now the claim of one of PCL's own shims about its own file
+# (`# pcl-shim: no-parse-facts').  INVERSE: every row fails on 2609b018d.
+make_module($_) for my @prefixed = qw(IO::PclGuard File::PclGuard Carp::PclGuard Exporter::PclGuard
+                                      B::PclGuard strictures::PclGuard Data::Dumper::PclGuard);
+both_agree(<<"PL", "#8656: the prototypes of $_ are read") for @prefixed;
+use lib '$libdir';
+use $_;
+my \$s = twice { 21 };
+print "s=\$s ", blk { 42; }; print "\\n";
+PL
+{
+    # The claim itself: a shim that makes it declares no prototype.
+    my @claim;
+    for my $f (glob("$project_root/lib/*.pm $project_root/lib/*/*.pm $project_root/lib/*/*/*.pm")) {
+        open my $fh, '<', $f or die "$f: $!";
+        my $text = do { local $/; <$fh> };
+        close $fh;
+        next if $text !~ /^# pcl-shim: no-parse-facts\b/m;
+        $text =~ s/^__(?:END|DATA)__\n.*//ms;
+        $text =~ s/^=\w.*?^=cut\b[^\n]*//msg;
+        push @claim, "$f states a parse fact: $1"
+            if $text =~ /^(\s*sub\s+\w+\s*\([^\n]*|[^#\n]*:\s*prototype\([^\n]*)/m;
+        push @claim, 'seen';
+    }
+    is(join('; ', grep { $_ ne 'seen' } @claim), '', 'no shim that claims no-parse-facts states one');
+    ok(scalar(@claim), 'some shim makes the claim');
+}
+
+# #8652 #8666 #8657 (s556j): WHOSE prototype, WHOSE word.  A record belongs to
+# the package it was registered in; an import list written without parentheses
+# restricts as the one with them does; a package a used file declares is known.
+# INVERSE: each row fails on 2609b018d.
+{
+    my %file = (
+        'My/OwnA.pm' => q{package My::OwnA; use Exporter 'import'; our @EXPORT = qw(exc); sub exc (&) { 'A' . $_[0]->() } 1;},
+        'My/OwnB.pm' => q{package My::OwnB; sub import { my $c = caller; no strict 'refs';
+            *{"${c}::exc"} = sub { print 'exc(', join('|', @_), ")\n" } } 1;},
+        'My/Args.pm' => q{package My::Args; sub import { print "args: @_[1..$#_]\n" } 1;},
+        'My/Ok.pm'   => q{package My::Ok; use Exporter 'import'; our @EXPORT_OK = qw(all one); sub all (&@) { 1 } sub one ($) { "one$_[0]" } 1;},
+        'My/Err.pm'  => q{package My::Err; sub new { my $c = shift; bless [@_], $c } sub throw { my ($c, $t) = @_; die "$c: $t\n" }
+            package My::Err::Simple; our @ISA = 'My::Err'; 1;},
+        'My/Def.pm'  => q{package My::Def; use Exporter 'import'; our @EXPORT = qw(other); our @EXPORT_OK = qw(LIM twice);
+            use constant LIM => 10; sub twice ($) { 2 * $_[0] } sub other { 4 } 1;},
+        'My/Outer.pm' => q{package My::Outer; use My::Err; 1;},
+        'My/Two.pm'   => q{package My::Two; use Exporter 'import'; our @EXPORT = qw(open wrap);
+            package My::Two::Ex; use overload '""' => sub { "ex" }, 'bool' => sub { 1 }; sub wrap { "ex" }
+            package My::Two; sub open (*;$@) { "open<$_[0]>" } sub wrap (&@) { my $c = shift; $c->() . "@_" } 1;},
+    );
+    for my $f (sort keys %file) {
+        open my $fh, '>', "$libdir/$f" or die $!;
+        print $fh $file{$f}, "\n";
+        close $fh;
+    }
+}
+both_agree(<<"PL", '#8652: the prototype of one package\'s import is not another package\'s');
+use lib '$libdir';
+use My::OwnA;
+{ package TE; use My::OwnB; exc PLAIN => "d", "e"; }
+package TF; use My::OwnB; exc "a", "b";
+package main; print exc { 3 }; print "\\n";
+PL
+both_agree(<<"PL", '#8666: -WORD of a name a module could export and this file did not import is its text');
+use lib '$libdir';
+use My::Ok 'one'; use My::Args -all;
+my \$x = -all; print "\$x ", one(3), "\\n";
+PL
+both_agree(<<"PL", '#8666: an @EXPORT_OK name is not imported by a use with no list');
+use lib '$libdir';
+use My::Def; no strict;
+print -LIM, " ", -twice, " ", -other, " "; my \@l = (-LIM, 1); print "\@l\n";
+PL
+both_agree(<<"PL", '#8657: CLASS(ARGS) after a method name, where a used file declares CLASS second');
+use lib '$libdir';
+use My::Outer;
+sub f { throw My::Err::Simple("bad") if \$_[0]; 5 }
+eval { f(1); 1 } or print \$@; print f(0), " ", ref(new My::Err::Simple("x", 1)), "\\n";
+PL
+# The gate's finds (s557).  INVERSE: fail on the batch without them, where the
+# flat table no longer answered for a record under the wrong package.
+both_agree(<<"PL", 'a used file with two packages and a `use overload ... => sub {...}` between: each sub is its own package\'s');
+use lib '$libdir';
+use My::Two;
+print open(FH, "<", "x"), " ", wrap { "b" } 1, 2; print "\\n";
+PL
+both_agree(<<"PL", '#8666: a () sub of a used module that this file did not import is its text, in every value slot');
+use lib '$libdir';
+use My::Def;
+my \$x = LIM; my \@l = (LIM, 1); print "\$x \@l ", (10 == LIM ? "same" : "other"), " ", My::Def::LIM, "\\n";
 PL

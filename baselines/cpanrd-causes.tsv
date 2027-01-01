@@ -33,9 +33,9 @@
 # s556l (2026-12-27, Opus 5.6, EDITED BY HAND -- 4 rows LEAVE, equal to perl in a confined run of these files): #5643: cpanrd/Unicode-Diacritic-Strip/t/Unicode-Diacritic-Strip.t cpanrd/Unicode-Diacritic-Strip/t/Unicode-StripDiacritics.t cpanrd/Unicode-Diacritic-Strip/t/vietnamese.t cpanrd/Unicode-Security/t/03_mixed_number.t
 # s556h (2026-12-27; one-file, confined, v2-25750): 1 row LEFT by edit -- Test-More-Strict basic.t (#8622).
 # s556k (2026-12-27; one-file, confined, v2-25850): 4 rows LEFT by edit, equal to perl now -- ExtUtils-Helpers split_like_shell.t (#8620), Class-ClassDecorator 02-decorate.t and Sub-Apply 003 (#8628), Attribute-Default basic.t (#8630, then #8628's assignment through a reference); Test-Inspector test.t moved line 6 -> 14.
+# s556j (2026-12-27, v2-25800, one-file confined; merged as v2-26200): Attribute-Default exsub.t and exsub_defaults.t leave, equal to perl (#8623).
+# s556j (2027-01-01; one-file, confined, 400 s limit, v2-26000): 1 row more LEFT by edit, equal to perl -- Digest-SRI digest_sri.t (equal on MAIN-READY-205 too: a merge before this batch fixed it).
 cpanrd/Acme-InputRecordSeparatorIsRegexp/t/02-readline.t	DIFF	1	MODULE-MISSING	NS:ns-stash-alias-symbolic -- [listed; loud] *{"Foo::"} = \*{"Bar::"} by symbolic names: the alias package stays empty
-cpanrd/Attribute-Default/t/exsub.t	DIFF	2	LOUD	#8623 -- [new; silent] an eval text that starts with `package T;` does not know T's (&) prototype, so the attribute's data stays text
-cpanrd/Attribute-Default/t/exsub_defaults.t	DIFF	2	LOUD	#8623 -- [new; silent] an eval text that starts with `package T;` does not know T's (&) prototype, so the attribute's data stays text
 cpanrd/Attribute-RecordCallers/t/03my.t	DIFF	3	LOUD	#8627 -- [new; silent] an attribute on a lexical sub: the handler sees a private name, perl says ANON
 cpanrd/Caller-Hide/t/hide.t	DIFF	2	LOUD	NS:ns-caller-fidelity -- [listed; silent] a module installs CORE::GLOBAL::caller; the calls below keep the built-in
 cpanrd/Data-Inspect/t/Data-Inspect.t	DIFF	7	LOUD	#8631 -- [new; silent] the IO slot of a directory handle's glob is undef (behind it #3674: no IO::File object)
@@ -44,7 +44,6 @@ cpanrd/Data-Traverse/t/Data-Traverse.t	DIFF	3	DROPPED	NS:ns-begin-installed-pars
 cpanrd/DataStructure/t/30-doublelist.t	DIFF	69	LOUD	NS:ns-weaken-no-free -- [listed; silent] a weak reference to a dropped object stays defined
 cpanrd/DataStructure/t/30-linkedlist.t	DIFF	241	LOUD	NS:ns-weaken-no-free -- [listed; silent] a weak reference to a dropped object stays defined (second cause; #8629 fixed s556g; alone, warm: a cold run beside a full box passes 60 s)
 cpanrd/Devel-EnforceEncapsulation/t/api.t	DIFF	3	LOUD	#8624 -- [new; silent] %overload::ops is empty, so the guard overloads no operator
-cpanrd/Digest-SRI/t/digest_sri.t	DIFF	24	LOUD	NS:ns-begin-installed-parse -- [listed; loud] a (&) sub installed by a test library's own import (export_to_level)
 cpanrd/ExtUtils-CChecker/t/01run.t	DIFF	4	LOUD	#1924 -- [open-key; loud] $Config{obj_ext} is not there: the object file and the program get one name, and the link fails
 cpanrd/ExtUtils-CChecker/t/02assert.t	DIFF	2	LOUD	#1924 -- [open-key; loud] $Config{obj_ext} is not there: the object file and the program get one name, and the link fails
 cpanrd/ExtUtils-CChecker/t/05defines_to.t	DIFF	5	LOUD	#1924 -- [open-key; loud] $Config{obj_ext} is not there: the object file and the program get one name, and the link fails

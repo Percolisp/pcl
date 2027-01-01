@@ -311,7 +311,7 @@
    #:p-sort #:p-sort-get-fn #:p-sort-named #:p-reverse
    ;; the classic-sort fast path (task #996 A5) — emitted, so exported
    #:%p-sort-classic
-   #:p-join #:p-split #:p-funcall-ref #:p-bareword-value
+   #:p-join #:p-split #:p-funcall-ref #:p-bareword-value #:p-print-word
    ;; Dereferencing (sigil cast operations)
    #:p-cast-@ #:p-cast-% #:p-cast-$ #:p-cast-$-box
    #:p-core-amp-aggr          ; `&CORE::push(\@a, ...)` -- an aggregate REF slot (#4383)
@@ -34572,7 +34572,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-26050"
+(defparameter *pcl-cache-generation* "v2-26200"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")
@@ -39804,6 +39804,16 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
     (if (and sym (fboundp sym))
         (funcall (symbol-function sym))
         name)))
+
+(defmacro p-print-word (name handle-form)
+  "`print WORD;' / `print(WORD)' (printf, say) where the compiler knows no sub
+   and no handle WORD.  perl prints $_ to the handle WORD unless a sub of that
+   name was compiled above it; an import may have installed one out of the
+   compiler's sight, so the image is asked: the sub's value is printed, else
+   HANDLE-FORM runs -- `(p-print :fh 'WORD $_)' (#5701).  Never WORD's own text."
+  `(if (%p-image-bareword-names-sub-p ,name)
+       (,(car handle-form) (p-list-ctx (p-bareword-value ,name)))
+       ,handle-form))
 
 (defun %p-code-overload-target (val)
   "What a CODE dereference of VAL denotes when VAL is an OBJECT whose class
@@ -46737,7 +46747,9 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 ;;; carries the (NAME . PROTOTYPE) pairs of those subs.  Which ones: every
 ;;; prototyped sub of the eval's own package (unqualified NAME), and every
 ;;; prototyped sub of another package whose QUALIFIED name appears in the text
-;;; (`Other::f 1, 2` resolves in Other's stash, so it is sent qualified).  A sub
+;;; (`Other::f 1, 2` resolves in Other's stash, so it is sent qualified), and
+;;; every prototyped sub of a package the text SWITCHES to (`package T; mk { 3 }`:
+;;; perl reads the rest of the text in T's stash, #8623), sent qualified too.  A sub
 ;;; without a prototype is not sent: an unknown word followed by a term is a
 ;;; list call already, which is what perl makes of a known prototype-less sub.
 
@@ -46804,6 +46816,21 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
       (flush n))
     out))
 
+(defun %p-package-names-in (text)
+  "The NAME of every `package NAME` in TEXT, `::T` read as T.  A scan, not a
+   parse: the word in a string or a comment only sends a pair too many."
+  (let ((out '()) (n (length text)) (from 0))
+    (flet ((word-char-p (c) (or (alphanumericp c) (char= c #\_) (char= c #\:))))
+      (loop
+        (let ((at (search "package" text :start2 from)))
+          (when (null at) (return (remove-duplicates out :test #'string=)))
+          (setf from (+ at 7))
+          (let* ((start (position-if-not #'%p-isspace-p text :start from))
+                 (end (and start (or (position-if-not #'word-char-p text :start start) n))))
+            (when (and start (> start from) (> end start)
+                       (or (zerop at) (not (word-char-p (char text (1- at))))))
+              (push (string-left-trim ":" (subseq text start end)) out))))))))
+
 (defun %p-eval-visible-protos (text pkg-name)
   "The prototype pairs a string eval of TEXT in perl package PKG-NAME is
    compiled with, as sorted `NAME=PROTO` strings (sorted: they are part of the
@@ -46817,6 +46844,11 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
         (let ((proto (gethash q (cddr ix))))
           (when proto
             (push (concatenate 'string q "=" proto) out)))))
+    (dolist (name (%p-package-names-in text))
+      (let ((switched (%pcl-find-package name)))
+        (when (and switched (not (eq switched pkg)))
+          (loop for (bare . proto) in (gethash switched (cadr ix))
+                do (push (concatenate 'string name "::" bare "=" proto) out)))))
     (sort (remove-duplicates out :test #'string=) #'string<)))
 
 ;;; ============================================================

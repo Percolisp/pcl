@@ -62,6 +62,11 @@ our %SLOT = (
   # the word after print / printf / say, before a term: "If not a declared
   # subroutine, it's an indirect object" (toke.c)
   print     => [ [weak_handle => 'handle'], [builtin => 'call'], [sub => 'call'], [handle => 'handle'], [below => 'handle'], [caps => 'handle'] ],
+  # ... and with nothing behind it (`print WORD;', `print(WORD)'): the handle too,
+  # but a word nothing here knows may be a constant an import installed out of
+  # the compiler's sight, so the image is asked (p-print-word, #5701)
+  print_lone => [ [weak_handle => 'handle'], [keyword => 'call'], [builtin => 'call'], [sub => 'call'], [handle => 'handle'],
+                  [below => 'handle'], [run_glob => 'handle'] ],
   # the handle operand of a builtin
   star      => [ [parens => 'call'], [weak_handle => 'handle'], [builtin => 'call'], [sub => 'call'], [handle => 'handle'], [below => 'handle'], [caps => 'handle'] ],
   # print's `{WORD}': capitals are no guess there, the image is asked
@@ -112,7 +117,7 @@ our %SLOT = (
 # _detect_note): the ones where the parse goes on to build a call or a term of
 # the word, or takes it for print's handle.  In any other slot the prototype
 # table is read silently.
-my %NOTED = map { $_ => 1 } qw(value term print);
+my %NOTED = map { $_ => 1 } qw(value term print print_lone);
 
 # THE QUESTIONS.  ($name, $site) -> true / false.
 my %FACT = (
@@ -266,6 +271,10 @@ sub _package {
   my $env = $site->{env} or return 0;
   return 1 if $env->is_package($name);
   my $at = $site->{at};
+  if (exists $env->loaded_packages->{$name}) {
+    my $use = $env->loaded_packages->{$name};
+    return 1 if !$use || (Pl::PExpr::TokenUtils::site_precedes($use, $at) // 1);
+  }
   return 1 if grep { ($_->{package} // '') eq $name
                      && (Pl::PExpr::TokenUtils::site_precedes($_, $at) // 1) }
                    @{ $env->get_declared_subs || [] };

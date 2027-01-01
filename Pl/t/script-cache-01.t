@@ -416,7 +416,8 @@ PM
     my $fcache = tempdir(CLEANUP => 1);
     is(run_pcl("-I '$d/lib' '$p'", cache => $fcache), $oracle,
        'the FIRST run resolves a MODULE\'s own dependencies too (#1844)');
-    is(mod_manifest_lines($fcache, 'FRMid.pm'), 'dep:FRDep',
+    # (Exporter, which FRDep uses, is read like any other module since #8656)
+    is(mod_manifest_lines($fcache, 'FRMid.pm'), 'dep:Exporter dep:FRDep',
        '... and FRMid\'s manifest records it as a dep, never as `missing`');
     is(run_pcl("-I '$d/lib' '$p'", cache => $fcache), $oracle,
        '... and the second run agrees, without the heal having to do it');
@@ -437,7 +438,7 @@ PM
     is(run_pcl("-I '$d2/lib1' '$p2'", cache => $ucache),
        `perl -I '$d2/lib1' '$p2' 2>&1`,
        'a `use lib` before the `use` does not shrink the child\'s search path');
-    is(mod_manifest_lines($ucache, 'ULMid.pm'), 'dep:ULDep',
+    is(mod_manifest_lines($ucache, 'ULMid.pm'), 'dep:Exporter dep:ULDep',
        '... and that dependency is a dep in the manifest too');
 }
 

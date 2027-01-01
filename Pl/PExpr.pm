@@ -4378,6 +4378,15 @@ sub handle_subcalls {
     # Where the operand ENDS is the class's one rule (_operand_extent).
     my $class = $self->word_class($sub_name, $now);
 
+    # A `()' sub a used module holds and this file did not import (the merge's
+    # `over_import` mark): a whole term, but the image says whether it is called
+    # or is its own text (`use IO::Socket::INET; $p == IPPROTO_UDP', #8666).
+    if ($class eq 'FUNC0' && $self->word_kind($now, 'value') eq 'not-known'
+        and my $w = $self->_uncalled_word_token($e, $i)) {
+      $e->[$i] = $w;
+      next;
+    }
+
     # Check if function takes 0 params, or can default to $_ or @_
     # and is followed by an operator (meaning no explicit args given)
     my $is_zero_param = 0;
@@ -4619,6 +4628,7 @@ sub handle_subcalls {
         else {
           my $fh_name_id = $self->make_node($maybe_fh);
           $self->add_child_to_node($fh_id, $fh_name_id);
+          $self->_mark_lone_print_word($fh_node, $maybe_fh) if $fh_end >= $end_pars;
         }
 
         $filehandle_id = $fh_id;
@@ -5289,10 +5299,8 @@ sub _extract_paren_filehandle {
   # new term (no separating comma → not a normal argument list).
   my $is_fh = 0;
   if (@kids == 1) {
-    # `print(FH)' prints $_ to an open handle.  A word nothing here knows keeps
-    # its value: it may be a constant the compiler did not see (#5701).
-    return undef if !$self->is_word($first) || $self->word_kind($first, 'leaf') ne 'handle'
-                 || $self->word_kind($first, 'print') ne 'handle';
+    # `print(FH)' prints $_ to the handle, as `print FH;' does
+    return undef if !$self->is_word($first) || $self->word_kind($first, 'print_lone') eq 'call';
     $is_fh = 1;
   }
   elsif ($self->is_word($first) && ($self->word_kind($first, 'print') eq 'handle'
@@ -5320,6 +5328,7 @@ sub _extract_paren_filehandle {
   else {
     my $name_id = $self->make_node($first);
     $self->add_child_to_node($fh_id, $name_id);
+    $self->_mark_lone_print_word($fh_node, $first) if @kids == 1;
   }
 
   # Prune the filehandle token from the PPI list so the rest parses as args.
@@ -6169,10 +6178,20 @@ sub _print_handle_before_list {
 # LAST: the last element of print's run.
 sub _is_print_handle_word {
   my ($self, $e, $k, $last) = @_;
-  return $k < $last && $self->_term_before_string($e->[$k], $e->[$k + 1])
+  return $self->word_kind($e->[$k], 'print_lone') eq 'call' ? 0 : 1 if $k >= $last;
+  return $self->_term_before_string($e->[$k], $e->[$k + 1])
     if $self->word_kind($e->[$k], 'print') ne 'handle';
-  my $op = $k < $last ? $self->is_token_operator($e->[$k + 1]) : undef;
+  my $op = $self->is_token_operator($e->[$k + 1]);
   return defined $op && $AFTER_A_VALUE{$op} ? 0 : 1;
+}
+
+# TOK is the only operand of print / printf / say and FH_NODE its handle: when
+# nothing the compiler knows decides, the emitted call asks the image (#5701).
+sub _mark_lone_print_word {
+  my ($self, $fh_node, $tok) = @_;
+  $fh_node->{image_word} = $tok->content
+    if $self->is_word($tok) && $self->word_kind($tok, 'print_lone') eq 'not-known';
+  return;
 }
 
 # Is the `{` after the Word TOK an ANONYMOUS HASH (#1285)?  perl's toke.c,

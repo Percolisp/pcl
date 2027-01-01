@@ -138,7 +138,7 @@ my %OBLIGATION = (
   'p-load-extension' => 'xs',
   # I/O: filehandles, directories, glob
   (map { ($_ => 'io') }
-    qw(p-print p-say p-printf p-open p-sysopen p-close p-eof p-tell p-seek
+    qw(p-print p-say p-printf p-print-word p-open p-sysopen p-close p-eof p-tell p-seek
        p-sysseek p-pipe p-select p-binmode p-read p-sysread p-syswrite
        p-fileno p-fcntl p-getc p-readline p-lock p-opendir p-readdir
        p-closedir p-rewinddir p-telldir p-seekdir p-glob)),

@@ -7,6 +7,8 @@
 # Carp.pm on PERL5LIB leaves `croak` undefined in the importer, task #2491).  This shim is found BEFORE @INC is
 # searched, so a PERL5LIB or -I copy of the real module cannot shadow it
 # (task #2462, docs/ir-spec.md 9, docs/shipped-modules.md).
+# pcl-shim: no-parse-facts -- its subs have no prototype, so the prototype walk
+# skips this file (a compile-time cost, Pl::Parser::shim_without_parse_facts).
 
 #
 # PCL shim for Carp.  Since s539d (task #1361) it is perl's Carp 1.54

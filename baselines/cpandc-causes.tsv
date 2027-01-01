@@ -12,17 +12,12 @@
 # area/Name/t/file	verdict	first-diff-line	class	cause (docs/failure-cause-classes.md "The grammar")
 # s556l (2026-12-27, Opus 5.6, EDITED BY HAND -- 9 rows LEAVE, equal to perl in a confined run of these files): #490 #1457 #5643: cpandc/FreeDesktop-Icons/t/FreeDesktop-Icons-1.t cpandc/FreeDesktop-Icons/t/FreeDesktop-Icons-2.t cpandc/Regexp-Common-microsyntax/t/00-load.t cpandc/Regexp-Common-microsyntax/t/01_user.t cpandc/Regexp-Common-microsyntax/t/02_hashtag.t cpandc/Regexp-Common-microsyntax/t/03_grouptag.t cpandc/Regexp-Common-microsyntax/t/04_slashtag.t cpandc/Regexp-Common-microsyntax/t/10_sub.t cpandc/Throwable-SugarFactory/t/05_moox_sugarfactory.t
 # s556k (2026-12-27; one-file, confined, v2-25850): 2 rows LEFT by edit, equal to perl -- CAD-Mesh3D 10-initialize.t (#2634), RxPerl-Mojo timers.t (#8653; on a warm cache: its cold first run compiles its closure beyond the limit on a loaded box).
+# s556j (2027-01-01; one-file, confined, 400 s limit, v2-26000): 8 rows LEFT by edit, equal to perl -- App-HL7-Compare x4 (#8658: read right since s556s1, never run since), CGI-Builder 01_class.t (#8656), CXC-Types-Astro-Coords Coords.t (#8666; #5643 behind it, s556l), String-Koremutake simple.t (#8657), Throwable-SugarFactory 06 (#8652).
 cpandc/Acme-Syntax-Python/t/01-function.t	DIFF	1	DROPPED	NS:ns-source-filters -- [listed; loud] the module is a source filter
 cpandc/Acme-Syntax-Python/t/02-lamba.t	DIFF	1	DROPPED	NS:ns-source-filters -- [listed; loud] the module is a source filter
 cpandc/Acme-Syntax-Python/t/03-if-else.t	DIFF	1	DROPPED	NS:ns-source-filters -- [listed; loud] the module is a source filter
 cpandc/Acme-Syntax-Python/t/04-class.t	DIFF	1	DROPPED	NS:ns-source-filters -- [listed; loud] the module is a source filter
 cpandc/Acme-Syntax-Python/t/05-alltogether.t	DIFF	1	DROPPED	NS:ns-source-filters -- [listed; loud] the module is a source filter
-cpandc/App-HL7-Compare/t/01-use.t	DIFF	1	LOUD	#8658 -- [fixed-key; loud] `Types::Standard::ArrayRef->of` is taken as a class (the symptom of #3397 and #3393 by a path neither reached), so Types::Common::String does not load
-cpandc/App-HL7-Compare/t/02-parse.t	DIFF	1	LOUD	#8658 -- [fixed-key; loud] `Types::Standard::ArrayRef->of` is taken as a class (the symptom of #3397 and #3393 by a path neither reached), so Types::Common::String does not load
-cpandc/App-HL7-Compare/t/03-compare.t	DIFF	1	LOUD	#8658 -- [fixed-key; loud] `Types::Standard::ArrayRef->of` is taken as a class (the symptom of #3397 and #3393 by a path neither reached), so Types::Common::String does not load
-cpandc/App-HL7-Compare/t/04-edge.t	DIFF	1	LOUD	#8658 -- [fixed-key; loud] `Types::Standard::ArrayRef->of` is taken as a class (the symptom of #3397 and #3393 by a path neither reached), so Types::Common::String does not load
-cpandc/CGI-Builder/t/01_class.t	DIFF	8	LOUD	#8656 -- [new; loud] the block prototype of a module named IO::... is never read, so `capture{ ... }` passes a hash (#8655, which stood behind, is fixed: s556h)
-cpandc/CXC-Types-Astro-Coords/t/Coords.t	DIFF	1	LOUD	#8666 -- [new; loud] `use M -all` calls a sub `all`, because List::Util, loaded elsewhere, could export one; #5643 (Regexp::Common::delimited) stands behind
 cpandc/Class-Autouse/t/08_dynamic.t	TIMEOUT	-	TIMEOUT	UNREDUCED #8665 -- [new; loud] 1,000 classes generated and compiled at run time pass the 60 s limit, alone too (45 of 768 rows)
 cpandc/Class-Autouse/t/14_sugar.t	DIFF	2	LOUD	#8665 -- [new; loud] a chain of indirect objects of unknown words
 cpandc/Data-CSel-WrapStruct/t/01-basic.t	DIFF	1	LOUD	NS:ns-regex-code-blocks -- [listed; loud] Data::CSel's selector grammar is one pattern of recursive code blocks; it ends in a raw Lisp type error, untidy
@@ -41,7 +36,6 @@ cpandc/Lingua-AIN-Romanize/t/03_setregex.t	DIFF	1	MODULE-MISSING	NS:ns-source-fi
 cpandc/Music-MelodicDevice-Ornamentation/t/01-methods.t	DIFF	4	NOT-SUPPORTED	NS:ns-begin-installed-parse -- [listed; loud] List::SomeUtils installs `first_index`, an alias, in a loop, so its block prototype is not known
 cpandc/Oktest/t/util.t	DIFF	9	LOUD	NS:ns-number-flag -- [listed; silent] `($x ^ $x) eq "0"` asks whether a value is a number; '123' is one here
 cpandc/Scalar-Classify/t/01-Scalar-Classify-classify.t	DIFF	13	LOUD	#8663 -- [new; silent] reftype of a blessed substr reference; #3674 (the class of *STDIN{IO}) is behind
-cpandc/String-Koremutake/t/simple.t	DIFF	4	LOUD	#8657 -- [new; loud] `throw Error::Simple("...")` calls the class as a sub
 cpandc/Sys-Signals-Block/t/00-compile.t	DIFF	2	LOUD	NS:ns-posix -- [listed; loud] POSIX exports no sigprocmask (second cause; #8659 fixed s556g)
 cpandc/Sys-Signals-Block/t/block.t	DIFF	1	LOUD	NS:ns-posix -- [listed; loud] POSIX exports no sigprocmask (second cause; #8659 fixed s556g)
 cpandc/Sys-Signals-Block/t/object-interface.t	DIFF	1	LOUD	NS:ns-posix -- [listed; loud] POSIX exports no sigprocmask (second cause; #8659 fixed s556g)
@@ -53,6 +47,5 @@ cpandc/Test-TestCoverage/t/coverage_except.t	TIMEOUT	-	TIMEOUT	NS:ns-live-stash-
 cpandc/Test-TestCoverage/t/except.t	TIMEOUT	-	TIMEOUT	NS:ns-live-stash-hashes -- [listed; loud] Devel::Symdump walks a stash with `each`; every call sees a fresh snapshot, so the loop never ends
 cpandc/Text-ANSI-Highlight/t/07_block.t	DIFF	46	SILENT	HARNESS #8664 -- [harness; silent] pandoc cannot start under the 256 MB of the admission, so perl's expectation says skipped; every row passes under PCL
 cpandc/Throwable-SugarFactory/t/02_constructor_sugarlibrary.t	DIFF	1	MODULE-MISSING	NS:ns-warnings -- [listed; loud] strictures makes the warning about a redefined sub fatal, and the test expects that death
-cpandc/Throwable-SugarFactory/t/06_throwable_sugarfactory.t	DIFF	13	MODULE-MISSING	#8652 -- [new; loud] the prototype of Test::Fatal's exception is applied to the library's own exception
 cpandc/autolocale/t/01_basic.t	DIFF	11	LOUD	#8661 -- [new; silent] tie of $ENV{LANG} ties nothing
 cpandc/i18n/t/1-basic.t	DIFF	3	LOUD	NS:ns-bigint -- [listed; silent] overload::constant with an anonymous handler

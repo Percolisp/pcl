@@ -116,6 +116,19 @@ Tables: 206 small programs, perl / base / tree; 120 differ on the base, 6 on the
 Rows: Path-Class-Each, Module-Install-1.20-withdate and Test-More-Strict equal perl and left; CGI-Builder keeps #8656.
 No new scope walk, suffix family or repair pass.
 
+## Session s556j (Opus 5.6 agents, 2026-12-27) -- prototypes and words: whose prototype, whose word (#8652 #8623 #8656 #8657 #8666 #5701)
+
+The batch was cut by the kill of 07:31 and resumed in place.  Four hand tables (129 programs, perl / base / tree, cold and warm).
+The flat bare-name prototype table answered for every package; it now answers for nobody's names only.  The eval request carries the
+prototypes of the packages its text switches to.  The list of module-name prefixes the prototype walk skipped is gone: a shim says so itself.
+A walked module's packages are told to its user.  `print(WORD)` asks the image for a sub and otherwise prints `$_` to the handle.
+One line went from right to wrong, and was right by luck: `LIM + 1` in a package whose `()` constant a computed glob installs was read
+by ANOTHER package's constant of the same name; it is ns-begin-installed-parse now, as it always was without that second constant.
+Resumed in s557 (2027-01-01), merged forward over s556k, s556n and s557a.  The first full gate found what 128 programs and two full sweeps had
+not: the facts walk held a reference to the package stack that an `=> sub {...}` in a `use` line replaces by a copy, so every sub below
+`use overload ...;` in a second package was recorded under the wrong package (autodie's `open`), which the flat table had hidden; and a `()` sub of a
+used module that is not imported was called where perl, without strict, keeps the text.
+
 ## Session s556r2 (Opus 5.6 agent, 2026-12-27) -- CPAN-D3, draw round 1 of kind 4: a build, one run, a census, a walk with stand-ins, the DESTROY count; no fix
 
 `tools/rosetta-corpus --corpus cpandc`: 4,000 positions of digits c-d, 91 distributions (M 31, short of 60; O 60), 280 files.  THE ONE RUN: 63 of 90 (70.0 %), files 212 of 276.

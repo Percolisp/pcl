@@ -1081,6 +1081,7 @@ resolves the referent, and `is-ref` on the wrapper is its only discriminator:
   | `alone` | as a whole statement or array subscript | any keyword: call; then as `value` |
   | `quoted` | left of `=>`, as a hash subscript | unqualified: string; builtin, sub: call; else string |
   | `print` | after print / printf / say | builtin, sub: call; handle, below, CAPITALS: handle; and a constant or `()` sub straight before a STRING is the handle (`print KON "a"`) |
+  | `print_lone` | alone after print / printf / say: `print WORD;`, `print(WORD)` | keyword, builtin, sub: call; handle, below, glob assigned at run time: handle; else not-known (no guess from capitals) |
   | `star` | in a builtin's `*` slot | `W()`, builtin, sub: call; handle, below, CAPITALS: handle |
   | `block` | alone in `print {WORD}` | `W()`, builtin, sub: call; handle, below: handle; else not-known |
   | `user_star` | in a user sub's `*` slot | `W()`, builtin, sub: call; handle, below: string; else not-known |
@@ -1104,7 +1105,27 @@ resolves the referent, and `is-ref` on the wrapper is its only discriminator:
   `(p-bareword-value "NAME")`, "the sub if the image holds one, else the text",
   stands for `not-known` in a value slot, in the `block` and `user_star` slots, and in a `file` slot (where `%p-fh-arg`'s `:expr-slot` arm reads "else
   the handle").  An invocant's
-  `not-known` is `(p-class-invocant "NAME")`.
+  `not-known` is `(p-class-invocant "NAME")`.  In `print_lone` it is
+  `(p-print-word "NAME" (p-print :fh 'NAME $_))` (#5701): a sub of that name in
+  the image has its value printed, else the handle form runs (perl: `$_` to an
+  unopened handle, nothing printed, false) -- never the word's own text.
+  *A package perl knows* is one of a `package` statement of the unit, one a
+  sub is declared in, the name of a `use` / `require`, and EVERY package a used
+  file declares, the files it uses included (#8657: `use Error; throw
+  Error::Simple("text")` is `Error::Simple->throw("text")`), from the `use` on.
+- **A prototype record belongs to ONE package (normative, s556j, #8652).**  A
+  bare name is looked up in the package the word stands in and nowhere else:
+  where that package has no record, a record another package has under the name
+  is no knowledge (perl: a prototype hangs on the glob).  `use Pa; package TE; exc
+  PLAIN => 1`, where TE's own import installs `exc` out of the parse's sight,
+  passes two arguments whatever Pa's `exc` declares.  Two kinds of record are no
+  package's: a builtin's seed row, and a LEXICAL name (`my sub`, a `use builtin`
+  import), seen in every package.  A `use M 'name';` without parentheses imports
+  what `use M ('name');` imports and no more (#8666), unless M knows none of the
+  words (`'no_plan'`).  A `()` sub a used module holds and the unit does not
+  import is a term whose value is the image's answer, `(p-bareword-value
+  "NAME")`, where `strict subs` is off (perl: the word's text).  Guard
+  `Pl/t/module-prototype-scan-01.t`.
 - **A BAREWORD standing alone as a whole STATEMENT is a STRING CONSTANT, not a
   call**, wherever the name is not callable at that point (normative, s473h /
   #1249(7)): perl decides at compile time under `no strict subs`, so `PERL;`
@@ -8924,8 +8945,11 @@ program has at the eval site governs how the text parses.  The request
 therefore carries, besides the text, the package, the capture names and the
 features, the `NAME=PROTO` pairs of the PROTOTYPED subs visible there
 (`%p-eval-visible-protos`): every prototyped sub of the eval's own package by
-its bare name, and a prototyped sub of ANOTHER package by the qualified name
-the text spells (`Other::f 1, 2`).  However the sub got its name — declared in
+its bare name, a prototyped sub of ANOTHER package by the qualified name
+the text spells (`Other::f 1, 2`), and, qualified too, every prototyped sub of a
+package the text names in a `package` statement (`eval 'package T; mk { 3 }'`:
+perl reads the rest in T's stash, #8623; a scan of the text, so a word `package
+T` in a string only adds pairs).  However the sub got its name — declared in
 the file, glob-assigned, imported, made by an earlier eval or by
 `set_prototype` — the registry `prototype()` reads is the source, so a
 RUN-TIME install before the eval counts (perl: the eval's compile sees the
