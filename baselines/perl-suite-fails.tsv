@@ -5137,11 +5137,10 @@ op/tie.t	30	ok	not ok	[at t/op/tie.t line 18]	#2850 (a tied $, is fetched once p
 op/tie.t	35	ok	not ok	[at t/op/tie.t line 18]	NS:ns-number-flag -- `|` of a tied value takes its type from the text -- s556u, was #155
 op/tie.t	41	ok	not ok	[at t/op/tie.t line 18]	#1768 (the eval / die trace of a tied FETCH misses steps) -- s556u, was #155
 op/tie.t	45	ok	not ok	[at t/op/tie.t line 18]	#1768 (a tied value that is an overloaded object: the operators fetch only its number) -- s556u, was #155
-op/tie.t	49	ok	not ok	[at t/op/tie.t line 18]	#2463 (tie to a class without TIESCALAR warns where perl dies) -- s556u, was #155
-op/tie.t	50	ok	not ok	[at t/op/tie.t line 18]	#2463 (tie to a class without TIESCALAR warns where perl dies) -- s556u, was #155
-op/tie.t	51	ok	not ok	[at t/op/tie.t line 18]	#2463 (tie to a class without TIESCALAR warns where perl dies) -- s556u, was #155
-op/tie.t	52	ok	not ok	[at t/op/tie.t line 18]	#2463 (tie to a class without TIESCALAR warns where perl dies) -- s556u, was #155
-op/tie.t	53	ok	not ok	[at t/op/tie.t line 18]	#2463 (tie to a class without TIESCALAR warns where perl dies) -- s556u, was #155
+op/tie.t	50	ok	not ok	[at t/op/tie.t line 18]	NS:ns-error-text -- the die is perl's since s557y; its text names the class of an undef, a glob or a reference otherwise (was #2463)
+op/tie.t	51	ok	not ok	[at t/op/tie.t line 18]	NS:ns-error-text -- the die is perl's since s557y; its text names the class of an undef, a glob or a reference otherwise (was #2463)
+op/tie.t	52	ok	not ok	[at t/op/tie.t line 18]	NS:ns-error-text -- the die is perl's since s557y; its text names the class of an undef, a glob or a reference otherwise (was #2463)
+op/tie.t	53	ok	not ok	[at t/op/tie.t line 18]	NS:ns-error-text -- the die is perl's since s557y; its text names the class of an undef, a glob or a reference otherwise (was #2463)
 op/tie.t	59	ok	not ok	[at t/op/tie.t line 18]	NS:ns-internals -- Internals::SvREADONLY on a scalar -- s556u, was #155
 op/tie.t	60	ok	not ok	[at t/op/tie.t line 18]	NS:ns-internals -- Internals::SvREADONLY on a scalar -- s556u, was #155
 op/tie.t	61	ok	not ok	[at t/op/tie.t line 18]	NS:ns-internals -- Internals::SvREADONLY on a scalar -- s556u, was #155

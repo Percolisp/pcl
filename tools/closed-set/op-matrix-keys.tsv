@@ -29,7 +29,7 @@
 # ROW:range-end-beyond-64-bits	rare	my @r = eval { my $u = 18446744073709551615; $u .. 1 }; print @r ? "@r" : "dies", "\n"	-1 0 1	dies	an end out of the range of an integer dies
 # ROW:string-range-length-in-bytes	rare	my @r = ("0" .. "\x{263a}b"); print scalar(@r), "\n"	10000	100	perl ends at the LENGTH IN BYTES of the end's internal form
 # ROW:die-with-a-regexp-or-a-handle	rare	eval { die qr/a/ }; print ref($@) || "a string", "\n"	Regexp	a string	the reference in $@ becomes a string with "at FILE line N"
-# ROW:open-with-a-mode-perl-does-not-know	rare	print eval { open(my $h, "r", $0); 1 } ? "lives" : "dies", "\n"	dies	lives	perl dies "Unknown open() mode", PCL warns it on stderr and answers undef
+# ROW:tie-of-a-capture-variable	rare	"12" =~ /(\d+)/; print eval { tie $1, "NoSuchClass"; 1 } ? "lives" : "dies", "\n"	dies	lives	tie asks for the constructor only of a variable it can tie; $1 is none
 # ROW:tie-of-a-scalar-that-holds-a-reference	rare	package T; sub TIESCALAR { bless [] } sub FETCH { "tied" } package main; my $x = {}; tie $x, "T"; print ref($x) || $x, "\n"	tied	HASH	`tie $x` ties the HASH that $x refers to (announced); a capture variable as the operand is refused too
 # ROW:select-makes-its-operand-a-string	rare	package O; use overload q("") => sub { "a" }; package main; my $o = bless [], "O"; select($o, undef, undef, 0); no strict; print ref($o) || "a string", "\n"	a string	O	perl writes the operand's string into the variable
 # ROW:a-failed-open-makes-no-handle	rare	use Fcntl; my $h; sysopen($h, "missing.x", O_RDONLY); print ref($h) || "undef", "\n"	GLOB	undef	`opendir`, `sysopen` and `select($undef)` leave the variable undef where perl has made the glob
@@ -129,20 +129,18 @@ NS:ns-caller-fidelity	name=^caller$	CONTEXT	48
 NS:ns-reset	name=^reset$	REFUSAL	30
 ROW:die-with-a-regexp-or-a-handle	name=^die$;shape=^(?:regex|fh|dh)\.	VALUE	15
 # --- handles
-ROW:open-with-a-mode-perl-does-not-know	name=^open$;perl=DIES;pcl=ok;err=in-memory open mode|Unknown open mode	REFUSAL	666
-ROW:open-with-a-mode-perl-does-not-know	name=^open$;shape=\.negf\.;perl=DIES;pcl=ok	REFUSAL	24
 #661	name=^(?:close|fileno|binmode|eof|tell|getc|seek|read|sysread|sysseek|syswrite|sysopen|truncate|stat|lstat|closedir|readdir|rewinddir|telldir|seekdir)$;shape=^undef;perl=DIES;pcl=ok	REFUSAL	359
-NS:ns-strict-refs	name=^(?:open|pipe_op|sysopen|open_dir)$;perl=DIES;pcl=ok	DEREF	1444
-ROW:deref-dies-after-vivifying	name=^(?:open|pipe_op|sysopen|open_dir)$;shape=^undef;perl=DIES;pcl=DIES	DEREF	7
+NS:ns-strict-refs	name=^(?:open|pipe_op|sysopen|open_dir)$;perl=DIES;pcl=ok	DEREF	1498
+ROW:deref-dies-after-vivifying	name=^(?:open|pipe_op|sysopen|open_dir)$;shape=^undef;perl=DIES;pcl=DIES	DEREF	64
 #5123	name=^fileno$;shape=^dh	VALUE	4
 #5759	name=^fileno$;shape=^fh	VALUE	3
 #8538	name=^(?:umask|chmod|mkdir|utime|chown)$;shape=(?:^|\.)(?:inf|nan)\.;pcl=DIES	NUMBER	125
-#2463	name=^tie$;perl=DIES;pcl=ok	REFUSAL	899
+ROW:tie-of-a-capture-variable	name=^tie$;shape=^magic;perl=DIES;pcl=ok	REFUSAL	30
 ROW:tie-of-a-scalar-that-holds-a-reference	name=^tie$;shape=^(?:aref|href|object|overl|magic)\.word	VALUE	5
 #7853	name=^sselect$;shape=(?:^|\.)magic\.;perl=DIES	READONLY	60
 #1391	name=^sselect$;shape=(?:^|\.)const\.;perl=DIES	READONLY	54
 ROW:select-makes-its-operand-a-string	name=^sselect$;shape=(?:^|\.)overl\.	VALUE	48
-ROW:a-failed-open-makes-no-handle	name=^(?:select|sysopen|open_dir)$;shape=^undef;perl=ok;pcl=ok	VALUE	66
+ROW:a-failed-open-makes-no-handle	name=^(?:select|sysopen|open_dir)$;shape=^undef;perl=ok;pcl=ok	VALUE	68
 ROW:read-looks-at-the-handle-first	name=^(?:read|sysread)$;perl=DIES;pcl=ok	REFUSAL	256
 #8538	name=^(?:read|sysread|syswrite|sysopen|seekdir)$;shape=\.(?:nan|inf)\.;perl=ok;pcl=DIES	NUMBER	188
 ROW:read-empties-its-buffer	name=^(?:read|sysread)$;perl=R=(?:U|F|-|1:U|'<>');pcl=ok;shape=^\w+\.(?:undef|aref|cref)	VALUE	66
@@ -151,7 +149,7 @@ ROW:sysseek-position-that-is-no-integer	name=^(?:sysseek|seek)$;shape=^fh\.(?:ze
 NS:ns-integers-unbounded	name=^(?:sysseek|seek)$;shape=^fh\.(?:big|uvmax|e21)	NUMBER	3
 NS:ns-integers-unbounded	name=^syswrite$;shape=^word\.\w+\.(?:big|uvmax|e21);perl=DIES	NUMBER	3
 ROW:syswrite-looks-at-the-offset-first	name=^syswrite$;perl=ok;pcl=DIES	REFUSAL	176
-ROW:system-call-number-out-of-range	name=^(?:umask|sysopen)$;perl=ok;pcl=DIES	NUMBER	63
+ROW:system-call-number-out-of-range	name=^(?:umask|sysopen)$;perl=ok;pcl=DIES	NUMBER	57
 ROW:system-call-number-out-of-range	name=^(?:chmod|mkdir|utime|chown)$;shape=(?:^|\.)(?:negf|big|uvmax|e21)\.	NUMBER	126
 NS:ns-system-string-flag	name=^(?:glob|rename|link|symlink|mkdir)$;shape=bytes;pcl=c3\}\\x\{a9\}\\x\{c3\}\\x\{bf	BYTES	49
 ROW:tty-test-of-a-descriptor-number	name=^fttty$	VALUE	12

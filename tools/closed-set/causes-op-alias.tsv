@@ -71,7 +71,7 @@ ROW:die-with-a-regexp-or-a-handle	name=^die$;id=^[^.]+\.(?:fh.alias)$	VALUE	1
 #1391	name=^reset$;id=^[^.]+\.(?:int3.alias|undef.alias|empty.alias|fname.alias)$	READONLY	4
 #1391	name=^open$;id=^[^.]+\.(?:undef.word.undef.alias|fh.word.fh.alias)$	READONLY	2
 NS:ns-strict-refs	name=^open$;id=^[^.]+\.(?:int3.word.int3.alias|empty.word.empty.alias|fname.word.fname.alias)$	DEREF	3
-ROW:open-with-a-mode-perl-does-not-know	name=^open$;id=^[^.]+\.(?:int3.int3.int3.alias|undef.undef.undef.alias|empty.empty.empty.alias|fname.fname.fname.alias|fh.fh.fh.alias)$	REFUSAL	5
+ROW:deref-dies-after-vivifying	name=^open$;id=^[^.]+\.(?:undef.undef.undef.alias)$	REFUSAL	1
 #1391	name=^close$;id=^[^.]+\.(?:int3.alias|empty.alias|fname.alias|fh.alias)$	READONLY	4
 #661	name=^close$;id=^[^.]+\.(?:undef.alias)$	REFUSAL	1
 #1391	name=^pipe_op$;id=^[^.]+\.(?:undef.undef.alias|fh.fh.alias)$	READONLY	2
@@ -81,7 +81,6 @@ NS:ns-strict-refs	name=^pipe_op$;id=^[^.]+\.(?:int3.int3.alias|empty.empty.alias
 #661	name=^fileno$;id=^[^.]+\.(?:undef.alias)$	REFUSAL	1
 #1391	name=^binmode$;id=^[^.]+\.(?:int3.int3.alias|int3.word.alias|empty.empty.alias|empty.word.alias|fname.fname.alias|fname.word.alias|fh.fh.alias|fh.word.alias)$	READONLY	8
 #661	name=^binmode$;id=^[^.]+\.(?:undef.undef.alias|undef.word.alias)$	REFUSAL	2
-#2463	name=^tie$;id=^[^.]+\.(?:int3.int3.int3.alias|undef.undef.undef.alias|empty.empty.empty.alias|fname.fname.fname.alias|aref.aref.aref.alias|href.href.href.alias|fh.fh.fh.alias|object.object.object.alias)$	REFUSAL	8
 ROW:tie-of-a-scalar-that-holds-a-reference	name=^tie$;id=^[^.]+\.(?:fname.word.fname.alias|aref.word.aref.alias|href.word.href.alias|fh.word.fh.alias|object.word.object.alias)$	VALUE	5
 #1391	name=^untie$;id=^[^.]+\.(?:int3.alias|undef.alias|empty.alias|fname.alias|aref.alias|href.alias|fh.alias|object.alias)$	READONLY	8
 #1391	name=^tied$;id=^[^.]+\.(?:int3.alias|undef.alias|empty.alias|fname.alias|aref.alias|href.alias|fh.alias|object.alias)$	READONLY	8
@@ -94,7 +93,7 @@ ROW:a-failed-open-makes-no-handle	name=^select$;id=^[^.]+\.(?:undef.alias)$	VALU
 #1391	name=^print$;id=^[^.]+\.(?:int3.alias|undef.alias|empty.alias|fname.alias|aref.alias|href.alias|fh.alias|object.alias)$	READONLY	8
 #1391	name=^say$;id=^[^.]+\.(?:int3.alias|undef.alias|empty.alias|fname.alias|aref.alias|href.alias|fh.alias|object.alias)$	READONLY	8
 #1391	name=^sysopen$;id=^[^.]+\.(?:undef.undef.undef.undef.alias|undef.undef.word.undef.alias)$	READONLY	2
-NS:ns-strict-refs	name=^sysopen$;id=^[^.]+\.(?:int3.int3.word.int3.alias|empty.empty.empty.empty.alias|empty.empty.word.empty.alias|fname.fname.fname.fname.alias|fname.fname.word.fname.alias)$	DEREF	5
+NS:ns-strict-refs	name=^sysopen$;id=^[^.]+\.(?:int3.int3.word.int3.alias|empty.empty.empty.empty.alias|empty.empty.word.empty.alias|fname.fname.fname.fname.alias|fname.fname.word.fname.alias|int3.int3.int3.int3.alias)$	DEREF	6
 #1391	name=^sysseek$;id=^[^.]+\.(?:int3.int3.int3.alias|empty.empty.empty.alias|fname.fname.fname.alias)$	READONLY	3
 #661	name=^sysseek$;id=^[^.]+\.(?:undef.undef.undef.alias)$	REFUSAL	1
 #1391	name=^sysread$;id=^[^.]+\.(?:int3.int3.int3.int3.alias|empty.empty.empty.empty.alias|fname.fname.fname.fname.alias)$	READONLY	3

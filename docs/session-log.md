@@ -49,6 +49,7 @@ Every fatal raised through `%p-die-error` alone printed no ` at FILE line N.` wh
 The internal half is measured for a ruling, not changed.
 Guards: `die-exit-status-01.t` rows 37-49, all 13 fail on the base.
 The sweep (on a28b9896d): TOTAL passing 18,863, 0 new, no mover; op/die, die_except, die_exit, die_keeperr, die_unwind and op/eval of the companion: no row moved.
+Closed sets: `open` 252 -> 861 of 960 cells, `tie` 25 -> 894 of 929 (#2463); `sysopen` 536 -> 510 of 961, 26 cells that had matched on the wrong die and show ns-strict-refs now.
 
 ## Session s557q (Opus 5.6 agent, 2027-01-01) -- a parenthesised scalar as the arm of a nested ternary (#9100); generation v2-26260
 

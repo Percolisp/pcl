@@ -537,6 +537,8 @@ the diagonals.  Three and four: an affine plane, in which any two operands meet 
 `baselines/op-matrix.tsv` is the whole run, blessed: one `OP` line per operator, and the differing cells by operator and key.  It is taken again after a
 round that closed several of its causes; `causes-op-matrix.tsv` and `causes-op-alias.tsv` list the standing tables' cells one by one.
 
+**Since then** (s557y, #1427): an unknown open mode and a tie with no constructor die as perl's do.  Run again whole: `open` 252 -> 861 of 960 cells identical, `tie` 25 -> 894 of 929; `sysopen` 536 -> 510 of 961, because 26 cells had matched on the wrong die (access mode 3) and now show ns-strict-refs.  Causes 3 and 5 below are closed.
+
 **The numbers** (generation v2-25650 for 78 operators, v2-25150 for 157, v2-25400 for 3):
 
 | | cells | |

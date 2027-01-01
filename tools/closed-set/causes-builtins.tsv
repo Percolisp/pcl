@@ -30,13 +30,11 @@ DECIDED:ref-address	name=^tied$;shape=^(s06b|s08a)$	NOTFINDING	2
 # (19 with s13d, `fileno hf()': the call is made since s556s1, the number is PCL's own; s557w)
 #5759	name=^fileno$;shape=^s	RUNTIME	19
 #2802	name=^(getpwnam|getpwuid)$;shape=^s	RUNTIME	21
-#2463	name=^tie$;shape=^(s06a|s06b)$	RUNTIME	2
 # --- s555e (2026-12-25): the two columns of builtins-returns.tsv.  Shapes f1..f3 fail, u1..u3 get nothing, a1..a3 get
 # an array; views v (value) l (list) e (errno, $?, $@) n (does the value carry a number).  Read on v2-22900; keyed BY
 # CONVENTION, the table is in docs/closed-set-reads-s543.md section s555e.
 NS:ns-builtins-ruled-out	name=^(chroot|ioctl|msgctl|msgget|msgrcv|msgsnd|semctl|semget|semop|shmctl|shmget|shmread|shmwrite|syscall)$;shape=^[fu]\d	OUT	62
 #1050	name=^(-[Bdflrtz]|close|defined|eof|exists|lstat|ref|seek|stat|wantarray)$;shape=^f\dn$	RUNTIME	23
-#2463	name=^tie$;shape=^(f1[vlen]|a1v)$	RUNTIME	5
 #2802	name=^getpwuid$;shape=^u1l$	RUNTIME	1
 NS:ns-socket-subset	name=^socketpair$;shape=^f1[vlen]$	OUT	4
 DECIDED:perl-undef-targmy	name=^undef$;shape=^a\dv$	NOTFINDING	2
