@@ -4788,15 +4788,6 @@ sub _publish_span_cell {
   return;
 }
 
-# Sigil-aware rename of every use of ONE variable within @$stmts.  $canon is the
-# canonical symbol ('$x' | '@a' | '%h'); a Symbol token is rewritten iff its
-# ->symbol resolves to $canon, so @a, $a[i] and @a{…} all follow the ONE array
-# (and $a / %a — different variables that share the bare name — are left alone,
-# because ->symbol distinguishes them by sigil).  Each token KEEPS its own
-# leading sigil; only the NAME becomes $newbare.  For an array the $#a length
-# token (a PPI::Token::ArrayIndex, not a Symbol) is rewritten too.  This is the
-# ONE rewrite primitive shared by the scalar/container promotion passes — the
-# thing that must be sigil-correct, so it lives in a single place.
 # True when $elem is (transitively) inside $anc.
 sub _elem_within {
   my ($elem, $anc) = @_;
@@ -4814,11 +4805,6 @@ sub _enclosing_block {
   return undef;
 }
 
-# Sigil-aware rename of every use of ONE variable.  When $within (a block node)
-# is given, only tokens inside it are rewritten — the variable's lexical extent,
-# so a same-name variable in a sibling block is untouched.  When $skip (a
-# coderef) is given, Symbol/ArrayIndex tokens it accepts are left alone — the
-# promotion pass uses it to keep shadow-scope uses on their original name.
 # Could this token's text possibly BE interpolating text?  A cheap superset of
 # TokenUtils::interp_source's class list (four isa calls, no tree walk), so
 # a caller can drop the ~95% of tokens that are whitespace/operators/words
@@ -5044,20 +5030,38 @@ sub _names_after_declarator {
   return map { $_->content } @{ $nx->find('PPI::Token::Symbol') || [] };
 }
 
+# Sigil-aware rename of every use of ONE variable within @$stmts.  $canon is the
+# canonical symbol ('$x' | '@a' | '%h'); a Symbol token is rewritten iff its
+# ->symbol resolves to $canon, so @a, $a[i] and @a{…} all follow the ONE array
+# (and $a / %a — different variables that share the bare name — are left alone,
+# because ->symbol distinguishes them by sigil).  Each token KEEPS its own
+# leading sigil; only the NAME becomes $newbare.  For an array the $#a length
+# token (a PPI::Token::ArrayIndex, not a Symbol) is rewritten too.  This is the
+# ONE rewrite primitive shared by the scalar/container promotion passes — the
+# thing that must be sigil-correct, so it lives in a single place.
+# When $within (a block node)
+# is given, only tokens inside it are rewritten — the variable's lexical extent,
+# so a same-name variable in a sibling block is untouched.  When $skip (a
+# coderef) is given, Symbol/ArrayIndex tokens it accepts are left alone — the
+# promotion pass uses it to keep shadow-scope uses on their original name.
 # $uses: the _use_index that holds @$stmts (a pass that renames many names
 # builds it once), or undef = this call's own.  keep_text => 1: interpolated
 # text keeps the name (an identity cell read in its own package).
+# Every token the rewrite reaches is noted in %met, renamed or given to $skip;
+# _assert_uses_met then asks the binder for a use it did not reach.
 sub _rewrite_var_uses {
   my ($self, $stmts, $canon, $newbare, $within, $skip, $uses, %opt) = @_;
   $uses //= _use_index($stmts);
   my $spans = _use_spans($uses, $stmts);
   my $sigil = substr($canon, 0, 1);
   (my $bare = $canon) =~ s/^[\$\@\%]//;
+  my %met;
+  my $veto = sub { $met{ refaddr $_[0] } = 1; return $skip && $skip->($_[0]) };
   for my $s (_uses_in($uses->{sym}{$canon}, $spans)) {
     next unless $s->symbol eq $canon;                 # (renamed since)
     next if $within && !_elem_within($s, $within);
-    next if $skip && $skip->($s);
-    (my $c = $s->content) =~ s/^([\$\@\%])\Q$bare\E\b/$1$newbare/;
+    next if $veto->($s);
+    (my $c = $s->content) =~ s/^([\$\@\%])\Q$bare\E\b/$1$newbare/ or delete $met{ refaddr $s };
     $s->set_content($c);
   }
   for my $t (_uses_in(_text_uses($uses, $bare), $spans)) {
@@ -5069,7 +5073,7 @@ sub _rewrite_var_uses {
       # $skip dies on a token the binder holds no use of).
       my $text = $self->_proto_defaults_renamed($t, $canon, $sigil . $newbare);
       next unless defined $text;
-      next if $skip && $skip->($t);
+      next if $veto->($t);
       $t->set_content($text);
       next;
     }
@@ -5085,7 +5089,7 @@ sub _rewrite_var_uses {
     # about tokens that use the name: the symbol loop above filters
     # on `eq $canon` before calling it, and this loop needs the same
     # discipline — a per-token $skip call is a tree walk per token (#184).
-    _fix_interp_token($t, $canon, $newbare, $skip);
+    _fix_interp_token($t, $canon, $newbare, $veto);
   }
   # The same use spelled `${x}` / `@{x}` / `%{x}` / `$#{x}` in CODE: a Word
   # inside a Cast's Block, invisible to the Symbol loop -- the ONE helper the
@@ -5094,16 +5098,41 @@ sub _rewrite_var_uses {
   for my $w (_uses_in($uses->{brace}{$canon}, $spans)) {
     next unless $w->content eq $bare;                 # (renamed since)
     next if $within && !_elem_within($w, $within);
-    next if $skip && $skip->($w);
+    next if $veto->($w);
     $w->set_content($newbare);
   }
-  return if $sigil ne '@';
-  for my $ai (_uses_in($uses->{arylen}{$bare}, $spans)) {
+  for my $ai ($sigil eq '@' ? _uses_in($uses->{arylen}{$bare}, $spans) : ()) {
     my $c = $ai->content;
     next unless $c =~ s/^(\$\#)\Q$bare\E\b/$1$newbare/;
     next if $within && !_elem_within($ai, $within);
-    next if $skip && $skip->($ai);
+    next if $veto->($ai);
     $ai->set_content($c);
+  }
+  $self->_assert_uses_met($stmts, $canon, $newbare, $within, $skip, \%met, %opt)
+    if $newbare ne $bare;                             # (an identity cell keeps the name)
+  return;
+}
+
+# RULE 12 for the rewrite above, as _binding_uses_plan is for a rename of one
+# binding: a token the binder holds as a use of $canon, that the rewrite did not
+# reach and $skip does not keep, would go on reading another variable, silently.
+sub _assert_uses_met {
+  my ($self, $stmts, $canon, $newbare, $within, $skip, $met, %opt) = @_;
+  my @st = grep { ref $_ && $_->isa('PPI::Node') } @$stmts;
+  my $bd = @st ? Pl::Binder::held($self, $st[0]) : undef;
+  my $r  = $bd ? $bd->ord_range($st[0], $st[-1]) : undef;
+  return if !$r;                                      # (statements no table holds)
+  my %in;
+  for my $t ($bd->tokens_naming(@$r, $canon)) {
+    next if $met->{ refaddr $t };
+    next if $opt{keep_text} && _interp_token_candidate($t);
+    next if $within && !_elem_within($t, $within);
+    %in = map { (refaddr($_) => 1) } @st if !%in;
+    my $p = $t;
+    $p = $p->parent while $p && !$in{ refaddr $p };
+    next if !$p || $skip && $skip->($t);
+    die sprintf("PCL internal: the rename of `%s` to %s did not reach its use at line %s (%s): %s\n",
+      $canon, $newbare, $t->line_number // '?', ref $t, substr($t->content, 0, 60));
   }
   return;
 }

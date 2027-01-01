@@ -933,6 +933,20 @@ sub _refs_naming {
   return _ref_range($by->{$bare} // $self->_sorted_refs, $lo0, $z);
 }
 
+# The tokens in [$a, $z] that still spell a use of $canon, as their text reads
+# NOW (a declaration is none): what a rename that says it is done has missed.
+sub tokens_naming {
+  my ($self, $lo, $z, $canon) = @_;
+  (my $orig = $canon) =~ s/$RENAME_SUFFIX//;
+  my (%seen, @out);
+  for my $r ($self->_refs_naming($lo, $z, substr($orig, 1))) {
+    next if $r->{via} eq 'decl' || $r->{canon} ne $orig || $seen{ refaddr $r->{tok} }++;
+    push @out, $r->{tok}
+      if grep { $_->{canon} eq $canon && $_->{via} ne 'decl' } @{ $self->_cur_refs($r->{tok}) };
+  }
+  return @out;
+}
+
 sub _sorted_refs {
   my ($self) = @_;
   return $self->{sorted} //= [ sort { $a->{ord} <=> $b->{ord} } map { @$_ } values %{ $self->{refs} } ];
