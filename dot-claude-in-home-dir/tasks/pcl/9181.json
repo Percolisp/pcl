@@ -1,0 +1,10 @@
+{
+   "description" : "FILED s557 (2027-01-01, the reviewing session) at the review of s557k`s last commit (96c38111b).\n\ns557k (member 3, #7572) made `Pl::ExprToCL::_holds_match_op` remember its answer per form, so nested parentheses are not printed once per level.  s557d (place-lowering step 1) rewrites a finished form in place (`@$form = @$new` in `Parser2::_note_tail_expr`), which makes a remembered answer stale; s557k`s fix is a counter the rewriter bumps (`$Pl::ExprToCL::FORM_REWRITES`) and that drops the answers.  Found by reading; no wrong output was seen.\n\nTHE HOLE: the rule \"whoever rewrites a finished form in place bumps the counter\" is a comment.  A later step of the place design (or any lowering) that adds a second in-place rewrite and forgets it gets a stale yes / no to \"does this form hold a match\", which decides an emission: SILENT.\n\nWHAT TO DO (one of): (a) a guard row in Pl/t (model: Pl/t/bareword-one-answerer-01.t) that lists the in-place rewrites of a form under Pl/ (`@$X = @$Y`, `splice(@$form`, an assignment to `$form->[N]` outside a constructor) and fails when one is not followed by the bump or listed as harmless (today: ONE site, Parser2 16017; the `p-=` head -> `p-my-=` edit is listed as harmless in the comment); (b) make the memo safe without a promise: keep, beside the answer, a cheap fingerprint of the form (its length and the refaddrs of its children) and recompute when it differs; (c) forbid in-place rewrites (the place design`s `block_tail` could return a new form).  (b) needs no promise and costs one comparison per asked form: my preference, to be measured against #7572`s cell (300 levels: 1.6 s).\n\nLABEL: no wrong answer today (tooling / a guard).",
+   "found_by" : "review",
+   "frequency" : "rare",
+   "id" : "9181",
+   "mechanism" : "design",
+   "status" : "pending",
+   "subject" : "GUARD: a finished form rewritten IN PLACE must count itself in $Pl::ExprToCL::FORM_REWRITES -- nothing checks that the next such rewrite does (a stale `_holds_match_op` answer is a silent wrong)",
+   "triage" : "tooling"
+}
