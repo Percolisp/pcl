@@ -10,7 +10,7 @@
    "id" : "8982",
    "mechanism" : "raw-slot-verdict",
    "mechanism_reason" : "the tree walk does not mark the masks of select; arg_writing_builtin knows them",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare): 4-argument select does not write its masks back into a raw slot -- `my $n = chr(1 << fileno $R) . \"\"; select($n, undef, undef, 0)` leaves $n as it was",
    "triage" : "in",
    "triage_reason" : "valid perl; a silent wrong value"

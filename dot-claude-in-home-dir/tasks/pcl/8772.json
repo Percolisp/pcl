@@ -10,7 +10,7 @@
    "id" : "8772",
    "mechanism" : "raw-slot-verdict",
    "mechanism_reason" : "the declaration is emitted boxed and the write in the body raw; the two disagree about the slot",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD (rare): a `my` in a while / until CONDITION that starts from a COMPUTED value and is changed in the body dies on the next pass -- `while (my $j = 2 - $n) { $j++; $n++ }`: \"Modification of a read-only value attempted\"",
    "triage" : "in",
    "triage_reason" : "valid perl; dies where perl does not"

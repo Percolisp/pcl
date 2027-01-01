@@ -10,7 +10,7 @@
    "id" : "8872",
    "mechanism" : "raw-slot-verdict",
    "mechanism_reason" : "the parameter stays raw, and a function handed the undef of a raw slot has no box to vivify into",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare): a READ through an undefined parameter leaves it undef where perl vivifies it -- `sub f { my ($o) = @_; my $v = $o->{k}; ref $o }` called with undef (perl: HASH); the residue of #8690",
    "triage" : "in",
    "triage_reason" : "valid perl, a different answer in silence"

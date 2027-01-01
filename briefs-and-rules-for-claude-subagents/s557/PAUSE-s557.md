@@ -627,3 +627,27 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
   glob assignment: after s557p, same files), #8790 (0.3 s CPU per warm transpile decoding one proto-cache record:
   after s557p), #3414 (`local` in a void position no lowering reaches); the speed tasks need the quiet box.
 - IN FLIGHT (ten): s556z s557e s557p s557r s557s s557u s557v s557w s557x s557y.
+
+## 23:33 -- s557e MERGED = MAIN-READY-214 `70e53d035` (v2-26240): raw slots, #8871 closed; the tool reads 7 ordinary silent wrongs (two NEW ones filed by s557x)
+
+- CI of the -213 push: GREEN (read 22:25).
+- s557e READY `ef4a7a326` on `a05d0bf1a`: THE SWEEP OF s557n + s557q + s557m + s557e: TOTAL 18,859, 0 new, GATE
+  clean, the only change `ref.t` 208 -> 206 and `postfixderef.t` 103 -> 101 (agreed; fail-baseline lines keyed
+  #1823; pass-baseline TOTAL 18,855 -> 18,852).  Rebase: no code conflict, artifacts byte-identical.  A new
+  990-cell table over s557n / s557q shapes: 0 right-on-main-wrong-here, 27 newly right, 186 wrong on both (mostly
+  #9040).  casts2 99 wrong of 216 on main, 4 here.  The 12 guard files 584 rows PASS; ir-conform 337 / 0.
+- **THE MERGE GATE (`review/merge-gate-214.log`, END rc=0 23:32:13, at load 20-25): gate 393 files / 14,301 rows
+  PASS (1,239 s); ROSETTA 627 (NEW 3, the load) then 630 NEW 0; EVERYDAY 116 of 122 twice.**
+- CLOSED: #8871 #8872 #8772 #5120 #8982.  The cost-flag line replaced s556n's in REFERENCE (timings from its
+  earlier tip; exact ones owed to the quiet window).  Main's generation line reads v2-26240.
+- The tool: 7 ordinary silent wrongs = #8792 #8830 (s557p), #8652 #8656 (fixed, keyed cells: s557p's step 0),
+  #9200 (s557x), **#9290 #9291 (filed by s557x as neighbours of #9200: a literal that spans lines reports the
+  statement's line; in plain code the line register is not restored after a multi-line block in the same
+  statement -- ARE THEY ITS MEMBERS?  read at its report)**; #6710 waits for the owner.
+- The round: `cpanxb` ended 23:03 (O: 60 of 84; files 170 of 246); alone re-runs, the 300 s re-runs and the CPU
+  comparison are left.
+- s557u: members 1-3, #9123 and three of #9083's four rewrites built on `70e53d035`; bars queued.  s557v: final
+  leg on `31080b048`.  s557y: final bars on `b99796877`.  s557s: sweep + instruments after a new tip `45d3009c0`.
+  **s557s and s557v and s557y swept on trees WITHOUT s557e: they are STACKED and one sweep runs on the stack's tip.**
+- The box at 22:58: load 25, 5.6 GB available, six legs + four waiting: FULL; no launch until it eases.
+- IN FLIGHT (nine): s556z s557p s557r s557s s557u s557v s557w s557x s557y.

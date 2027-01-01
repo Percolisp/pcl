@@ -10,7 +10,7 @@
    "id" : "8871",
    "mechanism" : "raw-slot-verdict",
    "mechanism_reason" : "the scalar stays raw and the cast of it has no box to store the new container in",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (ordinary): `sub f { my ($l) = @_; push @$l, 1; return $l }` called with undef loses the push -- a cast of a raw undef slot has no place to vivify into (the cast sibling of #8690)",
    "triage" : "in",
    "triage_reason" : "valid perl, data is lost in silence"

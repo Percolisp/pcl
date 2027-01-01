@@ -7,7 +7,7 @@
    "id" : "5120",
    "mechanism" : "raw-slot-verdict",
    "mechanism_reason" : "second handle argument of pipe is a raw slot",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD: `my $r; my $w; pipe $r, $w` (and socketpair) dies \"Can't use an undefined value as filehandle reference\" -- the SECOND handle variable, declared in its own statement, is a raw slot (VarAnnotator marks only the first argument)",
    "triage" : "in",
    "triage_reason" : "`pipe $r, $w` on two undef lexicals dies (LOUD)"
