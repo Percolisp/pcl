@@ -73,13 +73,18 @@ sub g26 { my %m = (q => 'lex'); return ${m{q}} } $_ = "q"; print "r26 ", g26(), 
   sub g30 { ${fa[0]} = 'w'; "$fa[0]" } print "r30 ", g30(), " $fa[0]\n"; }
 { my @fb = (3, 4); package Q2; sub g31 { ${fb[1]} } package main; print "r31 ", Q2::g31(), "\n"; }
 { our %gl = (k => 'G'); sub r32 { local ${gl{k}} = 'L'; s32() } sub s32 { ${gl{k}} } print "r32 ", r32(), s32(), "\n"; }
+# r33-r35 (#6662): a `state` variable and a name re-declared in an anonymous sub or a map block
+{ use feature 'state'; no strict 'refs'; sub g33 { state @sa = (1, 2); state $sx = 5; state %sh = (k => 1); ${sh{k}}++; ${sx}++; push @{sa}, 3;
+  package Foo33; ${sx}++; return "${sx} " . ${sx} . $#{sa} . ${sa[1]} . ${sh{k}} . ${sa}[2] } package main; g33(); print "r33 ", g33(), "\n"; }
+{ my $y = 1; my @b = (1); my $c = sub { my $y = 2; my @b = (1, 2, 3); return ${y} . $#{b} . ${b[1]} . ${b}[2] . "${y}${b[0]}" }; print "r34 ", $c->(), $y, "@b\n"; }
+{ my @b = (1); print "r35 ", join(',', map { my @b = ($_, 7); ${b[1]} . ${b}[0] . $#{b} } 1, 2), " ${b[0]}[1] @{b[0,0]}{k}\n"; }
 PERL
 
 # r23-r26 (#4102, s532e): a quote-like operator's NAME as the name of the
 # element -- PCL's PPI lexes the word after `${` / `@{` as a Word when a
 # subscript follows (docs/ppi-upstream-bugs.md §61), and the collapse above
 # takes it; `m{q}` outside a deref block is still a match (r26).
-my @labels = map { "r$_" } 1 .. 32;
+my @labels = map { "r$_" } 1 .. 35;
 plan tests => scalar(@labels);
 
 my ($fh, $pl) = tempfile(SUFFIX => '.pl', UNLINK => 1);

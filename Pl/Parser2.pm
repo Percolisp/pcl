@@ -6205,14 +6205,6 @@ sub _eval_reach_promoted {
 # (`my $x = $x`) still see the OUTER variable, so only the declared symbol
 # itself and symbols AFTER the declaration statement are renamed.
 
-# A CODE-level brace-deref of the bare name — `${x}` / `@{x}` / `%{x}` /
-# `$#{x}` spelled as Cast (or the `$#` Magic) + Block whose sole content is
-# the bare word — references the variable through a Word token the symbol
-# rewrite never sees, so a rename would split the variable.  The blockers
-# refuse on THIS shape only (E4.1 M2, s353); the old whole-content text scan
-# also tripped on "${x}" inside string literals, which _interp_renamed
-# rewrites (both live Moo events were that spelling, probed to their source
-# lines in Method::Generate::{Constructor,Accessor}).
 # `${name}` / `@{name}` / `%{name}` / `$#{name}` written at CODE level is NOT a
 # deref of an expression — it is a fancy spelling of `$name` / `@name` /
 # `%name` / `$#name`.  PPI spells it Cast + Block-containing-one-Word, so there
@@ -6273,12 +6265,6 @@ sub brace_name_of {
   return [ $t[0], $kind . $t[0]->content, $sig ];
 }
 
-sub _has_code_brace_deref {
-  my ($root, $bare) = @_;
-  return scalar grep { $_->[1] =~ /^[\$\@\%]\Q$bare\E$/ }
-                @{ _brace_name_refs($root) };
-}
-
 # How many `my`/`state` DECLARATION events of $name (sigil'd) sit anywhere
 # under $root — nested ones included: two is a re-shadow.  Counts the
 # declaring WORDS, so `my ($x, $x)` is one event, as the two blockers always
@@ -6295,7 +6281,6 @@ sub _shadow_rename_blocker {
   my ($self, $root, $sym, $eval_ok, $shadow_ok, $eval_root) = @_;
   my $old = $sym->content;
   return "non-scalar" unless $old =~ /^\$\w+$/;
-  (my $bare = $old) =~ s/^\$//;
   # More than one my/state declaring this name in $root → nested re-shadow;
   # a single positional rename would merge the scopes — unless the caller
   # renames SHADOW-AWARE ($shadow_ok, #254 B-ii): _rename_binding renames
@@ -6305,12 +6290,9 @@ sub _shadow_rename_blocker {
   return "multiple declarations" if $decls != 1 && !$shadow_ok;
   return "no declaration" if $decls == 0;
   # Interpolated uses ("$x" / /$x/ / "${x}" / heredoc / <$x>) are handled:
-  # the rename (_rename_binding) rewrites them via _interp_renamed (M-A;
-  # braced spellings since M2, s353).  Only a CODE-level brace-deref
-  # (`${x}` as Cast+Block — the name lives in a Word token the symbol
-  # rewrite never sees) keeps the refusal; the old whole-content text scan
-  # also tripped on "${x}" inside string literals (both live Moo events).
-  return "brace-deref" if _has_code_brace_deref($root, $bare);
+  # the rename (_rename_binding) rewrites them via _interp_renamed, and a
+  # brace NAME in code (`${x}`, `${h{k}}`) at its Word, which the binder holds
+  # as a use (the refusal "brace-deref" was older than that: #6662, s557u).
   # String eval captures lexicals BY NAME (session-250 alist) — the eval'd
   # code would look for the original name.  eval-BLOCKS are fine.  $eval_ok
   # waives this (M-F): the seam my-shadow rename produces a LET-BOUND
@@ -6355,16 +6337,13 @@ sub _symbol_confined_to {
 }
 
 # Container (`state @x` / `state %h`) variant of _shadow_rename_blocker: same
-# multiple-declaration and brace-deref refusals (keyed on the full sigil'd
-# name), plus the classic string-eval refusal.  Interpolated `@x` text is
-# handled by the rename (_interp_renamed, M-A), like scalars.
+# multiple-declaration refusal (keyed on the full sigil'd name), plus the
+# classic string-eval refusal.  Interpolated `@x` text is handled by the rename (_interp_renamed, M-A), like scalars.
 sub _state_container_blocker {
   my ($self, $root, $sym, $eval_ok) = @_;
   my $old = $sym->content;
-  (my $bare = $old) =~ s/^[\@\%]//;
   my $decls = _count_decls_of($root, $old);
   return "multiple declarations" if $decls != 1;
-  return "brace-deref" if _has_code_brace_deref($root, $bare);
   # $eval_ok (s299, __shadow__ renames only): the eval capture alist strips
   # the __shadow__N suffix back to the original name sigil-agnostically, so
   # string eval still reaches a container shadow.  state renames produce
@@ -9814,31 +9793,6 @@ sub _state_route {
   return { route => 'expr' };
 }
 
-# Reasons the source rewrite of one state decl is unsafe; undef when safe.
-# Unlike _shadow_rename_blocker: no string-eval refusal (the cell is a
-# package global the eval could never have reached under v1 either), and
-# sibling STATE re-decls of the name are tolerated — the caller processes
-# decls in REVERSE document order, so an earlier decl's walk finds the later
-# scope already renamed (perl's masking semantics fall out positionally).
-sub _state_rw_blocker {
-  my ($self, $root, $sym) = @_;
-  my $old = $sym->content;
-  (my $bare = $old) =~ s/^[\$\@\%]//;
-  # NO `my`/`our`/`local` re-declaration refusal any more (s415, task #401).
-  # It existed because a positional rename of every `$y` in $root would merge
-  # two different variables, but the rename has been SHADOW-AWARE since
-  # #254 B-ii and region-limited since #296-B2, and since 1c port 4 it renames
-  # exactly the declaration's binding (_rename_binding): a nested
-  # re-declaration's scope and a LATER declaration of the same name are other
-  # bindings.  So the three orderings all come
-  # out as perl reads them (probed s415: an unrelated `my $y` later in the
-  # file, a `my $y` before the state decl, and an inner `my $y` inside a block
-  # under it).  Keeping the refusal cost t/opbasic/concat.t its whole run
-  # (248 rows) the moment `CORE::state` began normalising.
-  return "brace-deref" if $root->content =~ /[\$\@\%]\{\s*\Q$bare\E\s*\}/;
-  return undef;
-}
-
 # (s543h, #4821: `_state_eval_blocker` -- a state CONTAINER a later string
 # eval may name refused the file -- is gone: the eval words that see a
 # rewritten declaration carry its cell, scalar or container alike, per word
@@ -9962,12 +9916,11 @@ sub _state_list_syms {
 sub _state_rename_site {
   my ($self, $site, $doc) = @_;
   my ($w, $syms, $route) = @$site;
-  my $root = _enclosing_block($w) // $doc;
   my @cells;
+  # No refusal: the rename takes exactly the declaration's binding, a nested or
+  # a later declaration of the name is another one (#401, 1c port 4), and a
+  # brace NAME in code is a use like any other (#6662).
   for my $sym (@$syms) {
-    if (my $why = $self->_state_rw_blocker($root, $sym)) {
-      die "Parser2 TODO: state " . $sym->content . " rewrite ($why)\n";
-    }
     my ($sig, $bare) = $sym->content =~ /^([\$\@\%])(\w+)$/;
     my $n    = $self->_state_disambig . $self->{_state_rename_counter}++;
     my $cell = "$sig${bare}__state__${n}";
@@ -10023,8 +9976,7 @@ sub _state_rewrite_site {
 # `package` statement) is spelled qualified with the declaring package:
 # `state $st = 1; package Foo; print $st` read `Foo::$st__state__0`, an empty
 # variable.  Exactly the binding's uses (the binder built for this pass);
-# Symbols and interpolated text -- a `${x}` brace never reaches here
-# (_state_rw_blocker refuses it).
+# Symbols, interpolated text and the Word of a brace NAME (`${x}`, `${h{k}}`).
 sub _state_qualify_foreign_uses {
   my ($self, $sym, $cell) = @_;
   my $bd = $self->{_binder}
@@ -10046,6 +9998,8 @@ sub _state_qualify_foreign_uses {
     if ($t->isa('PPI::Token::Symbol') || $t->isa('PPI::Token::ArrayIndex')) {
       (my $c = $t->content) =~ s/^(\$#|[\$\@\%])\Q$cbare\E\b/$1$q/ or next;
       $t->set_content($c);
+    } elsif ($t->isa('PPI::Token::Word')) {
+      $t->set_content($q) if $t->content eq $cbare;
     } else {
       _fix_interp_token($t, $cell, $q);
     }
@@ -10074,7 +10028,7 @@ sub _state_qualify_foreign_uses {
 # the subset:
 #   - list state (`state ($x, $y)` — the initialized forms are invalid perl);
 #   - the blocker set: a second my/state declaration of the name in the sub,
-#     `${x}` brace-deref, string eval in the sub (the eval capture alist
+#     string eval in the sub (the eval capture alist
 #     finds lexicals BY SOURCE NAME — a renamed cell would be invisible to
 #     eval'd code).
 # Everything OUTSIDE the named-sub statement subset (anon subs, map/grep/sort

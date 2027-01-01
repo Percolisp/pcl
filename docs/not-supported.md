@@ -7278,25 +7278,9 @@ Example: ``BEGIN { open my $f, '>', 'CUF.pm'; print $f 'package CUF; sub import 
 <a id="ns-seam-shadow-brace"></a>
 ## A `${x}` / `$#{a}` CODE brace of a name re-declared in an anonymous sub or a map block drops the statement (s552b, listed)
 
-`my @a = (1); my $c = sub { my @a = (1, 2); return $#{a} };` (and the scalar
-`my $x = 1; my $c = sub { my $x = 2; ${x} }`) is a DROPPED STATEMENT: `PCL:
-statement dropped at F line N: ... cannot be renamed (brace-deref)` at
-transpile time, and reaching it dies `PCL: statement not supported at F line
-N: ...` (perl-shaped, trappable outside the statement; the rest of the file
-runs).  Before s552b it was a transpile-time die of the whole file (a module
-that held it failed to load with an SBCL backtrace).  The re-declaration
-itself compiles since s552b for every sigil (#6643); only the CODE brace
-spelling of the name inside the block (not `"${x}"` in a string, which is
-renamed) keeps the refusal.  The unit is the statement the compiler was
-lowering: inside `my $r = eval { ... }` that is the whole statement, so that
-`eval` does not trap it.  Rare: the brace spelling of a plain name is uncommon.
-Measured s552b: the one rename (`_rename_binding`) reaches the brace (the
-binder records it, `via brace`), so with the `brace-deref` refusal taken out
-of the two blockers the shapes probed (`${x}`, `$#{a}`, `${a}[1]`, `@{a}[0,2]`,
-`%{h}`, `${h}{b}`) all answer as perl; taking it out is a change to the state,
-exception and re-read renames too, not made here (#6662).
-
-Example: ``print "s\n"; my @a = (1); my $c = eval { my $k = sub { my @a = (1, 2); return $#{a} }; $k }; print $c ? $c->() : "none $@", "\n";`` -- first differing line: perl `1`, PCL nothing more (exit 255).
+**NOT a limitation any more (s557u, #6662).**  The brace spelling of a name is
+a use like any other for the binder and the rename, `${h{k}}` and `@{a[0,1]}`
+included (#9270), so the refusal is gone, for a `state` variable too.
 
 <a id="ns-qualified-beside-lexical"></a>
 ## `${main::x}` beside a same-named lexical, and `$main::x` after `our $x; my $x` in one scope, read the lexical (s552b, listed)

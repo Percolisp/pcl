@@ -635,6 +635,15 @@ sub _deref_event {
   return $ev;
 }
 
+# Do the braces of the `expr' event hold a NAME and its subscript (`"${h{k}}"',
+# `"@{a[0,1]}"')?  Such a reference is complete: `"${h{k}}[1]"' is the element
+# and the text `[1]' (S_scan_ident; probed, an arrow is text too, #9270).
+sub _is_element {
+  my ($text, $ev) = @_;
+  my ($s, $e) = @{ $ev->{expr_span} };
+  return substr($text, $s, $e - $s) =~ /\A\s*(?!sub\b)[^\W\d][\w:]*\s*[\[\{]/ ? 1 : 0;
+}
+
 # ── $-sigil forms ──────────────────────────────────────────────────────────
 sub _scan_dollar {
   my ($text, $pos, $opt) = @_;
@@ -706,7 +715,7 @@ sub _scan_braced_dollar {
   my $ev = _ev(sigil => '$', form => 'expr', name => undef, canon => undef,
                expr_span => [$guts_start, $after - 1],
                span => [$pos, $after]);
-  return $ev if $no_chain;
+  return $ev if $no_chain || _is_element($text, $ev);
   _scan_chain($text, $ev, $opt);          # "${$r}[1]" is $r->[1] (probed)
   _scan_postderef($text, $ev, $opt);
   return $ev;
@@ -784,7 +793,7 @@ sub _scan_snail {
     my $ev = _ev(sigil => '@', form => 'expr', name => undef, canon => undef,
                  expr_span => [$guts_start, $after - 1],
                  span => [$pos, $after]);
-    _scan_chain($text, $ev, $opt, 1);       # "@{$r}[1]" slices @$r (probed)
+    _scan_chain($text, $ev, $opt, 1) if !_is_element($text, $ev);       # "@{$r}[1]" slices @$r (probed)
     return $ev;
   }
 
