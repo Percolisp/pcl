@@ -2171,7 +2171,8 @@ sub _gen_binary_op_form_1 {
         $self->expr_o->set_node_context($kids->[1], $list ? LIST_CTX : SCALAR_CTX);
         my $tern = $self->gen_node_form($tern_id);
         my $rhs  = $self->gen_node_form($kids->[1]);
-        return ['p-setf', $tern, $rhs];
+        my $store = ['p-setf', $tern, $rhs];
+        return $list ? $self->_aggregate_assign_value($store, $node_id) : $store;
       }
     }
     # A CAPTURE VARIABLE is READ-ONLY in perl, and a write to one is a
@@ -2222,7 +2223,10 @@ sub _gen_binary_op_form_1 {
       my $esf = $self->_elem_setf_ok($left);
       return Pl::Passes::fact("elem-setf", $esf, ["setf", $left, $right])
         if $esf && Pl::Passes::enabled("elem-setf");
-      return Pl::Passes::fact("elem-setf", $esf, ["p-setf", $left, $right]);
+      my $store = ["p-setf", $left, $right];
+      # a SLICE store is a list assignment: its value is read by context (#1206)
+      $store = $self->_aggregate_assign_value($store, $node_id) if $left->[0] =~ /slice\z/;
+      return Pl::Passes::fact("elem-setf", $esf, $store);
     # The sigil tests read the EMITTED text, so they must see through the
     # pipe-quoting a non-ASCII name carries (#418): `|@Ｘ|` and
     # `|ＦＯＯ|::|@Ｘ|` are array targets exactly as `@x` and `Foo::@x` are.
@@ -4231,7 +4235,7 @@ sub _gen_funcall_tail {
 
 
 # The VALUE of an aggregate assignment whose result depends on its context
-# (`p-list-=` and `p-hash-=` read *wantarray*: list context yields the
+# (`p-list-=`, `p-hash-=` and a slice's `p-setf` read *wantarray*: list context yields the
 # assigned elements, scalar context the right-hand element COUNT), bound to
 # the `=` node's static context.  ONE emission for every spelling of such an
 # assignment -- the literal-list hash form, the list form and, since s510c

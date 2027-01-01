@@ -13536,6 +13536,9 @@ per element."
            (kind (and (consp form)
                       (case (car form)
                         ((p-list-= p-hash-=) :cells)
+                        (p-setf (and (consp (cadr form))
+                                     (member (car (cadr form)) '(p-aslice p-hslice))
+                                     :cells))
                         ((p-array-= p-array-deref-=) :array)
                         (p-hash-deref-= :hash)))))
       (when kind
@@ -14172,6 +14175,33 @@ per element."
            (loop for i from (second f) to (third f) do (push i out)))
           (t (return-from %p-const-subscript-values nil))))))
 
+  (defun %p-slice-rhs-form (value)
+    "VALUE, the right side of a slice assignment, in LIST context -- as in
+     p-array-= and p-list-=: the assignment itself may stand in a scalar
+     context (its value is then a count, %p-slice-assign-value-form) that the
+     right side must not see.  A variable, a literal and a form that binds its
+     own context need no binding."
+    (flet ((plain (f) (or (atom f) (eq (car f) 'quote))))
+      (if (or (plain value)
+              (%p-ctx-wrap-p value)
+              (and (eq (car value) 'vector) (every #'plain (cdr value))))
+          value
+          `(p-list-ctx ,value))))
+
+  (defun %p-slice-assign-value-form (reader container subs src-vec)
+    "The VALUE of a slice assignment, asked where its stores are done (task
+     #1206), in the shape p-hash-= and p-list-= have: in LIST context the
+     assigned LVALUES -- the slice itself, read once more by READER, the
+     reader an aliasing consumer uses (%p-aslice-viv / %p-hslice-viv), SUBS
+     being subscripts already evaluated, several of them as one VECTOR (an
+     empty one is no subscript; the empty Lisp list would be one, undef) -- and in scalar context the number of
+     elements of the RIGHT side, SRC-VEC.  A void statement takes the count
+     arm, which allocates nothing."
+    `(let ((ctx *wantarray*))
+       (cond ((eq ctx t) (,reader ,container ,@subs))
+             ((or (null ctx) (eq ctx :void)) (length ,src-vec))
+             (t (%p-unknown-context ctx)))))
+
   (defun %p-slice-src-bindings (src src-vec value cont form &optional container)
     "The LET* bindings both slice-assignment arms open with: VALUE evaluated
      once into SRC, coerced to a vector, and SNAPSHOTTED before any store.
@@ -14197,11 +14227,9 @@ per element."
      fresh by construction, is not tested at all.  The test is a RUN-TIME
      identity (`@$r[0,1] = @$q' with $q == $r is only known there); the
      container form is evaluated for it only on that path.  The copy keeps
-     the array's shape (adjustable, filled), because SRC-VEC is also the
-     assignment's VALUE and a Perl array there reads as its count in scalar
-     context (a simple vector does not: task #1206)."
+     the array's shape (adjustable, filled)."
     (let ((sv (gensym "SV")))
-      `((,src ,value)
+      `((,src ,(%p-slice-rhs-form value))
         ,@(if (eq cont form) nil `((,cont ,form)))
         (,src-vec ,(if (and container
                             (not (and (consp value) (eq (car value) 'vector))))
@@ -14223,6 +14251,10 @@ per element."
           collect `(setf (,accessor ,container ,k)
                          (if (< ,i (length ,src-vec)) (aref ,src-vec ,i)
                              *p-undef*)))))
+
+(defun %p-unknown-context (ctx)
+  "*wantarray* holds none of its three values (rule 12)."
+  (error "PCL internal: unknown calling context ~S" ctx))
 
 ;; p-setf dispatches to the appropriate assignment form based on place type.
 ;; For element access (p-aref, p-gethash, etc.), uses CL's setf mechanism.
@@ -14391,7 +14423,8 @@ per element."
                  ,@(if consts
                        ;; CONSTANT indices: the N stores, no run-time index
                        ;; walk (task #1203; see %p-const-subscript-values).
-                       (%p-unrolled-slice-stores 'p-aref arr consts src-vec)
+                       `(,@(%p-unrolled-slice-stores 'p-aref arr consts src-vec)
+                         ,(%p-slice-assign-value-form '%p-aslice-viv arr consts src-vec))
                        `(;; Flatten indices (handle range operator returning
                          ;; vector or list)
                          (let ((,indices (let ((idx-list nil))
@@ -14409,9 +14442,9 @@ per element."
                                  do (setf (p-aref ,arr idx)
                                           (if (< i (length ,src-vec))
                                               (aref ,src-vec i)
-                                              *p-undef*))))))
-                 ;; Return the values that were assigned
-                 ,src-vec)))
+                                              *p-undef*)))
+                           ,(%p-slice-assign-value-form
+                             '%p-aslice-viv arr (list `(coerce ,indices 'vector)) src-vec)))))))
          (if (eq arr arr-form)
              `(progn
                 (unless (%p-cell-bound-p ,arr)
@@ -14435,7 +14468,8 @@ per element."
               `(let* ,(%p-slice-src-bindings src src-vec value hash hash-form)
                  ,@(if consts
                        ;; CONSTANT keys — `@h{qw(a b)} = …`, the idiom (#1203)
-                       (%p-unrolled-slice-stores 'p-gethash hash consts src-vec)
+                       `(,@(%p-unrolled-slice-stores 'p-gethash hash consts src-vec)
+                         ,(%p-slice-assign-value-form '%p-hslice-viv hash consts src-vec))
                        `((let ((,keys (let ((key-list nil))
                                         (dolist (k (%p-tie-views (list ,@keys-exprs)) ; #7091
                                                  (nreverse key-list))
@@ -14450,8 +14484,9 @@ per element."
                                  do (setf (p-gethash ,hash k)
                                           (if (< i (length ,src-vec))
                                               (aref ,src-vec i)
-                                              *p-undef*))))))
-                 ,src-vec)))
+                                              *p-undef*)))
+                           ,(%p-slice-assign-value-form
+                             '%p-hslice-viv hash (list `(coerce ,keys 'vector)) src-vec)))))))
          (if (eq hash hash-form)
              `(progn
                 (unless (%p-cell-bound-p ,hash)
@@ -34383,7 +34418,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-26700"
+(defparameter *pcl-cache-generation* "v2-26750"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")

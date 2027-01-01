@@ -11,6 +11,9 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s557aa (2027-01-01, Opus 5.6 agent) -- the value of a slice assignment (#1206); generation v2-26750
+- **what does `(@a[LIST] = V)` / `(@h{LIST} = V)` give, in hand or as a sub's last statement** (keywords: slice assignment, scalar context, ARRAY(0x1), count, `p-setf`): a list assignment's value -- the RIGHT side's count in scalar context, the slice's lvalues in list context; both slice arms of `p-setf` end in `%p-slice-assign-value-form` -> ir-spec "The value of a SLICE assignment".
+
 ## s558 (2027-01-02, Fable, the reviewing session) -- rulings
 
 - **#2638 RULED: a LISTED tie-log difference, not a bug** -- `f($tied{nv}{q})` with the intermediate missing is vivified, stored and written as in perl (values identical, probed on MAIN-READY-217); perl logs FETCH STORE FETCH, PCL FETCH STORE (it goes on with the hash it stored; the `++$h{a}` class).  The row is in `docs/tie-aggregates.md` section 4; `docs/not-supported.md` points at that table.  Closed.

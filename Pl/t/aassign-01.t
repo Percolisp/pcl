@@ -25,7 +25,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 56;
+plan tests => 58;
 
 sub run_cl {
     my ($code) = @_;
@@ -732,3 +732,34 @@ test_cl('a FETCHed array / hash reference stays a reference through `my ($x) = (
     '{ package Baz; sub FETCH { $_[0]{v} } sub STORE { $_[0]{v} = $_[1] } sub TIESCALAR { bless {}, "Baz" } }
      tie my $q, "Baz"; $q = [1, 2, 3]; my ($g) = ($q); my $r = \$g; print ref $$r, " $g->[2] "; $q = { a => 5 }; ($g) = ($q); print ref $g, " $g->{a}\n";',
     "ARRAY 3 HASH 5\n");
+
+# #1206 (s557aa): a SLICE assignment is a list assignment, so its VALUE is the
+# right side's element COUNT in scalar context (in hand, as a sub's last
+# statement, `return`, an arm, `do`, `eval`, a `$` prototype slot -- WWW::PGXN's
+# _merge_meta), where the source list itself came back: ARRAY(0x1), or a list
+# SPREAD over the arguments.  Row 6 is the plain statement (right before too).
+# Every expected line is perl 5.40.3's.  Both rows FAIL on ad8bb3013.
+test_cl('#1206 a slice assignment in scalar context is the count of its right side',
+    'sub d { join ",", map { defined $_ ? $_ : "u" } @_ } sub one($;$) { scalar(@_) . ":" . d(@_) } sub none { return }
+     my (%h, $n); my @a = (0) x 4; my $r = {}; my @k = qw(a b c); my @s = (7, 8, 9);
+     $n = (@a[1 .. 3] = (7, 8, 9)); print "1 $n "; $n = (@h{qw(a b)} = @s); print "$n "; $n = (@$r{@k} = (1, 2)); print "$n\n";
+     sub m1 { my $m = { a => 1, b => 2, c => 3 }; @{ $_[0] }{ keys %$m } = values %$m } print "2 ", one(m1({}), "t"), " ", one((@a[0, 1] = @s), "t"), "\n";
+     sub m2 { if ($_[0]) { @h{qw(a b)} = @s } } sub m3 { return @h{@k} = (1) } sub m4 { $_[0] ? @a[0, 1] = @s : 0 }
+     print "3 ", d(scalar(m2(1)), scalar(m3()), scalar(m4(1)), scalar(do { @h{@k} = @s[0, 1] }), scalar(eval { @h{@k} = (1 .. 5) })), "\n";
+     print "4 ", ((@h{@k} = none()) ? "T" : "F"), ((@h{@k} = (0)) ? "T" : "F"), " ", (@a[0, 1] = @s) + 1, " n" . (@a[0, 1] = (4) x 6), "\n";
+     my $t = 1; $n = (($t ? @a[0, 1] : @h{qw(a b)}) = @s); print "5 $n "; $n = (@a[0, 1] = "xy" =~ /(.)(.)/); print "$n @a[0, 1]\n";
+     @h{@k} = (1, 2, 3); @a[0, 1] = (5, 6); print "6 ", d(@h{@k}, @a), "\n";',
+    "1 3 3 2\n2 2:3,t 2:3,t\n3 3,1,3,2,5\n4 FT 4 n6\n5 3 2 x y\n6 1,2,3,5,6,8,9\n");
+# ... and in LIST context the assigned LVALUES: as many as the slice has,
+# written through by foreach, an argument, an outer assignment and
+# `chomp` (#7097); the subscripts run once.
+test_cl('#1206 a slice assignment in list context is the slice, as lvalues',
+    'sub d { scalar(@_) . "[" . join(",", map { defined $_ ? $_ : "u" } @_) . "]" } sub inc { $_++ for @_ }
+     my %h; our @a = (0) x 3; my @k = qw(a b c); my $c = 0; sub ix { $c++; (0, 1) }
+     my @r = (@h{qw(a b)} = (1, 2, 3)); print "1 ", d(@r); @r = (@h{@k} = (1)); print " ", d(@r); @r = (@a[0, 1] = ()); print " ", d(@r), "\n";
+     $_++ for (@a[0, 1] = (1, 2)); print "2 ", d(@a); $_ .= "z" for (@h{@k} = (1, 2, 3)); print " ", d(@h{@k}); inc(@h{qw(a b)} = (5, 6)); print " ", d(@h{@k}), "\n";
+     sub tl { @h{qw(a b)} = (7, 8, 9) } print "3 ", d(tl()), " ", d((@a[0, 1] = (7, 8, 9))[-1]), " ", d(map { $_ * 2 } (@a[0, 1] = (1, 2, 3))), "\n";
+     print "4 "; (@a[0, 1] = (1, 2)) = (3, 4); print d(@a), "\n";
+     @r = (@a[ix()] = (8, 9)); print "5 $c ", d(@r); my (@e, %f); @r = (@f{@e} = (1, 2)); print " ", d(@r, %f), "\n";
+     my $n = chomp(@f{qw(a b)} = ("p\n", "q\n")); print "6 $n ", d(@f{qw(a b)}), "\n";',
+    "1 2[1,2] 3[1,u,u] 2[u,u]\n2 3[2,3,0] 3[1z,2z,3z] 3[6,7,3z]\n3 2[7,8] 1[8] 2[2,4]\n4 3[3,4,0]\n5 1 2[8,9] 0[]\n6 2 2[p,q]\n");

@@ -2,6 +2,15 @@
 
 Append new entries at the top. One section per session.
 
+## Session s557aa (Opus 5.6 agent, 2027-01-02) -- the value of a slice assignment (#1206); generation v2-26750
+
+`my $n = (@a[1..3] = (7,8,9))` was ARRAY(0x1), and a sub ending in `@{$s}{keys %$m} = values %$m` (WWW::PGXN) spread its list over a `$` prototype's arguments.  Both slice arms of `p-setf` handed back the source vector; `p-list-=` was right because it reads `*wantarray*` after its stores and because the emitter binds the `=` node's context around it.  The slice store now has both halves: `%p-slice-assign-value-form` ends the two arms, `_aggregate_assign_value` wraps the form (a ternary of slices as the target too).  The right side is evaluated in list context, since the new bind would reach a `<$fh>` or a match there.
+The list-context half came with it, in the same place: the slice read again by the reader an aliasing consumer uses, so the value has the slice's length and is written through.
+Table: 17 left sides x 58 consumers x up to 11 right sides, 2,515 cells: 1,113 equal to perl on `ad8bb3013` (1,367 silent, 35 loud), 2,490 on the tree.  Left, all on the base too: 16 x `\(ASSIGNMENT)` makes one reference (#7813, `\(($x,$y) = LIST)` the same), 4 x a list assignment with a slice among several targets hands out copies (#7850, the place design's step 4), 4 refused `local` positions, 1 x `local` inside `@{[ ]}` (#5381).  45 further right sides (`<$fh>`, a match, `each`, `do`, `eval`, tied hashes, a subscript call that counts): all equal, 24 differing on the base.
+`chomp(@h{...} = LIST)` chomps the elements now (#7097, its slice cell).
+A statement in void context is emitted as before and builds nothing: 9 million slice stores 4.2 - 4.5 s on the base, 4.4 - 4.5 s on the tree.  No file of the corpus or of `lib/` changes its emission.
+
+
 ## Session s557x (Opus 5.6 agent, 2027-01-01) -- the line of a statement inside a literal (#9200); generation v2-26650
 
 A block of statements in a string, a here-doc, a pattern or a replacement is compiled from a fragment, and its `(p-line N)` was the line in the fragment; the wrong line stayed until the next statement.  Now `fragment_doc` takes the fragment's place (`at => [TOKEN, LINES]`), `src_location` adds it, and a part of a literal whose code writes lines stands in `(p-loc-save ...)`, so what follows it is at the statement's line.  Several statements of an `s///e` replacement each write their line.

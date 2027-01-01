@@ -7,8 +7,7 @@ NS:ns-lvalue-subs	name=^lvsub$	PLACE	59
 # what s553f leaves of a ternary of elements, then the rest of the row
 #7100	name=^ternelem$;shape=^(local|viv_elem|read|sysread|tie|open|opendir|pipe|sysopen)$	PLACE	9
 # (#6973 fixed by s553f; the four aliasing lists: s555ac, and s556b for map and grep)
-#1206	name=^slice$;shape=^chain$	CONTEXT	1
-#7097	shape=^chomp_as$	PLACE	3
+#7097	shape=^chomp_as$	PLACE	2
 #7096	name=^(substr|vec)$;shape=^local$	LOCAL	2
 # (11 -> 7: open and sysopen of a substr / vec write it, s556s1, MAIN-READY-199; s557w)
 #7095	name=^(substr|vec)$	PLACE	7
