@@ -490,7 +490,7 @@ the pair: each function was right by its name and wrong by some other route.
 | cells | cause |
 |---|---|
 | 12 | a package's own sub imported over Test::More's: perl warns `Prototype mismatch`, PCL announces the call it parsed (#2610); STDOUT is perl's |
-| 7 | the text of a failing `new` carries a fixed place (#8301) |
+| 8 | the text of a failing `new` names a place inside PCL's own Test/More.pm (#9061; 7 cells under #8301 until s557t, when the `alias` cells became calls) |
 | 3 | an undef operand of `cmp_ok`: perl's Test::Builder itself warns `uninitialized` (ns-warnings) |
 | 2 | an uncaught die under `runpcl`: SBCL's load line stands before perl's (#1595) |
 | 1 each | `depth` of Test::Tester (ns-caller-fidelity), three methods only the Test2 stack has (ns-tap-layer-rare), `is_fh` of an IO object (#7524) |

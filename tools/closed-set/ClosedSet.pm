@@ -152,9 +152,10 @@ sub rm_tree {
 
 # A cell written ONCE for both modes: PRE + the body in a block.  The new
 # tables (s553t) use it; the three of s543ad write the two texts themselves.
+# Alone `%N%` is `_0`, never nothing: a stem may be a word of perl (`my%N%`, #9001).
 sub cell {
   my (%o) = @_;    # id set name shape flags key pre body
-  (my $solo = $o{body}) =~ s/%N%//g;
+  (my $solo = $o{body}) =~ s/%N%/_0/g;
   return { id => $o{id}, set => $o{set}, name => $o{name}, shape => $o{shape},
            flags => $o{flags} // '',
            src  => "# closed-set cell: $o{set} $o{name} $o{shape}\n$o{pre}\{\n$solo\n}\n",

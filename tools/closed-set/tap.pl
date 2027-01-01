@@ -107,7 +107,7 @@ sub cells {
       $add->($f, "amp_args$w", 'full', $full, "ret(&$f($args));");
       $add->($f, "array$w", 'full', $full, "my \@a = ($args); my \$r = \\&$f; ret(\$r->(\@a));");
       $add->($f, "fq$w", 'full', $full, "ret(Test::More::$f($args));");
-      $add->($f, "alias$w", 'full', $full, "BEGIN { no strict 'refs'; *{\"my%N%\"} = \\&$f } my \@a = ($args); ret(my%N%(\@a));");
+      $add->($f, "alias$w", 'full', $full, "BEGIN { no strict 'refs'; *{\"my%N%\"} = \\&$f } ret(my%N%($args));");
       $add->($f, "in_sub$w", 'full', $full, "sub t%N% { local \$Test::Builder::Level = \$Test::Builder::Level + 1; $f($args) }\nret(t%N%());");
     }
     my $args = $side[0] // $side[1];

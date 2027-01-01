@@ -6,8 +6,8 @@
 # A package's own sub imported over Test::More's: STDOUT is perl's; perl warns "Prototype mismatch", PCL announces the
 # call it parsed by the older prototype (the run-time detector).
 #2610	shape=^own_import$	DETECTOR	12
-# The error text of a failing new() carries a fixed place.
-#8301	name=^new_ok$;shape=_fail$	LOCATION	7
+# The error text of a failing new() names a place inside Test::More, and PCL ships its own (s557t; was #8301, fixed by s555aa).
+#9061	name=^new_ok$;shape=_fail$	LOCATION	8
 # An uncaught die under `runpcl': SBCL's load line stands before perl's one line.
 #1595	name=^run$;shape=^die_(first|mid)$	HERALD	2
 NS:ns-caller-fidelity	name=^run$;shape=^tester_check$	DEPTH	1
