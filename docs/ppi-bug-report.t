@@ -21,7 +21,7 @@
 #
 use strict;
 use warnings;
-use Test::More tests => 738;
+use Test::More tests => 741;
 use PPI;
 
 # Significant tokens of a snippet, as "Class=content" strings.
@@ -2766,4 +2766,11 @@ for my $case ( [ q{use VM 1.2 -w;},     q{Operator=-w} ],
     my ( $code, $want ) = @$case;
     my @t = map { short_class($_) } toks($code);
     ok( grep( $_ eq $want, @t ), "$code: the file test $want after the version" ) or diag "got: @t";
+}
+# §83 -- `&NAME` right behind a value is the operator `&` and a word (toke.c
+# yyl_ampersand under XOPERATOR), not the call `&NAME` (#9140).
+for my $code ( q{my $y = $x &MASK;}, q{my $y = $a[0]&MASK;}, q{my $y = f() &MASK;} ) {
+    my @t = map { short_class($_) } toks($code);
+    ok( grep( $_ eq q{Operator=&}, @t ) && grep( $_ eq q{Word=MASK}, @t ), "$code: the operator & and the word" )
+        or diag "got: @t";
 }

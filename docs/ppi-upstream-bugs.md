@@ -3565,6 +3565,21 @@ of §80's).
 
 ---
 
+## 83. `&NAME` right behind a value is lexed as the call `&NAME`: `$x &MASK`, `$x&MASK` (task #9140)  [CONFIRMED 1.291 and PCL's branch d4630fb3]
+
+**Minimal repro** (perl 5.40.3 prints `6`): `use constant MASK => 6; my $x = 7; my $y = $x &MASK; print "$y\n";`
+
+**PPI**: `Symbol[$x] Symbol[&MASK]`; the same behind `]`, `}`, `)`, a number, a string, a method's name.
+**Expected**: `Symbol[$x] Operator[&] Word[MASK]`.  perl (toke.c `yyl_ampersand`) reads the operator whenever
+`PL_expect == XOPERATOR`.  **The exception**: behind a list operator's first scalar, with a blank between, the
+scalar is the handle and the `&` starts the list (`print $fh &header();`, ExtUtils::Embed line 61; toke.c `yyl_dollar`).
+
+**PCL**: the statement was dropped (loud).  The mirror of the call sigil of 39, and answered in the same place:
+`Pl::Parser::_canonical_spaced_symbols` splits the Symbol where `_behind_value` is certain a value has ended; behind a
+block, an anonymous array or a sub's name it stays PPI's call.
+
+---
+
 ## Possibly FIXED upstream — verify before trusting
 
 * **`word :` in a ternary lexed as a Label** — **RESOLVED (s527d): the shape is §47 (the ternary MIDDLE operand after a named unary), fixed on PCL's branch by group S.** `Pl::PExpr::_fix_ppi_ternary_label_bug`

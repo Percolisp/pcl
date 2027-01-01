@@ -461,9 +461,12 @@ sub _elide_format_declarations {
 # reads Operator `&` and Word, the compiler's one spelling is the Symbol `&name`.
 # perl reads the sigil where it expects a term, so a `&` behind a value or behind
 # a word that is no builtin with an operand stays the bitwise operator.
+#
+# The mirror (#9140): PPI reads `&MASK` in `$x &MASK` as the call, perl, behind a
+# value, as the operator `&` and the word.
 sub _canonical_spaced_symbols {
   my ($doc, $src) = @_;
-  return if defined $src && $src !~ /\$[ \t]|[\$\@%]\{|(?<!&)&\s/;   # the source names none
+  return if defined $src && $src !~ /\$[ \t]|[\$\@%]\{|(?<!&)&\s|[\w\)\]\}'"+-]\s*&[\w:]/;   # the source names none
   my $syms = $doc->find(sub {
     ($_[1]->isa('PPI::Token::Symbol') || $_[1]->isa('PPI::Token::Magic'))
       && $_[1]->content =~ /^(?:\$[ \t]|[\$\@%]\{\s*[^\w\s{}]\s*\}\z)/
@@ -486,7 +489,21 @@ sub _canonical_spaced_symbols {
     $amp->delete;
     $name->delete;
   }
+  for my $sym (@{ $doc->find(sub {
+         $_[1]->isa('PPI::Token::Symbol') && $_[1]->content =~ /^&[\w:]/ }) || [] }) {
+    next if !_behind_value($sym);
+    $sym->insert_before(PPI::Token::Operator->new('&'));
+    $sym->insert_before(PPI::Token::Word->new(substr $sym->content, 1));
+    $sym->delete;
+  }
   return;
+}
+
+# How many operands the builtin takes that the token WORD names (Config's table).
+sub _builtin_arity {
+  my ($word) = @_;
+  state $arity = Pl::PExpr::Config->new->known_no_of_params;
+  return $arity->{ $word->content };
 }
 
 # Does perl expect a TERM at the operator token TOK, so that it is a sigil there?
@@ -495,9 +512,37 @@ sub _sigil_position {
   my $prev = $tok->sprevious_sibling or return 1;
   return 1 if $prev->isa('PPI::Token::Cast');
   return $prev->content !~ /^(?:\+\+|--|->)\z/ if $prev->isa('PPI::Token::Operator');
-  state $arity = Pl::PExpr::Config->new->known_no_of_params;
   return $prev->isa('PPI::Token::Word') && !_token_autoquoted($prev)
-      && ($prev->content =~ /^(?:return|goto)\z/ || ($arity->{$prev->content} // 0) ne '0');
+      && ($prev->content =~ /^(?:return|goto)\z/ || (_builtin_arity($prev) // 0) ne '0');
+}
+
+# Does a value end right before the token TOK, so that perl reads an operator
+# there?  Yes only where that is certain: behind a block (`map { } &f`) or a sub's
+# name (`foo &f`) the `&` may begin an argument, and stays what PPI made it.
+sub _behind_value {
+  my ($tok) = @_;
+  my $prev = $tok->sprevious_sibling or return 0;
+  return 1 if grep { $prev->isa("PPI::$_") }
+    qw(Structure::List Structure::Subscript Token::Number Token::Quote Token::ArrayIndex);
+  my $before = $prev->sprevious_sibling;
+  return $before && $before->isa('PPI::Token::Cast') if $prev->isa('PPI::Structure::Block');    # @{ ... }
+  if ($prev->isa('PPI::Token::Word')) {                    # a method's name, time
+    return $before && $before->content eq '->'
+        || (_builtin_arity($prev) // '') eq '0' && !_token_autoquoted($prev);
+  }
+  return _behind_value($prev) if $prev->content =~ /^(?:\+\+|--)\z/;
+  return 0 if !$prev->isa('PPI::Token::Symbol') || $prev->content =~ /^&/;
+  # `print $fh &f`, and any list operator: with a space the scalar is its handle
+  return !($prev->content =~ /^\$/ && $before && $before->isa('PPI::Token::Word')
+           && $tok->previous_sibling != $prev && !_operand_of_one($before));
+}
+
+# Is WORD no list operator: a named unary operator, or a word of the grammar?
+sub _operand_of_one {
+  my ($word) = @_;
+  return 1 if $word->content =~ /^(?:return|if|unless|while|until|my|our|local|state)\z/;
+  my $n = _builtin_arity($word);
+  return defined $n && !grep { $_ != 0 && $_ != 1 && $_ != -2 } ref $n ? @$n : $n;
 }
 
 # Perl allows whitespace between a sigil and its identifier (`my $ bits = …`

@@ -129,6 +129,32 @@ print join(",", map { &$_(3) } @fs[0, 1], \&aa), "\n";
 sub w { $_ = "aa"; &$_ } print w(7, 8), "\n";
 print eval { &$0(1); 1 } ? "ran\n" : "died\n";
 }],
+  # #9140 (s557v): `&NAME` right behind a value is the operator `&` and the
+  # word NAME, whatever the spacing.  The base drops these statements.
+  ['amp-behind-a-value', q{
+use constant MASK => 6;
+my $x = 7; my @a = (5, 7); my %h = (a => 7); my $r = [7]; my $s = "1234567"; my $y;
+sub f { 7 } sub flags { 13 } my $o = bless {};
+$y = $x &MASK; print "1 $y\n";
+$y = $x&MASK; print "2 $y\n";
+print "3 ", f() &MASK, " ", $h{a} &MASK, " ", $a[0] &MASK, " ", ($x + 1) &MASK, " ", $r->[0]&MASK, " ", $$r[0] &MASK, "\n";
+print "4 ", 7 &MASK, " ", "7" &MASK, " ", $#a &MASK, " ", @{$r} &MASK, " ", $o->flags &MASK, " ", $o->flags() &MASK, "\n";
+print "5 yes\n" if $x &MASK; print "5 ", ($x &MASK) ? "t" : "f", " @{[$x &MASK]}\n";
+$y = $x &MASK |8; print "6 $y ", $x &main::MASK, " ", $x &f(1), "\n";
+sub ret { return $x &MASK } print "7 ", ret(), " ", length $s &MASK, " ", !$x &MASK, " ", $y-- &MASK, "\n";
+$y = eval '$x &MASK'; print "8 $y\n";
+}],
+  # ... and the breaking cases: where perl expects a term it is the call.
+  ['amp-not-behind-a-value', q{
+sub g { "g(@_)" } sub h1 { return &g } sub two { 2 } my $fh = \*STDOUT; my $x = 7; my @a = (1);
+&g; print &g(1), "\n"; print STDOUT &g(2), "\n"; print $fh &g(3), "\n"; print {$fh} &g(4), "\n"; printf $fh &g(5); print "\n";
+print h1(6), " ", g(&g(7)), " ", g &g(8); print "\n";
+my %q = (x => &g(9)); print "$q{x} ", join(",", map { $_ } &g(10)), " ", join(",", grep { $_ } &g(11)), "\n";
+my $by = sub { $b cmp $a }; print join(",", sort $by &g(12), "a"), " ", join(",", reverse &g(13)), "\n";
+print $x ? &g(14) : 0, " ", "a" . &g(15), " ", $x - &two, " ", $x x &two, " ", $x & &two, " ", ($x && &two), "\n";
+push @a, &g(16); print "@a ", defined &g ? 1 : 0, exists &nosuch ? 1 : 0, " ", (\&g)->(17), "\n";
+for my $i (&g(18)) { print "$i\n" } { print "b " } &g(19); L: print &g(20), "\n"; $x &= 6; print "$x\n";
+}],
 );
 
 plan tests => scalar(@progs);
