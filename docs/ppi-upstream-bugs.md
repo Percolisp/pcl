@@ -3576,7 +3576,10 @@ scalar is the handle and the `&` starts the list (`print $fh &header();`, ExtUti
 
 **PCL**: the statement was dropped (loud).  The mirror of the call sigil of 39, and answered in the same place:
 `Pl::Parser::_canonical_spaced_symbols` splits the Symbol where `_behind_value` is certain a value has ended; behind a
-block, an anonymous array or a sub's name it stays PPI's call.
+block, an anonymous array or a sub's name it stays PPI's call (what is left: #9260).  Registry §83, checker
+`code-for-bitand`.  **For the repair to go** PPI would have to lex a `&` followed by a name as `Operator[&] Word[NAME]`
+whenever a term has just ended, and keep `Symbol[&NAME]` behind a list operator's first scalar and a blank.  That a
+constant's name or `do { }` has ended a term it can know only in part: a constant is known to the program, not to PPI.
 
 ---
 

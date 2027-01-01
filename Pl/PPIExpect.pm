@@ -323,7 +323,7 @@ our @CONTRADICTIONS = (
  [ 'Symbol',    qr/^\*/,             'OP',    '',                     'glob-for-multiply',          'Operator(*) Word',          12, 'yyl_star 6044-6062: XOPERATOR => Mop(OP_MULTIPLY)' ],
  [ 'Magic',     qr/^%[-+]$/,         'OP',    '',                     'magic-hash-for-modulo',      'Operator(%) Operator(-)',   4,  'yyl_percent 6067-6075: XOPERATOR => Mop(OP_MODULO)' ],
  [ 'Symbol',    qr/^%/,              'OP',    '',                     'hash-for-modulo',            'Operator(%)',               '', 'yyl_percent 6067: XOPERATOR => Mop(OP_MODULO)' ],
- [ 'Symbol',    qr/^&/,              'OP',    '',                     'code-for-bitand',            'Operator(&)',               '', 'yyl_ampersand 6578: XOPERATOR => BAop' ],
+ [ 'Symbol',    qr/^&/,              'OP',    '',                     'code-for-bitand',            'Operator(&)',               83, 'yyl_ampersand 6578: XOPERATOR => BAop' ],
  [ 'Number',    qr/^-/,              'OP',    'prev_nonint_number',   'minus-in-number',            'Operator(-) Number',        34, 'yyl_hyphen 5979-5987: XOPERATOR => Aop(OP_SUBTRACT)' ],
  [ 'Number',    qr/^-/,              'OP',    '',                     'minus-in-number',            'Operator(-) Number',        15, 'yyl_hyphen 5979-5987: XOPERATOR => Aop(OP_SUBTRACT)' ],
  [ 'Number',    qr/^\.\d/,           'OP',    'prev_adj_number',      'hexfloat-split',             'one Number (0x1.8p+1)',     2,  'scan_num: a hex float is one literal' ],

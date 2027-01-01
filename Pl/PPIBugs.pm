@@ -1171,6 +1171,19 @@ class C { method x { 1 } }',
    },
    unblocks => [],
    tasks => [6040] },
+ { id => 83, kind => 'token', dump => 'tokens',
+   title => '`&NAME` right behind a value (`$x &MASK`, `$x&MASK`, `f() &MASK`) is lexed as the call `&NAME`; perl reads the operator `&` and the word, except behind a list operator\'s first scalar and a blank (`print $fh &f`)',
+   ppi => { confirmed => '1.291', fixed_in => undef },
+   when => { expect => 'XOPERATOR', class => 'Symbol', content => qr/^&/, pred => '', check => 'code-for-bitand' },
+   fix => { kind => 'retag', handler => 'Pl::Parser::_canonical_spaced_symbols' },
+   repro => 'use constant MASK => 6; my $x = 7; my $y = $x &MASK; print "$y\\n";',
+   perl => "6\n",
+   tokens => {
+     got  => ['Word=use', 'Word=constant', 'Word=MASK', 'Operator==>', 'Number=6', 'Structure=;', 'Word=my', 'Symbol=$x', 'Operator==', 'Number=7', 'Structure=;', 'Word=my', 'Symbol=$y', 'Operator==', 'Symbol=$x', 'Symbol=&MASK', 'Structure=;', 'Word=print', 'Quote::Double="$y\\n"', 'Structure=;'],
+     want => ['Word=use', 'Word=constant', 'Word=MASK', 'Operator==>', 'Number=6', 'Structure=;', 'Word=my', 'Symbol=$x', 'Operator==', 'Number=7', 'Structure=;', 'Word=my', 'Symbol=$y', 'Operator==', 'Symbol=$x', 'Operator=&', 'Word=MASK', 'Structure=;', 'Word=print', 'Quote::Double="$y\\n"', 'Structure=;'],
+   },
+   unblocks => [],
+   tasks => [9140] },
 );
 
 # The one accessor.
