@@ -5360,8 +5360,9 @@ sub _deref_is_rvalue {
       if ($t eq 'funcall') {
         my $f = $xo->get_a_node($pkids->[0]);
         my $name = ref($f) eq 'PPI::Token::Word' ? $f->content : '';
-        # `f(scalar @$o)' vivifies, `my $n = scalar @$o' does not
-        if ($name eq 'scalar') { $id = $pid; next }
+        # `f(scalar @$o)' vivifies, `my $n = scalar @$o' does not; `substr' and
+        # `vec' are a place in their first operand (`\substr($$o, 0, 1)', `++').
+        if ($name eq 'scalar' || ($idx // 0) == 1 && $name =~ /^(?:substr|vec)\z/) { $id = $pid; next }
         return _builtin_reads_operand($name, $#$pkids, ($idx // 1) - 1);
       }
       return 1 if $SUBSCRIPT_NODE{$t} && $idx;

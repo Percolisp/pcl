@@ -246,6 +246,7 @@ push @X, scalar(@$o)
 id((@$o) x 2)
 my $x = sprintf("%d", scalar(@$o))
 my $x = sprintf("%s", @$o)
+my $x = substr($$o, 0, 1)
 my $x = "a" =~ $$o
 my $x = -e $$o
 my @x = map { $_ } (1, @$o)

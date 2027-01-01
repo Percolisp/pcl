@@ -2826,8 +2826,9 @@ perl) -- except one the builtin writes (`push @$o, …`, `chomp`, `read`'s
 buffer: VarAnnotator's tables, by position, so `push @x, @$o` reads `$o`) and
 those of `defined exists delete each keys values lock sprintf tied` and the list
 of `map` / `grep`.  A user sub's argument is an alias and never one.
-Parentheses, comma lists, a ternary's branches, `scalar(…)`, the right side of
-`&&` `||` `//` and the list of `(…) x N` pass the question up:
+Parentheses, comma lists, a ternary's branches, `scalar(…)`, the first operand
+of `substr` / `vec`, the right side of `&&` `||` `//` and the list of
+`(…) x N` pass the question up:
 `f(scalar(@$u))` vivifies and lives, `my $n = scalar(@$u)` dies under strict.
 At the expression root the statement decides: a scalar initialiser / assignment
 RHS, an `if`/`while`/`for(;;)` condition, `return`, and the value of ANY
