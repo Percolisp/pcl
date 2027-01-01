@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "our @a = (7, 8); print qr/<@{a[0,1]}>/;                     # perl (?^:<8>)     PCL (?^:<7 8>)     in a STRING perl joins: \"<@{a[0,1]}>\" is <7 8>\nuse feature 'postderef_qq'; my %h = (r => [5, 6]); print \"${h{r}}->@*\";   # perl ARRAY(0x...)->@*     PCL 5 6\n\nThe braces around a NAME and its subscript (#9270).  The first looks like a fault of perl's own (the slice gets scalar context in a pattern).\n\nProbed perl 5.40.3 vs PCL on the tree of s557u (v2-26550); pre-existing.  Found by the cells of #9270 (612: 17 spellings x 6 texts x 6 contexts).\n\nBoth are SILENT (exit 0, no message), on main as well: `\"x7 8x\" =~ /x@{a[0,1]}x/` matches in PCL and not in perl.",
+   "found_by" : "s557u",
+   "frequency" : "rare",
+   "frequency_reason" : "a slice in the brace spelling inside a pattern; a postfix dereference behind a braced element",
+   "id" : "9242",
+   "mechanism" : "interpolation-scan",
+   "mechanism_reason" : "the scanner finds the extent of a block by counting brackets",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `qr/<@{a[0,1]}>/` is the LAST element of the slice in perl (`<8>`), and `\"${h{r}}->@*\"` is text behind the element -- PCL joins the slice, and dereferences",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent for an opening bracket and for a comment, loud otherwise"
+}
