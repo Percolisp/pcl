@@ -10,7 +10,7 @@
    "id" : "7781",
    "mechanism" : "operand-grammar",
    "mechanism_reason" : "the arrow chain after a `&` cast is read into the cast's operand, so the call that gets @_ is the last one",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare): `&$c->(LIST)` hands the live @_ to the SECOND call, not to `&$c`",
    "triage" : "in",
    "triage_reason" : "plain Perl 5"

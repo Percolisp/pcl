@@ -54,8 +54,6 @@ cpanrd/Iterator-Simple/t/10_basic.t	DIFF	2	DROPPED	NS:ns-begin-installed-parse -
 cpanrd/Iterator-Simple/t/11_iter.t	DIFF	3	LOUD	#5541 -- [open-key; loud] an overloaded <> is never asked
 cpanrd/Iterator-Simple/t/21_mapgrep.t	DIFF	3	DROPPED	NS:ns-begin-installed-parse -- [listed; dropped] (&) subs imported through a tag computed from @EXPORT_OK after a push: their block calls are dropped
 cpanrd/Iterator-Simple/t/40_defval.t	DIFF	2	DROPPED	NS:ns-begin-installed-parse -- [listed; dropped] (&) subs imported through a tag computed from @EXPORT_OK after a push: their block calls are dropped
-cpanrd/Lingua-JA-FindDates/t/nengo-to-seireki.t	DIFF	1	NOT-SUPPORTED	#6601 -- [open-key; not supported] `\& name` with white space after the ampersand
-cpanrd/Lingua-JA-FindDates/t/seireki-to-nengo.t	DIFF	1	NOT-SUPPORTED	#6601 -- [open-key; not supported] `\& name` with white space after the ampersand
 cpanrd/Log-Fine/t/00-load.t	DIFF	13	MODULE-MISSING	NS:ns-xs -- [listed; module missing] Sys::Syslog is XS
 cpanrd/Log-Fine/t/07-handle-syslog.t	DIFF	1	MODULE-MISSING	NS:ns-xs -- [listed; module missing] Sys::Syslog is XS
 cpanrd/Log-Fine/t/14-handle-syslog-log_user.t	DIFF	1	NOTICE	NS:ns-xs -- [listed; module missing] Sys::Syslog is XS
@@ -94,3 +92,4 @@ cpanrd/Spreadsheet-Engine/t/stringfns.t	TIMEOUT	-	TIMEOUT	#7433 -- [open-key; ti
 cpanrd/Spreadsheet-Engine/t/today.t	TIMEOUT	-	TIMEOUT	#7433 -- [open-key; timeout] a cold first run of 13,300 lines of its own modules takes some 80 s; every file runs in a tree of its own, so none finds the cache of another (alone 1 of 15 gives perl's output)
 cpanrd/Test-Inspector/t/test.t	DIFF	14	SILENT	NS:ns-live-stash-hashes -- [listed; silent] perl keeps a stash entry for a name a method call looked up (`import`, `can`), PCL's view has only what exists; the subs themselves are seen since s556k (#8628)
 cpanrd/Tie-Hash-FixedKeys/t/test.t	DIFF	4	NOT-SUPPORTED	NS:ns-variable-attributes -- [listed; not supported] an attribute on a variable declaration
+# s557n (2027-01-01, MAIN-READY-211, v2-26350; its one-file confined runs, CPAN-R4 subset 2 of 2): Lingua-JA-FindDates nengo-to-seireki.t and seireki-to-nengo.t leave, equal to perl (#6601: `\& name` is one reference now).

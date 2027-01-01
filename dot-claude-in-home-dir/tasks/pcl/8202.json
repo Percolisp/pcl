@@ -10,7 +10,7 @@
    "id" : "8202",
    "mechanism" : "operand-grammar",
    "mechanism_reason" : "the postfix ++ / -- is applied inside the prefix cast `$#`",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: `$#{ EXPR }++`, `$#$r++`, `$#$r--` do nothing (the postfix operator binds to the reference inside the cast); over a call it dies \"Can't modify non-lvalue subroutine call\"; `$#a++` and `$#{ $r } -= 1` are right",
    "triage" : "in",
    "triage_reason" : "plain Perl 5"

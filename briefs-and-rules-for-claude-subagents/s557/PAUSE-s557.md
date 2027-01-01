@@ -489,3 +489,27 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
   #9080 #9085 -> s557m; #9100 -> s557q) and those two fixed-but-keyed.  #6710 (first run only) is open and
   not in a batch.
 - IN FLIGHT (six): s556z s557e s557m s557n s557p s557q.
+
+## 20:22 -- s557n MERGED = MAIN-READY-211 `63b565536` (v2-26350): the term reducer's steps 1, 2, 3; #9070 closed; 8 ordinary silent wrongs by the tool
+
+- Pushed 19:4x: -207 .. -210 (`7ee7ea42e`); its CI run GREEN (53174904994).  Four worktrees archived and removed.
+- s557n (Opus 5.6; 337,342 tokens, 262 calls, 18,655 s), TRAIN-READY `63b565536`: the closed-set table `term`
+  (3,948 cells; CLOSED-SETS is N of 30,057 now, fourteen tables): equal 2,731 -> 3,164, loud 1,076 -> 724, silent
+  141 -> 60 on today's main; no cell worse at any step, NEW 0.  Step 1 (#9070 #8202): corpus-diff `do.t`
+  `join.t` `or.t` only, the cast repair gone (21 lines), `$$r++` 5 M times 1.06 s base and tree.  Step 2
+  (#8053 #6309 #3838): `_call_args_end` for three askers; step 3 (#7521 #7781 #5700 #6601): one predicate for
+  every arrow arm; both leave corpus and lib IDENTICAL.  96 lines in, 155 out.  Breaking cases as rows in
+  `Pl/t/term-one-reader-01.t` (91 rows + the guard): `f { } * 2`, `% 2`, `new Foo * 2` stay refused.
+  WHERE THE DESIGN WAS WRONG: #7571 stays open (only `++` / `--` cured; `chomp`, a `for` alias, an `@_` alias
+  of `$$$q` still change a copy: #7072 step 5); the guard's Cast count is 34, not 3.  Filed #9140 (loud, rare).
+  Its bars on `e239e68c5`: gate 391 / 14,179, sweep 18,863 0 new, ir-conform 337 / 0, everyday 116.
+- MY PROBE (`scratchpad/p211/a.pl`, 22 lines): the tree equals perl in 22 of 22; main dies.  (One line of my
+  first version was invalid perl: `one { 5 } + 1` is "Too many arguments" -- the tree printed 5; rule 9.)
+- **THE MERGE GATE (`review/merge-gate-211.log`, END rc=0 20:21:30) on `63b565536`: gate 391 files / 14,179 rows
+  PASS (882 s); ROSETTA 630 of 650 NEW 0 (first run); EVERYDAY 116 of 122 twice.**
+- CLOSED: #9070 #8202 #8053 #6309 #3838 #7521 #7781 #5700 #6601.  `baselines/cpanrd-causes.tsv`: the two
+  Lingua-JA-FindDates rows left by edit (#6601).  OWED to the rows leg: `causes-places.tsv` #7095 11 -> 7.
+- THE STACK RULE for what is ready next (told to s557e, s557m, s557q at 19:5x): each finishes its bars on the
+  tree it has; I stack the ready ones on main in one order and ONE full sweep runs on the stack's tip.
+- IN FLIGHT (five): s556z s557e s557m s557p s557q.  Steps 4 + 5 of the term reducer (the block, the slot) are the
+  next batch of that design; step 6 after place-lowering's next step.  Neither is cut yet (the box).

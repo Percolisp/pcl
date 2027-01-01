@@ -217,7 +217,7 @@ tools/ir-host-leak.pl ; tools/ir-inventory.pl  # the IR stays in its three vocab
 tools/ir-conform --jobs 2  # after any cl/ or emission change: 0 fail / 0 stale
 tools/gate-set-scan.pl ; tools/drop-census.pl  # population-wide instruments
 tools/task-triage.pl [--mechanisms]  # open tasks by triage class (IN silent wrongs, ORDINARY / rare) or by the PIECE of PCL behind them
-tools/closed-set/run-all [--quick] [--record]  # the closed-set tables: `CLOSED-SETS: N of 26109`; NEW = exit 1; `--quick` at session start, whole per round
+tools/closed-set/run-all [--quick] [--record]  # the closed-set tables: `CLOSED-SETS: N of 30057`; NEW = exit 1; `--quick` at session start, whole per round
 tools/review-calendar.pl  # what is DUE (session start); --done SLUG --session sNNN
 tools/rebuild-pack  # regenerates cl/pcl-pack.lisp ONLY (mro + warnings: "Generated artifacts" below)
 tools/tag-license FILE  # every new code file carries the license tag
@@ -406,14 +406,14 @@ from the review rounds".
 
 ## Test Status -- CURRENT NUMBERS
 
-**s557, 2027-01-01: main = MAIN-READY-210 `ec699f17b` (generation v2-26225; s543 .. s557 merged -99 .. -210; -210 = s557k).**  Gate
-**390 files / 14,075 rows `Result: PASS`**; full
+**s557, 2027-01-01: main = MAIN-READY-211 `63b565536` (generation v2-26350; s543 .. s557 merged -99 .. -211; -211 = s557n).**  Gate
+**391 files / 14,179 rows `Result: PASS`**; full
 sweep **TOTAL passing 18,863**, GATE clean; corpus-diff population 111
 files; ir-conform 337 / 0; ir-host-leak 30; **EVERYDAY 116 of 122
-(95.1 %)**; **ROSETTA 630 of 650 (96.9 %; held out)**; **PWC-A 458 of 472 (97.0 %)** (`docs/rosetta-plan.md` 7); **PWC-A2 120 of 124 (96.8 %)** (its FRESH DRAW; 7j); **PWC-IN 237 of 242 (97.9 %)** (KIND 2; 8); **PWC-FED 290 of 298 (97.3 %)** (its FRESH DRAW; 8j); **CPAN-R 109 of 135 distributions (80.7 %; files 367 of 426)** (KIND 3; 9); **CPAN-R2 95 of 127 (74.8 %)**, **CPAN-R3 98 of 128 (76.6 %)**, **CPAN-R4 95 of 132 (72.0 %)** (its FRESH DRAWS; 9l-9n); **CPAN-D 60 of 94 distributions (63.8 %; files 266 of 372)** (KIND 4; 10); **CPAN-D2 63 of 93 (67.7 %)**, **CPAN-D3 63 of 90 (70.0 %)** (its FRESH DRAWS; 10h, 10i); **CPAN-X 74 of 100 (38 of the 59 whose tests load their own code)** (KIND 5; 11); **CPAN-X2 73 of 100 (39 of 59; 81 with its files that time out only under load)** (its FRESH DRAW; 11g); **9 live IN silent wrongs of ORDINARY code** (`tools/task-triage.pl`; rare: a LIST, details-plan 1c); **SOAK: criterion 3 MET (s551c)**;
+(95.1 %)**; **ROSETTA 630 of 650 (96.9 %; held out)**; **PWC-A 458 of 472 (97.0 %)** (`docs/rosetta-plan.md` 7); **PWC-A2 120 of 124 (96.8 %)** (its FRESH DRAW; 7j); **PWC-IN 237 of 242 (97.9 %)** (KIND 2; 8); **PWC-FED 290 of 298 (97.3 %)** (its FRESH DRAW; 8j); **CPAN-R 109 of 135 distributions (80.7 %; files 367 of 426)** (KIND 3; 9); **CPAN-R2 95 of 127 (74.8 %)**, **CPAN-R3 98 of 128 (76.6 %)**, **CPAN-R4 95 of 132 (72.0 %)** (its FRESH DRAWS; 9l-9n); **CPAN-D 60 of 94 distributions (63.8 %; files 266 of 372)** (KIND 4; 10); **CPAN-D2 63 of 93 (67.7 %)**, **CPAN-D3 63 of 90 (70.0 %)** (its FRESH DRAWS; 10h, 10i); **CPAN-X 74 of 100 (38 of the 59 whose tests load their own code)** (KIND 5; 11); **CPAN-X2 73 of 100 (39 of 59; 81 with its files that time out only under load)** (its FRESH DRAW; 11g); **8 live IN silent wrongs of ORDINARY code** (`tools/task-triage.pl`; rare: a LIST, details-plan 1c); **SOAK: criterion 3 MET (s551c)**;
 CPAN board (round s555z, on -173; loads with RECOVERY): **745 PASS / 138 PARTIAL / 17 FAIL / 67 SKIP of 967 files, 113,285 ok / 1,120 not ok**; the companion (round s555z, on -173): `--all --quick` 151 OK / 95 XDIFF / 227 DIFF of 528, the full run 152 OK / 95 XDIFF / 230 DIFF; the samples on -173 / -179; PPI `pcl` =
 `d4630fb3` (163 commits over upstream; CLOSED).
-**IN FLIGHT (s557): s556z s557e/m/n/p/q; owed s555ad s553q**  Known default-build limits
+**IN FLIGHT (s557): s556z s557e/m/p/q; owed s555ad s553q**  Known default-build limits
 flagged to the USER (each in `docs/not-supported.md`): `DESTROY` runs at program exit only; 8,192 thread-local slots, then ONE tidy die (ns-tls-slots); recursion ends about 15,000 calls deep (ns-deep-recursion); a filehandle that leaves its opening block is written out at the triggers of ns-escaping-filehandle or at exit, never at the block's end (#5407 #5412); `caller`, `croak` and a runtime die name perl's file and line, except a die in an `elsif` condition (#5102).  **Cost flags** (the s536 rule): THE LIST is `docs/claude-md/REFERENCE.md` "Standing rules from the review rounds" -> "The cost flags"; a merge adds its line THERE.
 
 **REPLACED IN PLACE at every merge (one paragraph); the previous paragraph
@@ -521,7 +521,7 @@ of every entry (what it found, what it ruled) is in
 - `test-infrastructure.md`, `sweep-bug-catalog.md`.
 - `baselines/parse-error-drop-census-s399.tsv` — the #138 drop family,
   counted; rows leave by edit.
-- `closed-set-reads-s543.md` — perl's closed sets read against PCL (`tools/closed-set/`): thirteen tables,
+- `closed-set-reads-s543.md` — perl's closed sets read against PCL (`tools/closed-set/`): fourteen tables,
   a standing instrument (its section s553t); what ONE ported rule covers.
 
 **Product, scope, plans**

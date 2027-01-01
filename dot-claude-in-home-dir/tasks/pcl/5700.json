@@ -9,7 +9,7 @@
    "id" : "5700",
    "mechanism" : "operand-grammar",
    "mechanism_reason" : "&$code->() binding order",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare): `&$code->(ARGS)` binds the arrow FIRST -- PCL calls `&{ $code->(ARGS) }` with the current @_, perl calls `(&$code)->(ARGS)`: the ARGS reach the wrong sub",
    "triage" : "in",
    "triage_reason" : "a code-ref call through & with a postfix arrow on its result is plain Perl 5 syntax (perlsub, perlref), IN by docs/supported-subset.md section 3"

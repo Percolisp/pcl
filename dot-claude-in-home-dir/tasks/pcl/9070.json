@@ -10,7 +10,7 @@
    "id" : "9070",
    "mechanism" : "operand-grammar",
    "mechanism_reason" : "what a cast run binds to: a precedence number answers instead of the term grammar",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: `**` after a dereference binds inside it -- `$$r ** 2` and `${$r} ** 2` give undef (perl: the square); `@$a ** 2`, `$#$a ** 2` and `&$c ** 2` too",
    "triage" : "in",
    "triage_reason" : "arithmetic on a dereferenced scalar: core language"

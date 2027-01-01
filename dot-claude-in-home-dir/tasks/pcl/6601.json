@@ -10,7 +10,7 @@
    "id" : "6601",
    "mechanism" : "operand-grammar",
    "mechanism_reason" : "\\& name with a space",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD (rare, parse): `\\& name` -- a reference to a named sub with WHITESPACE between `&` and the name -- is a dropped statement (`Handle single node of unknown type`); perl reads it as `\\&name` (List::Gen::Lazy line 377: `(map {\\$_ => \\& curry} qw(< <<))`, so the module does not load)",
    "triage" : "in",
    "triage_reason" : "loud: a dropped statement at compile time; the module that holds it does not load"

@@ -10,7 +10,7 @@
    "id" : "7521",
    "mechanism" : "operand-grammar",
    "mechanism_reason" : "the `&` cast in front of a cast run plus an argument list has no arm",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD: `&$$r(1)` and `&$$self(...)` -- the ampersand call through a doubled `$` -- is a dropped statement (\"Bug. Fell through. Missing case\"); `&{$$r}(1)` works",
    "triage" : "in",
    "triage_reason" : "valid perl; loud"

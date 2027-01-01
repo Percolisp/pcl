@@ -7,7 +7,7 @@
    "id" : "3838",
    "mechanism" : "operand-grammar",
    "mechanism_reason" : "indirect object followed by a method chain",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "The indirect-object call `new Data::Dumper [[]],[] =>->Dump` (a method call chained after a fat comma) is DROPPED in a string eval: \"Expr starts with ->/brace??\"",
    "triage" : "in",
    "triage_reason" : "rare: an indirect-object call chained after a fat comma (LOUD drop)"
