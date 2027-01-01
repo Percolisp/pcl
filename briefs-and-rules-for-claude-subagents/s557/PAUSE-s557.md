@@ -113,14 +113,14 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
   window.  A STUDY BRIEF ON A FULL BOX NEVER OFFERS AN EXCLUSIVE LEG.
 - #9000 is MINE although s557i's range is 9000-9019 (a slip: I filed it after giving the range away; the agent saw it and files from 9001).  NEXT FREE id (mine): 9040 (s557d gets 9020-9039).
 
-## 12:30 -- s557d LAUNCHED (place-lowering step 1), not held for s556j after all
+## 12:28 -- s557d LAUNCHED (place-lowering step 1), not held for s556j after all
 
 - Read s556j's diff against its base: ONE four-line hunk inside `gen_funcall_form`; two heavy slots were free.  So
   the structural batch starts now (`a096886b7d83262e2`, ids 9020-9039, v2-26100 for its commit (b)) and rebases over
   s556j before its commit (a)'s bar.  It is still the ONE structural batch in flight.
 - IN FLIGHT (seven): s556j s556t2 s556z s557a s557b s557d s557i.
 
-## 13:10 -- s557b MERGED (docs only): `docs/raw-slot-verdict-design-s557.md`, design task #8980; batch 1 = s557e
+## 12:37 -- s557b MERGED (docs only): `docs/raw-slot-verdict-design-s557.md`, design task #8980; batch 1 = s557e
 
 - Report (Opus 5.6; 255,631 tokens, 100 calls, 2,729 s): the cluster's 37 tasks on SEVEN questions; five of them
   are answered in two places, and Q4 ("can the slot hold undef where perl vivifies") is asked of a parameter by
