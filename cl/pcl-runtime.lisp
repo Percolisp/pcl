@@ -23353,7 +23353,10 @@ file that called it.  The same throw as p-last's, with the location set back."
 
 (defun %p-uncaught-die-text (condition)
   "The text perl prints for an uncaught die (task #2108 (a)).  A STRING die is
-   its message.  An OBJECT die (`die {…}', `die $obj') is the payload's perl
+   its message, with the ` at FILE line N.' $@ would have shown: p-die has put
+   it there already, a fatal raised through %p-die-error alone has not, and the
+   hook runs before anything unwinds, so the register is still the dying
+   statement's (#1427).  An OBJECT die (`die {…}', `die $obj') is the payload's perl
    STRINGIFICATION — `HASH(0x…)', `Class=HASH(0x…)', or its `\"\"' overload —
    printed with NO newline added (probed 5.40.3); the Lisp printer's
    `#S(p-box …)' is never a perl answer.  An overload that itself dies prints
@@ -23366,7 +23369,8 @@ file that called it.  The same throw as p-last's, with the location set back."
                   (or (ignore-errors (to-string (p-exception-object c))) "")
                   (princ-to-string c))
               (princ-to-string condition))))
-      (princ-to-string condition)))
+      (let ((text (princ-to-string condition)))
+        (if (%p-loc-string) (%p-die-text text) text))))
 
 (defun %p-uncaught-die-hook (condition hook)
   "*invoke-debugger-hook* for an UNCAUGHT perl die: print perl's ONE line and
