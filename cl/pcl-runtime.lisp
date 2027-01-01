@@ -37074,6 +37074,12 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                (%p-load-extension-text file)))))
   t)
 
+(defun %p-transpile-failed (source-path)
+  "SOURCE-PATH does not compile: the transpiler has said why on stderr.  In
+   perl it is the die of the `require' / `use' that asked for the file;
+   %P-REQUIRE-FAILED adds its second line (#1427)."
+  (%p-die-error nil "Failed to transpile ~A~%" source-path))
+
 (defun %p-load-module-uncached (source-path)
   "Load SOURCE-PATH with NO cache at all — *PCL-SKIP-CACHE*, which is what
    `pcl --no-cache`, `pl2cl --no-cache` and ./runpcl set.
@@ -37096,7 +37102,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    then resolved in the wrong package and came back undef."
   (let* ((*pcl-current-package* *pcl-current-package*)
          (code (or (p-transpile-file source-path)
-                   (error "Failed to transpile ~A" source-path)))
+                   (%p-transpile-failed source-path)))
          (template (format nil "~A/pcl-nocache-XXXXXX"
                            (or (sb-posix:getenv "TMPDIR") "/tmp"))))
     (multiple-value-bind (fd path) (%p-with-byte-default (sb-posix:mkstemp template))
@@ -37324,7 +37330,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   "Transpile SOURCE-PATH into its cache entry's .lisp and manifest."
   (let ((lisp-code (p-transpile-file source-path (%p-manifest-path source-path))))
     (unless lisp-code
-      (error "Failed to transpile ~A" source-path))
+      (%p-transpile-failed source-path))
     (%p-write-cache-file (p-compute-cache-path source-path t) lisp-code)
     (%p-forget-cache-manifest source-path)))
 
@@ -38241,7 +38247,10 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
     ;; (a numeric-looking STRING still names a file, matching perl).
     (when (numberp path-str)
       (return-from p-require-file (p-require-version path-str)))
-    (when (stringp path-str) (setf path-str (%p-sys-bytes path-str)))
+    (setf path-str (%p-sys-bytes (to-string path-str)))
+    ;; undef and "" name no file: perl's fatal (pp_ctl.c S_require_file).
+    (when (string= path-str "")
+      (%p-die-error nil "Missing or undefined argument to require"))
     ;; Check %INC to avoid reloading (Perl keys %INC by the string used; an
     ;; undef entry dies, #4162).
     (when (%p-inc-loaded-p path-str)
@@ -53441,10 +53450,8 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 (in-package :|Carp|)
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (p-defcell $VERSION (make-p-box "1.50")))   ; a cell, like every other $VERSION
-(defun pl-croak (&rest args)
-  (error "Carp::croak: ~a" (if args (to-string (car args)) "")))
-(defun pl-confess (&rest args)
-  (error "Carp::confess: ~a" (if args (to-string (car args)) "")))
+(defun pl-croak (&rest args) (apply #'p-die args))
+(defun pl-confess (&rest args) (apply #'p-die args))
 (defun pl-carp (&rest args)
   (%p-diag "~a~%" (if args (to-string (car args)) "")))
 (defun pl-cluck (&rest args)
