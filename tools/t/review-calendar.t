@@ -125,6 +125,22 @@ like(line_of($out, 'h-lost'),  qr/^DUE .* 1 of 1 merges; last run deadbeef;/, 'h
 like(line_of($out, 'h-none'),  qr/^n\/a .* instrument not present/, 'history: no such table yet');
 is(join(' ', (tool('--check'))[1] =~ /^OVERDUE (\S+):/mg), 'h-over', 'history: --check');
 
+# the merge gate (#9060): the run is on the batch's code tip, which knows the
+# merge before; the commit that records the row is the one that names the merge
+my $tip = commit('s112x: the code of a batch');
+put('baselines/gate-history.tsv', "D1\t$c1\tg\nD3\t$tip\tg\n");
+commit('MAIN-READY-45: the Rosetta history row');
+# a sample measured on 44 and recorded when main is at 46
+put('baselines/stale-history.tsv', "D4\t$tip\tg\n");
+commit('MAIN-READY-46: a sample of the round, its history row');
+table(row('h-gate', 'history baselines/gate-history.tsv', 1, '-'), row('h-stale', 'history baselines/stale-history.tsv', 9, '-'));
+($rc, $out) = tool();
+like(line_of($out, 'h-gate'),  qr/^DUE .* 1 of 1 merges; last run $tip;/, 'history: the merge gate\'s row is of the merge its commit names (45), one merge ago');
+like(line_of($out, 'h-stale'), qr/^ok .* 2 of 9 merges; last run $tip;/,  'history: a run on an older merge recorded later stays as old as its sha');
+git('checkout -q --detach HEAD~1');
+like(line_of((tool())[1], 'h-gate'), qr/^ok .* 0 of 1 merges; last run $tip;/, 'history: right after the merge the gate\'s row is not due');
+git('checkout -q -f main');
+
 # ── cluster, an absent instrument, event, never dated ───────────────────────
 my @c = (row('c', 'cluster', 1, '-'), row('w', 'sessions', 1, 's109', where => 'docs/a.md; ?tools/not-built-yet --quick'),
          row('e', 'event before a tag', '-', '-'), row('u', 'sessions', 1, 'unknown'));

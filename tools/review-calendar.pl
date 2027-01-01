@@ -237,7 +237,10 @@ sub measure {
 
 # The newest row of a history table: DATE <TAB> SHA <TAB> ...  A row recorded
 # in a batch's worktree names a sha the rebase left behind: then the commit
-# that brought the row in stands for it.
+# that brought the row in stands for it.  The merge gate measures a batch's code
+# tip, whose history knows the merge BEFORE, and records the row in the commit
+# `MAIN-READY-N: ...` (#9060): that N is the run's, but only when it is the next
+# number -- a run on an older merge recorded later stays as old as its sha.
 sub measure_history {
     my ($r, @arg) = @_;
     return broken('trigger history takes one file') if @arg != 1;
@@ -252,12 +255,11 @@ sub measure_history {
     return broken("the newest row of $file names no sha") if !defined $sha || $sha !~ /^[0-9a-f]{7,40}\z/;
     return na($no_history) if $no_history;
     my $at = ancestor($sha);
-    if (!defined $at) {
-        my (undef, $in) = git('log', '--reverse', '--format=%H', "-S$date\t$sha", '--', $file);
-        ($at) = $in =~ /^(\w+)/;
-        $at //= 'HEAD';    # a row not committed yet
-    }
-    return (measured($r, merge_number('HEAD') - merge_number($at), 'merges'), last => "run $sha");
+    my (undef, $in) = git('log', '--reverse', '--format=%H%x09%s', "-S$date\t$sha", '--', $file);
+    my ($by, $subject) = $in =~ /^(\w+)\t(.*)/;
+    my $run = merge_number($at // $by // 'HEAD');    # HEAD: a row not committed yet
+    $run++ if defined $at && ($subject // '') =~ /^MAIN-READY-(\d+):/ && $1 == $run + 1;
+    return (measured($r, merge_number('HEAD') - $run, 'merges'), last => "run $sha");
 }
 
 # tools/task-triage.pl --mechanisms prints `STRUCTURAL-CANDIDATE SLUG: WHY` per
