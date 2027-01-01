@@ -171,6 +171,69 @@ EOP
   [ same    => 'eval { *$o->m; 1 } ? "lived" : "died"' ],
 );
 
+# ── step 4: a block in term position is a block (#1952 #2096 #938)
+compare(<<'EOP',
+my $x = 4; my @a = (1, 2, 3); my $ar = \@a; our %hr0 = (k => 1, l => 2); my $hr = \%hr0; my $n = 0; our $name = 9; our @name = (8, 7);
+sub sw { swap(@{ $n++; $ar }) } sub swap { @_[0, 1] = @_[1, 0]; "@_" } our @dflt = (5, 6); our @shift = (3, 4); sub nm { $name }
+EOP
+  [ block   => '@{ $n++; $ar }' ],
+  [ block   => '${ $n++; \$x } . "z"' ],
+  [ block   => '%{ 1; $hr } ? "t" : "f"' ],
+  [ block   => '&{ 1; sub { "c(@_)" } }(3)' ],
+  [ block   => '${ 1; $ar }[1] . ${ 1; $hr }{k}' ],
+  [ block   => '(@{ 1; $ar }[0, 1], @{ 1; $hr }{qw(k l)}, $#{ 1; $ar })' ],
+  [ block   => '@{ if ($x) { $ar } else { [0] } }' ],
+  [ block   => '@{ $ar if $x }' ],
+  [ block   => '${; do { j: \3 } }' ],                  # t/op/goto.t
+  [ block   => 'map { ${ no strict; \$_ } } 1, 2' ],    # t/op/lex.t
+  [ string  => '"<@{ $n++; $ar }><${ 1; \$x }>"' ],
+  [ string  => '"<@{ my $t = $ar; [map { $_ * 2 } @$t] }>"' ],
+  [ string  => '"<@{ $ar; }>"' ],
+  # the block opens a scope: a `my' and a pragma end with it
+  [ scope   => 'my $q = 1; my $r = ${ my $q = 5; \$q }; ($q, $r)' ],
+  [ scope   => '(${ no strict "refs"; \${"name"} }, eval { my $s = "name"; $$s } // "strict")' ],
+  [ scope   => 'my @s = map { my $i = $_; sub { ${ my $j = $i * 2; \$j } } } 1, 2; map { $_->() } @s' ],
+  # ... and is a PLACE: it runs once, and the write goes where its value points
+  [ place   => '$n = 0; ${ $n++; \$x } = 7; ($x, $n)' ],
+  [ place   => '$n = 0; ${ $n++; \$x } .= "b"; ($x, $n)' ],
+  [ place   => '$n = 0; push @{ $n++; $ar }, 4; ("@a", $n)' ],
+  [ place   => '$n = 0; @{ $n++; $ar }[0] = 11; ("@a", $n)' ],
+  [ place   => '$n = 0; ${ $n++; $hr }{new}++; ($hr->{new}, $n)' ],
+  [ place   => 'my %q; push @{ 1; $q{x} }, 1, 2; "@{ $q{x} }"' ],
+  [ place   => 'my %q; push @{ +do { 1; $q{x} } }, 1; scalar @{ $q{x} }' ],
+  [ place   => 'my %q; ${ 1; $q{x} }{y} = 3; $q{x}{y}' ],
+  [ place   => 'my @s = (1, 2); my $r = \@s; swap(@{ 1; $r }); "@s"' ],
+  [ place   => '$n = 0; { local ${ $n++; $hr }{k} = 44; $n .= $hr0{k} } ($hr0{k}, $n)' ],
+  [ place   => '$n = 0; { local @{ $n++; $hr }{qw(k l)} = (4, 5); $n .= "$hr0{k}$hr0{l}" } ($hr0{k}, $n)' ],
+  [ place   => '{ delete local ${ $hr }{k}; $n = exists $hr0{k} ? 1 : 0 } ($n, $hr0{k})' ],
+  [ place   => '{ delete local ${ 1; $hr }{k}; $n = exists $hr0{k} ? 1 : 0 } ($n, $hr0{k})' ],
+  # the handle, the program and the list of SUPER::m
+  [ slot    => 'my $b = ""; open my $fh, ">", \$b; print { 1; $fh } "a", "b"; print({ my $q = $fh; $q } "c"); printf { $fh; } "%s", 1; close $fh; $b' ],
+  [ slot    => 'system({ 1; "/bin/sh" } "sh", "-c", "exit 3") >> 8' ],
+  # A NAME is asked for first: `{ name }' spells it, `{; name }' calls it
+  [ name    => '(${ name }, "@{ name }", ${name})' ],
+  [ name    => '(@{shift}, "@{ shift }")' ],
+  [ name    => '(sub { @{shift;} })->([3, 4])' ],
+  [ name    => '"ab" =~ /(a)(b)/; "@{^CAPTURE}"' ],
+  [ name    => 'defined ${^WARNING_BITS} ? 1 : 0' ],
+  [ name    => 'no strict; sub w1 { "name" } our $w1 = "v"; (${ w1 }, ${; w1 })' ],
+  # a HASH is asked for first too
+  [ hash    => 'map { ref } map +{ foo => $_ }, 1, 2' ],
+  [ hash    => 'my %c = map {; "k$_" => 1 } 1, 2; join ",", sort keys %c' ],
+  [ hash    => 'my @m = map { %$_ } { a => 1 }; "@m"' ],
+  [ hash    => 'my $h = { %$hr, z => 1 }; ref $h' ],
+  [ hash    => 'my @m = map { { foo => $_ } } 1; ref $m[0]' ],
+  [ hash    => '%{ { foo => 1 } }' ],
+  # the hot forms
+  [ same    => '("${\ ($x)}", "@{[ 1, 2 ]}", @{ $ar }, ${ $ar }[0])' ],
+  # a prefix ++ / -- starts the operand of a named unary
+  [ unary   => 'my $i = 1; (lc ++$i, length --$i, $i)' ],
+  [ unary   => 'my $i = 1; study ++$i; $i' ],
+  # THE BREAKING CASE: a word before a block of several statements is perl's
+  # indirect object, no argument: refused, never run as one.
+  [ refused => 'nosuch { 1; $x } 3' ],
+);
+
 # ── Part 2: the guard ───────────────────────────────────────────────────────
 # A question that has moved has one function.  Each count below is the code
 # lines of Pl/PExpr.pm that ask it themselves; a later step lowers it, nothing
@@ -182,6 +245,7 @@ my @COUNTS = (
   [ 'folds a cast run without an arrow',      qr/->_all_scalar_casts\(/,     1 ],
   [ 'looks for xor as an end',                qr/eq 'xor'/,                 3 ],
   [ 'tests for a Cast token',                 qr/PPI::Token::Cast\b(?!->new)/, 34 ],
+  [ 'takes one statement off a group itself',  qr{schildren if @\w+ == 1 && \$\w+\[0\]->isa\('PPI::Statement'\)}, 1 ],
 );
 sub askers {
   my ($text, $re) = @_;
