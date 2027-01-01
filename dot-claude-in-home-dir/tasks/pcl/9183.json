@@ -1,0 +1,10 @@
+{
+   "description" : "FILED s557 (2027-01-01, the reviewing session) at the review of s557e (raw slots); the same on main (db76b3f9d, v2-26300) and on s557e`s tree (b9e60affc), so older than both.\n\n    use strict;\n    sub r { my $v = shift; defined $v ? (ref($v) || \"plain\") : \"undef\" }\n    sub g1 { my ($o) = @_; my @x = eval { \\(@$o) }; r($o) . ($@ ? \"d\" : \"l\") } print g1(undef), \"\\n\";      # perl undefd   PCL ARRAYl\n    sub g3 { my ($o) = @_; my @x = eval { \\(%$o) }; r($o) . ($@ ? \"d\" : \"l\") } print g3(undef), \"\\n\";      # perl undefd   PCL HASHl\n    RIGHT in both: `\\@$o` (ARRAY, lives) and `\\(@$o, 1)` (ARRAY, lives).\n\nperl: a parenthesised `\\( )` over ONE aggregate cast flattens it as an rvalue list (rv2av without the lvalue-intro flag), so an undefined reference dies under strict; with a second item in the list, or without the parentheses, the cast is in reference context and vivifies.  PCL vivifies in all four.\n\nLABEL: PCL lives where perl dies (an error that does not fail in the same place); no wrong value in a program that works in perl.  Belongs to the place design`s step 3 (`\\` in every spelling, docs/place-lowering-design-s557.md section 4): `\\(@a)` is one reference for each element, and the record there decides the need of the operand.  NOT TRIED: anything.",
+   "found_by" : "review",
+   "frequency" : "rare",
+   "id" : "9183",
+   "mechanism" : "place-lowering",
+   "status" : "pending",
+   "subject" : "ERROR PLACE (rare): under strict, `\\(@$o)` and `\\(%$o)` with `$o` undef DIE in perl (\"Can`t use an undefined value as an ARRAY reference\") and leave `$o` undef -- PCL lives and vivifies `$o`",
+   "triage" : "in"
+}

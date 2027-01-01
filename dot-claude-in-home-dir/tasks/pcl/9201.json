@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "PRE-EXISTING; read for the first time by s557r, when t/comp/parser.t stopped aborting at its drop (51 ok / 47 not ok -> 106 / 78).  perl 5.40.3, toke.c incline().\n\n    #line 43 \"BBFRPRAFPGHPP      perl: file `\"BBFRPRAFPGHPP', line 43      PCL: ignored\n    #line 59 \" \"                 perl: file ` ', line 59                   PCL: ignored\n    #line 47 bang eth            perl: no directive                        PCL: file `bang eth', line 47\n    #line 77sevenseven           perl: no directive                        PCL: file `sevenseven', line 77\n    \"${<newline>#line 53<newline>_}\";  the lines behind it count from 53   PCL: not seen\n\nPCL's logical lines are PPI's (Pl::Environment::src_location reads location->[3] / [4]), so the first four are PPI's own reading (rule 13; the PPI batches are closed: owner's word first).\n",
+   "found_by" : "s557r (2027-01-01, Opus 5.6 agent, a neighbour of step 4 of the term reducer)",
+   "frequency" : "rare",
+   "frequency_reason" : "only t/comp/parser.t writes them so",
+   "id" : "9201",
+   "mechanism" : "location-caller-warnings",
+   "mechanism_reason" : "the logical line PCL takes from PPI",
+   "status" : "pending",
+   "subject" : "RARE: `#line` directives perl does not accept are obeyed (`#line 47 bang eth`, `#line 77sevenseven`), two it accepts are not (`#line 43 \"X` with no closing quote, `#line 59 \" \"`), and one inside a string or a here-doc is not seen",
+   "triage" : "in",
+   "triage_reason" : "caller lines"
+}

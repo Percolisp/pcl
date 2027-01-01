@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "PRE-EXISTING: `my $x = 1; $_++ for ${ \\$x }; print $x' is 2 in perl and 1 in PCL; `for $$r' and `for ($$r, 1)' are right.  The form with statements in front, `for ${ S; \\$x }', was a dropped statement before s557r and now does the same.\n",
+   "found_by" : "s557r (2027-01-01, Opus 5.6 agent, a neighbour of step 4 of the term reducer)",
+   "frequency" : "rare",
+   "frequency_reason" : "nobody writes ${ \\$x } to loop over $x; `for $$r` is right",
+   "id" : "9202",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "a foreach item that is a cast of a reference made in place is evaluated as a value",
+   "status" : "pending",
+   "subject" : "RARE, SILENT WRONG: a foreach over the dereference of a reference made in place, `$_++ for ${ \\$x }`, works on a copy",
+   "triage" : "in",
+   "triage_reason" : "foreach aliases its items"
+}

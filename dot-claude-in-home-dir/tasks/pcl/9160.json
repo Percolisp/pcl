@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "FOUND s557p (its probe table over.txt, row 34).\n\nLABEL: silent wrong (rare)\n\n    # Mt.pm: package Mt; BEGIN { *CORE::GLOBAL::time = sub () { 7 } } 1;\n    # Mu.pm: package Mu; require Mt; 1;\n    use lib '.'; use Mu; print time;      # perl 7      PCL the clock\n\n`use Mt` in Mu, `BEGIN { require Mt }` in Mu and Mt used by the program itself are right (#8830).  WHERE: Pl::Parser::builtins_replaced_by_load reads Mu's own assignments and its `use` lines bring Mt's; a `require BAREWORD;` at Mu's file level that runs whenever Mu is loaded (runs_whenever_loaded, as for an assignment) should bring them too.  Modules loaded after Mu are right already (#3820 reads the live package).",
+   "found_by" : "s557p",
+   "frequency" : "rare",
+   "frequency_reason" : "no such pair in the CPAN samples we hold",
+   "id" : "9160",
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "a load-time require is not followed for this one fact",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a builtin replaced by a module that a USED module loads with a plain file-level `require` is still the builtin in the using file",
+   "triage" : "in",
+   "triage_reason" : "valid perl, a module interface"
+}
