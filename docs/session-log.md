@@ -13,6 +13,8 @@ Table: 88 lines, 42 differing from perl on main, 0 on the tree: call and method 
 Batch 1 of `docs/raw-slot-verdict-design-s557.md`.  The design's "one door", the bind of a parameter, is four: taking `%p-viv-slot` out showed that `my $o; if ($c) { $o = 1 } $o->{k}{l} = 1` and a read-only `for my $o (@l)` over an undefined element had lived on it.  All four make the same fresh box.
 Tables (perl / base / tree / tree with every scalar boxed): the design's 216 casts 99 -> 4 wrong; 292 spellings of a dereference 152 -> 12 (the base's own); 351 lexical and `foreach` forms; the leak table, 234 readers x three ways in: no row shows the box.
 The marker: a vivified box made visible that `pack("C*", @$o)`, `$X[@$o]`, `do { @$o }` were never marked as reads; the raw slot had hidden it.  Every builtin x operand position was asked of perl: the exceptions are a closed set, so the whitelist of ten names became "any core builtin but these".  The same table found the opposite error, `f(scalar(@$undef))` and `f(1 && @$undef)` dying under strict where perl lives.
+Four rows of ref.t and postfixderef.t (`%$ref`, `&$ref` of `*STDERR{FORMAT}`, which PCL answers undef) had passed on the array that the `@$ref` above them wrongly made; baselined by hand.
+No sub leaves `p-raw-params`: 164 in `lib/`, 43 in `perl-tests/` + `everyday/`, base and tree.  Left and filed: a SCALAR dereference of an undef vivifies nowhere (#9040).
 #8772: three lowerings beside `while` boxed a head's `my` against its verdict; all go through `_pin_boxed`.  #5120 / #8982: `arg_writing_builtin` is asked per operand.
 
 ## Session s557d (Opus 5.6 agent, 2027-01-01) -- place-lowering, step 1: the argument of a user call (#7072)
