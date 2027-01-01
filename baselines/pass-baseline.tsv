@@ -1,4 +1,5 @@
 # taken-at: 5323d9e 2026-08-15
+# s557e (2027-01-01, Opus 5.6, EDITED BY HAND): ref.t 207/8 -> 206/9 and postfixderef.t 103/18 -> 101/20 -- rows 42 43 and 65 66 passed on nothing (fail-baseline's note); TOTAL 18855 -> 18852.
 # s556k (2026-12-27, Opus 5.6, EDITED BY HAND): sub.t 56/2 -> 55/2 -- row 61 `ref($RT129916::{foo})` is a TODO row perl FAILS (the stash element of a package`s sub is a glob); PCL passed it while the element was a bare CODE reference (#8628): perl's `not ok # TODO` now, a row that passed on a wrong answer; it moves to the row shortfall (7 -> 8).  TOTAL 18863 -> 18862 (scratch/s556k/legs/sweep.log).
 # s556l (2026-12-27, Opus 5.6, EDITED BY HAND): pos.t 21/9 -> 23/7 -- rows 4 and 20 pass (#1457); TOTAL 18861 -> 18863.
 # s555w (2026-12-25, Opus 5.6, EDITED BY HAND; the sweep in scratch/s555w/legs/final.log): array.t 172 -> 174 (#7817 #1306, two rows that were skipped assert), split.t 188/5 -> 191/2 (#7070, rows 149-151).
@@ -587,7 +588,7 @@ parent.t	OK	7	2	9
 pos.t	OK	23	7	30
 # s446j (#517): postfixderef.t 95 -> 96 EDITED BY HAND — the same `ref(\&{""})` row as ref.t's
 #   ([perl #94476]); it left fail-baseline.tsv by EDIT in the same commit.
-postfixderef.t	PARTIAL	103	18	128
+postfixderef.t	PARTIAL	101	20	128
 pow.t	OK	268	0	268
 print.t	OK	3	0	3
 push.t	OK	32	0	32
@@ -611,7 +612,7 @@ recurse.t	OK	26	2	28
 #   file's 31 failing rows are the SAME 31 (their numbers shift by 2), so fail-baseline.tsv is
 #   unchanged; baselines/row-shortfall.tsv perl-tests/magic.t 19 -> 21 in the same commit.
 # s521d (2026-10-18, Opus): flip.t 12 -> 13 passing by EDIT -- `$. = 15; ok(scalar(15..0))` passes now that `$.` keeps an assigned value with no current handle (#3518; the flip-flop compares with $.); one-file runs base 68aeebf5 12/2, tree 13/1.
-ref.t	PARTIAL	207	8	245
+ref.t	PARTIAL	206	9	245
 reset.t	OK	21	1	45
 reverse.t	OK	25	0	25
 scalar.t	OK	91	25	128
