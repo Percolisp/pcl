@@ -432,6 +432,61 @@
 # s545 (2026-12-01, the reviewing session, EDITED BY HAND -- `docs/DECIDED.md` `## s545`): #1664 ruled NOT SUPPORTED for the typeglob internals: op/gv.t and uni/gv.t re-keyed #1664 -> NS:ns-typeglob-internals, the cause text kept; the rows of the other files keyed #1664 are left for #5802's read (296 rows)
 # s545 (2026-12-01, the reviewing session, EDITED BY HAND at the merge of s545a = MAIN-READY-130 -- the companion --all --quick on merged main, ~/pcl-agent-scratch/s545/review/comp-quick-130-all.log: ROW DIFF 0 NEW / 1 FIXED / 639 UNVERIFIED / 0 LOST): OUT op/pos.t row 32 "Got expected length in bytes" (it was keyed #1922 by its neighbours; its cause was `length` under `use bytes`, #5642, in since s545a -- the twin of perl-tests pos.t 29, which the batch took out of fail-baseline.tsv); row 33 "Got expected pos in bytes" stays (`pos` under the pragma is listed, ns-use-bytes).
 # s557w (2027-01-01, the rows leg, EDITED BY HAND from scratch/s557w/mid.log, one-file run --jobs 1 on a62f1aced): op/pos.t OUT "pos() set inside //g" and "s///g setting pos through a defelem" (#1457, s556l); the other ten rows keyed #1922 re-keyed each by its own failure: #396 #8850 and the two not-supported entries perl-tests pos.t already names
+# s557r (2027-01-02, Opus 5.6, EDITED BY HAND -- one-file run --jobs 1, parallel = serial): base/lex.t was refused whole at transpile time and transpiles now (#1952: the block in a pattern's `${ }'): 120 rows missing -> 67 ok / 16 not ok / 37 missing, 54 rows IN, each with its cause (#9203 #382 NS).
+base/lex.t	0	(none)	renumbered	*summary*	AFTER-ABORT #9203
+base/lex.t	18	ok	not ok	was the test for the deprecated use of bare << to mean <<""	#382
+base/lex.t	30	ok	not ok	#30	#9203
+base/lex.t	33	ok	not ok	#33	NS:Error compatibility for invalid Perl input + NS:Error message text and format
+base/lex.t	34	ok	not ok	#34	NS:Error compatibility for invalid Perl input + NS:Error message text and format
+base/lex.t	38	ok	not ok	#38	#9203
+base/lex.t	39	ok	not ok	#39	#9203
+base/lex.t	40	ok	not ok	#40	#9203
+base/lex.t	55	ok	not ok	#55	NS:Error compatibility for invalid Perl input + NS:Error message text and format
+base/lex.t	58	ok	not ok	#58	#382
+base/lex.t	60	ok	not ok	#60	#382
+base/lex.t	63	ok	(missing)	heredoc after "" in s/// in eval	AFTER-ABORT #9203
+base/lex.t	64	ok	(missing)	heredoc in "" in multiline s///e in eval	AFTER-ABORT #9203
+base/lex.t	65	ok	(missing)	null on same line as heredoc in s/// in eval	AFTER-ABORT #9203
+base/lex.t	66	ok	(missing)	heredoc in "" in single-line s///e in eval	AFTER-ABORT #9203
+base/lex.t	67	ok	(missing)	heredoc in "" in multiline s///e outside eval	AFTER-ABORT #9203
+base/lex.t	68	ok	(missing)	s/// in s/// pattern	AFTER-ABORT #9203
+base/lex.t	69	ok	(missing)	here-doc in re-eval	NS:Regex code blocks: `(?{code})` and `(??{code})`
+base/lex.t	70	ok	(missing)	here-doc in re-eval in string eval	NS:Regex code blocks: `(?{code})` and `(??{code})`
+base/lex.t	77	ok	not ok	s//3}->{3/e	NS:Error compatibility for invalid Perl input + NS:Error message text and format
+base/lex.t	78	ok	not ok	s//${\%x}{3}/e	#9203
+base/lex.t	79	ok	not ok	s/${foo#}//e	NS:Error compatibility for invalid Perl input + NS:Error message text and format
+base/lex.t	87	ok	not ok	Use v[0-9]+ as a label	#9203
+base/lex.t	88	ok	not ok	Use v[0-9]+ as a label with space before colon	#9203
+base/lex.t	89	ok	not ok	call a function in package v10::foo	#9203
+base/lex.t	92	ok	(missing)	q <comment> <newline> ...	AFTER-ABORT #9203
+base/lex.t	93	ok	(missing)	qq <comment> <newline> ...	AFTER-ABORT #9203
+base/lex.t	94	ok	(missing)	qw <comment> <newline> ...	AFTER-ABORT #9203
+base/lex.t	95	ok	(missing)	m <comment> <newline> ...	AFTER-ABORT #9203
+base/lex.t	96	ok	(missing)	qr <comment> <newline> ...	AFTER-ABORT #9203
+base/lex.t	97	ok	(missing)	s <comment> <newline> ...	AFTER-ABORT #9203
+base/lex.t	98	ok	(missing)	tr <comment> <newline> ...	AFTER-ABORT #9203
+base/lex.t	99	ok	(missing)	y <comment> <newline> ...	AFTER-ABORT #9203
+base/lex.t	100	ok	(missing)	=> quotes keywords across lines	AFTER-ABORT #9203
+base/lex.t	101	ok	(missing)	[perl #80368] qq <a\U=>	AFTER-ABORT #9203
+base/lex.t	102	ok	(missing)	${...} where {...} looks like hash	AFTER-ABORT #9203
+base/lex.t	103	ok	(missing)	map{BEGIN...	AFTER-ABORT #9203
+base/lex.t	104	ok	(missing)	map{BEGIN...	AFTER-ABORT #9203
+base/lex.t	105	ok	(missing)	${ <newline> =pod	AFTER-ABORT #9203
+base/lex.t	106	ok	(missing)	map{ <newline> =pod	AFTER-ABORT #9203
+base/lex.t	107	ok	(missing)	${...} (literal triple-dot)	AFTER-ABORT #9203
+base/lex.t	108	ok	(missing)	map{...} (literal triple-dot)	AFTER-ABORT #9203
+base/lex.t	109	ok	(missing)	&{sub :lvalue...}	AFTER-ABORT #9203
+base/lex.t	110	ok	(missing)	map{sub :lvalue...}	AFTER-ABORT #9203
+base/lex.t	111	ok	(missing)	124385	AFTER-ABORT #9203
+base/lex.t	112	ok	(missing)	125350	AFTER-ABORT #9203
+base/lex.t	113	ok	(missing)	128171	AFTER-ABORT #9203
+base/lex.t	114	ok	(missing)	132640	AFTER-ABORT #9203
+base/lex.t	115	ok	(missing)	125351	AFTER-ABORT #9203
+base/lex.t	116	ok	(missing)	126192	AFTER-ABORT #9203
+base/lex.t	117	ok	(missing)	[perl #128478] "$foo::$bar"	AFTER-ABORT #9203
+base/lex.t	118	ok	(missing)	[perl #128478] "$foo::@bar"	AFTER-ABORT #9203
+base/lex.t	119	ok	(missing)	first constant in 'const1 const2' is not upgraded	AFTER-ABORT #9203
+base/lex.t	120	ok	(missing)	second constant in 'const1 const2' is not upgraded	AFTER-ABORT #9203
 base/rs.t	16	ok	not ok	$/ = []; produced expected error message
 base/rs.t	15	ok	not ok	$/ = []; should die
 base/rs.t	24	ok	not ok	$/ = \*STDOUT; produced expected error message
