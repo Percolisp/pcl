@@ -2053,6 +2053,12 @@ a shared box (load 17-20).
   printed its whole operand at every level to look for a match in it
   (`_holds_match_op` reads the form and remembers), and
   `_blank_string_innards` split the unit's text into single characters.
+  The answers are dropped when a form is rewritten in place, which only
+  `Pl::CLForm::rewrite` does (#9181, s557v).  The other cure, a fingerprint of
+  the form (its length, its children's addresses) beside the answer, does not
+  see an edit two levels down unless every level is checked again at every ask:
+  0.39 s of 2.25 s at 300 levels and 5.2 s of 14.3 s at 1,000, against 0.00 and
+  0.01 s (a loaded box).
 - **Not touched: the text itself** grows with the square of the depth, because
   each level is indented (#213's other half, the owner's decision): 21 MB at
   1,000 levels, 51 KB without the indentation.  It is what is left of the

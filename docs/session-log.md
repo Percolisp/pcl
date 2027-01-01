@@ -34,6 +34,13 @@ New: #9270 (SILENT, ordinary: `"${h{KEY}}"` of a file lexical in a named sub rea
 
 Read on the way: a task whose own reproducer is right can still stop the file that is keyed on it, at ANOTHER thing -- Algorithm-CheckDigits goes on to `new $module(...)`, Exporter-Handy to #6710, Bio-ConnectDots Parser.t to #9274, postfixderef.t to the strict spelling of #1436.  The file was run before its row was moved.
 
+## Session s557v (Opus 5.6 agent, 2027-01-01) -- two tooling holes and a loud parse (#9181 #9182 #9140); generation v2-26600
+
+- **#9181**: the rule "who rewrites a finished form in place counts it" was a comment.  It is a function now, `Pl::CLForm::rewrite`, with one caller (`Parser2::_note_tail_expr`); the guard `Pl/t/form-rewrite-01.t` reads every write into an array by reference under `Pl/` and holds it to a list with reasons.  The fingerprint (the brief's first choice) was measured: to see an edit two levels down it walks the levels again, 0.39 s at 300 levels and 5.2 s at 1,000 against 0.01 s.
+- **#9182**: the calendar credits the row of `MAIN-READY-N:` to N when no commit between the run and the recording names a number in between.  On the tree of MAIN-READY-210 `merge-rosetta` read 3 of 1 before and 0 of 1 now; its grace is gone.  `merge-everyday` had the same hole (it was ok because its run came after the Rosetta row's commit); the same lines answer it.
+- **#9140**: PPI lexes `&MASK` behind a value as a call.  `_canonical_spaced_symbols` splits it where `_behind_value` is certain.  113 lines beside perl: base 64 differ, tree 7 (three where perl itself refuses the line, one the same on the base, three stay dropped statements: behind a constant's name twice, behind `do { }`).  `print $x&MASK;` printed NOTHING on the base: silent, now right.
+BARS
+
 ## Session s557q (Opus 5.6 agent, 2027-01-01) -- a parenthesised scalar as the arm of a nested ternary (#9100); generation v2-26260
 
 `f($x ? 1 : ($y ? 2 : (3)))` passed ARRAY(0x1).  The node reading (`_list_operand_is_scalar`) called the inner ternary one scalar; its arm `(3)` is lowered to `(vector 3)` in list context, and the outer `(vector ...)` held it.
