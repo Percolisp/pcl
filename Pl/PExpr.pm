@@ -3688,7 +3688,7 @@ sub handle_subcalls {
     if ($self->is_list($next)) {
       my $func_name = $now->content();
       # The slot inside the parentheses: `sort(f LIST)', `system({ PROG } LIST)'.
-      if ($SLOT_SITE{$func_name}) {
+      if ($SLOT_SITE{$func_name} && !$self->_word_is_method_name($e, $i)) {
         my @run = _brace_tokens($next);
         if (my $slot = $self->_indirob(\@run, 0, $SLOT_SITE{$func_name}, $#run, 1)) {
           my ($top_node, $top_id) = $self->_slot_call($now, $slot);

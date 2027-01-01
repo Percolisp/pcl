@@ -9,6 +9,7 @@ Append new entries at the top. One section per session.
 - Found on the way and fixed: `push @{ +do { $h{k} } }, 1` lost the array (perl creates through the block); `${; do { \3 } }` was read as `$do{...}`; `delete local ${ $r }{k}` and `$$r{k}` deleted for good; `lc ++$n` was a dropped statement (a second table of the prefix operators).
 - **Step 5, the slot** (#5621 #5622).  One reader, `_indirob`, for print / printf / say, sort, system and exec, bare and in parentheses.  (a) moves no emission; the parenthesised print no longer takes its handle out of the source tree and puts it back.  (b) `print $$fh "x"`, `sort $$by @l`, `system $prog LIST`.
   A rule the design did not have: behind `$$x` a glued sign is binary (`print $$x -1` prints a difference), behind `$x` it begins a term.
+- `$o->system({ ... })` passed no hash: the word behind an arrow is a method, it has no slot.
 - `Pl/PExpr.pm` 258 lines shorter.
 - Filed: #9200 (the line register of a block inside a string), #9201 (`#line` forms), #9202 (`for ${ \$x }`).
 

@@ -244,7 +244,7 @@ our $buf = ""; open our $fh, ">", \$buf or die; our ($x, $y) = (5, 3); our @l = 
 our $sub = sub { $b <=> $a }; our $rf = \$fh; our $rrf = \$rf; our $rs = \$sub; our $rx = \$x; our $ar = [7, 8]; our $p = "/bin/sh"; our $rp = \$p;
 sub f { $a <=> $b } sub g { reverse @_ } sub out { close $fh; my $r = $buf; open $fh, ">", \$buf; $r }
 sub sel { my $c = shift; my $q = select($fh); eval { $c->() }; select($q); out() } sub ex { $? >> 8 }
-{ package Ob; sub new { my $c = shift; bless { v => "new(@_)" }, $c } sub v { $_[0]{v} } sub m { shift; join ",", map { ref || $_ } @_ }
+{ package Ob; sub new { my $c = shift; bless { v => "new(@_)" }, $c } sub system { ref $_[1] } sub v { $_[0]{v} } sub m { shift; join ",", map { ref || $_ } @_ }
   package De; our @ISA = "Ob"; sub h { $_[0]->SUPER::m({ a => 1 }) } sub i { my $s = shift; SUPER::m { $s, 1, 2 } } }
 EOP
   [ handle  => 'print $$rf "a", "b"; out()' ],
@@ -287,6 +287,7 @@ EOP
   [ same    => 'my @a = ("/bin/sh", "-c", "exit 6"); my $pid = fork; if (!$pid) { exec { $a[0] } @a } waitpid $pid, 0; ex()' ],
   [ same    => 'my $c = "exit"; system $c . " 5"; my $r = ex(); $c = "exit 4"; system $c; ($r, ex())' ],
   [ same    => 'my $c = "exit 4"; (system $c) == 0 or 1; (ex(), system($p, "-c", "exit 2") >> 8)' ],
+  [ method  => '(Ob->new->system({ a => 1 }), Ob->new->system({ a => 1 }, 2))' ],
   [ same    => '(new Ob(1)->v, (new Ob)->v, (new Ob - 1)->v)' ],
   [ same    => '(De->new->h, De->new->i)' ],
 );
