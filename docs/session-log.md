@@ -16,6 +16,7 @@ The marker: a vivified box made visible that `pack("C*", @$o)`, `$X[@$o]`, `do {
 Four rows of ref.t and postfixderef.t (`%$ref`, `&$ref` of `*STDERR{FORMAT}`, which PCL answers undef) had passed on the array that the `@$ref` above them wrongly made; baselined by hand.
 No sub leaves `p-raw-params`: 164 in `lib/`, 43 in `perl-tests/` + `everyday/`, base and tree.  Left and filed: a SCALAR dereference of an undef vivifies nowhere (#9040).
 #8772: three lowerings beside `while` boxed a head's `my` against its verdict; all go through `_pin_boxed`.  #5120 / #8982: `arg_writing_builtin` is asked per operand.
+Rebased over s557d (`Pl::Place`).  Who decides what at the shared sites: `Pl::Place` names a subscripted node and its `%PLACE_FORM` which argument is a copy-back box, at any depth; this batch says only whether that box may come back holding a bare undef (`:deref t`) and whether a dereference is a read.  The one expression of a `do` block that a call writes anew keeps the read of its own statement.  A rule of the first version was wrong: perl reads the right side of `||` `&&` `//` (`f($c || @$o)` creates nothing); it had been probed with literal left sides only, and those perl folds away.
 
 ## Session s557d (Opus 5.6 agent, 2027-01-01) -- place-lowering, step 1: the argument of a user call (#7072)
 
