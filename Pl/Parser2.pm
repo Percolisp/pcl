@@ -11075,6 +11075,7 @@ sub _forward_global_decls {
   my %skip_pkg = map { $_ => 1 } qw(ENV INC SIG pcl);
   my (%seen, %cross, %caret, %perl_of);
   for my $line (split /\n/, $text) {
+    $line =~ s/\A\s+//;      # no name is there, and a deep form is mostly that
     next if $line =~ /^\s*;;/;
     # A declaration line is not a USE — skip both spellings (a p-defcell line
     # that reached the scan would re-declare its own name, and for a renamed

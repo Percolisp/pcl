@@ -1798,77 +1798,17 @@ sub parse {
   # - - - handle ops:
 
   # Loop, replacing highest precedence 'op' with small tree:
-  # #6742 step one (s552f): the scan below re-reads EVERY term of the run at
-  # every reduction (N reductions x 2N+1 terms -- Regexp::Common::zip's 735
-  # concatenations spent 4 s here).  A term's op_info and operator name are
-  # read ONCE per term for this loop and remembered: both answer from the
-  # term alone (its class and text, the precedence table, and for the word
-  # `isa` the feature state at the term's own site), which no reduction
-  # changes -- a reduction puts a NEW item in the run, which gets its own
-  # entry.  The entry holds the term, so a freed item's address cannot be
-  # reused by another term while the loop runs.  The same values in the same
-  # order: the same operator is selected at every round.
-  my %opmemo;
-  my $opmemo = sub {
-    my ($t) = @_;
-    return (scalar($self->op_info($t)), scalar($self->is_token_operator($t))) if !ref $t;
-    my $m = $opmemo{ Scalar::Util::refaddr($t) }
-         //= [ $t, scalar($self->op_info($t)), scalar($self->is_token_operator($t)) ];
-    return ($m->[1], $m->[2]);
-  };
+  # WHICH operator comes next is _next_op's answer, from a list of the run's
+  # tightest operators that each reduction below keeps current (_run_changed:
+  # every splice of @$e in this loop is reported to it) -- not from a scan of
+  # the whole run per reduction (#6742).
+  my $run = { memo => {}, level => undef };
   while(1) {
-    my $hi_ix;
-    my $hi_prio = -1;
-    my($op, $op_name, $op_info);
-
-    for (my $i=0; $i < scalar(@$e); $i++) {
-      my $term  = $e->[$i];
-      my ($info, $term_op) = $opmemo->($term);
-      next
-          if !defined $info;
-
-      # Skip marker-only operators (like ':' which is handled by ternary)
-      next
-          if $info->{no} == 0;
-
-      # Check for unary minus/plus: if '-' or '+' has no operand before it
-      # (or previous item is an operator), treat as unary with high precedence
-      my $op_str = $term_op // '';
-      if ($op_str eq '-' || $op_str eq '+') {
-        my $is_unary = 0;
-        if ($i == 0) {
-          $is_unary = 1;  # Nothing before it
-        } elsif (($opmemo->($e->[$i-1]))[1]) {
-          $is_unary = 1;  # Previous is an operator
-        }
-        if ($is_unary) {
-          $info = { assoc => 'r', no => 1, prec => 90 };  # Unary precedence
-        }
-      } elsif ($op_str eq 'not' && $self->_is_not_call($e, $i)) {
-        $info = { assoc => 'r', no => 1, prec => 95 };  # a call: a term
-      }
-
-      if ($info->{prec} >= $hi_prio) {
-        # Need to look at left and right associative, for the previous op.
-        if ($hi_ix && $info->{prec} == $op_info->{prec}) {
-          # Right associative 'x = y = z' should do y=z first.
-          # So select the rightmost for replacement first. That is,
-          # don't replace.
-
-          next
-              if $info->{assoc} eq 'l';
-
-        }
-
-        $hi_ix  = $i;
-        $hi_prio= $info->{prec};
-        $op     = $term;
-        $op_info= $info;
-        $op_name= $term_op;
-      }
-    }
+    my ($hi_ix, $op_info, $op_name) = $self->_next_op($run, $e);
     last
         if ! defined $hi_ix;
+    my $op      = $e->[$hi_ix];
+    my $hi_prio = $op_info->{prec};
 
     # Low-precedence prefix 'not' deadlock: 'not' (prec 3) is the loosest prefix
     # operator, so when it is the right operand of a higher-precedence binary op
@@ -1904,6 +1844,7 @@ sub parse {
         if ($end > $s) {
           my $id_operand = $self->parse([ @$e[$s .. $end] ]);
           splice @$e, $s, $end - $s + 1, $self->make_subtree_item($id_operand);
+          $self->_run_changed($run, $e, $s, $end - $s + 1, 1);
         }
         $hi_ix    = $not_ix;
         $op       = $rn;
@@ -1929,6 +1870,7 @@ sub parse {
         my $minus = bless { content => '-' }, 'PPI::Token::Operator';
         my $num   = bless { content => $1 }, ref($l);
         splice @$e, $hi_ix - 1, 1, $minus, $num;
+        $self->_run_changed($run, $e, $hi_ix - 1, 1, 2);
         next;
       }
       # RIGHT: a unary operator (or a run of them: `2**-!$x`) after `**`
@@ -2011,6 +1953,7 @@ sub parse {
 
         $e->[$left - 1] = $top_node;
         splice @$e, $left, ($hi_ix + 1) - $left + 1;
+        $self->_run_changed($run, $e, $left - 1, $hi_ix - $left + 3, 1);
         next;
       }
       # else: single isolated chained op — fall through to binary node
@@ -2051,6 +1994,7 @@ sub parse {
       $self->add_child_to_node($n_id, $id_aft);
       splice @$e, $hi_ix+1, 1;
       splice @$e, $hi_ix-1, 1;
+      $self->_run_changed($run, $e, $hi_ix - 1, 3, 1);
 
       next;
     } elsif ($no_pars == 3) {
@@ -2113,6 +2057,7 @@ sub parse {
 
       # Replace the ternary portion (cond_start to false_end) with ternary node
       splice @$e, $cond_start, $false_end - $cond_start + 1, $ternary_node;
+      $self->_run_changed($run, $e, $cond_start, $false_end - $cond_start + 1, 1);
 
       next;
     } elsif ($no_pars == 1) {
@@ -2146,6 +2091,7 @@ sub parse {
 
         $e->[$hi_ix-1] = $node;
         splice @$e, $hi_ix, 1;
+        $self->_run_changed($run, $e, $hi_ix - 1, 2, 1);
         next;
       } else {
         die "Got op '$op_name', not postfix. But there is nothing after it??"
@@ -2163,6 +2109,7 @@ sub parse {
 
         $e->[$hi_ix] = $node;
         splice @$e, $hi_ix+1, 1;
+        $self->_run_changed($run, $e, $hi_ix, 2, 1);
         next;
       }
 
@@ -2183,6 +2130,128 @@ sub parse {
   die "Bug. Fell through. Missing case: " . _dd($e);
 }
 
+
+# ---- which operator of a run reduces next (#6742) --------------------------
+#
+# THE RULE: the operator of the highest precedence; among equals, the LAST one
+# of the run whose associativity is not 'l' (`x = y = z` does y = z first; an
+# 'x' -- nonassociative -- operator reads as 'r'), the run's first equal aside;
+# when every one after the first is 'l', the FIRST -- or the second, when the
+# first stands at index 0 (a prefix operator that opens the run, `-e -d $x`).
+# The rule is the left-to-right scan this replaced ("take an equal unless it
+# is 'l' and something that does not stand at index 0 is held"), said as what
+# it selects.
+#
+# A LEVEL is the run's operators of its highest precedence, read by ONE scan
+# and taken from its end (the 'r' ones) or its front (the 'l' ones).  A
+# reduction takes none of a tighter precedence into the run (its result is a
+# term), so the level stays the highest until it is used up; then the run is
+# scanned again: one scan per precedence, not one per operator.  The operators
+# still waiting lie on one side of a reduction, so their places are kept as the
+# distance from the end it does not move: the index for 'r', the distance from
+# the run's end for 'l'.  Anything that does not fit this -- an operator whose
+# reading a reduction changed into or out of the level, a change on the wrong
+# side -- drops the level, and the run is scanned again.
+#
+# $run = { memo  => { address => [term, op_info, operator name] },
+#          level => undef | { prec, right => 0|1, at => [places, next one last] } }
+
+# A term's op_info and operator name, read once per term: both answer from the
+# term alone (its class and text, the precedence table, and for the word `isa`
+# the feature state at its own site).  The entry holds the term, so a freed
+# item's address cannot become another term's.
+sub _op_facts {
+  my ($self, $run, $t) = @_;
+  return (scalar($self->op_info($t)), scalar($self->is_token_operator($t))) if !ref $t;
+  my $m = $run->{memo}{ Scalar::Util::refaddr($t) }
+       //= [ $t, scalar($self->op_info($t)), scalar($self->is_token_operator($t)) ];
+  return ($m->[1], $m->[2]);
+}
+
+# The operator at $i as it reads WHERE IT STANDS: (its info, its name), or ()
+# for a term and for a marker (`:`, which its `?` handles).  Two readings
+# depend on a neighbour: `-` / `+` with no operand before it is unary, and
+# `not` before a parenthesised group is a call.
+sub _op_at {
+  my ($self, $run, $e, $i) = @_;
+  my ($info, $name) = $self->_op_facts($run, $e->[$i]);
+  return () if !defined $info || $info->{no} == 0;
+  if (defined $name) {
+    if ($name eq '-' || $name eq '+') {
+      $info = { assoc => 'r', no => 1, prec => 90 }          # Unary precedence
+        if $i == 0 || ($self->_op_facts($run, $e->[$i - 1]))[1];
+    } elsif ($name eq 'not' && $self->_is_not_call($e, $i)) {
+      $info = { assoc => 'r', no => 1, prec => 95 };         # a call: a term
+    }
+  }
+  return ($info, $name);
+}
+
+# (index, info, name) of the operator to reduce next, or () when none is left.
+sub _next_op {
+  my ($self, $run, $e) = @_;
+  my $lv = $run->{level};
+  $lv = $run->{level} = $self->_op_level($run, $e) if !$lv || !@{ $lv->{at} };
+  return () if !$lv;
+  my $i = $lv->{right} ? $lv->{at}[-1] : @$e - $lv->{at}[-1];
+  return ($i, $self->_op_at($run, $e, $i));
+}
+
+# The level of the run as it stands: one scan (undef: no operator left).
+sub _op_level {
+  my ($self, $run, $e) = @_;
+  my ($prec, @at, @right) = (-1);
+  for my $i (0 .. $#$e) {
+    my ($info) = $self->_op_at($run, $e, $i);
+    next if !$info || $info->{prec} < $prec;
+    if ($info->{prec} > $prec) { $prec = $info->{prec}; @at = @right = () }
+    push @right, $i if @at && $info->{assoc} ne 'l';
+    push @at, $i;
+  }
+  return undef if !@at;
+  return { prec => $prec, right => 1, at => \@right } if @right;
+  shift @at if $at[0] == 0 && @at > 1;
+  return { prec => $prec, right => 0, at => [ map { @$e - $_ } reverse @at ] };
+}
+
+# The run changed: the $old items from $from on became $new ones (@$e is the
+# run after it).
+sub _run_changed {
+  my ($self, $run, $e, $from, $old, $new) = @_;
+  my $lv = $run->{level} or return;
+  my $at = $lv->{at};
+  my $grown = $new - $old;
+  # The places waiting inside and beyond the changed stretch.  They are last in
+  # the list on the side the level is taken from.
+  my @beyond;
+  if ($lv->{right}) {
+    while (@$at && $at->[-1] >= $from) {
+      my $i = pop @$at;
+      unshift @beyond, $i + $grown if $i >= $from + $old;
+    }
+  } else {
+    my $len = @$e - $grown;                                   # the run's length before
+    while (@$at && $len - $at->[-1] < $from + $old) {
+      my $d = pop @$at;
+      unshift @beyond, $d + $grown if $len - $d < $from;
+    }
+  }
+  push @$at, @beyond;
+  # The two neighbours whose reading may have changed: the `not` before the
+  # stretch and the `-` / `+` after it; and what the stretch now holds.
+  for my $i ($from - 1 .. $from + $new) {
+    next if $i < 0 || $i > $#$e;
+    my ($info) = $self->_op_at($run, $e, $i);
+    my $prec    = $info ? $info->{prec} : -1;
+    my $place   = $lv->{right} ? $i : @$e - $i;
+    my $waiting = grep { $_ == $place } @$at > 3 ? @$at[-3 .. -1] : @$at;
+    if ($prec > $lv->{prec} || ($waiting ? 1 : 0) != ($prec == $lv->{prec} ? 1 : 0)) {
+      $run->{level} = undef;
+      return;
+    }
+  }
+  return;
+}
 
 # Makes a list of nodes of the children of an expr:
 # THE ARGUMENT RUN of the call word NOW, parsed to node ids: both spellings of a

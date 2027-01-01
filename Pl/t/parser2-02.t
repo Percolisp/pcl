@@ -1294,4 +1294,19 @@ EOF
   is(Pl::Parser2::_blank_string_innards($_->[0]), $_->[1], "s557k: blanked: $_->[0]" =~ s/\n/~/gr) for @case;
 }
 
+# s557k (#6742 step two): the next operator to reduce comes from a kept list of
+# the run's tightest operators, not from a scan of the run per reduction.  A
+# run of 200 `.` and one of 200 `=`: a scan per reduction reads the operator at
+# about 40,000 places, the list at about five per reduction.
+{
+  my $at   = 0;
+  my $orig = Pl::PExpr->can('_op_at') // sub { };
+  no warnings 'redefine';
+  local *Pl::PExpr::_op_at = sub { $at++; return $orig->(@_) };
+  my $src = 'my $x = 1; my $y = ' . join(' . ', ('$x') x 200) . ";\n" . ('$x = ' x 200) . "2;\n";
+  my $out = eval { Pl::Parser2->parse_code($src) } // '';
+  like($out, qr/\(p-\.\s+\(p-\.\s/, '#6742: a 200-term concatenation reduces from the left');
+  cmp_ok(abs($at - 4200), '<', 3800, '#6742: an operator run is not scanned once per reduction');
+}
+
 done_testing();
