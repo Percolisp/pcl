@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "my $x = 3; sub f { \"@{[ eval '$x + 1' ]}\" } print f(), \"\\n\";                                    # perl 4   PCL 1\nmy $x = 3; sub f { my $s = 'q'; $s =~ s/q/'$x + 2'/ee; $s } print f(), \"\\n\";                    # perl 5   PCL 2\n{ my $x = 3; sub f { my $n = $x; \"$n @{[ eval '$x + 1' ]}\" } print f(), \"\\n\"; }                 # perl 3 4 PCL 3 1\n\nRIGHT in PCL: the same eval in plain code of the sub (`return eval '$x + 1'`); the literal at file level, outside a sub; the first line when the sub also names $x in its own code and $x is a FILE-level `my`.  In a BLOCK it is wrong even then (line 3).\n(perl itself answers 1 when the sub is called after the block has ended and names $x only in the eval text: no difference to match there.)\n\nProbed perl 5.40.3 vs PCL on ef1710158 (s557m, v2-26300).  Pre-existing: the shape was the same on the batch's base.",
+   "found_by" : "s557m (its probe table)",
+   "frequency" : "rare",
+   "frequency_reason" : "no sample program or CPAN module met it; known from a probe table only",
+   "id" : "9120",
+   "mechanism" : "eval-compile-scope",
+   "mechanism_reason" : "the eval site inside a literal does not put the renamed / cell lexical in the capture map",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a string `eval` inside `\"@{[ ... ]}\"`, or the second eval of `s///ee`, does not see a captured lexical -- `\"@{[ eval '$x + 1' ]}\"` in a sub over an outer `my $x` reads it as empty",
+   "triage" : "in",
+   "triage_reason" : "valid perl, silent wrong value"
+}

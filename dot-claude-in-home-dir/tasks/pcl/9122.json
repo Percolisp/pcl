@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-01",
+   "description" : "{ my $c = 0; sub inc { ++${$_[0]} } sub f { \"count ${\\$c}, @{[ inc(\\$c) ]}\" } } print f(), \"|\", f(), \"\\n\";   # perl count 1, 1|count 2, 2   PCL count 0, 1|count 1, 2\nmy $c = 0; sub inc { ++$c } print ${\\$c} . inc(), \"\\n\";                                          # perl 11   PCL 01\n\nperl joins the pieces after every piece has run, and `${\\$c}` is the variable, not a copy.\nRIGHT in PCL: `\"$c @{[ inc() ]}\"`, `$c . inc()` and `\"$$r @{[ inc() ]}\"` with $r = \\$c.\nSIBLINGS (the same late read, other operands; not the same shape, so not duplicates): #7994 (a variable or element before a call), #7962 (`$h{k} = $h{k} . f()`).  Fix the three together.\nAlso hit by the reviewing session of s557 on main.\n\nProbed perl 5.40.3 vs PCL on ef1710158 (s557m, v2-26300).  Pre-existing: the second line gives the same on base 665edd414; there the first line also shows #9080 (count , 1|count 1, 2).",
+   "found_by" : "s557m (its probe table)",
+   "frequency" : "rare",
+   "frequency_reason" : "one string that shows a variable through `${\\ }` and changes it in a later piece; known from probes only",
+   "id" : "9122",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "`${\\$c}` is read as a value when the operand is evaluated, not handed on as the variable",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `${\\$c}` as a piece of a string or a left operand of `.` is read BEFORE a later piece changes $c -- `\"count ${\\$c}, @{[ inc(\\$c) ]}\"` prints the old value",
+   "triage" : "in",
+   "triage_reason" : "valid perl, silent wrong value"
+}
