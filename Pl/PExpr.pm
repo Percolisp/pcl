@@ -3410,13 +3410,6 @@ sub handle_subcalls {
         next;
       }
 
-      # Find end of arg span: stop before low-priority operators (and/or/xor)
-      # Find end of arg span.
-      # Cases:
-      # 1. Args in explicit parens: METHOD INV (args) → i+2 is a Structure::List.
-      #    Stop at next ',' so we don't grab outer expression elements.
-      # 2. No args (next is ',' separator or end of array): METHOD INV, other → no args.
-      # 3. Bare args: METHOD INV a, b, c → grab all args until and/or/xor.
       my $args_explicit_parens = ($i + 2 <= scalar(@$e) - 1
                                   && ref($e->[$i+2]) eq 'PPI::Structure::List');
       # has_no_args: true when the invocant is the last token OR is immediately followed
@@ -3445,21 +3438,7 @@ sub handle_subcalls {
           || ($in_arglist && $comma_after_invocant);
       next if !$invocant_is_class && !$var_invocant_ok;
 
-      my $end_pars = $i + 1;  # default: just invocant, no args
-      if ($args_explicit_parens) {
-        $end_pars = $i + 2;   # perly.y: METHCALL0 indirob '(' optexpr ')'
-      } elsif (!$has_no_args) {
-        $end_pars = scalar(@$e) - 1;
-        for my $j ($i + 2 .. scalar(@$e) - 1) {
-          my $op = $self->is_token_operator($e->[$j]);
-          if (defined $op) {
-            if ($op eq 'and' || $op eq 'or' || $op eq 'xor') {
-              $end_pars = $j - 1;
-              last;
-            }
-          }
-        }
-      }
+      my $end_pars = $self->_call_args_end($e, $i + 2, 'object');
 
       # Build methodcall node: kids[0]=invocant, kids[1]=method, kids[2+]=args
       my($mc_node, $mc_id) = $self->make_node_insert('methodcall');
@@ -3511,30 +3490,7 @@ sub handle_subcalls {
     # new(blessed($me)) (#7527).
     next if $self->_head_word_calls_sub($e, $i, 1);
 
-    # Find end of args.
-    # Explicit parens — `new Foo(ARGS)` — the args are exactly the single
-    # Structure::List at i+2; do NOT grab trailing tokens (`new Foo(1), $x`).
-    # Bare args — `new Foo 1, 2` — grab everything up to a low-priority operator.
-    # No args — `new Foo, "x"` / `new Foo->m` (#4184): a COMMA or an ARROW right
-    # after the class ends the indirect object (perl: `Foo->new`, and the comma
-    # continues the ENCLOSING list; `new Foo->m` is `Foo->new->m`).
-    my $end_pars;
-    my $after_class = $self->is_token_operator($e->[$i+2] // '') // '';
-    if (ref($e->[$i+2] // '') eq 'PPI::Structure::List') {
-      $end_pars = $i + 2;
-    } elsif ($after_class eq ',' || $after_class eq '=>'
-             || $after_class eq '->') {
-      $end_pars = $i + 1;
-    } else {
-      $end_pars = scalar(@$e) - 1;
-      for my $j ($i + 2 .. scalar(@$e) - 1) {
-        my $op = $self->is_token_operator($e->[$j]);
-        if (defined $op && ($op eq 'and' || $op eq 'or' || $op eq 'xor')) {
-          $end_pars = $j - 1;
-          last;
-        }
-      }
-    }
+    my $end_pars = $self->_call_args_end($e, $i + 2, 'object');
 
     # Build methodcall node: kids[0]=funcall{ClassName}, kids[1]=Word("new"), kids[2+]=args
     my($mc_node, $mc_id) = $self->make_node_insert('methodcall');
@@ -4093,35 +4049,14 @@ sub handle_subcalls {
         # For grep/map/sort: parse remaining elements as the list to process.
         # For eval/do: the block is the only argument; don't consume what follows.
         #
-        # For a user (&;@)-prototype sub (Try::Tiny's try/catch/finally), the
-        # slurpy @ consumes only JUXTAPOSED trailing terms; a comma immediately
-        # after the block terminates the slurp and belongs to the enclosing list.
-        # Perl: `try {42}, 42, "d"` → try gets ONLY the block (the 42,"d" are
-        # siblings), whereas `try {} catch {}` (no comma) → catch{} is slurped.
-        # grep/map/sort are true list-ops whose list starts juxtaposed and then
-        # continues across commas, so this only applies to $has_block_proto subs.
-        #
-        # A `->` ends it too, and for a different reason: the slurpy @ consumes
-        # juxtaposed TERMS, and `->` cannot start one — it is a POSTFIX
-        # operator that binds to the block call's RESULT.  Perl:
-        # `intercept {…}->upgrade` is `intercept(sub{…})->upgrade` (probed for
-        # `(&)` and `(&;@)`, for a method, a `->[0]` and a `->{k}`), whereas
-        # swallowing the arrow left it at the head of an argument list with
-        # nothing before it and the whole statement DROPPED with the
-        # "Expr starts with ->/brace" die (task #482's file, Test-Simple's
-        # t/Legacy/Regression/637.t and t/Test2/modules/API/InterceptResult.t).
-        # Leaving the arrow IN the stream is exactly what eval/do already do
-        # (see the note at the inline-lambda branch above): the ordinary
-        # postfix machinery then binds it onto the funcall node.
-        my $next_after = $e->[$i + 2];
-        my $comma_stops = $has_block_proto
-          && $next_after
-          && $next_after->isa('PPI::Token::Operator')
-          && ($next_after->content eq ','
-              || $next_after->content eq '=>'
-              || $next_after->content eq '->');
+        # For a user (&;@)-prototype sub (Try::Tiny's try/catch/finally) they may end
+        # at once: `try {42}, 42` gives try the block alone, whereas `try {} catch
+        # {}` slurps the catch; `intercept {...}->upgrade' calls upgrade on what
+        # intercept returns (#482); `f {...} || x' is `f(sub {...}) || x'.
+        my $no_args = $has_block_proto
+          && $self->_call_args_end($e, $i + 2, 'block') < $i + 2;
 
-        if ($func_name eq 'eval' || $func_name eq 'do' || $comma_stops) {
+        if ($func_name eq 'eval' || $func_name eq 'do' || $no_args) {
           # Replace eval+block (2 elements) with result node in-place
           splice @$e, $i, 2, $top_node;
         } else {
@@ -6897,6 +6832,24 @@ sub _is_binary_only_op {
   return 0 if $CAN_BE_UNARY->{$op};
   return 0 if $op =~ /\A-[A-Za-z]\z/;   # filetest
   return 1;
+}
+
+# WHERE THE ARGUMENTS OF A CALL END when its head stands right before $k: the
+# object of `METHOD Class ARGS` ('object'), the block of a sub with a `&`
+# prototype ('block').  Returns the last argument's index, $k - 1 for none.
+# An object's `( )` is the whole list (perly.y: METHCALL0 indirob '(' optexpr
+# ')'); behind a block a parenthesis is the first argument.
+sub _call_args_end {
+  my ($self, $e, $k, $head) = @_;
+  return $k - 1 if $k > $#$e;
+  return $k if $head eq 'object' && ref($e->[$k]) eq 'PPI::Structure::List';
+  my $op = $self->is_token_operator($e->[$k]) // '';
+  return $k - 1 if $op eq ',' || $op eq '=>' || $op eq '->';
+  for my $j ($k .. $#$e) {
+    my $op = $self->is_token_operator($e->[$j]) // '';
+    return $j - 1 if $op eq 'and' || $op eq 'or' || $op eq 'xor';
+  }
+  return $#$e;
 }
 
 # THE argument ceiling of a paren-less list operator, over $e->[$from..$end]
