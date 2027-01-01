@@ -29,4 +29,4 @@ ROW:sort-call-with-a-blank	name=^handle sort\(a sub name	SLOT	1
 ROW:sort-package-word	name=^handle sort Class::	SLOT	1
 ROW:print-handle-then-operator	name=^handle print.?(handle|\{ E)	SLOT	5
 ROW:print-to-an-unknown-word	name=^handle print.?(unseen |lower |Q::|caps )?Class|^handle print.?(lower|caps|STDERR-like)	WORD	115
-ROW:term-after-a-block	name=^after ;shape=^after ([*%] 2|&id\(3\))$	PPI	12
+ROW:term-after-a-block	name=^after ;shape=^after ([*%] 2|&id\(3\))$	PPI	10
