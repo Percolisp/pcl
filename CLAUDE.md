@@ -413,7 +413,7 @@ files; ir-conform 337 / 0; ir-host-leak 30; **EVERYDAY 116 of 122
 (95.1 %)**; **ROSETTA 630 of 650 (96.9 %; held out)**; **PWC-A 458 of 472 (97.0 %)** (`docs/rosetta-plan.md` 7); **PWC-A2 120 of 124 (96.8 %)** (its FRESH DRAW; 7j); **PWC-IN 237 of 242 (97.9 %)** (KIND 2; 8); **PWC-FED 290 of 298 (97.3 %)** (its FRESH DRAW; 8j); **CPAN-R 109 of 135 distributions (80.7 %; files 367 of 426)** (KIND 3; 9); **CPAN-R2 95 of 127 (74.8 %)**, **CPAN-R3 98 of 128 (76.6 %)**, **CPAN-R4 95 of 132 (72.0 %)** (its FRESH DRAWS; 9l-9n); **CPAN-D 60 of 94 distributions (63.8 %; files 266 of 372)** (KIND 4; 10); **CPAN-D2 63 of 93 (67.7 %)**, **CPAN-D3 63 of 90 (70.0 %)** (its FRESH DRAWS; 10h, 10i); **CPAN-X 74 of 100 (38 of the 59 whose tests load their own code)** (KIND 5; 11); **CPAN-X2 73 of 100 (39 of 59; 81 with its files that time out only under load)** (its FRESH DRAW; 11g); **8 live IN silent wrongs of ORDINARY code** (`tools/task-triage.pl`; rare: a LIST, details-plan 1c); **SOAK: criterion 3 MET (s551c)**;
 CPAN board (round s555z, on -173; loads with RECOVERY): **745 PASS / 138 PARTIAL / 17 FAIL / 67 SKIP of 967 files, 113,285 ok / 1,120 not ok**; the companion (round s555z, on -173): `--all --quick` 151 OK / 95 XDIFF / 227 DIFF of 528, the full run 152 OK / 95 XDIFF / 230 DIFF; the samples on -173 / -179; PPI `pcl` =
 `d4630fb3` (163 commits over upstream; CLOSED).
-**IN FLIGHT (s557): s556j s556z (round) s557d-f s557h s557k s557m; owed s555ad s553q**  Known default-build limits
+**IN FLIGHT (s557): s556j s556z s557d/e/h/k/m/n; owed s555ad s553q**  Known default-build limits
 flagged to the USER (each in `docs/not-supported.md`): `DESTROY` runs at program exit only; 8,192 thread-local slots, then ONE tidy die (ns-tls-slots); recursion ends about 15,000 calls deep (ns-deep-recursion); a filehandle that leaves its opening block is written out at the triggers of ns-escaping-filehandle or at exit, never at the block's end (#5407 #5412); `caller`, `croak` and a runtime die name perl's file and line, except a die in an `elsif` condition (#5102).  **Cost flags** (the s536 rule): THE LIST is `docs/claude-md/REFERENCE.md` "Standing rules from the review rounds" -> "The cost flags"; a merge adds its line THERE.
 
 **REPLACED IN PLACE at every merge (one paragraph); the previous paragraph
@@ -458,7 +458,7 @@ of every entry (what it found, what it ruled) is in
 
 **Parser, scopes, PPI**
 - `pexpr-term-parsing-review.md` — PExpr's operand/term machinery (the
-  `$end_pars` region): do NOT add guards there; fix = Option B (#153).
+  `$end_pars` region): do NOT add guards there; what is left: `term-reducer-design-s557.md` (#7670).
 - `parser-review-s525.md` — the pass pipeline, repairs and scope machinery;
   STANDING RULE: no new scope walk, no new suffix family, no new repair pass.
 - `ppi-fix-at-source-s527.md`, `ppi-upstream-bugs.md` — PPI bugs are fixed on
@@ -482,7 +482,7 @@ of every entry (what it found, what it ruled) is in
 - `v2-target-architecture.md` (read FIRST when joining compiler work),
   `v2-code-review.md`, `compiler-duplication-review-s386.md`,
   `duplicate-implementations-s555.md` (one question, several answerers).
-- `place-lowering-design-s557.md` — #7072's DESIGN: an lvalue node to ONE place; 62 askers.
+- `place-lowering-design-s557.md` — #7072's DESIGN: an lvalue node to ONE place.
 - `raw-slot-verdict-design-s557.md` — #8980's DESIGN: which scalar is raw.
 - `wantarray-context.md`, `ctx-bind-fallback-analysis-s510.md` — context.
 - `first-run-from-text-design-s510.md` — `%p-run-script-cached-1`.

@@ -306,3 +306,22 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
   the printer.  ANSWERED YES as its member 4 (how the text is COMPUTED; not what is printed -- the indentation
   rule is a shape and postponed by the owner).  Its member 1: `_promote_captured` is already linear on main.
 - IN FLIGHT (eight): s556j s556z s557d s557e s557f s557h s557k s557m.  NEXT FREE id (mine): 9140.
+
+## 14:45 -- s557f MERGED (the term reducer's design, #7670; docs only) and its steps 1-3 cut as s557n
+
+- s557f (Opus 5.6; 320,742 tokens, 124 calls, 3,106 s), `docs/term-reducer-design-s557.md` (318 lines), ACCEPTED:
+  36 askers, 10 silent on a shape they do not know; perl's rules as 4,407 cells run beside perl: 2,975 equal, 1,016
+  loud, 148 silent (93 this grammar's, 8 run time, 47 instrument noise); 9 rules EMPTY, 9 DOUBLE.  The parse
+  comparer calls 111 of 140 silent cells equal: it cannot measure this work.  Drop census: 7 rows are blocks, 4
+  ruled indirect objects.  Six steps; 1, 2 and most of 3 built in scratch (`~/pcl-agent-scratch/s557/
+  s557f-prototype/`): 341 cells to equal, 579 of 582 files identical emission.
+- **#9070 (ordinary, silent): `$$r ** 2` gives undef**; in one of 11,090 held files (a Math-BigInt test module).
+- **s557n** (brief `s557/s557n-prompt.md`; ids 9140-9159; generation v2-26350): step 0 = the cells as ONE closed-set
+  table `term` recorded on the base; step 1 (the cast is part of the term: #9070 #8202 #7571); step 2 (where a
+  call's arguments end: #8053 #6309 #3838, the Plack shape) with its HARD BAR -- after a `(&;@)` block call
+  `* 2` stays a DROP, the prototype made it a silent multiplication in 4 cells; step 3 (one reader of the cast
+  run) may be left out.  Steps 4-6 not cut: 6 waits for place-lowering's step 1.
+- #7670 said "the owner decides"; the owner's 12-27 answer made the five structural changes work to do, and I told
+  the owner at 13:5x that I read it so -- no objection since.  The build is cut on that reading.
+- For the rows leg: reproducers equal to perl now -- #671 #3325.
+- IN FLIGHT (eight): s556j s556z s557d s557e s557h s557k s557m s557n.  NEXT FREE id (mine): 9160.
