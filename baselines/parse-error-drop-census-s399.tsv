@@ -809,6 +809,13 @@
 #     silent literal text "N{...}" before #1494; now each statement drops, announced.  The file:
 #     700/136 -> 716/71 (perl-suite-run.tsv).  Running a user's translator at transpile time is the
 #     USER's open question (user code at transpile time).
+#   s557r (2027-01-01, edited not re-blessed): THREE ROWS LEFT -- t/comp/parser.t 4 -> 0, t/op/goto.t 3 -> 0,
+#     t/op/lex.t 1 -> 0.  A block in term position is a block (#1952, step 4 of docs/term-reducer-design-s557.md):
+#     `${no strict; \$_}` (lex.t 99), `${check_line(...);; check_line(...);}` in two here-docs (parser.t 733), a
+#     `"${;` + POD / `#line` + `}"` (parser.t 432 764), and goto.t 832 834 836, where a cast's block keeps its
+#     leading `;` (`${; do { j: ... } }` is no `$do{...}`) and `study ++X` reads its operand.  One-file runs:
+#     lex.t 14/38 -> 15/38 (its row 9 is right); goto.t 7/3 both (the file stops at an unsupported goto before
+#     them, NS:ns-goto-forward-unlowered); parser.t 51/47 -> 106/78 (it no longer stops at line 432).
 #   s550f (2026-12-13, Opus, edited not re-blessed): t/op/goto.t 0 -> 3 -- a LEGAL increase (it converts a
 #     worse failure into a counted drop): the file was a whole-file refusal ("Parser2 TODO: forward goto to a
 #     standalone label", TRANSPILE-FAIL in perl-suite-run.tsv since s431) and transpiles since s550f member 2
@@ -833,11 +840,8 @@ perl-tests/ref.t	1	Bug. Fell through. Missing case: ['Token::Symbol<$object>','T
 perl-tests/sprintf2.t	1	Bug. Fell through. Missing case: ['Structure::Constructor<{ x1
 perl-tests/substr.t	2	PCL: Can't modify non-lvalue subroutine call in assignment x2
 t/comp/final_line_num.t	1	Handle single node of unknown type. Dump: x1
-t/comp/parser.t	4	Bug. Fell through. Missing case: ['Statement::Null<;>','Token::Pod<=pod x1 | Bug. Fell through. Missing case: ['Statement<check_line(537, \'first line of interp in here-doc\');>','Stateme x1 | Bug. Fell through. Missing case: ['Statement<check_line(540, \'first line of interp in second here-doc on ...> x1 | Handle single node of unknown type. Dump: x1
 t/op/coreamp.t	4	PCL: Can't modify non-lvalue subroutine call in assignment x4
 t/op/for.t	1	foreach whose loop variable is a dereference (#1580) x1
-t/op/goto.t	3	Bug. Fell through. Missing case: ['Statement::Compound<j:>','Statement::Expression<\\(my $foo = "foo")>'] x1 | Bug. Fell through. Missing case: ['Statement::Compound<k:>','Statement::Expression<\\(my $foo = "foo")>'] x1 | Bug. Fell through. Missing case: ['Statement::Compound<l:>','Statement::Expression<\\(my $foo = 0)>'] x1
-t/op/lex.t	1	Bug. Fell through. Missing case: ['Statement::Include<no strict;>','Statement<\\$_>'] x1
 t/op/method.t	1	Bug. Fell through. Missing case: ['Token::Symbol<$obj>','Token::Quote::Double<"a">'] x1
 t/op/ref.t	1	Bug. Fell through. Missing case: ['Token::Symbol<$object>','Token::Quote::Double<"FOO">'] x1
 t/op/signatures.t	1	PCL: Can't modify non-lvalue subroutine call in assignment x1

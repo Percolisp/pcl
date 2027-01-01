@@ -11,13 +11,10 @@
 # ROW:slice-assign-returns-short	rare	@a = (1, 2, 3); print scalar(@r = (@a[0, 1] = 5)), "\n"	2	1	a slice assignment in list context yields the slice's elements; PCL yields as many as the right side has
 # ROW:glob-assign-a-name	rare	*GG = 5; print *GG, "\n"	*main::5	*main::GG	a plain string or number assigned to a glob names another glob, which the first one becomes; PCL's glob keeps its name
 # ROW:term-after-a-block	rare	print map({ $_ } * 2), "\n"	*main::2	the statement is dropped	behind the block of map, sort or a (&;@) sub perl expects a term: `* 2' is the glob *2, `% 2' the hash %2; behind `do { }' an operator: `do { 3 } &id(3)' is a bit-and.  PPI tokenizes both the other way
-#1952	name=^chain \$\{ S. E \}$	BLOCK	21
-#1877	shape=->\*\{N\}$	CHAIN	40
+#1877	shape=->\*\{N\}$	CHAIN	41
 #1877	name=^two ->\*\{N\}$	CHAIN	20
 #1877	name=^(chain \@\$r|two \@\{ \})\[i\]$	CHAIN	30
 ROW:glob-scalar-invocant	name=^(chain \$\{\*g\}|two ->\*\*)$	RUNTIME	8
-#2096	name=^block "	BLOCK	18
-#1952	name=^block 	BLOCK	146
 ROW:slice-assign-returns-short	name=^front \@.*\[0,1\]$;shape=^front T = 5$	RUNTIME	3
 ROW:glob-assign-a-name	name=^front \*;shape=^front T = 5$	RUNTIME	4
 NS:ns-indirect-object-scalar	name=^indir .*(\$|\{ E)	OBJECT	274

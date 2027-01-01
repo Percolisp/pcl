@@ -3143,9 +3143,8 @@ sub _block_is_hash_constructor {
 # whitespace/comment-stripping and same lone-Statement unwrapping as its
 # sibling above, so the two answer the same question about the same shape.
 sub _block_is_empty {
-  my $block = shift;
-  my @ch = _brace_tokens($block);
-  return scalar(@ch) == 0;
+  my $block = shift;      # (`{;}' is a block without a value)
+  return !_brace_tokens($block) && !grep { $_->isa('PPI::Statement::Null') } $block->children;
 }
 
 # #153 FOLD chunk 2 — perl's intuit_curly boundary for a brace group after

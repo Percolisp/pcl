@@ -393,8 +393,8 @@ sub flat_children {
 sub block_sole_expr {
   my ($block) = @_;
   my @st = grep { !$_->isa('PPI::Statement::Null') } $block->schildren;
-  return \@st if !grep { $_->isa('PPI::Statement') } @st;
-  return undef if @st > 1 || $st[0]->isa('PPI::Statement::Compound');
+  return \@st if @st && !grep { $_->isa('PPI::Statement') } @st;
+  return undef if @st != 1 || $st[0]->isa('PPI::Statement::Compound');
   my @t = $st[0]->schildren;
   my @e = strip_semi(@t);
   return undef if defined((split_modifier(\@e))[1]);
