@@ -16,21 +16,12 @@
 #1877	name=^two ->\*\{N\}$	CHAIN	20
 #1877	name=^(chain \@\$r|two \@\{ \})\[i\]$	CHAIN	30
 ROW:glob-scalar-invocant	name=^(chain \$\{\*g\}|two ->\*\*)$	RUNTIME	8
-#7781	name=^chain &(\$c|\{ \})$;shape=->\( \)( empty)?$	CAST	4
-#5700	name=^chain &(\$c|\{ \})$	CAST	34
 #2096	name=^block "	BLOCK	18
 #1952	name=^block 	BLOCK	146
-#7571	name=^front \$\$\$rsr$;shape=^front T(\+\+|--)$	CAST	2
-#8202	shape=^front T(\+\+|--)$	CAST	8
-#6601	name=^front & id\(1\)$	CAST	15
-#7521	name=^front &\$\$r(cr\(1\)|cc->\(1\))$	CAST	34
-#5700	name=^front &(\$|\{\$)c[ach]\}?->	CAST	69
 ROW:slice-assign-returns-short	name=^front \@.*\[0,1\]$;shape=^front T = 5$	RUNTIME	3
 ROW:glob-assign-a-name	name=^front \*;shape=^front T = 5$	RUNTIME	4
-#9070	shape=^front -?T \*\* 2$	CAST	37
 NS:ns-indirect-object-scalar	name=^indir .*(\$|\{ E)	OBJECT	274
 ROW:term-after-a-block	name=^indir ;shape=^indir [*%] 2$	PPI	20
-#8053	name=^indir 	END	174
 #5621	name=^handle system	SLOT	16
 #5622	name=^handle (print|sort)\(?[ ]?\$(\$x|\{\$x\}).*;pclclass=^(DROP|LOUD)$	SLOT	44
 ROW:sort-code-reference-first	name=^handle sort.*\$;shape=^handle , 9$	RUNTIME	6
@@ -39,4 +30,3 @@ ROW:sort-package-word	name=^handle sort Class::	SLOT	1
 ROW:print-handle-then-operator	name=^handle print.?(handle|\{ E)	SLOT	5
 ROW:print-to-an-unknown-word	name=^handle print.?(unseen |lower |Q::|caps )?Class|^handle print.?(lower|caps|STDERR-like)	WORD	130
 ROW:term-after-a-block	name=^after ;shape=^after ([*%] 2|&id\(3\))$	PPI	12
-#6309	name=^after 	END	56

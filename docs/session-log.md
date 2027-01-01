@@ -18,6 +18,16 @@ Bars: `place-cross` 4,823 -> 4,969 SAME (146 of its 170 moved cells; 24 more are
 - **Identity**: corpus-diff 111 files and its 6 shape files identical, silent drops 5 (unchanged); emission-ab 78 `lib` files; `pl2cl` of base and tree compared on 458 more, text, stderr and exit status: 340 CPAN `.pm` files (every `.pm` of 400 bytes to 200 KB in the trees kept under `s548` `s553` `s555` `s556`, one per content, the first 340 by md5), the 111 of `perl-tests/`, 2 files of operator runs and 5 corpus files under `PCL_OPT=none`.
 - Filed: #9100 (`f($c ? 1 : ($d ? 2 : (3)))` passes an array reference; found because the nested ternary printed `ARRAY(0x1)`).  Not run: ir-conform and the sweep, since the emission is identical.
 
+## Session s557n (Opus 5.6 agent, 2027-01-01) -- one reader of a term, steps 1 to 3 of #7670; generation v2-26350
+
+- **Step 0**: the closed-set table `term`, 3,948 cells, recorded on the base: 2,716 equal, 1,076 loud, 156 silent.
+- **Step 1** (#9070 #8202): a cast is part of the term.  47 cells; `do.t` `join.t` `or.t` move, one `++` / `--` through a reference each.  The repair in `ExprToCL.pm` (21 lines) is gone.  5 million `$$r++`: 1.06 s user on base and tree.
+  #7571 stays open: the design said the step closes it, and it does so for `++` and `--` only (`chomp $$$q`, `for ($$$q)`, `f($$$q)` hand over a copy; #7072's step 5).
+- **Step 2** (#8053 #6309 #3838): `_call_args_end` in three places.  230 cells; no emission of the corpus or of `lib/` moves.  `$c ? new Foo : 0`, `new Foo || die`, `f { } || x` work.  `new C * 2` and `f { } * 2` stay dropped statements: a glob to perl.
+- **Step 3** (#7521 #7781 #5700 #6601): 156 cells, no emission moves.  `&$$r(1)`, `&$c->[0]`, `&$c->m`, `\& name`, `*$g->autoflush(1)`.
+- The guard `Pl/t/term-one-reader-01.t`: 91 rows beside perl, and the askers counted.  The design's "37 to 3" for the tests of a Cast token is 34 after step 3: the rest belongs to steps 4 to 6.
+- Data-Dumper `dumper.t` row 190 left the board's baseline (#3838).
+
 ## Session s557f (Opus 5.6 agent, 2027-01-01) -- design: one reader of a term (#7670); no fix
 
 `docs/term-reducer-design-s557.md`: 36 places read a term, a cast run, a block or an object slot in `Pl/PExpr.pm`, 10 of them silent on a shape they do not know.  perl's rules as 4,407 cells run beside perl:

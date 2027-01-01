@@ -18,6 +18,13 @@ not-supported.md → only then probe.*
 - **the next operator PExpr reduces** (keywords: precedence, associativity, tie, `_next_op`, `_run_changed`): the rule is stated once, above `Pl::PExpr::_op_facts`; every splice of the run in that loop is reported to `_run_changed` -> `docs/scaling-review-s552.md` section 8.
 - **`Pl::CLForm` remembers nothing on a form** (its layout asks `_flat_within`, which stops at the line's width), so a form may still be changed after it was printed; the indentation (#213's other half) is the owner's -> the same.
 
+## s557n (2027-01-01, Opus 5.6 agent) -- one reader of a term, steps 1 to 3 (#7670); generation v2-26350
+- **a deref cast is part of the TERM, no operator** (`$$r ** 2`, `$$r++`, `$#$a--`; #9070 #8202, half of #7571): precedence 93 in `op_info`, above `++`; `\` alone stays an operator (90) -> `docs/term-reducer-design-s557.md` 5a.
+- **where the arguments of a call end when its head is an object or a `&` block**: `Pl::PExpr::_call_args_end`, one function (#8053 #6309 #3838).  `* % & < << / //` right behind such a head begin a TERM in perl (`new C * 2` is the glob `*2`): PCL drops the statement, loud, and must never compute the product -> the same, 5b.
+- **every cast in front of an arrow belongs to the arrow's target**, for a call, a subscript, a method and a postfix dereference alike: `_all_arrow_deref_casts`, `$` `*` `&` (#7521 #7781 #5700) -> the same, 5c.
+- **`& name` is made `&name` at the document** (`Pl::Parser::_canonical_spaced_symbols`, #6601), not in PExpr -> `docs/ppi-upstream-bugs.md` 39.
+- **a new asker of one of these questions fails** `Pl/t/term-one-reader-01.t`; the cells are the closed-set table `term` (3,948; `docs/closed-set-reads-s543.md` "s557n").
+
 ## s557g (2027-01-01, Opus agent) -- DESIGN, not built: who reads the text of a literal (#8536)
 - **INTERPOLATION READERS** (keywords: `_interp_fixer`, rename, `interp_reads`, second scanner, s///e code): 69 readers, 54 with rules of their own; only the RENAME is silently wrong (it reads code as text: #9080 #9085). The list, `interp_uses` (names with places), the steps and the guard -> `docs/interp-readers-design-s557.md`; until step 1 lands no new arm goes into `_interp_fixer`.
 - **the wide "might this text name X" scans stay as they are**: a wrong yes only loses an optimization -> the same, 1b and section 4.

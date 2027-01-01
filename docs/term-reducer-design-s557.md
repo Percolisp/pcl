@@ -252,6 +252,9 @@ next hole cannot open, and step 6 is the one that could regress.  My recommendat
 
 ### 5a. Step 1, as a brief
 
+**BUILT, s557n** (v2-26350).  As written, except: `_is_prefix_op_token` lost its Cast line too (#463 item 2: a cast is no operator any more).  **Only `++` and `--` of #7571 are cured**: `chomp`, `chop`, a
+foreach alias and an `@_` alias of `$$$r` still change a copy, in the prototype tree as well; item 3's claim was wrong.  Their emission hands over the VALUE of the inner cast, a place question (`docs/place-lowering-design-s557.md` step 5).
+
 1. Delete `Pl/ExprToCL.pm` 5077-5096 (B10): the nesting it repairs no longer arises.
 2. `op_info`, line 5042: `prec => ($op->content eq '\\' ? 90 : 93)`.  The comment says why: perly.y 1638-1664, a cast and its `indirob` are a term.
 3. Guard rows, in a new small file: `$$r ** 2`, `${$r} ** 2`, `-$$r ** 2`, `!$$r ** 2`, `$$r ** 2 ** 0`, `@$a ** 2`, `$#$a ** 2`, `&$c ** 3`, `$#{$a}++`, `$#$a--`, `$$$q++`, `${$$q}--`, `chomp $$$q`, `for ($$$q) { .= }`, `f($$$q)` with a writing callee.
@@ -267,11 +270,17 @@ Bar: `corpus-diff` shows `do.t`, `join.t` and `or.t`, one `++` / `--` through a 
 
 ### 5b. Step 2
 
+**BUILT, s557n.**  Two heads, `object` and `block`: an object's `( )` is the whole list, behind a block it is the first argument (`f { } (1, 2), 3`).  `*` `%` `&` `<` `<<` `/` `//` keep the drop at ALL three places, not behind `(&;@)` alone: perl reads `new C * 2` as
+the glob `*2` too, and refuses `f { } * 2` under `(&)`.
+
 `_call_args_end` as in 4d, in three places.  **The breaking case, found by the cells**: after `f { ... }` with a prototype that takes more, `* 2` is `*main::2` and `% 2` a hash (toke.c: XTERM after the block).  Today that is a dropped statement;
 with the prototype's `_is_binary_only_op` it becomes a silent multiplication (4 cells).  So for a `(&;@)` head `*` `%` `&` `<` must stay as they are (a drop) until PPI lexes them as a term; for `(&)` they are operators and right.
 The general list operator has the same predicate and keeps its answer.  Second case: `new C - 1` has arguments (`-1`), and the cells confirm the predicate says so.
 
 ### 5c. Step 3
+
+**BUILT, s557n.**  Every arrow arm asks the one predicate, now with `$` `*` `&`; the `$glob_too` switch is gone (`*$g->autoflush` is a method of the glob: right now, wrong before).  The `&` arm uses `_dynamic_method_end` for its callee.  `& name` is made one
+Symbol in `Pl::Parser::_canonical_spaced_symbols`, which both document entries pass, and not in `PExpr.pm`: `_passes_args_on`, the backslash, `defined` and the statement router all read the token.
 
 `_all_arrow_deref_casts` also takes `&` (one line, built: 112 cells), the method arms ask it too (`&$c->m`, 12 loud cells left by the prototype), the arm at 3538 takes a cast run where it takes one scalar, and `& name` is the token pair made one.
 **The breaking case**: `&$c->(1)` passes the live `@_` to `&$c`; `Parser2::_passes_args_on` already says so, so the licence side is right.  `*$o->m` must still die.
@@ -286,6 +295,8 @@ The general list operator has the same predicate and keeps its answer.  Second c
 ### 5e. The guard, `Pl/t/term-one-reader-01.t`
 
 Model: `Pl/t/bareword-one-answerer-01.t`.  Each step lowers a count and nothing raises it.  Code lines of `Pl/PExpr.pm` on this commit that:
+
+**BUILT, s557n**, with the counts measured after step 3: a test for `PPI::Token::Cast` 34, not 3: the other 31 are A3-A5, B4-B6 and B9, which steps 1 to 3 do not touch (steps 4 to 6 do).  `xor` as an end 3.  The `{kind, end}` half waits for step 6, when there is such a table.
 
 | count | now | after |
 |---|---|---|

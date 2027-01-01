@@ -700,3 +700,24 @@ anew, so the table costs about two seconds of one core a cell: 1,955 s at `--job
 
 **An accident of the instrument.**  A cell's cache directory is part of the name of its transpile server (`PCL_XSERVER`), so the first full run left one server of 50 MB per
 cell alive, 139 before it was stopped.  A twice-run cell now has no server, and every `run_batched` call ends the servers it started.
+
+
+## s557n: the grammar of a term (2027-01-01; the table `term`, #7670)
+
+**The question.**  What is one term to perl, and does PCL read the same one?  perly.y has four rules for it: what follows a term, what a run of `$` `@` `&` `*`
+binds to, what a block in term position is, and which word is the object, the handle or the comparator and where its arguments end.
+
+**A cell** is one statement.  Its NAME is the row with the part it belongs to (`chain` `two` `block` `front` `indir` `handle` `after`), its SHAPE the column.  The parts are the
+seven tables of `docs/term-reducer-design-s557.md` section 2 in one file.  The generator asks perl which cells compile and live; the others are no cells.
+Against the design's 4,407: 268 perl dies, 47 noise (addresses) and the cells of `_` after `-M` are out, and 100 are new, what may stand where perl expects a term after an object (`new C * 2`, `new C <FH>`).
+
+| tree | cells | equal | loud | silent |
+|---|---|---|---|---|
+| base (main `100202923`, the code of MAIN-READY-206) | 3,948 | 2,716 | 1,076 | 156 |
+| step 1: a cast is part of the term (#9070 #8202) | | 2,763 | 1,066 | 119 |
+| step 2: where a call's arguments end (#8053 #6309) | | 2,993 | 855 | 100 |
+| step 3: the cast run has one reader (#7521 #7781 #5700 #6601) | | 3,149 | 724 | 75 |
+
+No cell got worse at any step.  The rest is keyed in `causes-term.tsv`: the block in term position and the slots (steps 4 and 5 of the design), `new $obj` (ns-indirect-object-scalar, 274 cells), and nine rare rows described in the file.
+
+**What it does not see**: `my` variables (the cells use globals, so the raw slots are not crossed), `strict`, three chain steps and more, a term inside a string.
