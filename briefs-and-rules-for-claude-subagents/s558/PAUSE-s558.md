@@ -238,3 +238,17 @@ Merge order: s557s, s557aa, s557r, s557u, s557p, s558a.  MY NEXT FREE ID 9186 (m
   with `2e7fb5178`, the code measured; a new row `sample-cpanxc`).  `docs/STATUS.md` has no kind-5 line: none added.
 - A SLIP: my first edit script died at its second file after writing the first (CLAUDE.md 13 characters over for a
   minute); the second script finished the rest.
+
+## 13:02 -- pushed (`9beb7c754`); s558x's worktree removed; s558h launched (the harness batch)
+
+- Pushed the CPAN-X3 merge.  ITS CI RUN IS NOT YET READ.  `archive-wt.sh s558x` (1.9 MB).
+- The box at 13:00: seven legs, no waiter, load 12, 9.9 GB available.
+- **s558h** (brief `s558/s558h-prompt.md`; ids 9490-9509; v2-27050 reserved): #9184 (the s557 ruling: one tidy line
+  for an internal error, runners taught in the same commit), #8562 (`display_rx` in the stub), #8561 (uniprops:
+  measure, then key).  It MERGES BEFORE THE ROUND: it moves what the companion and the sweep print.
+- **THE ROUND now waits for: s557u, s557p, s558h** (and takes s558a, s558b if they are in by then).
+- IN FLIGHT (eight): s557u p, s558a b h i r1 r2.  MY NEXT FREE ID 9186 (new batches from 9510).
+- FOR THE OWNER (collected, asked once at the next report): (1) the pack park for #9363 (`unpack "Z*Z*"`, ordinary
+  silent) and for `pack 'P', undef` (listed ns-pack-pointers; breaks IPC::Run's load, 2 distributions of CPAN-X3);
+  (2) #2370 scope-exit DESTROY with its count (5 of 183; s558r2 adds a third draw); still unanswered from s557:
+  #233 sub frames, the heap cap, #6710; (3) the quiet window.
