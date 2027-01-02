@@ -354,7 +354,7 @@ Merge order: s557s, s557aa, s557r, s557u, s557p, s558a.  MY NEXT FREE ID 9186 (m
   `sub P::f` answers 1 to a BEGIN block above it; perl 0) gets one sentence in `ns-live-stash-hashes`.
 - At its merge: close #9360 and #9271; ordinary silent wrongs then 8.
 
-## 16:28 -- s558r2 MERGED (CPAN-D4, tools and records; no number): 55 of 85 (64.7 %) on the code of -220
+## 16:26 -- s558r2 MERGED (CPAN-D4, tools and records; no number): 55 of 85 (64.7 %) on the code of -220
 
 - Its report `MERGE-READY dfcf986e9` on `fa5a730f3`; seven commits, nothing under Pl / cl / lib / vendor; its own
   full gate 396 files / 14,599 rows PASS.  Rebased by me over the notes (no conflict), fast-forwarded; guards and
