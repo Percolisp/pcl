@@ -335,3 +335,21 @@ Merge order: s557s, s557aa, s557r, s557u, s557p, s558a.  MY NEXT FREE ID 9186 (m
   and four agent ones): the quiet window's timing runs may need them -- read the resume file before removing.
 - IN FLIGHT (six): s557p, s558b c d h r2.  THE ROUND waits for s557p and s558h.  MY NEXT FREE ID 9187; new
   batches from 9550; next generation v2-27200.
+
+## 16:10 -- s558b reported (#9360 and #9271 fixed; v2-27000): ACCEPTED on my probe, SENT BACK for the stack
+
+- Pushed -222 (`fa5a730f3`); ITS CI RUN IS NOT YET READ (a background watch is on it).  Worktrees of s558a and
+  s557x removed.
+- s558b `TRAIN-READY f668032d5` on `5a28bd715` (holds s557u, NOT s558a): the one place is `%p-make-package` (it
+  enters the name in `*pcl-pkg-name-map*`); its table 1,807 -> 4,691 of 5,856 equal, 0 loud; sweep 18,862 (0 new,
+  drops 5), gate 395 / 14,576, ir-conform 337 / 0, everyday 116, Rosetta 630, closed sets quick NEW 0; the 20
+  MouseX-AttributeHelpers files identical, their rows left `cpanxc-causes.tsv`.  `bless` and a method call: equal
+  to base (best of 8, loaded).
+- **MY PROBE** (`scratchpad/p223/a.pl`: eight ways a package comes to exist, a class-loader's test, `keys %main::`,
+  the kids of a parent, `ref \$::{"Qual::"}`): perl = tree except two lines that differ on main too (`Never::`
+  left by a symbolic read = its #9470; `exists $::{"main::"}` 1 in perl, 0 on both -- given to #9470).  Main is
+  wrong on five of eight class rows.  ACCEPTED.
+- SENT BACK 16:08: rebase over -222 and run the sweep + gate that hold s558a (THE STACK RULE).
+- **RULED (its question):** #9470 #9471 #9472 stay tasks (rare); #9471's NEW face (a package made only by
+  `sub P::f` answers 1 to a BEGIN block above it; perl 0) gets one sentence in `ns-live-stash-hashes`.
+- At its merge: close #9360 and #9271; ordinary silent wrongs then 8.
