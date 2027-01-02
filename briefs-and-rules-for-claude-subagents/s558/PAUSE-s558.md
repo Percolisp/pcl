@@ -54,3 +54,16 @@ Main at the start: records tip `1568f1bd2`, code MAIN-READY-216 `800606fb5`, gen
 | s558a (NEW) | its own | 9340-9359 | v2-26950 | #9290 #9291 (+ #9292 #9293): the line register after s557x |
 
 Merge order: s557s, s557aa, s557r, s557u, s557p, s558a.  MY NEXT FREE ID 9186 (mine: 9186-9199; new batches from 9360).
+
+## 09:53 -- two more launched: the fresh draw of kind 5 and the instruments batch; #2638 ruled
+
+- **s558x** (CPAN-X3, the second fresh draw of kind 5; brief `s558/s558x-prompt.md` = s555x's word for word + nine
+  changes; ids 9360-9379; readings fixed before the walk: 79 % or more / 65 % or less / between = about 74 %, three
+  times measured; the wall inside both earlier intervals or not).  Launched 09:51 at load 14, 8.7 GB available.
+- **s558i** (the instruments of the session; the template filled; ids 9380-9399; SAMPLE none).  Launched 09:53.
+- **EIGHT agents in flight** (s557s aa r u p, s558a x i) + my merge gate.  Load 17 on 16 cores at 09:52, 8.7 GB
+  available: THE BOX IS FULL BY PROCESSOR; the next launch waits for a measurement that shows room (the round goes
+  out when the resumed batches have merged: it measures merged main).
+- **#2638 RULED** (mine since s557): the tied twin is a LISTED tie-log difference (perl FETCH STORE FETCH, PCL FETCH
+  STORE, values identical; probed on -217).  Row in `docs/tie-aggregates.md` section 4, DECIDED s558, task closed.
+  MY NEXT FREE ID 9186 (new batches from 9400).
