@@ -2,3 +2,4 @@
 # --corpus cpanxc run --record`; docs/rosetta-plan.md section 11h; s558x).  The columns are baselines/cpanx-history.tsv's.
 # ROW 1 IS THE ONE RUN: the sample measured once, before anyone had looked at a differing file.
 # date	sha	gen	same	total	by-area
+2027-01-02T10:06:26Z	4076cbd74	v2-26650	79	99	files=142/201 drifted=1/1 M=8/8 O=71/91
