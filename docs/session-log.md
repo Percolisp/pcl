@@ -2,6 +2,13 @@
 
 Append new entries at the top. One section per session.
 
+## Session s558x (Opus 5.6 agent, 2027-01-02) -- the second fresh draw of kind 5 (CPAN-X3): the wall, one run, a census; no fix
+
+- **The wall**: 533 candidates from position 2058, 100 admitted (18.8 %; earlier 21.1 and 23.3 %): inside the first interval, under the second.  Nothing was fetched, so the mirror outage of the day did not touch it.
+- **The one run** on 4076cbd74 (the code of MAIN-READY-217, v2-26650): **CPAN-X3 79 of 99, files 142 of 201**; own code 33 of 52, the others 46 of 47.  Alone, 7 of the 11 files that timed out are perl's output (84 of 99 with them).
+- **The census**: 15 distributions, 52 files, 13 causes; no `fixed-key`; four tasks filed (#9360 .. #9363), **two of them silent wrongs of ordinary code**: a package made without a `package` statement is no key of its parent's stash, and `unpack "Z*Z*"` swallows the second field.
+- `docs/rosetta-plan.md` 11h.
+
 ## Session s557r (Opus 5.6 agent, 2027-01-01) -- one reader of a term, steps 4 and 5 of #7670; generation v2-26800
 
 - **Step 4, a block in term position** (#1952, the first half of #2096, member 2 of #938).  (a) sixteen places that took "one statement" off a brace group by hand ask `_brace_tokens`, the value is `_block_value`'s.  (b) what is not one expression is `do BLOCK`, in code, a string,

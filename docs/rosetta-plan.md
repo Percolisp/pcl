@@ -2721,3 +2721,89 @@ probe of a few lines.  No stand-in was run, so a row that a fix clears may have 
 **Measured again** (the round s555z, 2026-12-25, `95230470d` = the code of MAIN-READY-179, v2-23200; a bounded leg): **CPAN-X2 73 of 100, files 172 of 246** (76 / 172); M 15 of 16, O 58 of 84; the 59 with their own code 39 (66.1 %; files 135 of 202), the other 41: 34 (37 of 44).  Ten files timed out NEW in the run; eight, each the only differing file of its distribution, are identical alone (with them 81 of 100).  The two others: DateTime-Format-MSSQL basic.t (#7743), Marlin-XAttribute-Lvalue 00start.t (HARNESS #6666).  Out: CXC-Data-Visitor sort.t (#7444).
 
 **Measured again** (the round s556z, 2027-01-01, `33a26b53f` = the code of MAIN-READY-197, v2-25400; a bounded leg on a box at load 9 to 28): **CPAN-X2 74 of 100, files 170 of 246** (73 / 172); M 14 of 16, O 60 of 84; the 59 with their own code 37 (62.7 %; files 130 of 202), the other 41: 37 (40 of 44).  21 files timed out NEW and are identical again (83 of 100 with them).  New: WWW-PGXN, a slice assignment where a scalar is wanted (#1206, an old silent wrong the Perl Test::More shows).
+
+### 11h. The second fresh draw (CPAN-X3, s558x)
+
+**The rule as applied.**  Kind 5's own (11a), on the next positions of the same list: `cpanxc` in `tools/lib/PCLRosetta.pm`
+starts at the first position neither earlier walk judged (2058; `after` may now name several walks) and refuses a
+candidate that is a dependency in any of the five closure corpora (`seen-as-dep`).  Both controls were shown again (an
+unpacked, unbuilt Clone does not load; Params-Util loads only with its switch).  The readings were fixed before the walk.
+CPAN's mirror was down in part that day; it did not touch the walk: no fetch failed and none was needed, every tarball
+was kept from kind 4.
+
+**The wall, measured a third time.**  533 candidates walked (2058 to 3222), 244 reached perl; 397 of the list are left.
+
+| of the candidates | CPAN-X3: n | of 533 walked | of 244 decided | CPAN-X2: walked, decided | CPAN-X: walked, decided |
+|---|---:|---:|---:|---:|---:|
+| **admitted** | 100 | **18.8 % +- 1.7** | 41.0 % +- 3.1 | 23.3 %, 47.4 % | 21.1 %, 51.8 % |
+| **needs-xs** | 94 | 17.6 % | 38.5 % | 14.5 %, 29.4 % | 10.8 %, 26.4 % |
+| perl-fails-other | 30 | 5.6 % | 12.3 % | 4.4 %, 9.0 % | 2.5 %, 6.2 % |
+| skip-all | 20 | 3.8 % | 8.2 % | 6.3 %, 12.8 % | 6.1 %, 15.0 % |
+| *undecided:* needs-build | 216 | 40.5 % | | 37.1 % | 43.5 % |
+| *undecided:* too-large | 51 | 9.6 % | | 11.7 % | 11.2 % |
+| *undecided:* the rest (seen-as-dep 8, author-cap 5, no-meta 5, perl-version 3, inline 1) | 22 | 4.1 % | | 2.1 % | 4.6 % |
+
+**Reading: 18.8 % is inside the first walk's 95 % interval (17.7 to 25.0) and UNDER the second's (19.6 to 27.5): by the
+rule fixed before the walk it is outside, and lower.**  The three walks together: 300 of 1,436 = 20.9 % +- 1.1, projected
+383 +- 20 of the 1,833.  What moved is `needs-xs`, 10.8, 14.5, 17.6 % of the walked.  Two things are not the candidates':
+`seen-as-dep` refuses more with each walk (without it 19.0 %).  47 of the 100 are admitted by files that name none of their
+modules (41 and 41 before); 147 candidates stop on compiled code (27.6 % of walked, 60.2 % of decided).  First culprits:
+Clone 18, Params-Util 12, DBI 8, HTML-Parser 7, XML-LibXML 5; the switches rescue none.  Of the 379 dependencies 242 are in
+an earlier kind-5 sample's closures.
+
+**The number**, the one run, on 4076cbd74 (the code of MAIN-READY-217, v2-26650):
+
+    CPAN-X3: 79 of 99 distributions identical to perl (79.8 %) -- 4076cbd74 gen v2-26650
+    files: 142 of 201
+    drifted: 1 file of 1 distribution left F, 1 distribution (every file drifted) left N
+    M: 8 of 8
+    O: 71 of 91
+
+| the distributions | CPAN-X3 identical | files | CPAN-X2, first run (-166) | CPAN-X, first run (-155) |
+|---|---:|---:|---:|---:|
+| all 99 (the number of record) | **79 (79.8 %)** | 142 of 201 | 76 of 100 | 62 of 100 |
+| the 52 with an admitted file that loads their own code | **33 (63.5 %)** | 91 of 149 | 37 of 59 (62.7 %) | 28 of 59 (47.5 %) |
+| the other 47 | 46 (97.9 %) | 51 of 52 | 39 of 41 (95.1 %) | 34 of 41 (82.9 %) |
+
+(Statistics-Contingency `t/01-basic.t` drifted under perl itself and was not run.)
+
+**Reading: 79.8 % is over the 79 % written before the walk: above the level, the fixes since -166 carry into unread
+distributions of this kind.**  It is over by less than one distribution.  The sub-count of own code, 63.5 %, is "between" and where CPAN-X2
+stood at its first run.  Eleven files ended at the 60 s limit beside other legs; run again alone, 7 are perl's output and 4
+differ.  With the 7, 84 of 99 distributions are identical (37 of the 52); the number of record stays as printed.
+
+**The census** (`baselines/cpanxc-causes.tsv`): 52 files of 15 distributions, 13 causes.  Classes: LOUD 28, MODULE-MISSING 20,
+NOT-SUPPORTED 4.
+
+| origin | CPAN-X3: causes | files | distributions | CPAN-X2 (c / f / d) | CPAN-X (c / f / d) |
+|---|---:|---:|---:|---:|---:|
+| `open-key` | 4 | 7 | 5 | 6 / 21 / 9 | 14 / 38 / 20 |
+| `listed` | 6 | 23 | 7 | 6 / 33 / 8 | 5 / 5 / 4 |
+| `new` | 3 | 22 | 3 | 7 / 20 / 9 | 12 / 37 / 14 |
+| `fixed-key` | 0 | 0 | 0 | 0 | 0 |
+| `harness` (no rows here: the 7 files above) | 0 | 0 | 0 | 0 | 2 / 4 / 4 |
+| of all, `in-xs-twin` yes | 1 | 3 | 1 | 1 / 9 / 3 | 2 / 6 / 2 |
+
+| cause | label | distributions | files | origin |
+|---|---|---:|---:|---|
+| #2610 a prototype installed at run time (Params::Validate, MouseX::Types) | silent wrong | 2 | 4 | open-key |
+| NS:ns-pack-pointers: IPC::Run asks `length(pack 'P', undef)` while it loads | listed | 2 | 4 | listed |
+| #9360 a package made without a `package` statement is no key of its parent's stash (Mouse) | **silent wrong (ordinary)** | 1 | 20 | new |
+| NS:ns-regex-recursion (Regexp::Common::balanced) | listed | 1 | 10 | listed |
+| NS:ns-class-syntax | listed | 1 | 6 | listed |
+| #9363 `unpack 'Z*Z*'`: Z* swallows the rest of the string | **silent wrong (ordinary)** | 1 | 1 | new |
+| #6664 `\(@$ref)` (HTML::Template) | silent wrong (rare) | 1 | 1 | open-key |
+| #6400 a spaced hash cast, here behind a backslash | loud (rare) | 1 | 1 | open-key |
+| #6710 an import that pushes onto @ISA runs twice on the first build | first run only | 1 | 1 | open-key |
+| #9361 `overload::OVERLOAD` by name (Badger) | loud (rare) | 1 | 1 | new |
+| NS:ns-posix (`uname`), NS:ns-source-filters, NS:ns-unicode-semantics (#1389) | listed | 1 each | 1 each | listed |
+
+**What it says.**  No `fixed-key` again, and the compiled half is again not what breaks these (#2610 is the loader's).
+The census of CPAN-X2 forecast, before the run, 9 (+- 8.5) causes CPAN-X2 did not show: there are 9.  It forecast no new
+ordinary silent wrong, with a 71 % chance of none (kind 5 alone; 4 % at the rate of kinds 3 to 5): there are **two, #9360 and #9363**.
+Kind 5's fresh draws now read 2 in 199, kinds 3 to 5 together 24 in 769 = 3.1 per 100 (2.0 to 4.6).
+#9363 stood behind a time limit: the recorded run shows its file only as a TIMEOUT.  #6710 shows in every run of the
+harness, since each test file builds the distribution's own modules in a fresh place.  #9362 (a parenthesis-less
+`UNIVERSAL::isa $x, ...` inside a list) was met behind IPC::Run's first cause, `POSIX::close` behind that.  **How it was
+read:** by probes of the census's own (perl vs PCL); #9360 and IPC::Run were carried one step further with an edited copy;
+the other rows may have a second cause behind them.

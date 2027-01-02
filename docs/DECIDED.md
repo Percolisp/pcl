@@ -11,6 +11,15 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s558x (2027-01-02, Opus 5.6 agent) -- the second fresh draw of kind 5, CPAN-X3: the wall lower than the second walk, 79 of 99; tooling and records only, no generation
+
+- **The size of the XS wall, third walk: 18.8 % admitted of 533**, inside CPAN-X's interval and under CPAN-X2's (19.6 to 27.5), so "outside, lower" by the rule fixed before the walk; the three walks 300 of 1,436 = 20.9 % +- 1.1 -> `docs/rosetta-plan.md` 11h.
+- **Kind 5 on MAIN-READY-217: `CPAN-X3: 79 of 99`** (the row fixed before the walk: 79 % or more = the fixes since -166 carry); 33 of the 52 whose tests load their own code; 84 of 99 with the 7 files that are identical alone -> 11h.
+- **No first cause is a `fixed-key`**; causes unseen in CPAN-X2: 9 forecast, 9 met; new ordinary silent wrongs: 0 forecast, 2 met (#9360 #9363) -> 11h, `baselines/cpanxc-causes.tsv`, `tools/draw-forecast.pl`.
+- **`after` of a corpus descriptor may be a list** (the walks whose judged positions are left out) -> `tools/lib/PCLRosetta.pm` `cpanxc`.
+- **A TIMEOUT of a recorded run is run again alone before it is called load**: 4 of 11 had a real cause behind it, one of them a silent wrong.
+- Filed: #9360 #9363 (ordinary, silent), #9361 #9362 (rare, loud).
+
 ## s557aa (2027-01-01, Opus 5.6 agent) -- the value of a slice assignment (#1206); generation v2-26750
 - **what does `(@a[LIST] = V)` / `(@h{LIST} = V)` give, in hand or as a sub's last statement** (keywords: slice assignment, scalar context, ARRAY(0x1), count, `p-setf`): a list assignment's value -- the RIGHT side's count in scalar context, the slice's lvalues in list context; both slice arms of `p-setf` end in `%p-slice-assign-value-form` -> ir-spec "The value of a SLICE assignment".
 
