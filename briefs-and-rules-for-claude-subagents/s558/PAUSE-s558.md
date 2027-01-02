@@ -211,3 +211,30 @@ Merge order: s557s, s557aa, s557r, s557u, s557p, s558a.  MY NEXT FREE ID 9186 (m
   ONE U0 rule, on two conditions -- small, no execution speed cost).  This is a second rule of the same size in the
   same file (`_unpack_str`: with `*`, a `Z` steps to its first NUL plus one).  ASK THE OWNER for the same lift.
 - IN FLIGHT (eight): s557u p, s558a b x i r1 r2.  MY NEXT FREE ID 9186 (new batches from 9490).
+
+## 13:00 -- s558x MERGED (CPAN-X3, tools and records; no number): 79 of 99 on the code of -217
+
+- CI of the -220 push GREEN (53284919564, 22 min).
+- Its report (249,677 tokens, 148 calls) MERGE-READY `e2bdd326b`: five commits, nothing under Pl / cl / lib /
+  vendor; its own FULL gate on the rebased tip 395 files / 14,531 rows PASS (`final.log` END rc=0 12:55:16).
+  Rebased by me over the notes (no conflict), fast-forwarded; the three tool tests and four guards pass on main
+  (7 files, 939 rows).  No merge gate of mine (no code).
+- **THE WALL a third time:** 18.8 % admitted of 533 walked (X 21.1 %, X2 23.3 %): inside the first interval, under
+  the second -- "outside, lower" by the fixed reading; the three together 20.9 % +- 1.1 = 383 +- 20 of the 1,833.
+  The mirror outage did not touch it (its tarballs were kind 4's kept ones; nothing was fetched).
+- **THE NUMBER: `CPAN-X3: 79 of 99` (79.8 %; files 142 of 201; M 8 of 8, O 71 of 91)** on the code of -217 --
+  by the fixed reading "79 % or more: the fixes since -166 carry", over by less than one distribution.  Own code
+  33 of 52 (63.5 %: "between", as 37 of 59 twice before).  Eleven files hit 60 s; alone 7 equal perl: 84 that way.
+- Census 52 rows / 15 distributions / 13 causes, no `fixed-key` row.  NEW ORDINARY SILENT: #9360 (s558b has it),
+  #9363 (pack: the owner).  Rare: #9361, #9362.  Forecast: 9 unseen causes predicted, 9 met; 0 new ordinary
+  silent wrongs predicted, 2 met.  Kinds 3 to 5 together: 24 in 769 = 3.1 per 100.
+- Its proposed head: (1) #2610, a prototype installed at run time (2 distributions here, 3 in X2); (2)
+  `NS:ns-pack-pointers`: IPC::Run evaluates `length(pack 'P', undef)` while loading (2 distributions) -- eight zero
+  bytes for undef need no pointer, but the entry is LISTED and pack is parked: it goes to the owner with #9363;
+  (3) behind it `POSIX::close` (ns-posix).
+- Placed: CLAUDE.md "Test Status" (kind 5's three numbers in one clause; "distributions" dropped after CPAN-D's
+  count to stay under the limit: 39,999) and Quick Reference (`cpanxc`), REFERENCE's command line, details plan
+  10 (a row) and 3d (the scoring row), `docs/where-we-are-s553.md` Q2, the calendar (`--done fresh-draw-cpanx`
+  with `2e7fb5178`, the code measured; a new row `sample-cpanxc`).  `docs/STATUS.md` has no kind-5 line: none added.
+- A SLIP: my first edit script died at its second file after writing the first (CLAUDE.md 13 characters over for a
+  minute); the second script finished the rest.

@@ -499,6 +499,7 @@ The causes the second draw should show that the first did not (Good-Toulmin), an
 | CPAN-R2 -> R3 | 29.0 +- 11.9 | 29 | 18.0 +- 9.2 | 23 | 11.0 +- 7.6 | 6 |
 | CPAN-D -> D2 | 24.8 +- 11.4 | 27 | 15.9 +- 9.4 | 19 | 8.9 +- 6.4 | 8 |
 | CPAN-X -> X2 | 15.0 +- 10.9 | 13 | 10.0 +- 10.0 | 10 | 5.0 +- 4.4 | 3 |
+| CPAN-X2 -> X3 | 8.9 +- 8.4 | 9 | 7.9 +- 7.2 | 5 | 1.0 +- 4.3 | 4 |
 
 **For all causes together it holds in six pairs of six** (the four CPAN pairs: 93 predicted, 100 shown), so f1 is a usable forecast of the
 next draw's TOTAL.  For our own causes it reads low (56 predicted, 74 shown in the CPAN pairs; CPAN-R -> R2 outside its interval), and for the ordinary silent ones it fails (R2 -> R3: 0
@@ -1289,6 +1290,7 @@ fresh draws of the kind (`tools/draw-forecast.pl`, line `rate`); the last column
 |---|---|---|---|---:|---:|---|---|
 | 1 | 3, CPAN core only | CPAN-R4 (`docs/rosetta-plan.md` 9n) | MAIN-READY-197 | 95 of 132 (72.0 %) | 4: #8620 #8621 #8622 #8623 | R2 + R3 + R4: 11 in 387 = 2.8 (1.4 - 5.1) | 100 with none found, 158 with one: this draw does not count towards it |
 | 1 | 4, CPAN pure closure | CPAN-D3 (`docs/rosetta-plan.md` 10i) | MAIN-READY-197 | 63 of 90 (70.0 %) | 6: #8651 .. #8656 | D2 + D3: 10 in 183 = 5.5 (2.6 - 10.1) | 100 with none found, 158 with one: this draw does not count towards it; 9a: NOT met |
+| 1 | 5, XS closure | CPAN-X3 (`docs/rosetta-plan.md` 11h) | MAIN-READY-217 | 79 of 99 (79.8 %) | 2: #9360 #9363 | X2 + X3: 2 in 199 = 1.0 (0.1 - 3.6) | outside the claim (kind 5 is on the stack: 1f) |
 
 After round 1 the three fresh draws of kind 3 read 1.6, 3.9 and 3.0: no fall to be seen.
 After round 1 the two fresh draws of kind 4 read 4.3 and 6.7: no fall to be seen, though the share of identical distributions rose

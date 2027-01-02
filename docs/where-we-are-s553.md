@@ -43,6 +43,8 @@ part of CPAN: probably, and the first number that would show it is being taken n
   In 41 of the 100 the passing files never load the distribution's own code, so the share that works without
   compiled code is between 31 % and 52 % of the judged.  The modules' own plain-Perl switches (47 found) rescue 1
   of the 51; Clone alone stops 12, and PCL ships a shim for it.  Read on all 1,833: 387 +- 34 distributions
+  [s558x, 2027-01-02: a third walk admitted 18.8 %; the three walks together 20.9 % +- 1.1, 383 +- 20 of the 1,833.
+  CPAN-X3 on MAIN-READY-217: 79 of 99 identical, own code 33 of 52.  `docs/rosetta-plan.md` 11h.]
   (21 %) are admitted with nothing compiled, 228 if only those whose own code runs are counted, which moves the
   part of CPAN that PCL can address from 28 % to between 35 % and 40 % of the distributions with a verdict -- more
   once the 59 % that could not be judged are.
