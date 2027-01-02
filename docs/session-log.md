@@ -2,6 +2,46 @@
 
 Append new entries at the top. One section per session.
 
+## Session s557 (Fable, the reviewing session, 2027-01-01 11:42 .. 2027-01-02 03:15) -- MAIN-READY-205 .. -216; four designs and their first steps; the round s556z landed; ended by the owner
+
+**The start.**  From `session-start.md` and `s556/resume-after-stop.md`.  The owner's word: run as many subtasks as
+fit in memory and processor (for this session).  The three stopped batches of s556 resumed in place (s556n, s556j,
+s556t2) and the round s556z; the instruments batch s557i on -205 moved nothing.
+
+**Merged, twelve numbers.**  s556n (-205, #8690), s557a (-206, #8810: a literal's own delimiter), s556j and its fix
+(-207: whose prototype, whose word; its first merge gate found a Rosetta regression, 630 -> 628, fixed before the
+push), s557d (-208, place-lowering step 1), s557h (-209, #8691), s557k (-210: the transpiler's last superlinear
+walks, emission identical), s557n (-211: the term reducer's steps 1-3 and the closed-set table `term`, 3,948 cells),
+s557q (-212, #9100), s557m (-213: the rename inside a literal), s557e (-214: a raw slot that is dereferenced never
+holds a bare undef; the sweep's agreed -4 rows, keyed #1823), s557v (-215: `&word` behind a value, the one door
+`Pl::CLForm::rewrite`, the calendar's merge counting), s557y (-216: the runtime's perl-level raises die as perl
+does; `docs/uncaught-errors.md`).  Gate 388 files / 13,865 rows -> 394 / 14,356; sweep 18,862 -> 18,859 (the four
+agreed rows); Rosetta 630 and everyday 116 throughout; open tasks 1,136.
+
+**Without a number.**  Four DESIGNS, each cut into build steps the same day: `raw-slot-verdict-design-s557.md`
+(s557b -> s557e), `place-lowering-design-s557.md` (s557c -> s557d, s557s), `term-reducer-design-s557.md` (s557f ->
+s557n, s557r), `interp-readers-design-s557.md` (s557g -> s557m, s557u).  Tools: s557t, s556t2 (`import-facts`, the
+thirteenth closed-set table).  The rows leg s557w: 18 tasks whose every shape equals perl, closed.  **THE ROUND
+s556z** (on MAIN-READY-197): eleven samples, the board, the companion (`--all --quick` 151 -> 182 OK), the closed
+sets, the parse comparer (13,926 statements, 0 mis-groupings); no open cause breaks two programs; every new timeout
+was the loaded box (CPU time on -197 is at or under -179's on the five files timed).
+
+**Rulings.**  The STACK RULE: batches ready together are stacked on local main in one order, the last one sweeps
+the stack's tip, one merge gate, one push.  #9181 as ONE rewrite function with a scanning guard (the fingerprint I
+preferred measured 5.2 s of 14.3 s at 1,000 levels).  #9184: an internal error prints one line, the backtrace under
+`PCL_BACKTRACE=1`, exit status 1 kept.  #1206 is ORDINARY (the round met it in a real module).  The owner POSTPONED
+the generated-code decisions (`p-chain` and its neighbours): nothing starts on them.
+
+**The machine.**  The owner asked at 21:00 whether the box was really full; it was not (load 10 of 16, 9.6 GB free):
+my own launch hold went, `heavy.sh` got slots 7 and 8 on measured memory, and ten batches ran at the peak (load to
+30).  No kill by memory.  One leg hung (`run-all --quick` in the `term` table, 37 minutes idle: #9185).
+
+**At the end** (the owner, 02:55): the round's records merged and pushed; s557x (#9200) and s557s (place-lowering
+step 2) are READY, reviewed and unmerged -- they need one joint sweep; s557aa (#1206), s557r (term reducer 4-5),
+s557u (the interpolation tail with #9270; one regression of its own open in `hexfp.t`) and s557p (imports) stopped
+with a STOP.md each.  Nine ordinary silent wrongs open, each in one of those batches or waiting on a table re-run.
+The hand-over: `briefs-and-rules-for-claude-subagents/s557/resume-after-stop.md`.
+
 ## Session s557w (Opus 5.6 agent, 2027-01-01) -- the rows leg: open tasks whose reproducer equals perl, read again; no compiler change
 
 Every task below was probed in the shapes its text and its BAR name, perl beside PCL, on a62f1aced (v2-26260) and again on f4652d1be (v2-26300).  A task whose every shape is right is `DONE`; one with a shape left has a new subject that says only that shape.

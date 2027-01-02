@@ -752,3 +752,29 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
 - **NEXT**: the round onto main (records; guards); s557x onto local main; s557s rebases over it and runs ONE sweep
   (x + y + s); one merge gate = -217 (s557x), -218 (s557s).  Follow-up for s557x's agent: #9290 #9291 (+ #9292).
 - IN FLIGHT (agents still working): s557p r u aa.  MY NEXT FREE ID 9185.
+
+## 03:04 -- THE SESSION ENDS (the owner, 02:55: finish the merge in hand, then end); THE ROUND MERGED AND PUSHED; everything stopped
+
+- **The round s556z merged** (`37bcd7dcd`, pushed 02:59; records, baselines, `tools/parse-compare`; no number): its
+  guard files on merged main PASS after the three round rows of the calendar were graced for s558 (marking them
+  `--done` on -197 made them read 19 of 4 merges: the next round is s558's instruments batch).  CLAUDE.md and
+  `docs/STATUS.md` carry its numbers.  LIST D of the rows leg applied by edit (`cpanr` 1 row out, `cpanx` 2 out
+  + 1 re-keyed to #9274, `cpanxb` 2 out, `cpand` 3 re-keyed); closed #6628 #6629 #7443 #8055 #7671.  Its 20 bisect
+  worktrees, `sample-wt`, seven confined caches and its agent worktree are removed.  Its own full gate (left running)
+  passed on its tip: 394 / 14,356.
+- -215 / -216 pushed 02:50 (`3005436ec`); worktrees of s557v and s557y archived and removed.
+- **STOPPED on my word, each with a STOP.md** (the table is `resume-after-stop.md`): s557u `6e9e7e8a2` (NOT ready:
+  its own regression in `hexfp.t`), s557aa `65e714dc7` (built; gate PASS on the tip; owes a sweep over x + s),
+  s557r `a2538effc` (both steps built; gate 394 / 14,454 PASS; owes the joint sweep with s557x), s557p `39d92574f`
+  (all steps built; gate PASS; owes closed sets and a rebase).
+- **s557p's last leg HUNG**: `run-all --quick` in the `term` table, 37 minutes at 0 % CPU with two idle xserver
+  helpers; its agent sat in a foreground wait for 95 minutes and could not read my stop message.  I killed the
+  leg's process group at 03:03 (the helpers went with it) and removed the stale holder file of slot 5.  Filed #9185.
+- **GENERATION CLASH to settle at the merges**: s557p's tree reads v2-26650, which is s557x's; s557p takes v2-26800.
+  s557r reads v2-26625 (its own reserved v2-26450 was behind main).  Rule for s558's briefs: a reserved number that
+  main has passed is replaced by the reviewing session, not by the agent.
+- A leg `s557r-rosetta` started at 03:00:57, after its agent's stop report (a queued script): left to end by itself;
+  its result is for the resumed agent.
+- Records of the end: `resume-after-stop.md`, the session-log entry, MEMORY's STATE line and the new memory
+  `feedback_measure_box_before_holding`, tasks #9184 (the ruling on internal errors) and #9185.
+- NOT READ: the CI runs of the -215 / -216 push, of the round's push and of this commit's push.  MY NEXT FREE ID 9186.
