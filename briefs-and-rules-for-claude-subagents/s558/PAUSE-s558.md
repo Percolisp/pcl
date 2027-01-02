@@ -67,3 +67,13 @@ Merge order: s557s, s557aa, s557r, s557u, s557p, s558a.  MY NEXT FREE ID 9186 (m
 - **#2638 RULED** (mine since s557): the tied twin is a LISTED tie-log difference (perl FETCH STORE FETCH, PCL FETCH
   STORE, values identical; probed on -217).  Row in `docs/tie-aggregates.md` section 4, DECIDED s558, task closed.
   MY NEXT FREE ID 9186 (new batches from 9400).
+
+## 10:14 -- MAIN-READY-217 = s557x `2e7fb5178` (v2-26650): the merge gate PASSED
+
+- `merge-gate-217.log` END rc=0 10:13:48: **394 files / 14,359 rows `Result: PASS`** (615 s beside six legs);
+  Rosetta 629 on the first run (NEW 1 under load), **630 of 650** on the second (its history row says `+dirty`: a
+  task file I edited during the run, #7300's note -- no code); **everyday 116 of 122** twice, NEW 0.
+- #9200 closed.  Status bumped (CLAUDE.md was 3 characters over: "files" dropped after the corpus-diff population;
+  the ordinary silent wrongs read 10 by `tools/task-triage.pl`: #9200 left, **#9340 and #9341 are NEW, filed today
+  by s558a** beside its two).  NOT swept together with s557y yet: s557s's sweep is the first.
+- #7300: the held Exporter alternative (the mechanism-keyed mark on `sub import`) is written into the task.

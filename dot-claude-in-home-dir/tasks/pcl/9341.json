@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "PRE-EXISTING (c51703e03), perl 5.40.3; found by s558a beside #9293.\n\n    use feature 'signatures';\n    sub f ($x, $y = 5) {\n      my $z = 1;\n      return $x % 0;\n    }\n    eval { f(1) }; print $@;       # perl: line 4; PCL: line 6\n\nSuch a sub is lowered by the v1 sub body (Pl/Parser.pm), which wrote no (p-file ...) / (p-line N).\n\n=== DONE (s558a) ===\nThe v1 body writes both, per statement, in tail position too (_process_statement_at).  Guard: Pl/t/caller-fidelity-02.t.",
+   "fixed_by" : "s558a",
+   "found_by" : "s558a (neighbour of #9293)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "a signature with a default value is everyday modern perl",
+   "id" : "9341",
+   "mechanism" : "location-caller-warnings",
+   "mechanism_reason" : "the v1 sub body wrote no location registers",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: a named sub with a signature DEFAULT (`sub f ($x, $y = 5) { ... }`) writes no line in its body -- `caller` and every runtime die in it name the line f was CALLED at",
+   "triage" : "in",
+   "triage_reason" : "caller / die lines are a promise of the supported subset since s543a"
+}

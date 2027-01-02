@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "PRE-EXISTING (c51703e03), perl 5.40.3; found by s558a while it fixed #9291.\n\n    sub c { my @c = caller; print \"$_[0]: $c[2]\\n\"; 1 }\n    c($h{a},\n      c('a'));          # a: perl 3 (this line), PCL 2\n\nperl's lexer forgets the line it noted at each `{' of a block or a hash subscript; the statement is at the smallest line of a term after it.  The reading existed for the import line of a `use' (s555aa).\n\n=== DONE (s558a) ===\nPl::Parser::_terms_line is that reading, shared; statement_line applies it to a statement that spans lines and holds such a `{'.  Measured against perl's own COP lines (B) over about 420 real files, 11,660 statements: see the session log, s558a.  ir-spec 6.3b.  Guard: Pl/t/caller-fidelity-02.t.",
+   "fixed_by" : "s558a",
+   "found_by" : "s558a (a read of the cell table of #9291)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "a call over several lines with a block or a hash element in it is everyday code; the line shows in every warning, die and Carp message from it",
+   "id" : "9340",
+   "mechanism" : "location-caller-warnings",
+   "mechanism_reason" : "the line a statement writes to the register",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: a statement over several lines that holds a `{` is at its first line (perl: the line of its first term after the last `{`) -- `f(map {\\n ... } @x)`, `f($h{a},\\n g())`",
+   "triage" : "in",
+   "triage_reason" : "caller / die lines are a promise of the supported subset since s543a"
+}

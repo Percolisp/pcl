@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "PRE-EXISTING (c51703e03), perl 5.40.3.\n\n    for (my $i = 0; c('T', $i < 2); c('S', $i++)) {    # line 2\n      c('B');\n    }                                 # the first S and the second T: perl 2, PCL 3\n\nA `while' / `until' test agrees with perl (the body's line in both).  The fix is one (p-line N) in front of the step, only where the step or the test holds a call: it costs a store per pass.  Listed: docs/not-supported.md ns-caller-fidelity.",
+   "found_by" : "s558a (the cell table of #9291)",
+   "frequency" : "rare",
+   "frequency_reason" : "it shows only where the step or the test of a C-style for calls a sub that asks for its line, or dies",
+   "id" : "9342",
+   "mechanism" : "location-caller-warnings",
+   "mechanism_reason" : "the line register in the head of a loop",
+   "status" : "pending",
+   "subject" : "the STEP and the later TESTS of a C-style `for` over several lines run at the line the body ended on (perl: the `for` line)",
+   "triage" : "in",
+   "triage_reason" : "caller / die lines are a promise of the supported subset since s543a"
+}

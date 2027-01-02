@@ -10,7 +10,7 @@
    "id" : "9200",
    "mechanism" : "location-caller-warnings",
    "mechanism_reason" : "the emitted line register of a statement that stands in a string fragment",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: a statement of a block inside a string or a here-doc sets the line register to its line in the FRAGMENT -- after `\"@{[ map { f(); g() } 1 ]}\"` on line 90, `caller`, `die` and `warn` say line 1 until the next statement",
    "triage" : "in",
    "triage_reason" : "caller / die lines are a promise of the supported subset since s543a"
