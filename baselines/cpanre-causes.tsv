@@ -36,3 +36,93 @@
 # s556j (2026-12-27, v2-25800, one-file confined; merged as v2-26200): Attribute-Default exsub.t and exsub_defaults.t leave, equal to perl (#8623).
 # s556j (2027-01-01; one-file, confined, 400 s limit, v2-26000): 1 row more LEFT by edit, equal to perl -- Digest-SRI digest_sri.t (equal on MAIN-READY-205 too: a merge before this batch fixed it).
 # s557n (2027-01-01, MAIN-READY-211, v2-26350; its one-file confined runs, CPAN-R5 subset 2 of 2): Lingua-JA-FindDates nengo-to-seireki.t and seireki-to-nengo.t leave, equal to perl (#6601: `\& name` is one reference now).
+cpanre/Acme-MJD/t/010__Acme-MJD.t	RC	-	LOUD	#8401 -- [open-key; loud] one-argument `open 0`: a macro arity error with a Lisp backtrace
+cpanre/Acme-Ook/t/ok.t	DIFF	2	NOTICE	NS:ns-use-bytes -- [listed; silent] `chr` of a number above 255 under `use bytes` (an eval text that imports bytes in BEGIN): perl wraps at 256
+cpanre/Basset/t/object.t	DIFF	542	MODULE-MISSING	#9403 -- [new; silent] `package main::NAME;` is a package of its own, so the class finds no @ISA; 243 rows behind the die
+cpanre/CPU-Emulator-DCPU16/t/02_run.t	DIFF	3	NOT-SUPPORTED	NS:ns-lvalue-subs -- [listed; not supported] an :lvalue sub as the target of an assignment
+cpanre/CPU-Emulator-DCPU16/t/04_device.t	DIFF	3	NOT-SUPPORTED	NS:ns-lvalue-subs -- [listed; not supported] an :lvalue sub as the target of an assignment
+cpanre/Data-Filter-Abstract/t/01_util.t	DIFF	1	LOUD	NS:ns-b -- [listed; not supported] B::Deparse
+cpanre/Data-Filter-Abstract/t/02_eval.t	DIFF	1	LOUD	NS:ns-b -- [listed; not supported] B::Deparse
+cpanre/Data-Filter-Abstract/t/04_nasty.t	DIFF	1	LOUD	NS:ns-b -- [listed; not supported] B::Deparse
+cpanre/Data-Filter-Abstract/t/05_regexp.t	DIFF	1	LOUD	NS:ns-b -- [listed; not supported] B::Deparse
+cpanre/Data-Filter-Abstract/t/06_keys_string_conv.t	DIFF	1	LOUD	NS:ns-b -- [listed; not supported] B::Deparse
+cpanre/Devel-TraceUse/t/inc_hook.t	DIFF	2	LOUD	#9401 -- [new; silent] \&trace_use taken in a BEGIN above the sub is not the reference taken later
+cpanre/Encode-RAD50/t/basic.t	DIFF	2	LOUD	#9410 -- [new; loud] an encoding a module defines, used as an :encoding(NAME) layer
+cpanre/ExtUtils-XSOne/t/07-compile.t	DIFF	6	LOUD	#1924 -- [open-key; loud] $Config{installprivlib} is not there: xsubpp and its typemap are not found
+cpanre/ExtUtils-XSOne/t/09-load-xs.t	DIFF	2	SILENT	#1924 -- [open-key; silent] $Config{make} is not there: the file skips itself (behind it: XS, built and loaded)
+cpanre/File-pushd/t/File_pushd.t	DIFF	7	MODULE-MISSING	NS:ns-destroy-gc -- [listed; silent] DESTROY at the end of a scope brings the directory back
+cpanre/File-pushd/t/void-context.t	DIFF	1	LOUD	NS:ns-warnings -- [listed; loud] `no warnings 'void'` in the caller is not asked by warnings::warnif
+cpanre/Hash-Wrap/t/api.t	DIFF	16	NOT-SUPPORTED	NS:ns-lvalue-subs -- [listed; not supported] :lvalue accessors
+cpanre/Hash-Wrap/t/lexical.t	DIFF	3	NOT-SUPPORTED	NS:ns-builtin-lexical -- [listed; not supported] builtin::export_lexically
+cpanre/Hash-Wrap/t/lvalue.t	DIFF	2	NOT-SUPPORTED	NS:ns-lvalue-subs -- [listed; not supported] :lvalue accessors
+cpanre/Hash-Wrap/t/lvalue_undef.t	DIFF	2	NOT-SUPPORTED	NS:ns-lvalue-subs -- [listed; not supported] :lvalue accessors
+cpanre/Hash-Wrap/t/predicate.t	DIFF	1	LOUD	NS:ns-begin-installed-parse -- [listed; loud] a (;$) sub that a module's import makes from a text: `f { ( a => 1 ) }` is read as a block, not as a hash
+cpanre/Hash-Wrap/t/recurse.t	DIFF	62	LOUD	#9405 -- [new; silent] an object in a locked hash element, stored from $_[0], arrives one reference deeper
+cpanre/IPC-System-Simple/t/02_exit.t	DIFF	2	LOUD	#9409 -- [new; loud] the module reads perl's text "is not a valid POSIX macro" and gets "Undefined subroutine", so it does not load
+cpanre/IPC-System-Simple/t/03_signal.t	DIFF	2	LOUD	#9409 -- [new; loud] the module reads perl's text "is not a valid POSIX macro" and gets "Undefined subroutine", so it does not load
+cpanre/IPC-System-Simple/t/04_capture.t	DIFF	2	LOUD	#9409 -- [new; loud] the module reads perl's text "is not a valid POSIX macro" and gets "Undefined subroutine", so it does not load
+cpanre/IPC-System-Simple/t/05_multi_capture.t	DIFF	2	LOUD	#9409 -- [new; loud] the module reads perl's text "is not a valid POSIX macro" and gets "Undefined subroutine", so it does not load
+cpanre/IPC-System-Simple/t/06_fail.t	DIFF	2	LOUD	#9409 -- [new; loud] the module reads perl's text "is not a valid POSIX macro" and gets "Undefined subroutine", so it does not load
+cpanre/IPC-System-Simple/t/07_taint.t	DIFF	3	LOUD	#9409 -- [new; loud] the module reads perl's text "is not a valid POSIX macro" and gets "Undefined subroutine", so it does not load
+cpanre/IPC-System-Simple/t/09_system.t	DIFF	2	LOUD	#9409 -- [new; loud] the module reads perl's text "is not a valid POSIX macro" and gets "Undefined subroutine", so it does not load
+cpanre/IPC-System-Simple/t/10_formatting.t	DIFF	2	LOUD	#9409 -- [new; loud] the module reads perl's text "is not a valid POSIX macro" and gets "Undefined subroutine", so it does not load
+cpanre/IPC-System-Simple/t/11_newlines.t	DIFF	1	LOUD	#9409 -- [new; loud] the module reads perl's text "is not a valid POSIX macro" and gets "Undefined subroutine", so it does not load
+cpanre/IPC-System-Simple/t/12_systemx.t	DIFF	1	LOUD	#9409 -- [new; loud] the module reads perl's text "is not a valid POSIX macro" and gets "Undefined subroutine", so it does not load
+cpanre/IPC-System-Simple/t/13_exports.t	DIFF	2	LOUD	#9409 -- [new; loud] the module reads perl's text "is not a valid POSIX macro" and gets "Undefined subroutine", so it does not load
+cpanre/IPC-System-Simple/t/14_uninitialised.t	DIFF	1	LOUD	#9409 -- [new; loud] the module reads perl's text "is not a valid POSIX macro" and gets "Undefined subroutine", so it does not load
+cpanre/IPC-System-Simple/t/args.t	DIFF	2	LOUD	#9409 -- [new; loud] the module reads perl's text "is not a valid POSIX macro" and gets "Undefined subroutine", so it does not load
+cpanre/IPC-System-Simple/t/internal.t	DIFF	2	LOUD	#9409 -- [new; loud] the module reads perl's text "is not a valid POSIX macro" and gets "Undefined subroutine", so it does not load
+cpanre/Image-Info/t/jpg_bad_thumbnail.t	DIFF	4	NOT-SUPPORTED	NS:ns-begin-installed-parse -- [listed; loud] a (&$) sub defined by an eval of a variable in a BEGIN block: its block calls are not seen
+cpanre/Image-Info/t/jpg_hang.t	DIFF	3	LOUD	NS:ns-begin-installed-parse -- [listed; loud] a (&$) sub defined by an eval of a variable in a BEGIN block: its block calls are not seen
+cpanre/Image-Info/t/png.t	DIFF	21	LOUD	#9400 -- [new; silent] unpack "CaZ*Z*a*" gives nothing behind the first Z*
+cpanre/Math-Counting/t/01-factorial.t	DIFF	9	LOUD	#9407 -- [new; loud] 171! used as a double: a raw Lisp floating-point-overflow (perl: Inf)
+cpanre/Net-Daemon/t/privdrop.t	DIFF	3	LOUD	NS:ns-posix -- [listed; loud] POSIX::setuid is not there
+cpanre/Net-SSH-Any/t/Net-SSH-Any.t	DIFF	2	LOUD	#9408 -- [new; loud] open with the mode '>>&'
+cpanre/Path-This/t/this.t	DIFF	3	LOUD	#6502 -- [open-key; silent] a constant sub is redefined by a later `use`: perl had inlined the first value at the calls between
+cpanre/PerlIO-via-MD5/t/MD5.t	DIFF	4	LOUD	#6980 -- [open-key; loud] a PerlIO layer written in perl, opened with :via(...)
+cpanre/Poem/t/Poem.t	DIFF	2	MODULE-MISSING	NS:ns-source-filters -- [listed; module missing] Filter::Util::Call
+cpanre/Scope-Container/t/01_basic.t	DIFF	5	LOUD	NS:ns-destroy-gc -- [listed; silent] DESTROY of a guard object at undef and at the end of a scope
+cpanre/Struct-Path/t/path_delta.t	DIFF	2	NOT-SUPPORTED	NS:ns-b -- [listed; not supported] B::Deparse
+cpanre/Sub-Frequency/t/03-with_probability.t	DIFF	2	LOUD	NS:ns-begin-installed-parse -- [listed; dropped] (&;@) subs a module installs in a loop over a table: `never { ... }` is dropped
+cpanre/Sub-Frequency/t/04-chained.t	DIFF	2	DROPPED	NS:ns-begin-installed-parse -- [listed; dropped] (&;@) subs a module installs in a loop over a table: `never { ... }` is dropped
+cpanre/Test-Leaner/t/02-import-arg.t	DIFF	18	LOUD	NS:ns-live-stash-hashes -- [listed; silent] a saved \%Pkg:: is a snapshot: a name imported later is not in it
+cpanre/Test-Leaner/t/03-fallback.t	DIFF	5	LOUD	NS:ns-live-stash-hashes -- [listed; silent] a code reference stored into a stash element installs no sub
+cpanre/Test-Leaner/t/04-fallback-import-arg.t	DIFF	18	LOUD	NS:ns-live-stash-hashes -- [listed; silent] a saved \%Pkg:: is a snapshot: a name imported later is not in it
+cpanre/Test-Leaner/t/05-pass.t	DIFF	3	LOUD	NS:ns-args-aliasing -- [listed; silent] a callee of another package keeps \$_[0] past its return and opens an in-memory file on it: the caller's variable stays empty
+cpanre/Test-Leaner/t/06-fail.t	DIFF	3	LOUD	NS:ns-args-aliasing -- [listed; silent] a callee of another package keeps \$_[0] past its return and opens an in-memory file on it: the caller's variable stays empty
+cpanre/Test-Leaner/t/07-BAIL_OUT.t	DIFF	2	LOUD	#3820 -- [open-key; silent] a BEGIN-time *CORE::GLOBAL::exit does not reach the exit in a module loaded after it (held by the import batch)
+cpanre/Test-Weaken/t/array.t	DIFF	3	LOUD	NS:ns-weaken-no-free -- [listed; silent] weak references do not free, and that is what the module measures
+cpanre/Test-Weaken/t/bug42903.t	DIFF	3	LOUD	NS:ns-weaken-no-free -- [listed; silent] weak references do not free, and that is what the module measures
+cpanre/Test-Weaken/t/circular.t	DIFF	2	LOUD	NS:ns-weaken-no-free -- [listed; silent] weak references do not free, and that is what the module measures
+cpanre/Test-Weaken/t/contents.t	DIFF	2	LOUD	NS:ns-weaken-no-free -- [listed; silent] weak references do not free, and that is what the module measures
+cpanre/Test-Weaken/t/faux_gtk.t	DIFF	2	LOUD	NS:ns-weaken-no-free -- [listed; silent] weak references do not free, and that is what the module measures
+cpanre/Test-Weaken/t/filehandle.t	DIFF	3	LOUD	NS:ns-weaken-no-free -- [listed; silent] weak references do not free, and that is what the module measures
+cpanre/Test-Weaken/t/ignore.t	DIFF	3	LOUD	NS:ns-weaken-no-free -- [listed; silent] weak references do not free, and that is what the module measures
+cpanre/Test-Weaken/t/poof.t	DIFF	3	LOUD	NS:ns-weaken-no-free -- [listed; silent] weak references do not free, and that is what the module measures
+cpanre/Test-Weaken/t/snippet.t	DIFF	4	LOUD	NS:ns-weaken-no-free -- [listed; silent] weak references do not free, and that is what the module measures
+cpanre/Test-Weaken/t/stein.t	DIFF	3	LOUD	NS:ns-weaken-no-free -- [listed; silent] weak references do not free, and that is what the module measures
+cpanre/Test-Weaken/t/synopsis.t	DIFF	3	LOUD	NS:ns-weaken-no-free -- [listed; silent] weak references do not free, and that is what the module measures
+cpanre/Test-Weaken/t/tied.t	DIFF	2	MODULE-MISSING	NS:ns-weaken-no-free -- [listed; loud] weak references do not free (the file dies first, on task 9406: `ref` of a reference to a tied scalar calls FETCH)
+cpanre/Test-Weaken/t/unfilled-array.t	DIFF	2	LOUD	NS:ns-weaken-no-free -- [listed; silent] weak references do not free, and that is what the module measures
+cpanre/Test-Weaken/t/various.t	DIFF	3	LOUD	NS:ns-weaken-no-free -- [listed; silent] weak references do not free, and that is what the module measures
+cpanre/Test-Weaken/t/weaken.t	DIFF	3	LOUD	NS:ns-weaken-no-free -- [listed; silent] weak references do not free, and that is what the module measures
+cpanre/Text-RewriteRules/t/00.load_and_init.t	DIFF	2	LOUD	NS:ns-source-filters -- [listed; dropped] the module is a source filter
+cpanre/Text-RewriteRules/t/01.simple.t	DIFF	2	DROPPED	NS:ns-source-filters -- [listed; dropped] the module is a source filter
+cpanre/Text-RewriteRules/t/02.mark.t	DIFF	2	DROPPED	NS:ns-source-filters -- [listed; dropped] the module is a source filter
+cpanre/Text-RewriteRules/t/03.mline.t	DIFF	2	DROPPED	NS:ns-source-filters -- [listed; dropped] the module is a source filter
+cpanre/Text-RewriteRules/t/04.lexer.t	DIFF	2	DROPPED	NS:ns-source-filters -- [listed; dropped] the module is a source filter
+cpanre/Text-RewriteRules/t/05.xml.t	DIFF	2	DROPPED	NS:ns-source-filters -- [listed; dropped] the module is a source filter
+cpanre/Text-RewriteRules/t/06.parenthesis.t	DIFF	2	DROPPED	NS:ns-source-filters -- [listed; dropped] the module is a source filter
+cpanre/Text-RewriteRules/t/101.simple.t	DIFF	2	LOUD	NS:ns-regex-recursion -- [listed; loud] the generated code recurses into a named group, (?&NAME)
+cpanre/Text-RewriteRules/t/102.mark.t	DIFF	2	LOUD	NS:ns-regex-recursion -- [listed; loud] the generated code recurses into a named group, (?&NAME)
+cpanre/Text-RewriteRules/t/103.mline.t	DIFF	2	LOUD	NS:ns-regex-recursion -- [listed; loud] the generated code recurses into a named group, (?&NAME)
+cpanre/Text-RewriteRules/t/104.lexer.t	DIFF	2	LOUD	NS:ns-regex-recursion -- [listed; loud] the generated code recurses into a named group, (?&NAME)
+cpanre/Text-RewriteRules/t/105.xml.t	DIFF	2	LOUD	NS:ns-regex-recursion -- [listed; loud] the generated code recurses into a named group, (?&NAME)
+cpanre/Text-RewriteRules/t/106.parenthesis.t	DIFF	2	LOUD	NS:ns-regex-recursion -- [listed; loud] the generated code recurses into a named group, (?&NAME)
+cpanre/UNIVERSAL-cant/t/01.methods.t	DIFF	9	MODULE-MISSING	#9410 -- [new; loud] a method called `can't` (the old package separator)
+cpanre/constant-string/t/02_test_dualvars.t	DIFF	1	LOUD	#9402 -- [new; silent] map loses the number of a dualvar
+cpanre/constant-string/t/05_test_uc_dualvars.t	DIFF	1	LOUD	#9402 -- [new; silent] map loses the number of a dualvar
+cpanre/constant-string/t/08_test_ucfirst_dualvars.t	DIFF	1	LOUD	#9402 -- [new; silent] map loses the number of a dualvar
+cpanre/unconstant/t/01_no_inline_redefine.t	DIFF	3	LOUD	#7413 -- [open-key; silent] a module that replaces constant::import is not asked
+cpanre/unconstant/t/02_import_unimport.t	DIFF	5	LOUD	#7413 -- [open-key; silent] a module that replaces constant::import is not asked
+cpanre/unconstant/t/03_list.t	DIFF	2	LOUD	#9404 -- [new; silent] a list constant whose glob a BEGIN assigns is read as the bareword
