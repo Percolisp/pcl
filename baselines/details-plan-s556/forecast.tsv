@@ -1,5 +1,5 @@
 # forecast.tsv -- #8506 (s556p2): the discovery curves and the unseen causes, per draw.  Section 3 of docs/details-plan-s556.md.
-# Made by tools/draw-forecast.pl (its header says from what), 2027-01-02, tree 0b15e3c9f; the task store as of that day.
+# Made by tools/draw-forecast.pl (its header says from what), 2027-01-02, tree d8140a4a3; the task store as of that day.
 # section	draw	class	measure	value	low95	high95	note
 curve	Rosetta	all	causes after 163 units	21			random order: 19.9
 curve	Rosetta	ours	causes after 163 units	19			random order: 17.0
@@ -742,7 +742,7 @@ behind	CPAN-R5	all	causes that entered the table after its census	1			1 of the 2
 behind	CPAN-D	all	causes that entered the table after its census	30			19 of the 35 first ones left it; entered: #2610 #334 #4886 #4966 #5518 #6400 #6485 #6591 #6592 #6695 #6696 #6699 #6704 #6707 #6710 #6724 #6760 #6848 #6849 #6850 #7011 #7267 #7268 #7402 #7562 #7564 #7993 NS:ns-class-syntax NS:ns-encode-codecs NS:ns-weaken-no-free
 behind	CPAN-D2	all	causes that entered the table after its census	7			18 of the 35 first ones left it; entered: #7528 #7564 #8055 #8812 NS:ns-caller-fidelity NS:ns-posix NS:ns-regex-control-verbs
 behind	CPAN-D3	all	causes that entered the table after its census	1			15 of the 27 first ones left it; entered: NS:ns-posix
-behind	CPAN-D4	all	causes that entered the table after its census	0			0 of the 22 first ones left it; entered: 
+behind	CPAN-D4	all	causes that entered the table after its census	0			2 of the 22 first ones left it; entered: 
 behind	CPAN-X	all	causes that entered the table after its census	13			17 of the 31 first ones left it; entered: #2054 #5101 #6502 #7191 #7264 #7602 #7742 #7743 #8300 #860 #9274 NS:ns-caller-fidelity NS:ns-encode-codecs
 behind	CPAN-X2	all	causes that entered the table after its census	4			10 of the 19 first ones left it; entered: #1206 #7563 #7743 NS:ns-caller-fidelity
 behind	CPAN-X3	all	causes that entered the table after its census	0			0 of the 13 first ones left it; entered: 
