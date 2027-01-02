@@ -185,3 +185,17 @@ Merge order: s557s, s557aa, s557r, s557u, s557p, s558a.  MY NEXT FREE ID 9186 (m
   census: s557u's or s557p's).
 - ORDINARY SILENT WRONGS read **11**: + #9360, filed by s558x's census (a package made without a `package`
   statement).  The draws are doing what they are for.
+
+## 12:33 -- pushed -220 (`ed04435d1`); s557r's worktree archived and removed; s558r1's re-walk ACCEPTED
+
+- Pushed.  ITS CI RUN IS NOT YET READ.  `archive-wt.sh s557r` (630 MB of scratch kept; its two side trees removed
+  first: the quiet window's paired compile run recreates base `c51703e03` and tip `bc6b0e2ba` from the shas).
+- **s558r1's re-walk** (the fix is `ad3bdb6cf`, its sha in `s558/fetch-fix.sha`; nine stub rows): 1,500 walked,
+  **148 distributions / 542 files admitted** (the outage walk: 123 / 473), 0 `fetch`; 274 tarballs from
+  `www.cpan.org`; 1,222 verdicts the same, all 276 former `fetch` positions decided, 26 of them admitted.  It
+  stopped again because TWO non-fetch positions changed (25, 50): both the author cap applied in order behind a
+  position that was `fetch` before.  **ACCEPTED** (12:32): that is what an unbroken walk gives; my order had not
+  foreseen a verdict that depends on an earlier position's.  A 404 from one mirror with an error from the other is
+  an outage too.  It goes on to its build and its one run, on main as it then is.
+- The box at 12:31: six legs, no waiter, load 10.5, **10.2 GB available** -- ROOM.  In flight (seven): s557u p,
+  s558a x i r1 r2.
