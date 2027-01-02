@@ -113,3 +113,24 @@ Merge order: s557s, s557aa, s557r, s557u, s557p, s558a.  MY NEXT FREE ID 9186 (m
   (#9340 a statement over several lines is at its first line; #9341 a sub with a signature default writes no line;
   #9343 `open(...)\n or die` names the line of the word `die`), + #9342 rare.  Its report says which it fixes.
 - IN FLIGHT: s557r u p, s558a x i (six).  Load 17, the queue holds their legs.
+
+## 11:39 -- pushed (`04bb36d68`); worktrees of s557s and s557aa archived and removed; DRAW ROUND 2 launched
+
+- Pushed -218 / -219.  ITS CI RUN IS NOT YET READ (read before the next merge).
+- `archive-wt.sh` for s557s and s557aa (27 MB and small, under `~/pcl-agent-scratch/wt-archive/`).  s557s's branch
+  needed `-D`: its two commits reached main as rebased copies through s557aa's branch (`git range-diff`: both `=`).
+  s557x's worktree is KEPT while s558a and s557r read its scratch.
+- The box at 11:36: six legs, NO waiter, load 19, 8.7 GB available (Firefox gone or small).  Two agents had ended,
+  so the two other due reviews went out -- **draw round 2 of the details plan** (section 10; the budget is four):
+  - **s558r1** (kind 3, CPAN-R5, `cpanre`; brief = s556r1's word for word + changes; ids 9400-9429): walks digit f,
+    the last reserved part.  Reading: 77 % or more / 64 % or less / between = about 73 %, four times measured.
+    The three draws before: 11 new ordinary silent wrongs in 387 units.
+  - **s558r2** (kind 4, CPAN-D4, `cpandd`; brief = s556r2's + changes; ids 9430-9469): the `non-core-dep` positions
+    of the CPAN-R4 walk (digit e).  Reading: 75 % or more / 60 % or less / between = about 69 %.  10 in 183 before.
+    The walk with stand-ins NOT repeated (answered); the DESTROY count repeated (5 of 93, 0 of 90 so far).
+  - BOTH take their run on main as it is when their build is done (so the fix batches that merge meanwhile are
+    measured), not on the base of their start -- a change against round 1, said in the briefs.
+- After this round the frame's reserved parts are spent: both report a rule for rounds 3 and 4 (the unfetched tails).
+- **#2370 (scope-exit DESTROY) is OWED TO THE OWNER** with the count (details plan 1f: "later, with the count from
+  draw round 1"): 5 of 183 so far; s558r2 makes it about 275.  Bring it with that number at the session's end.
+- IN FLIGHT (eight): s557r u p, s558a x i r1 r2.  MY NEXT FREE ID 9186 (new batches from 9470).
