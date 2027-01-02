@@ -2208,6 +2208,74 @@ is($bbrc, 2, 'cpandb build: a walk is continued only with the dependency lists i
 }   # SKIP: the cpandb build / run rows
 
 # =========================================================================
+# THE SECOND MIRROR (s558r1): a tarball the first mirror does not give is asked of the second, by the same path; `fetch`
+# is a verdict only when BOTH say it does not exist; any other failure is an outage and decides nothing.  No network: a
+# stub `curl` first in PATH answers from a table (URL TAB HTTP code; absent = 404).
+# =========================================================================
+SKIP: {
+    skip 'bubblewrap is not available: the second-mirror rows are skipped (the descriptor confines)', 9 if !$CAN_CONFINE;
+    my $R6 = "$TMP/mirror2-frame-home";
+    local $ENV{PCL_CPANR_DIR} = $R6;
+    # (an earlier block left a synthetic cpanrb manifest: the closing verify of this build has none to read)
+    my $MB = "$ROOT/baselines/cpanrb-corpus.tsv";
+    rename($MB, "$MB.aside") or die if -f $MB;
+    my %N6;
+    for my $k (qw(moved gone down)) {
+        for my $s ('', 'A' .. 'Z', map { my $a = $_; map { "$a$_" } 'A' .. 'Z' } 'A' .. 'Z') {
+            $N6{$k} = "Mi-\u$k$s";
+            last if index('89ab', substr(ckey($N6{$k}), 0, 1)) >= 0;
+        }
+    }
+    my %P6 = map { ($_ => "M/MI/MI\U$_\E/$N6{$_}-1.0.tar.gz") } keys %N6;
+    my $FT6 = "File:         02packages.details.txt\nLine-Count:   3\nLast-Updated: Sat, 05 Dec 2026 18:29:03 GMT\n\n"
+            . join('', sort map { sprintf("%-40s %s %s\n", $N6{$_} =~ s/-/::/gr, '1.0', $P6{$_}) } keys %N6);
+    make_path("$R6/frame", "$TMP/stub-bin");
+    IO::Compress::Gzip::gzip(\$FT6 => "$R6/frame/02packages.details.txt.gz") or die;
+    write_file("$ROOT/baselines/cpanr-corpus.tsv", '# frame: ' . Digest::SHA->new(256)->addfile("$R6/frame/02packages.details.txt.gz", 'b')->hexdigest
+                                                   . " modules/02packages.details.txt.gz\n");
+    write_file("$ROOT/baselines/cpand-corpus.tsv", join("\t", '# dep: Mi-None-1.0', 'M/MI/MINONE/Mi-None-1.0.tar.gz', 'a' x 64, 'b' x 64, 'seen-as-dep') . "\n");
+    write_file("$TMP/stub-bin/curl", "#!$^X\n" . <<'STUB');
+my ($out, $url);
+while (@ARGV) { my $a = shift; if ($a eq '-o') { $out = shift } elsif ($a eq '--') { $url = shift } }
+open my $l, '>>', "$ENV{STUB_CURL}.log" or die; print $l "$url\n"; close $l;
+my %t; open my $h, '<', $ENV{STUB_CURL} or die; while (<$h>) { chomp; my ($u, $c) = split /\t/; $t{$u} = $c }
+my $code = $t{$url} // 404;
+if ($code == 200) { open my $o, '>', $out or die; print $o "not a tarball\n"; close $o }
+print $code;
+exit($code >= 400 ? 22 : 0);
+STUB
+    chmod 0755, "$TMP/stub-bin/curl";
+    local $ENV{PATH} = "$TMP/stub-bin:$ENV{PATH}";
+    local $ENV{STUB_CURL} = "$TMP/stub-curl.tsv";
+    my ($M1, $M2) = ('https://cpan.metacpan.org', 'https://www.cpan.org');
+    my $D6 = "$TMP/mirror2-dir";
+    my $walk = sub {
+        my ($down1, $down2) = @_;
+        my %t = ("$M1/authors/id/$P6{moved}" => 503, "$M2/authors/id/$P6{moved}" => 200, "$M1/authors/id/$P6{gone}" => 404, "$M2/authors/id/$P6{gone}" => 410,
+                 "$M1/authors/id/$P6{down}" => $down1, "$M2/authors/id/$P6{down}" => $down2);
+        write_file($ENV{STUB_CURL}, join('', map { "$_\t$t{$_}\n" } sort keys %t));
+        unlink "$ENV{STUB_CURL}.log";
+        my ($o, $rc) = tool('--corpus', 'cpanrb', 'build', '--mirror', $M1, '--dir', $D6);
+        my %j = map { ($_->{name} => $_) } map { JSON::PP->new->utf8->decode($_) } -e "$D6/work/journal.jsonl" ? split(/\n/, slurp("$D6/work/journal.jsonl")) : ();
+        return ($o, $rc, \%j);
+    };
+    my ($o6, $rc6, $j6) = $walk->(503, 503);
+    ok($rc6 != 0, 'second mirror: 503 from both is an outage, the build stops') or diag($o6);
+    like($o6, qr/an OUTAGE of the mirrors .*stops undecided at \Q$N6{down}\E/, 'second mirror: and says where');
+    ok(!$j6->{ $N6{down} }, 'second mirror: and that candidate is undecided, never `fetch`');
+    ($o6, $rc6, $j6) = $walk->(404, 429);
+    ok($rc6 != 0 && !$j6->{ $N6{down} }, 'second mirror: 404 from one and 429 from the other is an outage too') or diag($o6);
+    ($o6, $rc6, $j6) = $walk->(200, 404);
+    is($rc6, 0, 'second mirror: the next slice goes on') or diag($o6);
+    is_deeply([map { [@{ $j6->{ $N6{$_} } }{qw(verdict fetched)}] } qw(moved down)], [['unpack', $M2], ['unpack', $M1]],
+              'second mirror: a 503 of the first is fetched from the second; the journal names the mirror of each tarball');
+    is($j6->{ $N6{gone} }{verdict}, 'fetch', 'second mirror: gone from both (404, 410) is the verdict `fetch`');
+    like(slurp("$D6/BUILD-INFO"), qr/^tarball-sources\t\Q$M1=1, $M2=1\E$/m, 'second mirror: BUILD-INFO counts the sources');
+    unlike(slurp("$ENV{STUB_CURL}.log"), qr/\Q$M2\E.*\Q$N6{down}\E/, 'second mirror: not asked when the first answers');
+    rename("$MB.aside", $MB) or die if -f "$MB.aside";
+}
+
+# =========================================================================
 # DRAW ROUND 1 OF THE BUDGET (s556r1): `--corpus cpanrd` -- cpanrc's descriptor on
 # the part e (f stays reserved), refusing by FOUR corpora's dependency lists.
 # =========================================================================

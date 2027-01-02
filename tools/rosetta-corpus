@@ -1176,22 +1176,30 @@ sub frame_file { my ($dir) = @_; my ($b) = $C->{frame} =~ m{([^/]+)\z}; return "
 # ONE GET of URL into DEST, through curl with its own default agent string,
 # https (or file, for the recipe's own tests) only; written to DEST.part and
 # renamed, so a file at DEST is always whole.  A failure is retried ONCE
-# (clause 4).  -> (1, undef) or (0, why).
+# (clause 4) unless TRIES says 1.  -> (1, undef) or (0, why, GONE): GONE is true
+# when the last answer says the file does not exist (HTTP 404 / 410; for file://
+# curl's exit 37), false for every other failure (5xx, 429, no connection).
 sub fetch_url {
-    my ($url, $dest) = @_;
+    my ($url, $dest, $tries) = @_;
     make_path(dirname($dest));
-    my $why;
-    for my $try (1, 2) {
+    my ($why, $gone);
+    for my $try (1 .. $tries // 2) {
         unlink "$dest.part";
-        my $rc = system { 'curl' } 'curl', '-fsS', '--proto', '=https,file', '--max-time', '600', '-o', "$dest.part", '--', $url;
-        if ($rc == 0 && -f "$dest.part") {
+        open my $c, '-|', 'curl', '-fsS', '--proto', '=https,file', '--max-time', '600', '-o', "$dest.part", '-w', '%{http_code}', '--', $url
+            or die "rosetta-corpus: cannot run curl: $!\n";
+        my $code = do { local $/; <$c> } // '';
+        close $c;
+        my $rc = $? >> 8;
+        my $file = $url =~ m{^file:};
+        if ($? == 0 && -f "$dest.part" && ($file || $code eq '200')) {
             rename("$dest.part", $dest) or die "rosetta-corpus: rename $dest.part: $!\n";
             return (1, undef);
         }
-        $why = sprintf('curl exit %d on try %d', $rc >> 8, $try);
+        $gone = $file ? $rc == 37 : $code =~ /^4(?:04|10)\z/;
+        $why = sprintf('curl exit %d%s on try %d', $rc, ($file ? '' : ", HTTP $code"), $try);
     }
     unlink "$dest.part";
-    return (0, "$why: $url");
+    return (0, "$why: $url", $gone ? 1 : 0);
 }
 
 # THE FRAME (clause 1): fetched ONCE; a frame on disk is the pin and is never fetched again.
@@ -1438,16 +1446,33 @@ sub decide_dist {
 # A tarball the walk needs, by its index PATH: the first store that holds it
 # (a kept tarball of an earlier walk is never fetched again), else fetched into
 # the LAST store (clause 4: one request at a time, retried once).  -> (FILE,
-# fetched 0|1) or (undef, why).  A failure is the tarball's only while the
-# mirror answers: one HEAD of the frame's URL says so.  A mirror that does not
-# answer (the network is down) decides nothing: the build stops, the candidate
-# undecided, and the next slice fetches it again.
+# the mirror it was fetched from, 0 = a kept file) or (undef, why).  THE RETRY
+# GOES TO THE SECOND MIRROR, the same path (s558r1: cpan.metacpan.org answered
+# 503 for every tarball outside its cache while the index, cached, still
+# answered 200).  A failure is the TARBALL's only when BOTH mirrors say it does
+# not exist (404 / 410).  Anything else is an OUTAGE and decides nothing: the build
+# stops, the candidate undecided, and the next slice fetches it again.  A
+# mirror that is not https (the recipe's own tests) has no second: there one
+# HEAD of the frame's URL says whether the mirror answers.
+use constant SECOND_MIRROR => 'https://www.cpan.org';
 sub tarball_of {
     my ($path, $mirror, $stores, $who) = @_;
     for my $s (@$stores) { return ("$s/$path", 0) if -f "$s/$path" }
     my $tb = "$stores->[-1]/$path";
+    if ($mirror =~ /^https:/) {
+        my (@why, $outage);
+        for my $m ($mirror, SECOND_MIRROR) {
+            my ($ok, $why, $gone) = fetch_url("$m/authors/id/$path", $tb, 1);
+            return ($tb, $m) if $ok;
+            push @why, $why;
+            $outage = 1 if !$gone;
+        }
+        my $why = join('; ', @why);
+        die "rosetta-corpus: an OUTAGE of the mirrors ($why): the build stops undecided at $who; run it again when they answer\n" if $outage;
+        return (undef, $why);
+    }
     my ($ok, $why) = fetch_url("$mirror/authors/id/$path", $tb);
-    return ($tb, 1) if $ok;
+    return ($tb, $mirror) if $ok;
     my $head = system { 'curl' } 'curl', '-fsSI', '--proto', '=https,file', '--max-time', '60', '-o', '/dev/null', '--', "$mirror/$C->{frame}";
     die "rosetta-corpus: $why -- and the mirror does not answer a HEAD of $mirror/$C->{frame} (curl exit " . ($head >> 8)
       . "): the build stops undecided at $who; run it again when the network is back\n" if $head != 0;
@@ -1532,7 +1557,7 @@ sub admit_dist {
 # The walk's end: every record written out, the counts.
 sub finish_dists {
     my ($dir, $say, $c, $j, $walked, $admitted, $why_end, $frame, $fsha, $head, $lines, $names, $n_other, $mirror, $rule) = @_;
-    my (%n, %fr, %mods, $bytes, $fetched, $fetched_now, $file_cap, $files_adm);
+    my (%n, %fr, %mods, %from, $bytes, $fetched, $fetched_now, $file_cap, $files_adm);
     my @walk;
     for my $k (@$c[0 .. $walked - 1]) {
         my $r = $j->{ $k->{name} } // die "rosetta-corpus: position $k->{pos} was walked without a verdict\n";
@@ -1541,6 +1566,7 @@ sub finish_dists {
         $bytes += $r->{bytes} // 0;
         $fetched++ if defined $r->{tarball};
         $fetched_now++ if $r->{fetched};
+        $from{ $r->{fetched} || 'kept' }++ if defined $r->{tarball};
         $mods{$_}++ for @{ $r->{modules} || [] };
         $fr{$_} += $r->{file_reasons}{$_} for keys %{ $r->{file_reasons} || {} };
         $file_cap += $r->{'file-cap'} // 0;
@@ -1578,6 +1604,7 @@ sub finish_dists {
         [distributions => scalar @$admitted], [files => $files_adm // 0], [authors => scalar keys %auth],
         ['tarballs-fetched' => $fetched // 0], ['megabytes-fetched' => sprintf('%.1f', ($bytes // 0) / 1e6)],
         ['tarballs-fetched-by-this-walk' => $fetched_now // 0],
+        ['tarball-sources' => join(', ', map { "$_=$from{$_}" } sort keys %from)],
         [admission => "--timeout $rule->{timeout}, three runs, exit 0, not a 1..0 skip-all"
                       . ($C->{amendment} ? "; amendment $C->{amendment}: the taint switch of a test file's first line is passed,"
                                            . ' as `make test` does' : q())]));
@@ -2406,6 +2433,7 @@ sub manifest_dists {
           "# of tools/lib/PCLRosetta.pm and `verify` compares the corpus with this file; a row changes only with a new rule, by edit.\n",
           "#\n",
           "# source: $info->{source}\n",
+          ($info->{'tarball-sources'} ? "# tarball-sources: $info->{'tarball-sources'} (kept = on disk already; the journal names each)\n" : ()),
           "# frame: $info->{frame}\n",
           "# frame-updated: $info->{'frame-updated'}\n",
           "# perl: $info->{'perl-version'}\n",
