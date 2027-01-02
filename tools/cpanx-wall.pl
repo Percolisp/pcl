@@ -4,7 +4,7 @@
 # same terms as the Perl 5 programming language system itself.
 # SPDX-License-Identifier: Artistic-1.0-Perl OR GPL-1.0-or-later
 
-# cpanx-wall.pl [--corpus cpanx|cpanxb] [--dir DIR] -- THE WALL TABLES of the CPAN-X walk (s553x; docs/rosetta-plan.md
+# cpanx-wall.pl [--corpus cpanx|cpanxb|cpanxc] [--dir DIR] -- THE WALL TABLES of the CPAN-X walk (s553x; docs/rosetta-plan.md
 # section 11): perl only, from the journals of `tools/rosetta-corpus --corpus cpanx build` and
 # `switched`; nothing is run or fetched.  (a) each verdict as a share of the candidates walked and of
 # those whose tests reached perl, projected on all candidates (one binomial standard error); (b) the
@@ -19,7 +19,7 @@ use JSON::PP ();
 use Getopt::Long ();
 use PCLPaths ();
 my ($A, $H) = ('cpanx');
-Getopt::Long::GetOptions("dir=s" => \$H, "corpus=s" => \$A) && !@ARGV && $A =~ /^cpanxb?\z/ or die "usage: cpanx-wall.pl [--corpus cpanx|cpanxb] [--dir DIR]\n";
+Getopt::Long::GetOptions("dir=s" => \$H, "corpus=s" => \$A) && !@ARGV && $A =~ /^cpanx[bc]?\z/ or die "usage: cpanx-wall.pl [--corpus cpanx|cpanxb|cpanxc] [--dir DIR]\n";
 $H //= PCLPaths->can("${A}_dir")->();
 my $ROOT = PCLPaths::root($FindBin::RealBin);
 sub jr { my %r; my @o; open my $f, '<:raw', $_[0] or return []; while (<$f>) { my $r = JSON::PP->new->utf8->decode($_); push @o, $r->{name} if !$r{ $r->{name} }; $r{ $r->{name} } = $r } return [map { $r{$_} } @o] }

@@ -431,7 +431,7 @@ ok(!-e "$TMP/huge/corpus/h/huge.expect", 'the runner: and no expectation is writ
 # THE SECOND CORPUS (s544c): `--corpus pwc`, a WALKED sample -- the order of
 # SHA-256("<commit>:<path>"), the author cap, the PREFIX chunks, the stop.
 # =========================================================================
-is_deeply([corpora()], [qw(cpand cpandb cpandc cpanr cpanrb cpanrc cpanrd cpanx cpanxb pwc pwcb pwcfed pwcin pwcz rosetta)], 'corpora: the fifteen descriptors (s556r2: cpandc; s556d: pwcb; s547a: cpanr; s551f: cpand; s553d: cpanrb; s553x: cpanx; s554d: pwcz, pwcfed; s555x: cpanxb; s555c: cpanrc; s555d: cpandb; s556r1: cpanrd)');
+is_deeply([corpora()], [qw(cpand cpandb cpandc cpanr cpanrb cpanrc cpanrd cpanx cpanxb cpanxc pwc pwcb pwcfed pwcin pwcz rosetta)], 'corpora: the sixteen descriptors (s558x: cpanxc; s556r2: cpandc; s556d: pwcb; s547a: cpanr; s551f: cpand; s553d: cpanrb; s553x: cpanx; s554d: pwcz, pwcfed; s555x: cpanxb; s555c: cpanrc; s555d: cpandb; s556r1: cpanrd)');
 is(corpus('rosetta')->{label}, 'ROSETTA', 'the rosetta descriptor keeps its label');
 is(corpus('pwc')->{label}, 'PWC-A', 'the pwc descriptor: its result line is PWC-A');
 is(corpus('pwcin')->{label}, 'PWC-IN', 'the pwcin descriptor (s545d): its result line is PWC-IN');
@@ -1911,6 +1911,28 @@ is($dsrc, 2, 'cpand build: a walk is continued only by the rule it began with');
         like(slurp("$TMP/cpanxb-seen/WALK.tsv"), qr/^\d+\t\Q$second\E\t\S+\tseen-as-dep\t/m, 'cpanxb build: a distribution an earlier closure loaded is refused by name');
         like(slurp("$TMP/cpanxb-seen/BUILD-INFO"), qr/^closure-refusals\tboard=0, cpanr=0, seen-as-dep=1, /m, 'cpanxb build: and counted by that reason');
         write_file("$ROOT/baselines/cpanx-corpus.tsv", $XMAN);
+        # THE SECOND ONE (s558x, --corpus cpanxc): after BOTH earlier walks, every closure corpus in the refusal.
+        my $XC = corpus('cpanxc');
+        is_deeply({ map { ($_ => $XC->{$_}) } grep { !$own{$_} } keys %$XC }, { map { ($_ => $X->{$_}) } grep { !$own{$_} } keys %$X },
+                  'cpanxc: every number and rule of the descriptor is cpanx\'s');
+        is_deeply([@$XC{qw(label after refuse_deps_of)}], ['CPAN-X3', ['cpanx', 'cpanxb'], [qw(cpand cpandb cpandc cpanx cpanxb)]],
+                  'cpanxc: after both earlier walks, the dependencies of the five closure corpora refused');
+        local $ENV{PCL_CPANXC_DIR} = '';
+        { local $ENV{PCL_CACHE_DIR} = "$TMP/cache"; is(PCLPaths::cpanxc_dir(), "$TMP/cache/cpanxc", 'cpanxc_dir: beside the module cache'); }
+        my %had = map { my $f = "$ROOT/baselines/$_-corpus.tsv"; ($f => -e $f ? slurp($f) : undef) } qw(cpandb cpandc cpanxb);
+        write_file($_, $XMAN) for grep { !defined $had{$_} } keys %had;
+        my @B3 = ('--corpus', 'cpanxc', 'build', '--mirror', "file://$M2", '--file-cap', 2, '--admit-timeout', 5);
+        # a second walk that judged nothing of this list leaves the other candidate; one that judged it leaves none
+        write_file("$TMP/cpanxb-none/work/journal.jsonl", slurp("$TMP/cpanx-first/work/journal.jsonl"));
+        { local $ENV{PCL_CPANXB_DIR} = "$TMP/cpanxb-none"; ($bo, $brc) = tool(@B3, '--dir', "$TMP/cpanxc-dir"); }
+        is($brc, 0, 'cpanxc build: exit 0') or diag($bo);
+        like($bo, qr/^after: the cpanx walk judged 1 of them .*\nafter: the cpanxb walk judged 0 of them \(\S+\); 1 are left, the first at position \d+$/m, 'cpanxc build: both walks are read, in turn');
+        %v = map { my @f = split /\t/; ($f[1] => $f[3]) } grep { !/^#/ } split /\n/, slurp("$TMP/cpanxc-dir/WALK.tsv");
+        is_deeply(\%v, { $second => $XW{$second} }, 'cpanxc build: only the candidate neither walk judged is walked');
+        { local $ENV{PCL_CPANXB_DIR} = "$TMP/cpanxb-dir"; ($bo, $brc) = tool(@B3, '--dir', "$TMP/cpanxc-end"); }
+        isnt($brc, 0, 'cpanxc build: a list both walks exhausted is an error, not an empty sample');
+        like($bo, qr/the cpanxb walk judged every candidate/, 'cpanxc build: and it says which walk ended it');
+        for (keys %had) { defined $had{$_} ? write_file($_, $had{$_}) : unlink $_ }
     }
     my ($ub, $dof) = ({ 'A-B' => 1 }, sub { return { 'A::B' => 'A-B', 'A::B::Sub' => 'A-B', 'C::D' => 'C-D' }->{ $_[0] } });
     for my $c (["Can't locate loadable object for module C::D in \@INC", [1, 'C-D'], 'a loadable object'],

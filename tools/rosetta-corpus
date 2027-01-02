@@ -173,6 +173,9 @@
 #        docs/rosetta-plan.md section 11g): the CPAN-X rule on the next positions of
 #        the same candidate list (the descriptor's `after`), with `seen-as-dep`: a
 #        distribution the CPAN-D or CPAN-X manifest lists as a dependency is refused by name.
+#        THE SECOND FRESH DRAW (s558x, `--corpus cpanxc`, label CPAN-X3; section 11h):
+#        the positions after both earlier walks', every earlier closure corpus's
+#        dependencies refused by name.
 #
 #   NAME (s544c) is `rosetta` (the default), `pwc`, the second held-out
 #        corpus: the fresh sample of the Perl Weekly Challenge's Perl solutions
@@ -1822,14 +1825,14 @@ sub earlier_candidates {
     my @w = grep { my $r = $j->{ $_->{name} }; $r && $r->{verdict} eq $verdict } @$c;
     die "rosetta-corpus: $file gives no candidate the verdict $verdict\n" if !@w;
     $say->(sprintf("candidates: the %d positions the %s walk gave the verdict %s (%s)\n", scalar @w, $name, $verdict, $file));
-    if ($C->{after}) {    # (s555x) a fresh draw of the same list: the positions an earlier draw judged are out
-        my $af = abs_dir(PCLPaths->can(corpus($C->{after})->{dir_fn})->()) . '/work/journal.jsonl';
+    for my $after (list_of($C->{after})) {    # (s555x) a fresh draw of the same list: the positions an earlier draw judged are out
+        my $af = abs_dir(PCLPaths->can(corpus($after)->{dir_fn})->()) . '/work/journal.jsonl';
         my $judged = read_journal($af);
         die "rosetta-corpus: $af is empty: no draw to go on from\n" if !%$judged;
         my $n = @w;
         @w = grep { !$judged->{ $_->{name} } } @w;
-        die "rosetta-corpus: the $C->{after} walk judged every candidate\n" if !@w;
-        $say->(sprintf("after: the %s walk judged %d of them (%s); %d are left, the first at position %d\n", $C->{after}, $n - @w, $af, scalar @w, $w[0]{pos}));
+        die "rosetta-corpus: the $after walk judged every candidate\n" if !@w;
+        $say->(sprintf("after: the %s walk judged %d of them (%s); %d are left, the first at position %d\n", $after, $n - @w, $af, scalar @w, $w[0]{pos}));
     }
     return (\@w, $j);
 }
@@ -2088,7 +2091,7 @@ sub finish_closures {
                               join(' ', map { $_->[0] . (defined $_->[1] ? " (closure holds $_->[1])" : ' (the rest)') } @{ $C->{strata} }),
                               $rule->{stratum_size}, $rule->{cap}, $rule->{file_cap}, $strata, $stop, $why_end,
                               half_word(), $C->{half}{other}, _digits($C->{half}{other_first}));
-    $sample_line = sprintf("%s -- the %d candidates the %s walk of half %s refused %s" . ($C->{after} ? " and the $C->{after} walk did not judge" : '') . ", in the order of sha256: the first %d admitted, or all"
+    $sample_line = sprintf("%s -- the %d candidates the %s walk of half %s refused %s" . join('', map { " and the $_ walk did not judge" } list_of($C->{after})) . ", in the order of sha256: the first %d admitted, or all"
                            . " admitted among the first %d (at most %d per author directory, the first %d admitted files a distribution); admitted %s;"
                            . " the walk ended at position %d (%s)", $C->{half}{name}, scalar @$c, $C->{candidates_from}[0], $C->{half}{name},
                            $C->{candidates_from}[1], $rule->{sample}, $rule->{walk_max}, $rule->{cap}, $rule->{file_cap}, $strata, $stop, $why_end)

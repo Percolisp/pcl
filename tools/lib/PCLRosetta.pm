@@ -9,7 +9,7 @@ package PCLRosetta;
 # fourth, a third kind -- CPAN distributions' own tests -- s547a;
 # docs/rosetta-plan.md sections 2, 7, 8 and 9).
 # tools/rosetta-corpus is the ONE recipe that applies them (`--corpus
-# rosetta|pwc|pwcin|pwcz|pwcfed|pwcb|cpanr|cpand|cpanrb|cpanrc|cpanrd|cpandb|cpandc|cpanx|cpanxb`, default rosetta); Pl/t/verdict-register-01.t reads the
+# rosetta|pwc|pwcin|pwcz|pwcfed|pwcb|cpanr|cpand|cpanrb|cpanrc|cpanrd|cpandb|cpandc|cpanx|cpanxb|cpanxc`, default rosetta); Pl/t/verdict-register-01.t reads the
 # class list, the corpora and their manifests from here; tools/t/rosetta-corpus.t
 # drives them on synthetic trees.
 #
@@ -899,6 +899,19 @@ $CORPUS{cpanxb} = {
     manifest => 'baselines/cpanxb-corpus.tsv', causes => 'baselines/cpanxb-causes.tsv',
     history  => 'baselines/cpanxb-history.tsv', outdir => '.cpanxb',
     title    => 'the MANIFEST of the FRESH DRAW of the fifth kind of program, CPAN distributions whose closure reaches XS, nothing built (tools/rosetta-corpus --corpus cpanxb; docs/rosetta-plan.md section 11g)',
+};
+
+# THE SECOND FRESH DRAW OF THE FIFTH KIND (s558x;
+# briefs-and-rules-for-claude-subagents/s558/s558x-prompt.md; section 11h):
+# cpanxb's rule after BOTH earlier walks (`after` is a list), the dependencies of
+# every earlier closure corpus refused by name.
+$CORPUS{cpanxc} = {
+    %{ $CORPUS{cpanxb} },
+    name => 'cpanxc', label => 'CPAN-X3', area => 'cpanxc', dir_fn => 'cpanxc_dir',
+    after => ['cpanx', 'cpanxb'], refuse_deps_of => ['cpand', 'cpandb', 'cpandc', 'cpanx', 'cpanxb'],
+    manifest => 'baselines/cpanxc-corpus.tsv', causes => 'baselines/cpanxc-causes.tsv',
+    history  => 'baselines/cpanxc-history.tsv', outdir => '.cpanxc',
+    title    => 'the MANIFEST of the SECOND FRESH DRAW of the fifth kind of program, CPAN distributions whose closure reaches XS, nothing built (tools/rosetta-corpus --corpus cpanxc; docs/rosetta-plan.md section 11h)',
 };
 
 # THE FRESH DRAW OF THE FIRST KIND (s554d, #6881; the rule in

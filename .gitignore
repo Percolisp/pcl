@@ -59,6 +59,8 @@ scratch/*/out/
 /.cpanx/
 # tools/rosetta-corpus --corpus cpanxb run's results and its reductions (the fresh draw of the fifth kind, s555x).
 /.cpanxb/
+# and of --corpus cpanxc (the second fresh draw of the fifth kind, s558x)
+/.cpanxc/
 # tools/rosetta-corpus --corpus cpandb run's results and its reductions (the fresh draw of the fourth kind, s555d).
 /.cpandb/
 # and of --corpus cpandc (the second fresh draw of the fourth kind, s556r2)
