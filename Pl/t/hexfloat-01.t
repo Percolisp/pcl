@@ -29,7 +29,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 7;
+plan tests => 8;
 
 sub run_cl {
     my ($code) = @_;
@@ -103,4 +103,17 @@ PL
 sub John's 0x1p3 CORE::my $x, for my Dog $x
 the sub doesn't exist, for my Dog $x 0x1p3 CORE::my $x
 1
+OUT
+
+# #9083: the digits inside a hex float are no octal (`00p0`, `010p1`) and no
+# binary (`0b1p0`) float of their own; beside one, those two still are.
+test_cl('an octal or binary float inside a hex float is part of it',
+    <<'PL', <<'OUT');
+print join(' ', 0x0.00p0, 0x1.00p0, 0x2.00p0, 0x1.00p1, 0x1.010p4, 0x1.p0, 0x.00p0), "\n";
+print join(' ', 0x0b1p0, 0x0b1.8p0, 0X0B1P1, 0x1.0b1p12, 0x0b1.p0), "\n";
+print join(' ', 010.1p0, 0b1.1p0, 0x10 .010p0, 0x1.00p1 + 010p1), "\n";
+PL
+0 1 2 2 16.0625 1 0
+177 177.5 354 4273 177
+8.125 1.5 168 18
 OUT

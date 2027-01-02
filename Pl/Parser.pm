@@ -344,8 +344,11 @@ sub _preprocess_source {
   my $skip_re = qr{$str_re|(?<![\$\\])#[^\n]*};
   # Hex float whose point has no digit behind it, `0x1.p0': PPI ends the number there.
   $src =~ s{($skip_re)|\b(0x[0-9a-f_]+)\.(?=p[+-]?\d)}{ $1 // $2 }gexi;
+  # The two passes below step over a hex float whole: the digits inside one
+  # (`0x1.00p0', `0x0b1p0') read as an octal or a binary float of their own.
+  my $no_radix_re = qr{$skip_re|(?<!\w)0x[0-9a-f_]*\.?[0-9a-f_]*p[+-]?\d}i;
   # Binary float: 0b1.1p0, 0b10p-2
-  $src =~ s{($skip_re)|0b([01_]+)(?:\.([01_]*))?[pP]([+-]?[\d_]+)}{
+  $src =~ s{($no_radix_re)|0b([01_]+)(?:\.([01_]*))?[pP]([+-]?[\d_]+)}{
     if (defined $1) { $1 } else {
       my ($int_str, $frac_str, $exp_str) = ($2, $3 // '', $4);
       $int_str  =~ s/_//g;
@@ -357,7 +360,7 @@ sub _preprocess_source {
     }
   }gex;
   # Octal float: 010.1p0, 00p0.  Lookbehind prevents matching digits inside a larger number.
-  $src =~ s{($skip_re)|(?<!\w)0([0-7_]+)(?:\.([0-7_]*))?[pP]([+-]?[\d_]+)}{
+  $src =~ s{($no_radix_re)|(?<!\w)0([0-7_]+)(?:\.([0-7_]*))?[pP]([+-]?[\d_]+)}{
     if (defined $1) { $1 } else {
       my ($int_str, $frac_str, $exp_str) = ($2, $3 // '', $4);
       $int_str  =~ s/_//g;
