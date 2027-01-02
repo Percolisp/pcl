@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "FOUND s558b beside #9360 (its table, ways symr stashkeys stashex refcode callstr reqbare reqstr defcodel excodel filenostr setname).\n\n    my @k = keys %{\"Pa::\"}; my $v = ${\"Pb::x\"}; eval { require Pc }; my $d = defined &Pd::f;\n    print join(\" \", map { exists $::{\"${_}::\"} ? 1 : 0 } qw(Pa Pb Pc Pd)), \"\\n\";    # perl 1 1 1 1, PCL 0 0 0 0\n\nRIGHT (perl makes none either): `defined ${\"P::x\"}`, `defined &{\"P::f\"}`, `\"P\"->can`, a failed method call.\nWHY NOT TAKEN: each form has a place of its own (the #9360 fix is one place, the maker); a cure is for each of them to call %p-make-package, and the create argument of %p-symref-symbol is shared with `defined`.\n",
+   "found_by" : "s558b (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "the package it is about is EMPTY: a loader's question looks for something inside it; no program we hold asks for the key alone after such a read",
+   "id" : "9470",
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "the reading paths of a symbolic name look a package up without making it",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a READ that makes a package in perl makes none in PCL -- `exists $::{\"P::\"}` after `my $v = ${\"P::x\"}`, `keys %{\"P::\"}`, `exists ${\"P::\"}{f}`, `\\&{\"P::f\"}`, a failed `&{\"P::f\"}()` or `require P`, `defined &P::f`, `fileno(\"P::FH\")`, set_subname(\"P::f\")",
+   "triage" : "in",
+   "triage_reason" : "core language: a wrong answer of `exists`"
+}

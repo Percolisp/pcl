@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "FOUND s558b beside #9360.\n\n    BEGIN { print exists $::{\"Ub::\"} ? 1 : 0, \"\\n\" } { package Ub; sub f { 1 } }    # perl 0, PCL 1 (since ever)\n    BEGIN { print exists $::{\"Ua::\"} ? 1 : 0, \"\\n\" } sub Ua::f { 1 }                 # perl 0, PCL 1 since s558b (0 before, when the key was never there)\n\nCAUSE: the preamble's p-defpackage / p-register-pkg-name are hoisted above every BEGIN; an import needs the registered name there.  A cure needs the emitted section order to say when a name is compiled.\n",
+   "found_by" : "s558b (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "a question asked above the code it is about, in one file; the usual question is about another file's package, which is right",
+   "id" : "9471",
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "the preamble makes every package of a unit before its first BEGIN runs",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a BEGIN block that asks `exists $::{\"P::\"}` ABOVE the first line that names P answers 1 (perl 0: P is not compiled yet)",
+   "triage" : "in",
+   "triage_reason" : "core language: a wrong answer of `exists`"
+}

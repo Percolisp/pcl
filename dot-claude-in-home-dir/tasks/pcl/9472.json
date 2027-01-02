@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "FOUND s558b beside #9360; the base has it too.\n\n    bless {}, \"x1\"; sub x1::f { 1 } print eval { X1->f } // \"none\", \"\\n\";    # perl none, PCL 1\n\nCAUSE: %pcl-find-package-1 (cl/pcl-runtime.lisp) looks for \"x1\" (X1 inverted), then for the raw string \"X1\", which is the CL name of perl's x1.  Who needs the raw try is not measured.\n",
+   "found_by" : "s558b (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "two packages `x1` and `X1`, one of them never made, in one program: known from a probe only",
+   "id" : "9472",
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "%pcl-find-package-1 tries the raw name after the inverted one",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a class whose name differs from another only by being all upper or all lower case is taken for it -- `bless {}, \"x1\"; sub x1::f {1} X1->f` answers 1",
+   "triage" : "in",
+   "triage_reason" : "core language: a method call reaches another class"
+}
