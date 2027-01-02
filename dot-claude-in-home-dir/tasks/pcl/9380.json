@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "FOUND s558i (2027-01-02) by the scaling map of b239945a2 (code MAIN-READY-217, v2-26650) against the s556i map (-190).  LABEL: LOUD (time).\nREPRODUCER: tools/scaling-probe.pl --phase T --axis use-modules --sizes 20,40,80   (N modules of five exported, prototyped subs each, `use`d from lib/; `require-modules`, the same without the import, moves the same way)\nMEASURED, `pl2cl` alone on the 80-module program with the module facts cached, CPU seconds, the least of 3 or 4 runs taken in turn (load 20-27):\n  -190 1.82   -199 1.55   -202 1.57   -203 1.73   -206 (afc4c06d0) 1.57\n  6ab9f9eda (before s556j) 1.51   b2cead3df (s556j, v2-26200) 2.76   0b6a8e9d4 2.88   -210 2.76   -213 2.75   -214 3.11   -217 2.53 .. 3.26\nIn one leg at about equal load, 20 / 40 / 80 modules: -190 0.86 / 1.18 / 1.96 s, -217 1.00 / 1.76 / 3.59 s; the exponent goes from about 0.93 to 1.25, under the map's flag.  About 15 ms a module at 80.\nATTRIBUTION: s556j, commit b2cead3df (#8652 .. #8666, a prototype record belongs to the package it was registered in).  WHERE, by the 50 ms stack sampler on the 80-module program: 41 samples before, 74 now; `Pl::Environment::add_pkg_prototype` is in 31 of the 74, `_sited_record` in 32, and the innermost frame is `_site_chain` in 15 and `_site_cmp` in 9.  None of the three is in the sampler's head lines before s556j.\nNOT MEASURED: whether the growth is in the number of modules, of records of one name, or both; the cheap check is the same axis with the modules' subs given one name each instead of five.",
+   "found_by" : "s558i (bar: tools/scaling-probe.pl)",
+   "frequency" : "rare",
+   "frequency_reason" : "a cost, no wrong answer; measured at 80 modules in one file, and at 20 the two sides are 0.86 and 1.00 s",
+   "id" : "9380",
+   "mechanism" : "speed",
+   "mechanism_reason" : "transpile cost of the sited prototype records",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "LOUD (time): the transpile of a program that uses many modules is 1.8 times slower since s556j -- 80 small modules 1.5 -> 2.8 s; half the time is the order of the prototype records (Pl::Environment::_sited_record / _site_chain / _site_cmp)",
+   "triage" : "in",
+   "triage_reason" : "valid perl is slower to transpile (a LOUD cost, never a wrong answer)"
+}

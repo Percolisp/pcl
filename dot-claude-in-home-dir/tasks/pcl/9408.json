@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "FILED s558r1 (the CPAN-R5 census, 2027-01-02; Opus 5.6 agent, worktree agent-a211221e75d586c2a) from THE ONE RUN of kind 3's draw round 2 (dccd9d208 = the code of MAIN-READY-220, generation v2-26800; baselines/cpanre-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    $| = 1;  open my $d, '>>&', \\*STDOUT or die \"no: $!\";  print $d \"dup\\n\";  close $d;     # perl: dup     PCL: Unknown open() mode '>>&'\n    open my $e, '>>&=', 1 or die;  print $e \"eq\\n\";                                          # perl: eq      (PCL: not reached)\n    open my $g, \">>&STDOUT\" or die;  print $g \"two\\n\";                                    # perl: two     PCL: nothing; a file `&STDOUT` holds the line\n\nRight: '>&' and '>&='.\nFOUND IN: Net-SSH-Any (Net-SSH-Any.t).\n",
+   "found_by" : "s558r1 (census)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "the usual spelling for a duplicate of a log handle that appends; met in Net-SSH-Any in the three-argument form",
+   "id" : "9408",
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "the three-argument mode table has no append-dup",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: an append-dup is not known -- two-argument `open $g, \">>&STDOUT\"` writes into a FILE named `&STDOUT` (the output is lost, no error), three-argument `open $d, '>>&', $fh` and '>>&=' die \"Unknown open() mode\"",
+   "triage" : "in",
+   "triage_reason" : "valid perl; the two-argument form silent, the three-argument form loud"
+}

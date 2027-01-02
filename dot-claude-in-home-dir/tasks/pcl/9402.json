@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "FILED s558r1 (the CPAN-R5 census, 2027-01-02; Opus 5.6 agent, worktree agent-a211221e75d586c2a) from THE ONE RUN of kind 3's draw round 2 (dccd9d208 = the code of MAIN-READY-220, generation v2-26800; baselines/cpanre-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    use Scalar::Util 'dualvar';  no warnings;  my $d = dualvar(5, 'five');\n    my @l = map { $_ } $d;       print $l[0] + 0, \"\\n\";      # perl: 5    PCL: 0\n    my %h = map { (\"k\", $_) } $d;  print $h{k} + 0, \"\\n\";    # perl: 5    PCL: 0\n    $! = 2;  my @e = map { $_ } $!;  print $e[0] + 0, \"\\n\";  # perl: 2    PCL: 0\n    my @z = map { dualvar($_, \"x\") } 1, 2;  print $z[1] + 0, \"\\n\";    # perl: 2    PCL: 0\n\nRight: `my @m = ($d)`, `grep { 1 } $d`, `sort ... $d, 3`, `map { [$_] } $d`.\nFOUND IN: constant-string (3 files: the module maps its arguments into a hash of constants).\n",
+   "found_by" : "s558r1 (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "the operand is a dualvar ($! or Scalar::Util::dualvar) passed through map; one distribution met (constant-string)",
+   "id" : "9402",
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "map copies its block value through a path that keeps only the string of a dualvar",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `map { $_ } $dualvar` keeps the text and loses the number -- also `map { $_ } $!` (`$e[0] + 0` is 0, perl 2); a list, grep and sort keep both",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

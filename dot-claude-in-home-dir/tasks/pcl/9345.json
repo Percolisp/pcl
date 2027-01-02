@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "Seen since s557r (main 6bf844b68) lowers a cast's block of several statements (#1952; before, the statement was dropped); s558a does not touch it.\n\n    my $m; sub c { 1 }\n    use strict \"refs\";\n    eval { my $x = \"a@{ c(); $m }b\"; print \"lives\\n\" };   # perl: dies, prints nothing\n\nThe emission says `(p-cast-@ ... :rvalue)` where the same block after a leading `use strict \"refs\"; our $u;` says `:strict`; one expression in the braces (`\"@{ $m }\"`) and the same block in plain code (`@x = @{ c(); $m }`) die as perl does.  The same with `use strict \"refs\"; eval {` and a `# line` comment (the cells).\n\nSUSPECT, not measured: the strict hint is read for the fragment parsed out of the literal (the place its nodes have in the fragment), not for the statement that holds the literal.",
+   "found_by" : "s558a (cell table, 24 cells *.ydrf)",
+   "frequency" : "rare",
+   "frequency_reason" : "several statements in a cast inside a string, an undefined last value, and strict turned on late",
+   "id" : "9345",
+   "mechanism" : "interpolation-scan",
+   "mechanism_reason" : "the facts a block inside a literal is compiled under",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): inside a string, `@{ S; $u }` with $u undef and `use strict \"refs\"` in force lives when the `use strict` is not one leading statement of the file; perl dies \"Can`t use an undefined value as an ARRAY reference\"",
+   "triage" : "in",
+   "triage_reason" : "strict refs inside a string is core Perl"
+}

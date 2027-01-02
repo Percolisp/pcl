@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "FILED s558r1 (the CPAN-R5 census, 2027-01-02; Opus 5.6 agent, worktree agent-a211221e75d586c2a) from THE ONE RUN of kind 3's draw round 2 (dccd9d208 = the code of MAIN-READY-220, generation v2-26800; baselines/cpanre-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    package main::D;  our @ISA = ('Base');  sub hi { \"hi\" }\n    package Base;     sub new { bless {}, shift }\n    package ::E;      our @ISA = ('Base');\n    package ::F;      our $v = 3;  sub g { 4 }\n    package main;\n    print D->isa('Base') ? 1 : 0, main::D->isa('Base') ? 1 : 0, E->isa('Base') ? 1 : 0, \"\\n\";        # perl: 111     PCL: 010\n    print $F::v // 'undef', \" \", eval { F::g() } // 'died', \" \", $main::F::v // 'undef', \"\\n\";       # perl: 3 4 3   PCL: undef died undef\n\n(perl's `ref(E->new)` there is \"::E\": the object keeps the name as the package statement wrote it.)  The sibling on the other side is #7852: a PARENT written `::A` in @ISA.\nFOUND IN: Basset (object.t: row 541, then it dies; 243 rows behind it).\n",
+   "found_by" : "s558r1 (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "a package statement written with a leading main:: or ::; one distribution met (Basset)",
+   "id" : "9403",
+   "mechanism" : "symbol-name-mapping",
+   "mechanism_reason" : "the package name of a package statement is used as it is written",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `package main::D;` and `package ::E;` make a package of their own -- perl's D and E; `D->isa('Base')` is false, `$F::v` set under `package ::F` is undef",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent (a method call then dies)"
+}

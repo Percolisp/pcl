@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "FILED s558r1 (the CPAN-R5 census, 2027-01-02; Opus 5.6 agent, worktree agent-a211221e75d586c2a) from THE ONE RUN of kind 3's draw round 2 (dccd9d208 = the code of MAIN-READY-220, generation v2-26800; baselines/cpanre-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    package T;  my $n = 0;  sub TIESCALAR { bless {}, shift }  sub FETCH { $n++; 5 }\n    package main;  use Scalar::Util 'reftype';\n    tie my $v, 'T';  my $r = \\$v;\n    my $s = ref $r;      print \"$s $n\\n\";      # perl: SCALAR 0    PCL: SCALAR 1\n    $s = reftype $r;     print \"$s $n\\n\";      # perl: SCALAR 0    PCL: SCALAR 2\n\nBelongs to the one-FETCH-per-entry design #7075.\nFOUND IN: Test-Weaken (tied.t dies on it; behind it the file needs NS:ns-weaken-no-free).\n",
+   "found_by" : "s558r1 (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "the operand is a reference to a tied scalar; seen only through a counting or missing FETCH; one file met (Test-Weaken)",
+   "id" : "9406",
+   "mechanism" : "tie-dispatch",
+   "mechanism_reason" : "ref and reftype read through the reference into the tied scalar",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `ref $r` and `reftype $r`, with $r a reference to a TIED scalar, call FETCH (also `ref \\$v` and `\"$r\"`); perl does not touch the referent -- a class without FETCH dies \"Can't locate object method FETCH\"",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent (an extra call) or a die"
+}

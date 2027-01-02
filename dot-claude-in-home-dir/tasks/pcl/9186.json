@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "FILED s558 (2027-01-02, the reviewing session) from the review probe of s557u.  NOT s557u's: main `3180b469d` (MAIN-READY-220, v2-26800) and s557u's tip `364218058` refuse identically.\n\nSMALLEST REPRODUCER (perl 5.40.3 prints `1 2 3y`):\n  my @a = (1,2,3);\n  { package P; our $pr = \"ab\"; }\n  print \"@{a}y\\n\";\nPCL: `Transpile failed: Parser2 TODO: my-lexical 'a' (canon @a) spans a package boundary` (Pl/Parser2.pm `_check_my_spanning`).\n\nTHE TABLE (each line is the third line of the program above; `my $x = 7; my @a = (1,2,3); my %h = (k => 5);` declared first):\n  print \"${x}y\\n\";              perl 7y        PCL 7y\n  print \"${ x }y\\n\";            perl 7y        PCL 7y\n  print \"$#{a}\\n\";              perl 2         PCL 2\n  print \"@{a}y\\n\";              perl 1 2 3y    PCL REFUSED\n  print \"@{ a }y\\n\";            perl 1 2 3y    PCL REFUSED\n  print @{a}, \"\\n\";             perl 123       PCL REFUSED   (code, not a string)\n  print \"${a}[1] @{a}[0,1]\\n\";  perl [1] 1 2 3[0,1]   PCL REFUSED\n  print \"@a[0,1]\\n\" / a sub using @a: fine on both.\nWithout the package block every line is fine.\n\nSUSPECT: the promoter's name reader does not take the braced ARRAY spelling (Parser2 `_brace_name_refs` / PExpr `_block_sole_bareword` family: the scalar arm is handled).  THE CHEAP DISCRIMINATING MEASUREMENT, not taken: dump `$facts->{spans}` and `_span_promoted` for the reproducer -- the span is recorded and no promotion is attempted for it (confirms), or a promotion is attempted and declined (another cause).  %h by `%{h}` was not probed.\n\nThe text is not perl-shaped (`Parser2 TODO`): whoever fixes it also checks docs/not-supported.md for the refusal's entry.",
+   "found_by" : "s558 (the reviewing session), the review probe of s557u",
+   "frequency" : "rare",
+   "frequency_reason" : "needs three things at once: a file-level lexical ARRAY, a package boundary between its declaration and its use, and the braced name spelling `@{a}` for it (the plain `@a` and the braced scalar `${x}` work); my reading, not a sample count",
+   "id" : "9186",
+   "mechanism" : "lexical-cell-identity",
+   "mechanism_reason" : "the span DETECTOR (Binder::spans) sees the use through the braced spelling, the PROMOTER (the cross-package cell rename) does not -- the standing rule: a detector, its rewriter and its promoter share ONE resolver",
+   "status" : "pending",
+   "subject" : "LOUD: a file-level `my @a` named by its BRACED spelling `@{a}` / `@{ a }` (in a string or in code) after a `{ package P; ... }` block is REFUSED -- `Parser2 TODO: my-lexical 'a' (canon @a) spans a package boundary`; the scalar spelling `${x}` and `$#{a}` are fine",
+   "triage" : "in",
+   "triage_reason" : "valid perl, plain lexicals and a package block; a loud transpile refusal"
+}

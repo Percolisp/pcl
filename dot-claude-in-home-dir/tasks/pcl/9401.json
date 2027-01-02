@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "FILED s558r1 (the CPAN-R5 census, 2027-01-02; Opus 5.6 agent, worktree agent-a211221e75d586c2a) from THE ONE RUN of kind 3's draw round 2 (dccd9d208 = the code of MAIN-READY-220, generation v2-26800; baselines/cpanre-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    BEGIN { $::t = \\&later;  $::n{\\&later} = 'x' }\n    sub later { 7 }\n    print $::t == \\&later ? \"same\" : \"other\", \" \", $::n{\\&later} // 'undef', \" \", $::t->(), \"\\n\";    # perl: same x 7     PCL: other undef 7\n    my @i = grep { $_ != \\&later } $::t, 5;  print scalar(@i), \"\\n\";                                     # perl: 1            PCL: 2\n    my $x = \\&und;  eval 'sub und { 2 }';  print $x == \\&und ? 1 : 0, \"\\n\";                               # perl: 1            PCL: 0\n\nperl answers false only when the name is given ANOTHER sub by a glob assignment (`my $y = \\&und2; *und2 = sub { 3 }`), and PCL too.  Right: a reference taken when the sub exists, in @INC too.  Related: #517 (the late-bound reference), #7013 (a glob alias taken early).\nFOUND IN: Devel-TraceUse (inc_hook.t, all 3 rows: the module does `unshift @INC, \\&trace_use` in a BEGIN above the sub, and filters @INC by the same comparison).\n",
+   "found_by" : "s558r1 (census)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "a hook is registered in a BEGIN block above the sub and looked up later by comparison; met in Devel-TraceUse (its @INC hook)",
+   "id" : "9401",
+   "mechanism" : "sub-value-model",
+   "mechanism_reason" : "a reference to a sub taken before its definition is another object than one taken after",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `\\&f` taken BEFORE `sub f` is defined is not the same reference as `\\&f` taken after it -- `BEGIN { $t = \\&later } sub later {...} $t == \\&later` is false, perl true; a hash keyed by the reference does not find it",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent; the early reference calls the right sub, only its identity differs"
+}

@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "FILED s558r1 (the CPAN-R5 census, 2027-01-02; Opus 5.6 agent, worktree agent-a211221e75d586c2a) from THE ONE RUN of kind 3's draw round 2 (dccd9d208 = the code of MAIN-READY-220, generation v2-26800; baselines/cpanre-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n1. `sub can::t { \"x:$_[1]\" }  T->can't('a')` -- perl reads can't as can::t and calls that sub with the object; PCL: Can't locate object method \"can't\" via package \"T\".  `T->can::t('a')` is right.  FOUND IN: UNIVERSAL-cant (01.methods.t).\n2. A class of our own `use parent 'Encode::Encoding'; __PACKAGE__->Define('myenc'); sub encode {...} sub decode {...}`: `encode(\"myenc\", ...)` and `decode` work in both; `open my $f, \">:encoding(myenc)\", $file` writes through it in perl; PCL: \"open layer: :encoding(myenc) is not implemented\".  The sibling for :via(CLASS) is #6980.  FOUND IN: Encode-RAD50 (basic.t).\n",
+   "found_by" : "s558r1 (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "one distribution each, a joke name and a PDP-11 character set",
+   "id" : "9410",
+   "mechanism" : "other-runtime",
+   "mechanism_reason" : "two unrelated loud shapes of one distribution each",
+   "status" : "pending",
+   "subject" : "LOUD (rare), POOL of draw round 2 of kind 3: a method called `can't` (the old package separator in a method name); an encoding that a MODULE defines (Encode::Encoding->Define) used as an `:encoding(NAME)` layer",
+   "triage" : "in",
+   "triage_reason" : "valid perl; loud"
+}

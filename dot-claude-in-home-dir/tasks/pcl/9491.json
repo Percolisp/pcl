@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "THE SHAPE.  re/uniprops01.t .. 10.t are three-line wrappers that set $::TESTCHUNK and `do` lib/unicore/TestProp.pl.  That file: 392 lines of subs, then ten `if (!$::TESTCHUNK or $::TESTCHUNK == N) { ... }` blocks, each of some 17,000 calls of Expect / Error / Test_GCB / Test_LB / Test_SB / Test_WB.\n\nMEASURED s558h (tree c9424327c + s558h, v2-26800, scratch/s558h/uni/leg.sh, uni.log; loaded box):\n    the preamble + the first N lines of chunk 1 as one program:\n    N = 500     transpile 3.6 s, 107 kB of Lisp; runs: 19 ok / 5 not ok, then stops at `\\B{lb} is not supported` (ns-regex-escapes): it ends the one block\n    N = 2000    refused after 12 s: `a single generated top-level form of 106398 chars exceeds the 64000-char limit`\n    N = 8000    refused after 59 s (426,184 chars)\n    the whole file   refused after 1,726 s and 2.9 GB peak (2,150,788 chars)\nEvery wrapper transpiles the WHOLE file.  The runner's shadow therefore does not offer it (tools/run-perl-suite.pl makes ../lib empty on purpose, #136): ten times a 90 s timeout for no row.\n\nWHAT WOULD RUN IT: a block at file level whose condition is an expression, split as a top-level BARE block is (Parser2 `_split_block_p`, #6154 face 1b); the cheap compile policy for a run form past the cap (#7992); the parse of a block of N statements is linear here (12 / 59 s for 2,000 / 8,000 lines), its memory is not small.  Then \\B{lb} (one line ends the chunk), then the property gaps #8561 lists (a sample of 2,653 Expect / Error rows: 2,011 ok).  Until then no work in PCL follows from these ten files.\nROWS KEYED HERE: ten *summary* rows of baselines/perl-suite-fails.tsv, ten rows of baselines/row-shortfall.tsv (324,376).\n\nWITH THE CAP LIFTED (s558h, scratch/s558h/uni/leg2.sh, cap.log: the same slices, Test_* lines out, $RUN_FORM_MAX raised from outside): 2,000 lines (290 kB of Lisp) transpile in 21 s, compile and run in 54 s: 1,123 ok / 868 not ok; 8,000 lines (1.05 MB) 74 s and 178 s: 5,705 ok / 2,286 not ok, every not-ok row `couldn't compile`, a property PCL does not generate.  Linear in the lines, no heap exhaustion at 3,000 MB: this block of straight calls is NOT a shape the cap protects against (#7992 needs the same separation).  A chunk of 17,000 lines would take some 3 min to transpile and 6 to run, and the whole file is transpiled for each of the ten.",
+   "found_by" : "s558h (#8561 member 3: the measurement)",
+   "frequency" : "rare",
+   "frequency_reason" : "one generated file of 170,050 lines of perl's own build; no program of the samples has a block of thousands of statements",
+   "id" : "9491",
+   "mechanism" : "size-limits",
+   "mechanism_reason" : "$Pl::Parser2::RUN_FORM_MAX; a block that cannot be split",
+   "status" : "pending",
+   "subject" : "LOUD (rare): perl's t/re/uniprops01..10.t (324,376 rows) cannot run: lib/unicore/TestProp.pl, 9.8 MB of generated calls, is refused -- each chunk is ONE `if` block, one run form far past the 64,000-character cap",
+   "triage" : "in",
+   "triage_reason" : "ns-form-above-64k lists the refusal; the generated file is plain Perl"
+}

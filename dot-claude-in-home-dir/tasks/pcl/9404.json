@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "FILED s558r1 (the CPAN-R5 census, 2027-01-02; Opus 5.6 agent, worktree agent-a211221e75d586c2a) from THE ONE RUN of kind 3's draw round 2 (dccd9d208 = the code of MAIN-READY-220, generation v2-26800; baselines/cpanre-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    package F;  use constant L => (1, 2);  use constant S => 7;  sub l { L }  sub s1 { S }\n    package main;  BEGIN { no warnings;  *F::L = sub { 42 };  *F::S = sub { 42 } }\n    print F::l(), \" \", F::s1(), \"\\n\";       # perl: 12 7    PCL: L 7\n\nWith the assignment at RUN time l() is 42 (perl: 12 -- the call was inlined when it was compiled, #6502's rule).  A scalar constant is right in both forms.\nFOUND IN: unconstant (03_list.t, 6 rows; its other two files are #7413).\n",
+   "found_by" : "s558r1 (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "a program that redefines a constant by a glob assignment; one distribution met (unconstant, whose subject this is)",
+   "id" : "9404",
+   "mechanism" : "bareword-resolution",
+   "mechanism_reason" : "a list constant whose glob is assigned in a BEGIN is no longer a known name",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a LIST constant whose glob a BEGIN block assigns is read as a BAREWORD -- `use constant L => (1, 2); sub l { L } BEGIN { *F::L = sub { 42 } }` makes l() the string \"L\"; perl inlined the list",
+   "triage" : "in",
+   "triage_reason" : "valid perl (a warning); silent"
+}

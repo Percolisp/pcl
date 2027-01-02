@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "FILED s558r1 (the CPAN-R5 census, 2027-01-02; Opus 5.6 agent, worktree agent-a211221e75d586c2a) from THE ONE RUN of kind 3's draw round 2 (dccd9d208 = the code of MAIN-READY-220, generation v2-26800; baselines/cpanre-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    my $f = 1;  $f *= $_ for 1 .. 171;\n    print $f + 0.5, \"\\n\";             # perl: Inf    PCL: \"arithmetic error floating-point-overflow signalled\" + a backtrace\n    printf \"%.3e\\n\", $f;              # perl: Inf    PCL: the same\n    print sqrt($f), \"\\n\";             # perl: Inf    PCL: the same\n\n`print $f` itself prints the 310 digits: that difference is listed (ns-integers-unbounded).  The crash is not: where the exact integer becomes a double it must become Inf (or -Inf), as perl's has been since the product passed the range.\nFOUND IN: Math-Counting (01-factorial.t).\n",
+   "found_by" : "s558r1 (census)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "a factorial or a power in a loop; `171!` is the usual test for infinity; met in Math-Counting",
+   "id" : "9407",
+   "mechanism" : "numeric-model",
+   "mechanism_reason" : "an exact integer above the double range is converted without a bound",
+   "status" : "pending",
+   "subject" : "LOUD, UNTIDY: an integer product above 1.8e308 dies with a raw Lisp FLOATING-POINT-OVERFLOW (and a backtrace) at the first use as a double -- `my $f = 1; $f *= $_ for 1..171; print $f + 0.5` -- perl: Inf",
+   "triage" : "in",
+   "triage_reason" : "valid perl; loud, but a Lisp backtrace, which the error rule forbids"
+}

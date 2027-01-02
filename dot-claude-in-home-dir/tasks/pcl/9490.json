@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "READ s558h: %p-exe-toplevel wraps the program in (handler-case ... (error (e) (%p-exe-die e))), which prints the text and exits 255 always.\nperl: open(my $f, \"<\", \"/nonexistent\"); die \"boom\\n\";   exits 2 ($!); `pcl` exits 2 since #1247; an executable exits 255 (read from the code, not run).\nAn internal error there exits 255 without ` at FILE line N.`; `pcl` prints `PCL internal error: TEXT at FILE line N.` and exits 1 (#9184).\nWHAT TO DO: delete %p-exe-die and %p-exe-message and the error clause, and let %p-uncaught-die-hook answer (the hook is saved in the image; call %p-arm-uncaught-die-hook after sb-ext:disable-debugger in the toplevel if a probe shows it is not). One report for every door (rule 11).",
+   "found_by" : "s558h (neighbour probe beside #9184)",
+   "frequency" : "rare",
+   "frequency_reason" : "only a program built with the executable builder that dies with $! or $? set; no program of the samples is built so",
+   "id" : "9490",
+   "mechanism" : "location-caller-warnings",
+   "mechanism_reason" : "a second copy of the uncaught-error report",
+   "status" : "pending",
+   "subject" : "TIDY (rare): a standalone executable (cl/pcl-build-exe.lisp) reports an uncaught error by a handler of its own -- exit 255 for every die and for an internal error, no location on an internal one",
+   "triage" : "in",
+   "triage_reason" : "the exit status of an uncaught die in a built executable"
+}

@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "FILED s558r1 (the CPAN-R5 census, 2027-01-02; Opus 5.6 agent, worktree agent-a211221e75d586c2a) from THE ONE RUN of kind 3's draw round 2 (dccd9d208 = the code of MAIN-READY-220, generation v2-26800; baselines/cpanre-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    use Scalar::Util 'reftype';  use Hash::Util ();\n    my $s = { a => bless({ b => 1 }, 'K') };  Hash::Util::lock_hashref($s);\n    sub new { my $c = shift; bless {@_}, $c }   sub ex ($) { main->new(input => $_[0]) }\n    print reftype(ex($s->{a})->{input}), \" \", reftype(\\$s->{a}), \"\\n\";        # perl: HASH REF     PCL: REF SCALAR\n\nRight: `my $v = $_[0]`, `{ i => $_[0] }`, `(1, $_[0])`, an array reference as the value, and everything after unlock.  With lock_ref_value the hash constructor `my %h = (input => $_[0])` is wrong too.\nFOUND IN: Hash-Wrap (recurse.t, 4 subtests: Test2's exact_ref stores its argument so).\n",
+   "found_by" : "s558r1 (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "needs Hash::Util::lock_* and an object as the value; one distribution met (Hash-Wrap with -immutable)",
+   "id" : "9405",
+   "mechanism" : "read-only-values",
+   "mechanism_reason" : "a read-only element handed on through $_[0] is copied with its box",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): an element of a LOCKED hash that holds an object, passed to a sub that stores `$_[0]` through an argument list, arrives one reference deeper -- `bless {@_}` of `input => $_[0]` holds a REF, perl the HASH; `reftype \\$locked->{a}` is SCALAR, perl REF",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

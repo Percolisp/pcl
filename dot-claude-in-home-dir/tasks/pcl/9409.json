@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "FILED s558r1 (the CPAN-R5 census, 2027-01-02; Opus 5.6 agent, worktree agent-a211221e75d586c2a) from THE ONE RUN of kind 3's draw round 2 (dccd9d208 = the code of MAIN-READY-220, generation v2-26800; baselines/cpanre-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    use POSIX ();\n    eval { POSIX::WCOREDUMP(1) };  print $@;      # perl: WCOREDUMP is not a valid POSIX macro at ...      PCL: Undefined subroutine &POSIX::WCOREDUMP called at ...\n    eval { POSIX::nosuch(1) };     print $@;      # perl: nosuch is not a valid POSIX macro at ...         PCL: Undefined subroutine &POSIX::nosuch called at ...\n\nIt is perl's POSIX.pm AUTOLOAD (plain Perl).  The 71 names PCL leaves out on purpose (ns-posix) may keep their own text.\nFOUND IN: IPC-System-Simple (14 files: the whole distribution).\n",
+   "found_by" : "s558r1 (census)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "IPC::System::Simple is a widely used module (autodie's system, many tools) and probes WCOREDUMP so at load",
+   "id" : "9409",
+   "mechanism" : "shipped-module-surface",
+   "mechanism_reason" : "the POSIX shim has no AUTOLOAD for a name perl's POSIX does not know",
+   "status" : "pending",
+   "subject" : "LOUD, other text: a POSIX:: name that perl's POSIX does not have dies \"Undefined subroutine &POSIX::WCOREDUMP called\"; perl says \"WCOREDUMP is not a valid POSIX macro\" -- and IPC::System::Simple reads that text to decide, so it does not load",
+   "triage" : "in",
+   "triage_reason" : "valid perl; loud; the exact text is no goal by itself, here a module depends on it"
+}
