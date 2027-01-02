@@ -292,7 +292,7 @@ Symbol in `Pl::Parser::_canonical_spaced_symbols`, which both document entries p
   at run time is not known at the slot; the detector (#2610) announces it, and the function must not guess in its place.
 - **6**: `$h{x}(1)` against `$x (1)`; `"$x->[0]"` is `InterpScan`'s, which builds tokens and comes back through the same function; `$x->method {`; `$x->@*` beside `$x->@ *y`.  `_fold_terms` skips a Block after a word on purpose (an argument, not a subscript).
 
-**Step 4 BUILT, s557r** (v2-26625).  What differed: (1) one statement WITH a `;` keeps today's nodes too (`@{ $r; }`), else `push @{ $q{x}; }, 1` would lose the place.  (2) The many-statement block is the nodes of `do BLOCK`, not only its
+**Step 4 BUILT, s557r** (v2-26800).  What differed: (1) one statement WITH a `;` keeps today's nodes too (`@{ $r; }`), else `push @{ $q{x}; }, 1` would lose the place.  (2) The many-statement block is the nodes of `do BLOCK`, not only its
 lambda, so Place, the context pass and the emitter needed nothing new, save one thing the design did not see: perl's `doref()` walks INTO the block, so `push @{ S; $h{k} }, 1` creates `$h{k}` (`ExprToCL::_do_deref_base`; it cures
 `push @{ +do { $h{k} } }, 1`, silent before).  (3) The readers outside PExpr had to ask too: a string, a pattern, the `local` targets (`Pl::Stmt::cast_block_parts`), and the `delete local ${ E }{k}` they share.  (4) The `;` of `${; ... }` was deleted by a
 pre-pass that rewrote a lone word behind it into a call; it stays now, and the rewrite is gone.  (5) Three census rows of `goto.t` also needed `study ++X`.  A word before a block of several statements (`nosuch { S; E }`) is refused, as before: perl's indirect object.
