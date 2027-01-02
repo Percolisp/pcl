@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "FILED s558x (the CPAN-X3 census, 2027-01-02; Opus 5.6 agent, worktree agent-af9f05d8cd765c856) from THE ONE RUN of kind 5's second fresh draw (4076cbd74 = the code of MAIN-READY-217, generation v2-26650; baselines/cpanxc-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: silent wrong (ordinary).\n\n    sub t { print join(\"|\", map { \"[$_]\" } unpack($_[0], $_[1])), \"\\n\" }\n    t(\"Z*Z*\", \"ab\\0cd\\0\");        # perl: [ab]|[cd]          PCL: [ab]|[]\n    t(\"Z*a*\", \"ab\\0cd\");          # perl: [ab]|[cd]          PCL: [ab]|[]\n    t(\"Z*n\", \"ab\\0\\0\\5\");         # perl: [ab]|[5]           PCL: [ab]\n    t(\"(Z*)*\", \"ab\\0cd\\0ef\\0\");   # perl: [ab]|[cd]|[ef]     PCL: [ab]\n    # RIGHT ALREADY: `Z5Z*` (a counted Z takes its count), one Z* as the last field\n\nWHERE (read): `_unpack_str` in cl/pack-impl.pl (the source of cl/pcl-pack.lisp): with `*`, `$n` is the whole rest and `$$si_ref += $n`.  For Z with `*` the step is the offset of the first NUL plus 1 (the rest when there is none).  Not checked whether an older merge had it right.\nNOTE: docs/DECIDED.md s523 (#3650) lifted the pack park for the ONE U0 rule only; this is a second rule of the same size in the same file.\n\nFOUND IN: Palm-TreoPhoneCallDB t/01_data.t (row 2: the field behind the name is empty).  The recorded run stopped the file at its 60 s; alone it ends and differs.\n",
+   "found_by" : "s558x (census of CPAN-X3)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "two C strings in one binary record, `n3N1Z*Z*` in Palm::TreoPhoneCallDB; perlpacktut teaches Z* for such fields",
+   "id" : "9363",
+   "mechanism" : "pack-sprintf-port",
+   "mechanism_reason" : "one letter of the unpack port moves the read position by the whole rest instead of by the string and its NUL",
+   "priority" : "medium",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (ordinary): `unpack \"Z*Z*\", \"ab\\0cd\\0\"` gives (\"ab\", \"\") -- an unpack `Z*` swallows the REST of the string instead of stopping after its first NUL, so every field behind a C string is empty or missing",
+   "triage" : "in",
+   "triage_reason" : "core language: wrong data without a word"
+}
