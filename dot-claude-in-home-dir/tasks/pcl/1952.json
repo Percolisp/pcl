@@ -7,7 +7,7 @@
    "id" : 1952,
    "mechanism" : "operand-grammar",
    "mechanism_reason" : "deref block with a statement list drops",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "`${ no strict; EXPR }` -- a scalar-cast BLOCK whose body holds a pragma STATEMENT plus an expression -- is a #138 DROP",
    "triage" : "in",
    "triage_reason" : "rare: `${ no strict; EXPR }` is a drop"

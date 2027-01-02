@@ -134,3 +134,54 @@ Merge order: s557s, s557aa, s557r, s557u, s557p, s558a.  MY NEXT FREE ID 9186 (m
 - **#2370 (scope-exit DESTROY) is OWED TO THE OWNER** with the count (details plan 1f: "later, with the count from
   draw round 1"): 5 of 183 so far; s558r2 makes it about 275.  Bring it with that number at the session's end.
 - IN FLIGHT (eight): s557r u p, s558a x i r1 r2.  MY NEXT FREE ID 9186 (new batches from 9470).
+
+## 11:58 -- s557r REVIEW-READY `af9ae4213`; my probe ACCEPTS it; on local main, the gate runs as -220
+
+- Its report (218,173 tokens): 23 commits on `41c566d87` (holds s557x, s557s, s557aa), v2-26800.  Swept on
+  `fc7bc6bfe` (over main with s557x, before s557s / s557aa): **18,859, 0 new, 0 LOST, drops 5**; corpus-diff of the
+  rebased tip against main (with s557s + s557aa) IDENTICAL over 111 files, so by the launch message no second sweep
+  (expected on the stack: 18,861).  Closed sets `--quick` 8,921 of 10,242 NEW 0 and NO HANG (#9185 did not repeat);
+  `term` whole 3,413 of 3,948 NEW 0; Rosetta 630 (second run); ir-conform 337 / 0; host-leak 30; everyday 114 in
+  its leg (Archive-Tar-Compress and Math-BigInt-BigFloat TIMEOUT under load, both identical alone).
+  Companion one-file: `comp/parser.t` 110 / 74 (4 FIXED: the four here-doc rows of #9200 leave; the `qq/<newline>`
+  row re-keyed #9290), `op/goto.t` 7 / 3, `base/lex.t` 67 / 16, `op/lex.t` 15 / 38 (under 40 s: no timeout row).
+  NOT SETTLED: the compile cost (+6 % once, loaded box): the quiet window.  NOT re-run after the rebases: the
+  gate-set scan and the drop census (last on `c91ceff6e`).
+- MY PROBE (`scratchpad/p220/c.pl`, 40 lines: a cast's block of one and of several statements for `@{ }`, `${ }`,
+  `%{ }`, `&{ }`; the slot of `print` / `printf` / `say` as a glob, a hash element, a lexical, a ternary, a method
+  call; `sort` with a block, a name, a variable; `new Foo(...)`, `new Foo`, `SUPER::m({..})`; `system { } LIST`;
+  `map { { } }`, `map { +{ } }`, `map {; }`; `do`, `eval`): perl = tree on all 40; main DROPS two statements
+  (`@{ my $t = $r; $t }`, `&{ my $x = $cr; $x }(3)`) and stops at line 5.  ACCEPTED.
+  (Two lines of my first draft were not perl: `@{ do {..} }` is `@do{..}`, `map { "\L$_" => 1 } LIST` is a syntax
+  error.  `new $cls (4)` is dropped on main and tree alike: listed, ns-indirect-object-scalar.)
+- Rebased by me over the notes commits (no conflict; code diff against its tip EMPTY), fast-forwarded,
+  `fable-gate220` started 11:58 WHILE the CI run of the -219 push was still in progress (20 min in): that run is
+  read BEFORE this merge is pushed.
+
+## 12:01 -- A CPAN MIRROR OUTAGE shaped s558r1's walk: RULED a re-walk; the two other draws told
+
+- s558r1 ended with `QUESTION:` (236,387 tokens, 41 calls): its walk of part f admitted 123 distributions, but
+  **276 of 1,500 positions were refused `fetch`** -- `cpan.metacpan.org` answers 503 for tarballs its cache does not
+  hold (spread evenly: 43 to 49 per 250 positions); the four earlier walks had 0.  The recipe's outage check asks
+  only for the index, which answered.  `www.cpan.org` answers 200 for the same paths.  Nothing was run under PCL.
+- **RULED (SendMessage, 12:00): re-walk.**  ONE tool commit first: a 5xx / 429 is retried once against the same
+  path on `www.cpan.org`, the source recorded per tarball; 5xx / 429 from both STOPS THE WALK UNDECIDED; `fetch` as
+  a verdict only for 404 / 410 from both; a test row with a stub fetcher.  Its sha goes to
+  `~/pcl-agent-scratch/s558/fetch-fix.sha`.  Then the same 1,500 positions again; a position judged on anything
+  but `fetch` must keep its verdict (reported).
+- s558r2 (32 `dep-fetch` verdicts seen in its journal) and s558x (its run started 11:27) were messaged: count the
+  outage-caused verdicts; cherry-pick the ONE fix unchanged; s558x lets its run finish but does not read or record
+  it if the outage hit its walk, and asks.
+
+## 12:30 -- MAIN-READY-220 = s557r `bc6b0e2ba` (v2-26800): the merge gate PASSED
+
+- CI of the -218 / -219 push GREEN (53279199206, 28 min), read before the push of this merge.
+- `merge-gate-220.log` END rc=0 12:29:32: **395 files / 14,524 rows `Result: PASS`** (857 s); Rosetta 629 then
+  **630 of 650**; **everyday 116 of 122** twice.
+- Closed #1952 (its two mentions in `perl-suite-fails.tsv` are comment lines) #5621 #5622 (#2096 and #938 keep their other halves, notes in them).  The compile-cost line (NOT
+  SETTLED, +6 % once under load) is in REFERENCE "The cost flags"; status bumped; the sweep number stays 18,861
+  (s557r's own sweep was 18,859 before s557s, and its corpus emission is identical to main's).
+- NOT re-run on the merged stack: the gate-set scan and the drop census of s557r (the next sweep enforces the
+  census: s557u's or s557p's).
+- ORDINARY SILENT WRONGS read **11**: + #9360, filed by s558x's census (a package made without a `package`
+  statement).  The draws are doing what they are for.

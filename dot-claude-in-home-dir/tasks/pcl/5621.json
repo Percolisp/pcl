@@ -9,7 +9,7 @@
    "id" : 5621,
    "mechanism" : "operand-grammar",
    "mechanism_reason" : "exec with a scalar indirect object",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "DROP (rare): `system $prog LIST` / `exec $prog LIST` -- a SCALAR indirect object (perlfunc exec's own `exec $shell '-sh'` example) is a dropped statement (\"Bug. Fell through\"); the block form `system { $prog } LIST` works",
    "triage" : "in",
    "triage_reason" : "the indirect-object PROGRAM of system / exec is documented core syntax (perlfunc exec); IN by docs/supported-subset.md section 3"

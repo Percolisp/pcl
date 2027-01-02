@@ -9,7 +9,7 @@
    "id" : 5622,
    "mechanism" : "operand-grammar",
    "mechanism_reason" : "sort with a dereferenced comparator",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "DROP (rare): `sort $$r LIST` / `sort ${$r} LIST` -- a scalar DEREFERENCE as sort's SUBREF comparator (perly.y `indirob: scalar`, and `$$r` is a scalar) is a dropped statement; `sort $r LIST` works",
    "triage" : "in",
    "triage_reason" : "sort SUBREF LIST with any scalar is core syntax (perly.y indirob); IN by docs/supported-subset.md section 3"
