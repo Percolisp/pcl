@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "PRE-EXISTING; readable for the first time on the s557r tree.  Until then the WHOLE FILE was refused at transpile time\n(\"cannot compile interpolated regex reference `${s|||;\\\"\"}'\", 120 rows missing); a block in a pattern's `${ }' is a block now.\nOne-file run --jobs 1: perl 120 / 0, PCL 67 / 16, 37 rows never produced, 6 dropped statements.  Each shape probed alone, perl 5.40.3 beside PCL:\n\n    @{^TEST} = qw(foo bar); \"${^TEST[0]}\"  \"${ ^TEST [1] }\"  \"${^TEST{foo}}\"   foo bar FOO     DROP, lines 171 174 180 183; the first takes the rest of its block (6 rows)\n    $ {\"\\cXY\"} = 23; ${^XY}            23            undef (also ${^Foo} = 3; ${\"\\cFoo\"}: the symbolic name and the literal one are two variables)\n    package S; $^Q = 1; ... $^Q        1             \"The variable $^Q is unbound\"\n    q # comment<newline> \"b\"           b             loud \"the compiler could not read its delimiters\"; qq qw m qr s tr y too.  Ends the run at row 92 (29 rows)\n    v23: $c++; goto v23                the label     not run\n    package v10::foo; v10::foo::test2()  the call    DROP (PPI: a version number)\n    eval 's/${\\%x}{3}//e'              $x{3}         not substituted\n    &{sub :lvalue { \"a\" }}  map{sub :lvalue { \"a\" }} 1    a CODE    dies \"Undefined subroutine &main::lvalue called\"\n    eval { ${...}++ }                  \"Unimplemented at\"   DROP\n    0-5x-l{0};                         (no effect)   DROP\n\nThe here-doc rows are #382's.  Rows keyed here: baselines/perl-suite-fails.tsv base/lex.t; the shortfall and the drops in row-shortfall.tsv and the drop census.\n",
+   "found_by" : "s557r (2027-01-02, Opus 5.6 agent, step 4 of the term reducer made the file compile)",
+   "frequency" : "rare",
+   "frequency_reason" : "spellings only the test writes; a comment before a delimiter and ${^NAME[i]} are the likeliest in real code",
+   "id" : "9203",
+   "mechanism" : "ppi-lexing",
+   "mechanism_reason" : "where a token begins and ends",
+   "status" : "pending",
+   "subject" : "t/base/lex.t transpiles now (s557r) and shows what is left of it: `${^NAME[i]}' in a string (4 dropped statements), `${\"\\cXY\"}' beside `${^XY}', an unused `$^Q', a comment before a quote-like's delimiter (`q # c<newline> \"b\"'), a v-string as a label or a package, `sub :lvalue {...}' first in a block",
+   "triage" : "in",
+   "triage_reason" : "perl's own lexer test; each shape is loud or an unusual spelling"
+}
