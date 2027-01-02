@@ -11,6 +11,7 @@ What `docs/interp-readers-design-s557.md` left after s557m.  Cells written and a
 - **#9083**: three of the four source rewrites are on tokens.  Left: binary and octal floats, `0x1.p0` and `sub x'y`; the task says what PPI would have to read.
 - **#9123**: a name renamed with its package inside `m:...:` has its colons escaped.  #9121 and #9124 are not on this road; #9121 has its measured cause.
 - **#9270** (added on the way, found by s557w): `"${h{KEY}}"` of a file lexical inside a named sub read empty: the binder did not see `h` in the brace, so the lexical was not promoted.  The reading of a word with its subscript is one function now and `brace_name_of` asks it.  612 cells: 310 equal before.  The same cells showed #6662's refusal (whole file, `state`): gone, with its three call sites.
+- **Resumed in s558**: the batch's own regression in `hexfp.t`, `0x1.00p0` read as `0x1.0`.  With the hex floats moved to the tokens, the octal pass over the source met the digits `00p0` behind the point (the binary pass: `0x0b1p0`); both step over a hex float whole now, row 8 of `hexfloat-01.t`.  Gate-set scan (638 files) and drop census (76 drops) unchanged against main.
 Filed: #9240, #9241, #9242.  Noted: #1290 has an ordinary face, `"${\ f() }"` calls f in scalar context.
 
 ## Session s558x (Opus 5.6 agent, 2027-01-02) -- the second fresh draw of kind 5 (CPAN-X3): the wall, one run, a census; no fix
