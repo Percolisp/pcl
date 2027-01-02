@@ -283,3 +283,30 @@ Merge order: s557s, s557aa, s557r, s557u, s557p, s558a.  MY NEXT FREE ID 9186 (m
 - s558i (instruments) READY `bc20feca8` (session log only): #9380 filed (transpile of a program using 80 small
   modules 1.5 -> 2.8 s since s556j, `Pl::Environment::_sited_record`).  s558r1 READY `71b52d885` (CPAN-R5 116 of
   143, 81.1 %).  Both merge next (records only).
+
+## 15:30 -- s558i and s558r1 MERGED (records and sample tools; no number): CPAN-R5 116 of 143 (81.1 %) on -220
+
+- Pushed -221 (`13e218ccc`); ITS CI RUN IS NOT YET READ.  s557u's worktree removed (13 MB archived).
+- **s558i** (one commit, the session log): rebased by me (the log's conflict: both sections kept), merged; calendar
+  `--done mechanism-read / closed-sets-quick / scaling-map` (with `2e7fb5178`, the code it measured).  Its finding
+  **#9380**: transpiling a program that uses 80 small modules 1.5 -> 2.8 s (exponent 0.93 -> 1.25), cause s556j
+  `b2cead3df`, `Pl::Environment::_sited_record` / `_site_chain`.  A candidate for the batch after s557p (same file).
+- **s558r1** (six commits; tools + records): rebased by me (the log again), merged.  **`CPAN-R5: 116 of 143`
+  (81.1 %; files 430 of 520) on the code of -220** -- by the reading fixed before the run (77 % or more) the fixes
+  since -197 CARRY into unread distributions (the three draws before: 74.8, 76.6, 72.0).  No fixed-key row.
+  Origins of the 27 failing distributions: open-key 5, listed 14, new 8.  Its history row names `dccd9d208`, a sha
+  not on main (= the code of `bc6b0e2ba`).  `tools/draw-forecast.pl` now names census commits on main
+  (CPAN-R5 `6c2b0fa99`, CPAN-X3 `5df9535ca`); forecast.tsv regenerated: only its header line moved.
+- **NEW ORDINARY SILENT: #9401** (`\&f` taken before `sub f` is another reference than after), **#9408** (two-argument
+  `open $g, ">>&STDOUT"` writes a file named `&STDOUT`), and #9400 = **#9363** (`unpack "Z*Z*"`): #9400 CLOSED INTO
+  #9363, its row of `cpanre-causes.tsv` re-keyed by edit.  The rule now breaks a distribution in two draws of
+  two kinds.  Ordinary and LOUD: #9407 (an integer product past 1.8e308: a Lisp backtrace, perl Inf), #9409.
+- **HEAD for the next fix batch (its proposal, accepted as the list to brief from):** #9401, #9408, #9407, #9409;
+  the three distributions broken by a prototype the parse cannot read are #7300's (import; after s557p).
+- **RULE FOR DRAW ROUNDS 3 AND 4 (its proposal, ACCEPTED -- mine to rule):** no reserved part is left; a tail behind
+  a walk bound is as unread as a reserved part (the order is a hash, the bound a position).  Round 3 = half A
+  positions 4,001-5,500, round 4 = 5,501-7,000, everything else as in round 2.  Goes to DECIDED with this merge.
+- Placed: CLAUDE.md (kind 3's draws in one clause, `cpanre`; 39,996), REFERENCE, the calendar (`--done
+  fresh-draw-cpanr` with `bc6b0e2ba`; the row's text; a new row `sample-cpanre`), where-we-are (e).
+  `docs/STATUS.md` has no kind-3 sample line: none added.
+- IN FLIGHT (five): s557p, s558a (joint sweep), s558b, s558h, s558r2.  MY NEXT FREE ID 9187.

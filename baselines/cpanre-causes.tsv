@@ -74,7 +74,8 @@ cpanre/IPC-System-Simple/t/args.t	DIFF	2	LOUD	#9409 -- [new; loud] the module re
 cpanre/IPC-System-Simple/t/internal.t	DIFF	2	LOUD	#9409 -- [new; loud] the module reads perl's text "is not a valid POSIX macro" and gets "Undefined subroutine", so it does not load
 cpanre/Image-Info/t/jpg_bad_thumbnail.t	DIFF	4	NOT-SUPPORTED	NS:ns-begin-installed-parse -- [listed; loud] a (&$) sub defined by an eval of a variable in a BEGIN block: its block calls are not seen
 cpanre/Image-Info/t/jpg_hang.t	DIFF	3	LOUD	NS:ns-begin-installed-parse -- [listed; loud] a (&$) sub defined by an eval of a variable in a BEGIN block: its block calls are not seen
-cpanre/Image-Info/t/png.t	DIFF	21	LOUD	#9400 -- [new; silent] unpack "CaZ*Z*a*" gives nothing behind the first Z*
+# re-keyed by edit at the merge (s558, the reviewing session): #9400 was filed the same day as #9363 (CPAN-X3) for the same rule; #9400 is closed into #9363
+cpanre/Image-Info/t/png.t	DIFF	21	LOUD	#9363 -- [new; silent; filed here as #9400] unpack "CaZ*Z*a*" gives nothing behind the first Z*
 cpanre/Math-Counting/t/01-factorial.t	DIFF	9	LOUD	#9407 -- [new; loud] 171! used as a double: a raw Lisp floating-point-overflow (perl: Inf)
 cpanre/Net-Daemon/t/privdrop.t	DIFF	3	LOUD	NS:ns-posix -- [listed; loud] POSIX::setuid is not there
 cpanre/Net-SSH-Any/t/Net-SSH-Any.t	DIFF	2	LOUD	#9408 -- [new; loud] open with the mode '>>&'

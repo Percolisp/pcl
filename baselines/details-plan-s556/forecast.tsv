@@ -1,5 +1,5 @@
 # forecast.tsv -- #8506 (s556p2): the discovery curves and the unseen causes, per draw.  Section 3 of docs/details-plan-s556.md.
-# Made by tools/draw-forecast.pl (its header says from what), 2027-01-02, tree 05a4626f7; the task store as of that day.
+# Made by tools/draw-forecast.pl (its header says from what), 2027-01-02, tree 2ce9b4e87; the task store as of that day.
 # section	draw	class	measure	value	low95	high95	note
 curve	Rosetta	all	causes after 163 units	21			random order: 19.9
 curve	Rosetta	ours	causes after 163 units	19			random order: 17.0

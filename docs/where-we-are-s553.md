@@ -741,6 +741,9 @@ NOT MEASURABLE TODAY:
 
 ### (e) Converges, plateaus, diverges
 
+[s558r1, 2027-01-02: CPAN-R5 on MAIN-READY-220: 116 of 143 identical (81.1 %); the three draws before it 75.5 %.
+`docs/rosetta-plan.md` 9o.]
+
 The one measurement that tells the three apart is a **fresh draw of a kind already worked**: the first run, by the same rule,
 of units nobody has read.  CPAN-R's half B is reserved for it.  Read against half A's first run (46.3 %) and its last
 (77.8 %):

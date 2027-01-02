@@ -40,6 +40,8 @@ not-supported.md → only then probe.*
 
 ## s558 (2027-01-02, Fable, the reviewing session) -- rulings
 
+- **The draw rounds 3 and 4 of the details plan take a TAIL** (s558r1`s proposal, ruled at its merge): no reserved part of the order is left; the order is a hash and a walk bound was a position, so a name behind a bound is as unread as a reserved one.  Round 3 = half A positions 4,001-5,500, round 4 = 5,501-7,000; the rest as round 2.  `docs/rosetta-plan.md` 9o.
+- **#9400 is #9363** (`unpack "Z*Z*"`; met by two draws of two kinds on one day): one task, #9363; not started while pack is parked.
 - **#2638 RULED: a LISTED tie-log difference, not a bug** -- `f($tied{nv}{q})` with the intermediate missing is vivified, stored and written as in perl (values identical, probed on MAIN-READY-217); perl logs FETCH STORE FETCH, PCL FETCH STORE (it goes on with the hash it stored; the `++$h{a}` class).  The row is in `docs/tie-aggregates.md` section 4; `docs/not-supported.md` points at that table.  Closed.
 
 ## s557x (2027-01-01, Opus 5.6 agent) -- the line of a statement inside a literal (#9200); generation v2-26650
