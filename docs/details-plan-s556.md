@@ -1291,8 +1291,11 @@ fresh draws of the kind (`tools/draw-forecast.pl`, line `rate`); the last column
 | 1 | 3, CPAN core only | CPAN-R4 (`docs/rosetta-plan.md` 9n) | MAIN-READY-197 | 95 of 132 (72.0 %) | 4: #8620 #8621 #8622 #8623 | R2 + R3 + R4: 11 in 387 = 2.8 (1.4 - 5.1) | 100 with none found, 158 with one: this draw does not count towards it |
 | 1 | 4, CPAN pure closure | CPAN-D3 (`docs/rosetta-plan.md` 10i) | MAIN-READY-197 | 63 of 90 (70.0 %) | 6: #8651 .. #8656 | D2 + D3: 10 in 183 = 5.5 (2.6 - 10.1) | 100 with none found, 158 with one: this draw does not count towards it; 9a: NOT met |
 | 1 | 5, XS closure | CPAN-X3 (`docs/rosetta-plan.md` 11h) | MAIN-READY-217 | 79 of 99 (79.8 %) | 2: #9360 #9363 | X2 + X3: 2 in 199 = 1.0 (0.1 - 3.6) | outside the claim (kind 5 is on the stack: 1f) |
+| 2 | 3, CPAN core only | CPAN-R5 (`docs/rosetta-plan.md` 9o) | MAIN-READY-220 | 116 of 143 (81.1 %) | 3: #9400 #9401 #9408 | R2 + R3 + R4 + R5: 15 in 530 = 2.8 (1.6 - 4.7) | 100 with none found, 158 with one: this draw does not count towards it |
 
 After round 1 the three fresh draws of kind 3 read 1.6, 3.9 and 3.0: no fall to be seen.
+After round 2 the four read 1.6, 3.9, 3.8 (#8628 counts since) and 2.1: no fall the error of +- 2 would show; the share of identical distributions rose
+(75.5 % over the first three, 81.1 % on -220).
 After round 1 the two fresh draws of kind 4 read 4.3 and 6.7: no fall to be seen, though the share of identical distributions rose
 (59.1 % on -166, 70.0 % on -197).
 

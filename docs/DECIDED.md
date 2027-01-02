@@ -31,6 +31,13 @@ not-supported.md → only then probe.*
 ## s557aa (2027-01-01, Opus 5.6 agent) -- the value of a slice assignment (#1206); generation v2-26750
 - **what does `(@a[LIST] = V)` / `(@h{LIST} = V)` give, in hand or as a sub's last statement** (keywords: slice assignment, scalar context, ARRAY(0x1), count, `p-setf`): a list assignment's value -- the RIGHT side's count in scalar context, the slice's lvalues in list context; both slice arms of `p-setf` end in `%p-slice-assign-value-form` -> ir-spec "The value of a SLICE assignment".
 
+## s558r1 (2027-01-02, Opus agent) -- draw round 2 of kind 3 (CPAN-R5): a measurement, no fix
+
+- **CPAN-R5: 116 of 143 distributions (81.1 %), files 430 of 520**, on MAIN-READY-220: above the level of the three fresh draws before it (75.5 %), so the fixes since -197 carry into unread distributions -> `docs/rosetta-plan.md` 9o, `docs/details-plan-s556.md` 10.
+- **3 new ordinary silent wrongs in 143 (#9400 #9401 #9408); kind 3 reads 2.8 per 100 (1.6 - 4.7) over four fresh draws**: no fall to be seen.
+- **An outage of the tarball mirror is never a verdict**: `tools/rosetta-corpus` asks `www.cpan.org` when `cpan.metacpan.org` answers 5xx, 429 or nothing; both failing stops the walk undecided, `fetch` is a 404 / 410 from both.  The walk of 2027-01-02 first read 276 of 1,500 positions as `fetch` (503 for uncached tarballs); walked again, 274 came from the second mirror and two other positions became `author-cap`.  The four earlier walks of kind 3 have `fetch` 0.
+- **No reserved part is left; the next rounds walk the tails behind the walk bounds, half A from position 4,001** -- PROPOSED (9o, last paragraph).
+
 ## s558 (2027-01-02, Fable, the reviewing session) -- rulings
 
 - **#2638 RULED: a LISTED tie-log difference, not a bug** -- `f($tied{nv}{q})` with the intermediate missing is vivified, stored and written as in perl (values identical, probed on MAIN-READY-217); perl logs FETCH STORE FETCH, PCL FETCH STORE (it goes on with the hash it stored; the `++$h{a}` class).  The row is in `docs/tie-aggregates.md` section 4; `docs/not-supported.md` points at that table.  Closed.

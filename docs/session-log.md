@@ -2,6 +2,14 @@
 
 Append new entries at the top. One section per session.
 
+## Session s558r1 (Opus 5.6 agent, 2027-01-02) -- draw round 2 of kind 3: CPAN-R5, 116 of 143 (81.1 %)
+
+A fresh sample of core-only CPAN distributions (corpus `cpanre`: 1,500 names of the order's part f walked, 148 admitted), one
+confined run on MAIN-READY-220 and a census of all 90 differing files.  No fix.  Eleven tasks filed (#9400 .. #9410), three of them
+silent wrongs of ordinary code: `unpack "Z*..."`, the identity of `\&f` taken before the sub is defined, `open` with `>>&`.
+The first walk fell into an outage of the tarball mirror; the recipe asks a second one now and the part was walked again.
+Records: `docs/rosetta-plan.md` 9o, `docs/details-plan-s556.md` 10, `baselines/cpanre-*.tsv`.
+
 ## Session s558i (Opus 5.6 agent, 2027-01-02) -- the instruments batch on MAIN-READY-217 (b239945a2, code 2e7fb5178, v2-26650): measurement only
 
 - **Calendar**: 27 due, 0 soon of 41, no BROKEN row.  17 of the due rows are the round's and 2 the quiet window's, all with the grace of s558; the others are the three fresh draws' (kinds 3, 4, 5), `speed-real-programs`, `worktree-cleanup`, and the three this batch served.

@@ -1731,6 +1731,92 @@ behind it).  The walks of the earlier draws also stopped at their bound: the pos
 17,271 names, B1 6,696, c-d 3,787 (less what CPAN-D3 walks), e 1,196.  An index of 2026-12-26 holds 163 names ours does not: no
 new frame.  So the frame is not spent, but its next part needs a rule that names such a tail.
 
+### 9o. Draw round 2 of the budget (CPAN-R5, s558r1, 2027-01-02)
+
+The second of the four draw-and-fix rounds of `docs/details-plan-s556.md` 1c (4) for this kind.  `tools/rosetta-corpus --corpus cpanre`.
+
+**The rule as applied** (`briefs-and-rules-for-claude-subagents/s558/s558r1-prompt.md`): 9n's word for word, except: **the part
+walked is B2b2 = first hex digit f** (2,704 names), the last reserved one, and `seen-as-dep` refuses the dependencies of the
+CPAN-D3 closures too.
+
+**The build** (2027-01-02 11:42-12:30, perl only, confined), beside the four earlier parts:
+
+| count | B2b2 (f) | B2b1 (9n) | B2a (9m) | B1 (9l) | half A (9b) |
+|---|---:|---:|---:|---:|---:|
+| walked (the walk's bound ended all five) | 1,500 | 1,500 | 1,500 | 1,500 | 1,500 |
+| refused by name: board, perl-core / seen-as-dep | 1 / 19 | 0 / 26 | 0 / 10 | 0 / 5 | 0 / - |
+| author-cap | 131 | 109 | 96 | 105 | 101 |
+| non-core-dep | 828 | 837 | 869 | 876 | 874 |
+| xs | 125 | 116 | 113 | 122 | 122 |
+| no-lib / no-tests / no-meta / pcl-ships-it / unpack | 129 / 50 / 49 / 0 / 1 | 120 / 77 / 60 / 0 / 1 | 133 / 74 / 48 / 2 / 2 | 131 / 58 / 49 / 1 / 2 | 116 / 78 / 54 / 1 / 1 |
+| **fetch** | **0** (276 before the fix) | 0 | 0 | 0 | 0 |
+| refused at admission: perl-fails / nondeterministic / skip-all | 12 / 3 / 4 | 17 / 1 / 2 | 15 / 4 / 0 | 15 / 3 / 1 | 14 / 2 / 0 |
+| files refused: nondeterministic / perl-fails / skip-all / timeout; past the file cap | 33 / 73 / 129 / 1; 8 | 48 / 90 / 171 / 4; 127 | 19 / 61 / 154 / 0; 13 | 322 / 64 / 93 / 0; 32 | 218 / 54 / 138 / 0; 31 |
+| **admitted N** (authors) | **148** (130) | **134** (126) | **134** (124) | **132** (120) | **137** (126) |
+| **admitted files F** | **542** | **446** | **431** | **383** | **433** |
+| tarballs fetched | 1,349 (144.7 MB) | 1,365 (111.0 MB) | 1,394 (333.3 MB) | 1,390 (154.4 MB) | 1,399 (123.4 MB) |
+
+**The outage.**  In the first walk (11:42-11:56) `cpan.metacpan.org` answered 503 for every tarball outside its cache and 276 of the 1,500
+positions read `fetch`; the outage check asked for the index, which was cached.  Before any PCL run a tarball is now asked of
+`www.cpan.org` too, an outage stops the walk undecided, and the part was walked again: 274 tarballs came from the second mirror, 1 from the
+first, 1,074 were kept (sha256 as recorded).  All 276 were decided; two OTHER positions changed, 25 (WordListBundle-ID-ByCategory) and 50
+(Sah-Schemas-Binary), both to `author-cap`: position 9 of the same author is now admitted, and the cap is applied in order.
+
+**The twenty modules that refuse the most distributions** (`non-core-dep`): Moose 92, Moo 76, Test::Exception 73, LWP::UserAgent 62,
+Module::Build 48, JSON 45, URI 43, Try::Tiny 42, Mojolicious 40, namespace::autoclean 40, namespace::clean 37, DateTime 34,
+Path::Tiny 28, Test::Deep 28, Test::Fatal 28, Test::Most 28, List::MoreUtils 26, Test::Pod 26, File::Slurp 25, HTTP::Request::Common 25.
+
+**THE NUMBER** (one run, 2027-01-02 13:14-13:49, a bounded leg beside other batches at load 8-18, no file timed out; the code of
+MAIN-READY-220, generation v2-26800: the term reducer's steps 4 and 5 are in it, the interpolation tail s557u and the import
+record s557p are not), as printed (the sha is the manifest commit before its rebase):
+
+    CPAN-R5: 116 of 143 distributions identical to perl (81.1 %) -- dccd9d208 gen v2-26800
+    files: 430 of 520
+    drifted: 22 files of 7 distributions left F, 5 distributions (every file drifted) left N -- perl's own re-run moved; judged drifted, not run
+
+**The reading, fixed before the run** (77 % or more: a standard deviation above the level of the three): **the fixes since
+MAIN-READY-197 carry into distributions nobody has read**: 81.1 against 74.8, 76.6 and 72.0 (292 of 387 = 75.5 % together).
+The Rosetta corpus beside it: 627 of 650 in one run at load 17-20, its three NEW rows time-outs that are identical alone (630).
+
+**The census** (90 files of 27 distributions, every one read directly from its output and its source, the reducer not used;
+`baselines/cpanre-causes.tsv`).  Origin of each distribution's first cause, judged on the store and the entries as they stood before the run:
+
+| origin | CPAN-R5 (27) | CPAN-R4 (37) | CPAN-R3 (34) |
+|---|---:|---:|---:|
+| open-key: a task open before the run | 5 | 4 | 10 |
+| fixed-key: a task closed before the run | **0** | 0 | 0 |
+| listed: an entry of `docs/not-supported.md` | **14** | 24 | 11 |
+| new | 8 | 9 | 13 |
+| harness | 0 | 0 | 0 |
+
+- **NEW ORDINARY SILENT WRONGS: 3** (#9400 #9401 #9408) in 143 distributions, 2.1 per 100 (0.4 - 6.1); kind 3 over its four fresh
+  draws: 15 in 530 = 2.8 (1.6 - 4.7).  #9408 is loud in the form its distribution uses; the silent form is its two-argument sibling.
+- Half of the failing distributions fail on something PCL lists; fixing the 13 others would read 129 of 143 (90.2 %), as far as the FIRST cause tells.
+- No cause that is not listed breaks two distributions (#9410 is a pool of two unrelated shapes).
+
+**THE HEAD** (distributions broken; o = ordinary, r = rare; s = silent, l = loud):
+
+| breaks | cause | key | |
+|---:|---|---|---|
+| 3 | a sub or prototype the parse cannot read from the module (a loop over a table, an eval of a text, an import that compiles one) | ns-begin-installed-parse; the import record, #7300 | l |
+| 1 | `unpack "Z*..."`: everything behind a `Z*` is lost | #9400 | **o s** |
+| 1 | `\&f` taken before `sub f` is defined is not the `\&f` taken later | #9401 | **o s** |
+| 1 | `open` with `>>&`: two arguments write a file named `&STDOUT`, three die | #9408 | **o s** |
+| 1 | an integer product above 1.8e308 dies with a Lisp backtrace (perl: Inf) | #9407 | o l |
+| 1 | `POSIX::NAME` for an unknown name: the text IPC::System::Simple reads (14 files) | #9409 | o l |
+| 1 | map and a dualvar; `package main::X`; a list constant overwritten in a BEGIN; a locked element through `$_[0]` | #9402 #9403 #9404 #9405 | r s |
+| 1 | `->can't`; a module's own encoding as a layer | #9410 | r l |
+| 1 | old keys met by a program: one-argument open #8401, `$Config` #1924, an inlined constant #6502, `:via` #6980, constant::import #7413, CORE::GLOBAL in a module #3820 | | |
+| 2 | each: source filters, `:lvalue` subs, `DESTROY`, B::Deparse | listed | |
+
+(The `1` lines: each cause breaks one.)  #9404 is a bareword answer (#7073), the first line the import record's (#7300); binding (#7302), place (#7072)
+and the term reducer (#7670) own none.  #9406 (`ref` of a reference to a tied scalar calls FETCH) was met behind a listed cause.
+
+**What is left of the frame**: no reserved part.  The tails behind the walk bounds were never fetched by this kind: half A 17,271 names,
+B1 6,696, c-d 1,287 (behind CPAN-D3's 4,000), e 1,196 and f 1,204.  The order is a hash of the name and the bound was a position, so a
+tail name is as unread as a reserved one.  Kind 4 walked half A, B1 and c-d up to position 4,000 and read those distributions statically.
+PROPOSED for rounds 3 and 4: half A from position 4,001, 1,500 names a round (4,001-5,500, then 5,501-7,000); all else as here.
+
 ## 10. The fourth kind: CPAN distributions whose whole dependency closure is pure Perl (s551f, 2026-12-13)
 
 Kind 3 measured the distributions that need NOTHING but core perl; 874 of its 1,500 walked (58 %) were refused as
