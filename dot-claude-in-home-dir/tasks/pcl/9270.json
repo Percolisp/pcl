@@ -10,7 +10,7 @@
    "id" : "9270",
    "mechanism" : "lexical-cell-identity",
    "mechanism_reason" : "the Binder records no reference for the name in `${name{KEY}}`: PExpr's _block_word_subscript collapses the block into an element after the capture question was answered",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: `${name{KEY}}` / `${name[I]}` (the braced element spelling) of a file-level `my` inside a NAMED sub reads empty when the sub names the variable in no other way -- `my %tohtml = ...; sub to_html { ... s/([<>\"&])/\\&${tohtml{$1}};/g }` loses every entity (Log::Report::Util)",
    "triage" : "in",
    "triage_reason" : "perldata: `${name[1]}` is `$name[1]`; core language, silent"

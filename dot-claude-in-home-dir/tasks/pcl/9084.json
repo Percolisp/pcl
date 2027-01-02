@@ -10,7 +10,7 @@
    "id" : "9084",
    "mechanism" : "interpolation-scan",
    "mechanism_reason" : "the scanner finds the extent of a block by counting brackets",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT / LOUD (rare): a bracket inside a QUOTE, a comment or a pattern in the code of an interpolation ends (or never ends) the block -- `\"@{[ join '{', 1, 2 ]}\"` stays text, `join '}'` dies, a comment `# a brace }` cuts it short",
    "triage" : "in",
    "triage_reason" : "valid perl; silent for an opening bracket and for a comment, loud otherwise"

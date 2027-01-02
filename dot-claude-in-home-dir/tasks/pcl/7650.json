@@ -10,7 +10,7 @@
    "id" : "7650",
    "mechanism" : "interpolation-scan",
    "mechanism_reason" : "the scanner has no event for a cast of the pid, nor for a punctuation array other than @- and @+",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare): a `$` run in a string that ends in the pid itself -- `\"x$$$ y\"` prints pid + `$` (perl: the deref of `$$`, empty); `\"c@: d\"` keeps the `@:` (perl interpolates the array `@:`)",
    "triage" : "in",
    "triage_reason" : "valid perl without strict; silent"

@@ -10,7 +10,7 @@
    "id" : "9123",
    "mechanism" : "lexical-cell-identity",
    "mechanism_reason" : "the rename writes a name holding `::` into a literal whose delimiter is `:`",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD (rare): a variable PCL writes with its package name, inside a pattern delimited by `:`, kills the transpile -- `our $r; package P; ... =~ m:^$r:` dies \"cannot re-lex PPI::Token::Regexp::Match\"",
    "triage" : "in",
    "triage_reason" : "valid perl, refused"

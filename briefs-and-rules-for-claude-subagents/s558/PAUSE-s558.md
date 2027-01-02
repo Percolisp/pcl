@@ -252,3 +252,34 @@ Merge order: s557s, s557aa, s557r, s557u, s557p, s558a.  MY NEXT FREE ID 9186 (m
   silent) and for `pack 'P', undef` (listed ns-pack-pointers; breaks IPC::Run's load, 2 distributions of CPAN-X3);
   (2) #2370 scope-exit DESTROY with its count (5 of 183; s558r2 adds a third draw); still unanswered from s557:
   #233 sub frames, the heap cap, #6710; (3) the quiet window.
+
+## 15:15 -- s557u MERGED = MAIN-READY-221 (`364218058`, v2-26850): the interpolation tail
+
+- CI of the CPAN-X3 push GREEN (53287941620).
+- Its report REVIEW-READY `364218058` on main `3180b469d`: full gate 395 / 14,565, sweep 18,861 (0 new, drops 5; held
+  s557x s557s s557aa s557r), gate-set scan 638 files none moved, drop census 76 = 76, corpus-diff only `ref.t`,
+  ir-conform 337 / 0, closed sets quick NEW 0, everyday 116 twice, #9270's table 594 equal / 0 loud / 18 silent
+  (#9242).  Its own regression (`hexfp.t`, `0x1.00p0` read as `0x1.0`) fixed with a guard row.
+- **MY PROBE** (`scratchpad/p221/h.pl`, 21 lines of brackets, quotes, comments, slashes and `#` inside `@{[ ]}` /
+  `${\ }`, punctuation variables, braced elements, patterns with `$` anchors, hex floats): perl = tree on 20 lines;
+  main prints 2 lines, then a statement dropped and a delimiter die.  `m:^$pr:` of a package variable: tree `yyy`,
+  main a transpile die (#9123).  The one line that differs, `"$str's"` (perl 5.40: `$str::s`), differs on main too.
+  ACCEPTED.  My first drafts of the probe were invalid perl six times (nested double quotes inside a string's
+  code: perl ends the string at the inner quote) -- the shapes s557u's own table marks as no cell.
+- **FOUND BESIDE IT, filed #9186** (loud, rare, on main too): a file-level `my @a` named `@{a}` after a
+  `{ package P; ... }` block is refused (`Parser2 TODO: ... spans a package boundary`); `${x}` and `$#{a}` are fine.
+- **MERGE GATE -221: 395 files / 14,572 rows PASS; everyday 116 of 122 twice; ROSETTA 628, then 629** at load 22-25
+  (six legs beside it).  The miss in both runs is `0819-Magic-numbers`, a 60 s timeout: alone through the runner it
+  is identical on main AND on a worktree of -220 (`~/pcl-agent-scratch/s558/base220`, kept for probes); through
+  `pcl` it takes 45 s user on main (perl 17 s).  Read as 630; the recorded history row says 628.
+- Closed: #9084 #2741 #5232 #7650 #8400 #9123 #9270 #6662.  **#6639 stays OPEN** (fixed by s557u): its sample row
+  `baselines/cpand-causes.tsv:144` (CP932IBM-R2) was not re-run -- CLOSE-WITH-ROWS; the ROUND re-runs it.  Open by
+  its note: #9083, #9121, #9124.
+- Cost flag: compile only, NOT RECORDED (REFERENCE "The cost flags"); quiet window.
+- **ORDINARY SILENT WRONGS: 14 by the tool.**  Out: #9270.  In since noon: #9400 #9401 #9408 (s558r1's draw).
+  **#9400 IS #9363** (`unpack "Z*Z*"`): two draws of different kinds met it the same day -- merge the two tasks at
+  s558r1's merge; it strengthens the pack question for the owner.
+- s558a sent back at 14:12: rebase over s557u, ONE joint sweep (both are parser batches swept apart).
+- s558i (instruments) READY `bc20feca8` (session log only): #9380 filed (transpile of a program using 80 small
+  modules 1.5 -> 2.8 s since s556j, `Pl::Environment::_sited_record`).  s558r1 READY `71b52d885` (CPAN-R5 116 of
+  143, 81.1 %).  Both merge next (records only).

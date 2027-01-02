@@ -10,7 +10,7 @@
    "id" : "8400",
    "mechanism" : "interpolation-scan",
    "mechanism_reason" : "`@$` with no name behind it is not read as the array of that name",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare): `\"x@$ y\"` -- `@$` before anything that is no name, `$` or `{` is the array named `$` in a string (empty); PCL keeps the `@` as text and reads the `$` on its own",
    "triage" : "in",
    "triage_reason" : "valid perl; silent"

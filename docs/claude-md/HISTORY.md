@@ -27,6 +27,16 @@ dives, dependencies) is NOT here: it is `docs/claude-md/REFERENCE.md`.
 
 ## Test Status
 
+- **s558, 2027-01-02: main = MAIN-READY-220 `bc6b0e2ba` (generation v2-26800; s543 .. s558 merged -99 .. -220; -220 = s557r).**  Gate
+  **395 files / 14,524 rows `Result: PASS`**; full
+  sweep **TOTAL passing 18,861**, GATE clean; corpus-diff population 111;
+  ir-conform 337 / 0; ir-host-leak 30; **EVERYDAY 116 of 122
+  (95.1 %)**; **ROSETTA 630 of 650 (96.9 %; held out)**; **PWC-A 460 of 472 (97.5 %)** (`docs/rosetta-plan.md` 7); **PWC-A2 120 of 124 (96.8 %)** (its FRESH DRAW; 7j); **PWC-IN 237 of 242 (97.9 %)** (KIND 2; 8); **PWC-FED 290 of 298 (97.3 %)** (its FRESH DRAW; 8j); **CPAN-R 108 of 135 distributions (80.0 %; files 363 of 424)** (KIND 3; 9); **CPAN-R2 96 of 127 (75.6 %)**, **CPAN-R3 101 of 128 (78.9 %)**, **CPAN-R4 95 of 132 (72.0 %)** (its FRESH DRAWS; 9l-9n); **CPAN-D 67 of 94 (71.3 %; files 279 of 372)** (KIND 4; 10); **CPAN-D2 66 of 93 (71.0 %)**, **CPAN-D3 63 of 90 (70.0 %)** (its FRESH DRAWS; 10h, 10i); **CPAN-X 73 of 100 (own code 37 of 59; 78 with the files timing out under load)** (KIND 5; 11); **CPAN-X2 74 of 100 (37 of 59; 83)**, **CPAN-X3 79 of 99 (33 of 52; 84; on -217)** (its FRESH DRAWS; 11g, 11h); **10 live IN silent wrongs of ORDINARY code** (`tools/task-triage.pl`; rare: a LIST, details-plan 1c); **SOAK: criterion 3 MET (s551c)**;
+  CPAN board (round s556z, on -197; loads with RECOVERY): **745 PASS / 137 PARTIAL / 18 FAIL / 67 SKIP of 967 files, 112,321 ok / 1,120 not ok**; the companion (s556z, on -197): `--all --quick` 182 OK / 57 XDIFF / 234 DIFF of 528, the full run 183 / 57 / 238; the samples on -197 (R4, D3: -179); PPI `pcl` =
+  `d4630fb3` (163 commits over upstream; CLOSED).
+  **IN FLIGHT (s558): s557u p, s558a x i r1 r2; owed s555ad s553q**  Known default-build limits
+  flagged to the USER (each in `docs/not-supported.md`): `DESTROY` runs at program exit only; 8,192 thread-local slots, then ONE tidy die (ns-tls-slots); recursion ends about 15,000 calls deep (ns-deep-recursion); a filehandle that leaves its opening block is written out at the triggers of ns-escaping-filehandle or at exit, never at the block's end (#5407 #5412); `caller`, `croak` and a runtime die name perl's file and line, except a die in an `elsif` condition (#5102).  **Cost flags** (the s536 rule): THE LIST is `docs/claude-md/REFERENCE.md` "Standing rules from the review rounds" -> "The cost flags"; a merge adds its line THERE.
+
 - **s558, 2027-01-02: main = MAIN-READY-219 `d9b5144d2` (generation v2-26750; s543 .. s558 merged -99 .. -219; -219 = s557aa).**  Gate
   **395 files / 14,426 rows `Result: PASS`**; full
   sweep **TOTAL passing 18,861**, GATE clean; corpus-diff population 111;

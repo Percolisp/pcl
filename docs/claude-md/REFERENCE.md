@@ -729,6 +729,10 @@ The measurement behind each line is in `docs/session-log.md` at that batch's mer
   write through what is no reference dies as perl does; no other success path changed (not timed: one type test).
 - s557s (-218, v2-26700; #7072 step 2): an item of a `foreach` / `map` / `grep` / `sort` list is the place its operand is, so `map` over `$x || $y` runs at 1.21 of the time before (the variable now needs a box) and `\($h{a}, $x)` at 1.19; element lists under `foreach`, `map` and `sort` run at 0.72 to 0.92.  Measured on a loaded box: the exact timings are owed to the quiet window.
 - s557r (-220, v2-26800; term reducer steps 4 and 5, #7670): COMPILE time only, and NOT SETTLED -- one paired reading of +6 % over 153 files on a loaded box, five large files timed in turn equal (44.7 s both).  The paired run is owed to the quiet window (`cost2.pl BASEDIR TIPDIR` in the batch`s archived scratch).  No run-time change.
+- s557u (-221, v2-26850; the interpolation tail, #9084 and the punctuation table): COMPILE time only, and NOT
+  RECORDED -- #9084 asks PPI's tokenizer about the code of an interpolation block only when that code holds a quote,
+  a slash or a `#` (the count stays the fast road); its brief asked for the cost over `lib/` and `perl-tests/`, its
+  log holds no number.  Owed to the quiet window (base `bc6b0e2ba`, tip `364218058`).  Nothing at run time.
 
 ## Key Files to Read: the Semantic Deep-Dives
 

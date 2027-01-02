@@ -7,7 +7,7 @@
    "id" : "2741",
    "mechanism" : "interpolation-scan",
    "mechanism_reason" : "$} not known to the scanner",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "The punctuation variable `$}` is not a variable in PCL: `\"[$}]\"` prints the literal `$}` (perl interpolates it, empty), so `qq{[$\\}]}` (the escaped delimiter after a sigil, #2704) prints `[$}]` where perl prints `[]`; and `*{\"main::}\"} = \\\"seven\"; print \"$}\"` dies \"Not a SCALAR reference\" (LOW, PRE-EXISTING, found by s507c)",
    "triage" : "in",
    "triage_reason" : "rare: the punctuation variable `$}`"

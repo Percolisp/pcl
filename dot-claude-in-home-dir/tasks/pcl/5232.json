@@ -9,7 +9,7 @@
    "id" : "5232",
    "mechanism" : "interpolation-scan",
    "mechanism_reason" : "punctuation hash element interpolated",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (exotic): an element of the punctuation hash %^ interpolated in a string stays TEXT -- \"$^{$k}\" prints $^{a} (perl: the value)",
    "triage" : "in",
    "triage_reason" : "a silent wrong in string interpolation (IN), on an exotic punctuation hash"
