@@ -705,3 +705,50 @@ s556n (ACCEPTED) is merged by me as -205: rebase over the records, the merge gat
 - s557u: #9270 BUILT in its files (`f7209e0f5`: `Parser2::brace_name_of`, the one brace-name reader, accepted
   only a lone name; it now asks `PExpr::word_subscript_of`); 11 guard rows; a 612-cell table queued.
 - IN FLIGHT (eight): s556z s557p r s u x y aa; s557v done, on local main.
+
+## 02:46 -- s557v + s557y MERGED = MAIN-READY-215 / -216 (one gate); s557x, s557s and THE ROUND are READY
+
+- s557y (Opus 5.6; 275,558 tokens) TRAIN-READY `a9553d8ac`: #1427's census (`docs/uncaught-errors.md`: 177 sites,
+  138 INTERNAL, 14 PERL, 3 refusals, 2 UNSURE) and the PERL sites converted, one runtime commit per family
+  (dereference, overload, open modes + sysopen, tie, require + Carp stubs, refusal helpers; an uncaught fatal
+  prints its location).  NO generation (runtime functions only).  Sweep 18,859 0 new on `2ea3ba9e7` (over local
+  main with s557e + s557v); ir-conform 337 / 0; closed sets: `open` 252 -> 861 of 960, `tie` 25 -> 894 of 929,
+  `sysopen` 536 -> 510 of 961 (26 cells matched perl only because PCL died on mode 3; keyed NS:ns-strict-refs).
+  MY PROBE (`scratchpad/p218`, 30 trapped errors + one uncaught): main differs on 12 lines (SBCL type errors as
+  text, open modes only warned), the tree on 3, all three TEXT ONLY and the same on main (`5->method` names
+  package "main"; `require undef` reads the bareword; the @INC hint) -- and the uncaught one exits 2 as perl.
+  **RULED (the internal half): #9184** -- one line `PCL internal error: ... at FILE line N.`, backtrace under
+  PCL_BACKTRACE=1, exit 1 kept, both tools taught in the same commit; it goes with the harness batch after the round.
+  Rebased, ff-merged.  To close at the merge: #1427 (its perl half; what is left is #9184 + #9300), #2463; #5795
+  meets its bar (read it).  Filed by it: #9300.
+- **-215 = s557v, -216 = s557y: ONE merge gate (`merge-gate-216.log`), started 02:0x.**  s557y's sweep held
+  s557e + s557v + s557y, so the pair is swept together.  s557x follows as -217 (its sweep: s557e + v + x; x with y
+  is covered by the full gate and by the next batch's sweep: s557s / s557u rebase over both).
+- My probe of s557x (`scratchpad/p217`, 20 lines): main wrong on 9, its tree on 4, all four #9290 (a lone
+  expression in a literal that spans lines); #9290 + #9291 go to it as a follow-up after its merge.
+- The round at 01:4x: NO slowdown -179 -> -197 (CPU seconds, five files); the timeouts are load (identical at
+  300 s); last run: 20 DB-Handy files, which merge lets Latin2 load.
+- **MERGE GATE -216 (`merge-gate-216.log`, 02:15-02:44, load to 30): GATE 394 files / 14,356 rows PASS; Rosetta 630
+  (first run); everyday 115 then 116.**  Sweep 18,859 (s557y's, over s557e + s557v).  Closed: #9181 #9182 #9140
+  (-215); #1427 #2463 #5795 (-216).  CLAUDE.md: the `uncaught-errors.md` line (39,9xx chars: three lines shortened
+  to make room); REFERENCE: s557y's cost-flag line.  The tool: 9 ordinary silent wrongs.
+- **s557x TRAIN-READY `b92d7ae23`** (on `ab66fa76f`, v2-26650): 720 cells, base 75 equal, tree 622; left #9290 (49),
+  #9291 (10), #9292 (21), #1952 (18).  Sweep 18,859 on its tip (s557e + v + w + x).  Everyday 114 under load (two
+  timeouts, both pass alone).  Conflicts with s557r in `Pl/ExprToCL.pm` and `Pl/PExpr/StringInterpolation.pm`
+  (`scratch/s557x/rr.pl` resolves; four `comp/parser.t` rows fixed on the pair, one re-keyed to #9290).
+- **s557s TRAIN-READY `27c6c07ff`** (on `a73872182`, v2-26500): place-cross 4,969 -> 5,180 of 6,126, places 1,299 ->
+  1,303 of 1,405, NEW 0; six askers deleted (267 lines in, 817 out); sweep 18,861 (+ `or.t` 9, 10); gate 394 /
+  14,366 on an earlier tip.  MY PROBE (`scratchpad/p219/b.pl`, 25 lines of aliasing through lists): tree = perl
+  25 of 25, main differs on 1.  COST to flag: `map` over `$x || $y` 1.21, `\($h{a}, $x)` 1.19; element lists
+  0.72-0.92 (loaded box).  Fixed: #165 #1008 #1353 #7873 #7875 #8141 #8422.  Filed #9220 #9221 #9222 (rare).
+  `op/array.t` "arylen_p magic ..." reads fixed in the companion, NOT traced: the row stays.
+- **THE ROUND s556z READY `df2901058`** (records; all numbers on MAIN-READY-197): PWC-A 460, A2 120, IN 237, FED
+  290; CPAN-R 108 (363 of 424 files), R2 96 (310 of 364), R3 101 (314 of 414), D 67 (279 of 372), D2 66 (300 of
+  364), X 73 (own code 37 of 59; 211 of 253), X2 74 (37 of 59; 170 of 246); NOT re-run: R4, D3, Rosetta.  Board 745
+  / 137 / 18 / 67 of 967, 112,321 ok / 1,120 not ok.  Companion quick 182 / 57 / 234 of 528, full 183 / 57 / 238.
+  Calendar: three `--done` lines for me (round-board, round-companion-quick, round-companion-full, `--session s556
+  --commit 33a26b53f`).  To close: #8055, #7671.  Remove: `round11/wt/MR-*` (20), `sample-wt`, the
+  `~/.pcl-cache/confined-*-s556z` caches.  Then LIST D (the rows leg) and the closes #6628 #6629 #7443.
+- **NEXT**: the round onto main (records; guards); s557x onto local main; s557s rebases over it and runs ONE sweep
+  (x + y + s); one merge gate = -217 (s557x), -218 (s557s).  Follow-up for s557x's agent: #9290 #9291 (+ #9292).
+- IN FLIGHT (agents still working): s557p r u aa.  MY NEXT FREE ID 9185.

@@ -406,14 +406,14 @@ from the review rounds".
 
 ## Test Status -- CURRENT NUMBERS
 
-**s557, 2027-01-01: main = MAIN-READY-214 `70e53d035` (generation v2-26240; s543 .. s557 merged -99 .. -214; -214 = s557e).**  Gate
-**393 files / 14,301 rows `Result: PASS`**; full
+**s557, 2027-01-01: main = MAIN-READY-216 `800606fb5` (generation v2-26600; s543 .. s557 merged -99 .. -216; -216 = s557y).**  Gate
+**394 files / 14,356 rows `Result: PASS`**; full
 sweep **TOTAL passing 18,859**, GATE clean; corpus-diff population 111
 files; ir-conform 337 / 0; ir-host-leak 30; **EVERYDAY 116 of 122
 (95.1 %)**; **ROSETTA 630 of 650 (96.9 %; held out)**; **PWC-A 458 of 472 (97.0 %)** (`docs/rosetta-plan.md` 7); **PWC-A2 120 of 124 (96.8 %)** (its FRESH DRAW; 7j); **PWC-IN 237 of 242 (97.9 %)** (KIND 2; 8); **PWC-FED 290 of 298 (97.3 %)** (its FRESH DRAW; 8j); **CPAN-R 109 of 135 distributions (80.7 %; files 367 of 426)** (KIND 3; 9); **CPAN-R2 95 of 127 (74.8 %)**, **CPAN-R3 98 of 128 (76.6 %)**, **CPAN-R4 95 of 132 (72.0 %)** (its FRESH DRAWS; 9l-9n); **CPAN-D 60 of 94 distributions (63.8 %; files 266 of 372)** (KIND 4; 10); **CPAN-D2 63 of 93 (67.7 %)**, **CPAN-D3 63 of 90 (70.0 %)** (its FRESH DRAWS; 10h, 10i); **CPAN-X 74 of 100 (38 of the 59 whose tests load their own code)** (KIND 5; 11); **CPAN-X2 73 of 100 (39 of 59; 81 with its files that time out only under load)** (its FRESH DRAW; 11g); **7 live IN silent wrongs of ORDINARY code** (`tools/task-triage.pl`; rare: a LIST, details-plan 1c); **SOAK: criterion 3 MET (s551c)**;
 CPAN board (round s555z, on -173; loads with RECOVERY): **745 PASS / 138 PARTIAL / 17 FAIL / 67 SKIP of 967 files, 113,285 ok / 1,120 not ok**; the companion (round s555z, on -173): `--all --quick` 151 OK / 95 XDIFF / 227 DIFF of 528, the full run 152 OK / 95 XDIFF / 230 DIFF; the samples on -173 / -179; PPI `pcl` =
 `d4630fb3` (163 commits over upstream; CLOSED).
-**IN FLIGHT (s557): s556z s557p/r/s/u/v/w/x/y; owed s555ad s553q**  Known default-build limits
+**IN FLIGHT (s557): s556z s557p/r/s/u/x/aa; owed s555ad s553q**  Known default-build limits
 flagged to the USER (each in `docs/not-supported.md`): `DESTROY` runs at program exit only; 8,192 thread-local slots, then ONE tidy die (ns-tls-slots); recursion ends about 15,000 calls deep (ns-deep-recursion); a filehandle that leaves its opening block is written out at the triggers of ns-escaping-filehandle or at exit, never at the block's end (#5407 #5412); `caller`, `croak` and a runtime die name perl's file and line, except a die in an `elsif` condition (#5102).  **Cost flags** (the s536 rule): THE LIST is `docs/claude-md/REFERENCE.md` "Standing rules from the review rounds" -> "The cost flags"; a merge adds its line THERE.
 
 **REPLACED IN PLACE at every merge (one paragraph); the previous paragraph
@@ -492,8 +492,9 @@ of every entry (what it found, what it ruled) is in
   `p-setf`, `p-list-=`.
 - `tie-aggregates.md` — any tie path or an I/O builtin's entry.
 - `caller-implementation.md`, `point4-decisions-s539.md` — `caller`
-  (file / line perl's by default since s543a; the cost table),
-  `utf8::is_utf8`, the DESTROY design (three USER rulings).
+  (file / line perl's by default since s543a),
+  `utf8::is_utf8`, the DESTROY design.
+- `uncaught-errors.md` — a runtime raise: perl die or PCL bug.
 - `stable-booleans-design-s516.md` — `p-bool`, `p-!`, `p-defined`.
 - `method-lookup-eval-s534.md` — `p-method-call`, `p-find-overload`.
 - `boxed-aggregates-design-s455.md` — elements RAW by default.
@@ -502,7 +503,7 @@ of every entry (what it found, what it ruled) is in
 - `extensions.md`, `shipped-modules.md` — extension loading, shims, facts
   overlays.
 
-**Speed** (read before proposing a perf round or quoting a speed number)
+**Speed** (read before a perf round or quoting a speed number)
 - `speed-low-hanging-review-s540.md`, `cpan-speed-comparison-s540.md`,
   `cpan-runtime-comparison-s541.md` (the board's RUN phase alone: 4.2x
   perl; 29 % of it is compiling at run time), `speed-review-s509.md`, `where-the-time-goes.md`,
@@ -515,7 +516,7 @@ of every entry (what it found, what it ruled) is in
 - `test-skip-registry.md`, `failure-cause-classes.md` — marking rows.
 - `tap-assertion-audit.md` — before touching `cl/pcl-test.lisp`.
 - `everyday-battery.md` — before quoting the EVERYDAY number.
-- `soak-test.md` — the soak test (`tools/soak.pl`), its pass criterion.
+- `soak-test.md` — `tools/soak.pl`, its pass criterion.
 - `cpan-board-failure-review-s521.md` — before picking a board batch or
   quoting a board number.
 - `test-infrastructure.md`, `sweep-bug-catalog.md`.

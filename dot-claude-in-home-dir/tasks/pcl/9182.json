@@ -5,7 +5,7 @@
    "frequency" : "rare",
    "id" : "9182",
    "mechanism" : "tooling",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "TOOLING: the calendar reads `merge-rosetta` DUE 3 of 1 after SEVERAL merge numbers were gated by one merge gate -- a history row recorded by `MAIN-READY-N:` is credited only when N is the row sha`s number + 1 (#9060`s rule)",
    "triage" : "tooling"
 }

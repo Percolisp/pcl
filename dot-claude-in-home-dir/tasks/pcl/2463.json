@@ -6,7 +6,7 @@
    "id" : 2463,
    "mechanism" : "tie-dispatch",
    "mechanism_reason" : "tie without TIESCALAR is silent",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "tie SCALAR with a class that has no TIESCALAR: perl dies \"Can't locate object method TIESCALAR\", PCL leaves the scalar untied SILENTLY",
    "triage" : "in",
    "triage_reason" : "tie with a class that has no TIESCALAR is silent where perl dies"

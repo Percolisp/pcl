@@ -724,6 +724,8 @@ The measurement behind each line is in `docs/session-log.md` at that batch's mer
 - s556l (-200; #1457 #5643): while a run replacement of `s///` executes, `pos()` of the target is the start of the match, so each match of an `s/x/$y/` writes one position: about +0.1 us a substitution (0-20 %, a noisy measurement on a loaded box); `s///ge` and an interpolated `s///g` within the noise.  The first `charnames::viacode` / `vianame` / `string_vianame` of a program reads the installed perl`s `unicore/Name.pl`: about 25 ms warm, 1.5 s once cold; a program that never asks pays nothing.
 - s556k (-204, v2-25850; #8628): the stash element of a sub is its typeglob, so reading one (`$Foo::{f}`, `exists $Foo::{f}`) builds or finds the glob: about +0.35 us a read (200,000 reads 0.06 -> 0.13 s, `exists` 0.05 -> 0.09 s; ONE noisy run by the batch).  A dynamic method call, `local $h{$x, $y}` and `caller` after `set_subname` were not slower.
 - s557e (-214, v2-26240; #8871, replaces s556n`s #8690 line): a raw scalar that is dereferenced is tested for undef where a value enters it, and an undef becomes a fresh box; no test at the accesses.  Run time, medians of eight alternating rounds: subs that dereference +1 to +4 %, others unchanged.  COMPILE time of 320 vivifying accesses in one sub 36-47 -> 19-20 s; 107 plain reads in one sub 2.9-3.3 -> 3.3-3.7 s.  (Timings taken on the batch`s earlier tip, not retaken after its last rebase; exact timings are owed to the quiet window.)
+- s557y (-216, no generation; #1427): `local $h{k}` and `local $a[n]` each test the container`s type once more, so that a
+  write through what is no reference dies as perl does; no other success path changed (not timed: one type test).
 
 ## Key Files to Read: the Semantic Deep-Dives
 

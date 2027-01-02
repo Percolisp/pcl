@@ -8,7 +8,7 @@
    "id" : "5795",
    "mechanism" : "location-caller-warnings",
    "mechanism_reason" : "refusal shown as a Lisp backtrace",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "UNTIDY (rare): the refusal of a quote-like literal whose delimiters the compiler cannot read (ns-quote-delimiters) reaches the user as an SBCL `Unhandled simple-error` with a Lisp backtrace when the literal sits at file level -- an ordinary perl die prints one line",
    "triage" : "in",
    "triage_reason" : "rare: the standing rule that errors are TIDY (one line, never a Lisp backtrace)"

@@ -5,7 +5,7 @@
    "frequency" : "rare",
    "id" : "9181",
    "mechanism" : "tooling",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "GUARD: a finished form rewritten IN PLACE must count itself in $Pl::ExprToCL::FORM_REWRITES -- nothing checks that the next such rewrite does (a stale `_holds_match_op` answer is a silent wrong)",
    "triage" : "tooling"
 }

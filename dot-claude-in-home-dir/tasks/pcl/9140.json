@@ -10,7 +10,7 @@
    "id" : "9140",
    "mechanism" : "operand-grammar",
    "mechanism_reason" : "PPI decides operator against sigil without knowing that a term ended",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD: `$x &MASK` and `$x&MASK` -- a bitwise `&` glued to the word after it, behind a value -- is a dropped statement: PPI reads the sigil call `&MASK`",
    "triage" : "in",
    "triage_reason" : "the bitwise and of a value and a constant: core language"

@@ -8,7 +8,7 @@
    "id" : 1427,
    "mechanism" : "location-caller-warnings",
    "mechanism_reason" : "perl-level errors raised as bare CL errors",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "CENSUS + DECISION: the runtime raises many PERL-LEVEL errors with a bare CL `error`, so they keep SBCL's backtrace and exit 1 where perl exits 255",
    "triage" : "in",
    "triage_reason" : "perl-level errors raised as a bare CL error keep a backtrace and exit 1 (tidy errors, exit status)"
