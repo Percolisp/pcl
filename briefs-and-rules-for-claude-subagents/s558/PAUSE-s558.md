@@ -379,3 +379,10 @@ Merge order: s557s, s557aa, s557r, s557u, s557p, s558a.  MY NEXT FREE ID 9186 (m
   triaged `decision` and not counted).
 - **NEXT FIX BATCH (to brief): the head of CPAN-D4 -- #9431 #9430 #9432 #9433.**
 - IN FLIGHT (five): s557p, s558b (stack sweep), s558c, s558d, s558h.  CI of -222 NOT YET READ.
+
+## 16:29 -- CI of -222 GREEN (53307282898); s558e LAUNCHED (the head of CPAN-D4); pushed the CPAN-D4 merge
+
+- **s558e** (brief `s558/s558e-prompt.md`; ids 9550-9569; v2-27200): #9431 #9430 #9432 #9433.  Its member 4 may
+  meet s558c's #9401 (a stub for a sub not yet defined): the brief tells it to read s558c's STOP.md first.
+- s558r2's worktree removed.  The box at 16:27: five legs, load 13, 5.7 GB available.
+- IN FLIGHT (six): s557p, s558b (stack sweep), s558c, s558d, s558e, s558h.  New batches from 9570, v2-27250.
