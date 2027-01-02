@@ -2,7 +2,7 @@
    "blockedBy" : [],
    "blocks" : [],
    "created" : "2027-01-02",
-   "description" : "FILED s558c (the cell tables of #9408; perl 5.40.3 vs PCL).\n\n    open(my $s, '+<', $f);  open(my $g, '<&=', $s);  print $g \"AB\";     # perl: false, $! 9, file unchanged     PCL: 1, the file begins AB\n\n`<&` (a real dup) is right on both sides.  Base and tree the same.\nSecond face, loud: doio.c skips white space after the `&` and takes a second `&` or `>` as part of the name; PCL answers \"Unknown open() mode\".\n",
+   "description" : "FILED s558c (the cell tables of #9408; perl 5.40.3 vs PCL).\n\n    open(my $s, '+<', $f);  open(my $g, '<&=', $s);  print $g \"AB\";     # perl: false, $! 9, file unchanged     PCL: 1, the file begins AB\n\n`<&` (a real dup) is right on both sides.  Base and tree the same.\nSecond face, loud: doio.c skips white space after the `&` and takes a second `&` or `>` as part of the name; PCL answers \"Unknown open() mode\".\nThird face: $! after a trapped die of an unknown mode is EINVAL in perl where the mode begins like a legal one (`>>>`), and is left alone for `zz` / `foo` (an uncaught death then exits 255, guard Pl/t/die-exit-status-01.t rows f1 f2); PCL always leaves it alone.\n",
    "found_by" : "s558c (cell table)",
    "frequency" : "rare",
    "frequency_reason" : "an fdopen for reading of a read-write handle that is then printed to; met only by the cell table",
