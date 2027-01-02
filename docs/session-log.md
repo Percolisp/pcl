@@ -13,6 +13,7 @@ Append new entries at the top. One section per session.
 - `$o->system({ ... })` passed no hash: the word behind an arrow is a method, it has no slot.
 - `Pl/PExpr.pm` 258 lines shorter.
 - Filed: #9200 (the line register of a block inside a string), #9201 (`#line` forms), #9202 (`for ${ \$x }`), #9203 (what is left of `base/lex.t`).
+- Over s557x (s558): `comp/parser.t` 110 / 74, its four here-doc line rows pass (#9200), the lone expression in a literal is #9290.  Full sweep on the pair 18,859, 0 new; Rosetta 630; `term` 3,413 of 3,948; over s557s and s557aa the corpus emission is main's.
 
 ## Session s557aa (Opus 5.6 agent, 2027-01-02) -- the value of a slice assignment (#1206); generation v2-26750
 
