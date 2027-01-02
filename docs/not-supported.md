@@ -4153,7 +4153,7 @@ PCL: tie: an operand of type <type> (class T) — it is left untied
 * **DESTROY** of a tie object is never called (USER ruling, permanent):
   `t/op/tiearray.t`'s three "... freed" rows fail for it.
 * The tied-aggregate LOG differences (an extra or a missing `FETCHSIZE` /
-  `FETCH` in six named shapes, results identical) are listed in
+  `FETCH` in the named shapes of that table, results identical) are listed in
   [`tie-aggregates.md`](tie-aggregates.md) §4.
 * Refaliasing INTO a tied container (`\(@tied) = LIST`, `\$tied{k} = REF`,
   `\$tied[i] = REF`) dies `PCL: refaliasing ... on a tied ARRAY/HASH is not

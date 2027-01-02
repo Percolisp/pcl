@@ -11,6 +11,10 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s558 (2027-01-02, Fable, the reviewing session) -- rulings
+
+- **#2638 RULED: a LISTED tie-log difference, not a bug** -- `f($tied{nv}{q})` with the intermediate missing is vivified, stored and written as in perl (values identical, probed on MAIN-READY-217); perl logs FETCH STORE FETCH, PCL FETCH STORE (it goes on with the hash it stored; the `++$h{a}` class).  The row is in `docs/tie-aggregates.md` section 4; `docs/not-supported.md` points at that table.  Closed.
+
 ## s557x (2027-01-01, Opus 5.6 agent) -- the line of a statement inside a literal (#9200); generation v2-26650
 - **what line has code inside a string, a here-doc, a pattern, an s///e** (keywords: `caller`, `die`, `p-line`, fragment, `fragment_doc`, `src_location`): the fragment carries its place (`at => [TOKEN, LINES]`), `src_location` is the only adder; the literal gives the statement its line back with `p-loc-save` -> ir-spec 6.3b, `docs/caller-implementation.md`, guard `Pl/t/caller-fidelity-01.t`.
 

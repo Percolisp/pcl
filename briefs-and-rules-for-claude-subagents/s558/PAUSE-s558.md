@@ -17,3 +17,40 @@ Main at the start: records tip `1568f1bd2`, code MAIN-READY-216 `800606fb5`, gen
   owner).
 - **My tools:** the six scripts of `s557/review/` copied to `~/pcl-agent-scratch/s558/review/`, the session name and
   the output paths changed inside `merge-gate.sh` and `status-bump.pl`.
+- **The calendar** (`tools/review-calendar.pl`): `REVIEW-CALENDAR: 27 due, 0 soon of 41 -- session s558,
+  MAIN-READY-216`.  DUE: the round's rows (round-bench, round-board, round-companion-quick, round-companion-full,
+  closed-sets-whole, the thirteen sample rows), soak, speed-real-programs, fresh-draw-cpanx (3 of 2),
+  fresh-draw-cpanr, fresh-draw-cpand, scaling-map, closed-sets-quick, mechanism-read, worktree-cleanup.  No BROKEN
+  row.  **The guard was RED (16 rows at twice their threshold, their grace named s557).**  Decided: the thirteen
+  sample rows and closed-sets-whole take the s558 grace the three round rows already had (the round is s558's
+  instruments batch, on merged main, after the resumed batches); round-bench and soak are re-dated to s558 as the
+  quiet window's debt (taken after the merges and the round, or brought to the owner as a choice at the session's
+  end -- it has slipped three sessions now).  No threshold raised.  The guard passes.  Commit `230830bc0`.
+- **Pieces due (step 6):** the round, fresh-draw-cpanx, fresh-draw-cpanr, fresh-draw-cpand = FOUR: by the rule a
+  review session -- no NEW fix batch beyond what waited (the six resumes and s557x's follow-up, which the hand-over
+  orders, go first: step 4).  After them the due reviews are the batches: the round, then fresh-draw-cpanx.
+
+## 09:50 -- s557x on LOCAL main as MAIN-READY-217 (gate running); six agents launched
+
+- s557x rebased over the records by me (one conflict, `docs/session-log.md`: both sections kept), tip `2e7fb5178`,
+  generation v2-26650 kept; the three artifacts regenerated on the rebased tree: UNCHANGED; its guard file and the
+  staleness guard pass; fast-forwarded on local main.  The merge gate runs alone on the box as `fable-gate217`
+  (log `~/pcl-agent-scratch/s558/review/merge-gate-217.log`): a gate of its own, not the joint one the hand-over
+  planned, because the box was empty.  Its sweep together with s557y is s557s's.
+- SLIPS of mine in that step: one `cd` into the agent's worktree at a command's top level (the shell stayed there
+  for one command), and `git merge --ff-only ... | tail` (a pipe after a merge; the log line confirmed the
+  fast-forward).
+- The launch messages: `s558/resume-launches.md` (its frame = the frame of `s556/resume-after-kill.md` + changes);
+  the new brief `s558/s558a-prompt.md`.  `transcript-tail.pl` in `s558/review/` finds an agent's transcript in any
+  session now.
+
+| batch | worktree | ids | generation | what |
+|---|---|---|---|---|
+| s557s | `agent-a550e06700e89aff6` | 9220-9239 | v2-26700 | rebase over -217, light bars, ONE sweep (the first of s557x + s557y + itself); writes `s558/s557s-REBASED.sha` |
+| s557aa | `agent-a7f375c9a077fa67e` | 9320-9339 | v2-26750 | waits for that sha, rebases ONTO s557s, sweep + ir + everyday |
+| s557r | `agent-acdffcd8c67c836f5` | 9200-9219 | v2-26800 | rebase over s557x (`rr.pl`), the owed bars, ONE sweep |
+| s557u | `agent-aa2c0d4750cb9636b` | 9240-9259 | v2-26850 | its `hexfp.t` regression FIRST, rebase, duty 3, the full bars |
+| s557p | `agent-a20faaa556ed25b49` | 9160-9179 | v2-26900 | rebase, the owed bars, a sweep, `import-facts` WHOLE |
+| s558a (NEW) | its own | 9340-9359 | v2-26950 | #9290 #9291 (+ #9292 #9293): the line register after s557x |
+
+Merge order: s557s, s557aa, s557r, s557u, s557p, s558a.  MY NEXT FREE ID 9186 (mine: 9186-9199; new batches from 9360).

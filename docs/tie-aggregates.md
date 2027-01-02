@@ -158,6 +158,7 @@ the assign-count row):
 | `scalar(@a = LIST)` | no FETCHSIZE | one FETCHSIZE | PCL counts the array, perl the RHS |
 | `push @$r, 1` in void context | PUSH | PUSH FETCHSIZE | `*wantarray*` at a call ARGUMENT is the enclosing statement's (`is(push(@t, 4), 3)` runs under void), so PCL cannot skip the length |
 | `my ($x, $y) = @_` over a tied array passed whole | FETCH of EVERY element (1..N-1, then 0) | FETCH of the bound parameters only | the copying callee (s501q's args-copy lever) binds from the argument view and copies only what it binds |
+| `f($t{nv}{q})` with `$t{nv}` missing (a nested element of a tied hash as a sub ARGUMENT; outside the 126 operations, #2638, ruled s558) | FETCH STORE FETCH | FETCH STORE | the intermediate hash is vivified and stored as in perl; PCL goes on with the hash it stored, perl reads it back |
 
 A consequence of the second-to-last class: a loop that grows or shrinks the
 tied array it iterates sees the size it started with.
