@@ -2,7 +2,7 @@
 
 Append new entries at the top. One section per session.
 
-## Session s557u (Opus 5.6 agent, 2027-01-01) -- the interpolation tail; generation v2-26550
+## Session s557u (Opus 5.6 agent, 2027-01-01) -- the interpolation tail; generation v2-26850
 
 What `docs/interp-readers-design-s557.md` left after s557m.  Cells written and asked of perl before any change (1,047 punctuation cells, 242 others).
 - **#9084**: a bracket in a literal or a comment of a block no longer ends it.  The count stays the fast road; the tokenizer is asked when the code holds a quote, a slash or a `#` that matters, on a piece of the text that grows.

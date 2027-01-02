@@ -11,7 +11,7 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
-## s557u (2027-01-01, Opus 5.6 agent) -- the interpolation tail (#9084 #2741 #5232 #7650 #8400 #6639 #9123, #9083 in part); generation v2-26550
+## s557u (2027-01-01, Opus 5.6 agent) -- the interpolation tail (#9084 #2741 #5232 #7650 #8400 #6639 #9123, #9083 in part); generation v2-26850
 - **which characters behind `$` or `@` are a variable in a literal**: InterpScan's `%PUNCT_NAME`, one table per sigil and kind of text, nowhere else; standing check `tools/closed-set/run-all interp-punct` -> `docs/interp-scan.md` "The punctuation variables".
 - **where does the code of an interpolation end**: `_match_bracket` counts; PPI's tokenizer decides only when the code holds a literal or a comment (`_lexed_close`) -> `docs/interp-scan.md` divergence 11.
 - **code inside a pattern or a replacement is given its contexts** (`annotate_contexts`), like the block of a string (#6639).

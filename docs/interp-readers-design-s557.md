@@ -199,7 +199,7 @@ That lookbehind is the mark of a reader that decides "is this sigil escaped?", w
 
 ## 5. The rest is a long tail: three fixes worth doing
 
-**ALL THREE ARE BUILT (s557u, v2-26550)**; `docs/interp-scan.md` (divergence 11, "The punctuation variables") has the rules.
+**ALL THREE ARE BUILT (s557u, v2-26850)**; `docs/interp-scan.md` (divergence 11, "The punctuation variables") has the rules.
 
 1. **#9084**, brackets inside quotes and comments: one function (`_match_bracket`), and the next wrong it makes will be loud or silent by chance.
 2. **The punctuation variables in one table** (#2741 #5232 #7650 #8400): which character after `$` or `@` is a name, per text kind, read from toke.c as the closed set it is.
