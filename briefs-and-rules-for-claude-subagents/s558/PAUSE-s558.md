@@ -199,3 +199,15 @@ Merge order: s557s, s557aa, s557r, s557u, s557p, s558a.  MY NEXT FREE ID 9186 (m
   an outage too.  It goes on to its build and its one run, on main as it then is.
 - The box at 12:31: six legs, no waiter, load 10.5, **10.2 GB available** -- ROOM.  In flight (seven): s557u p,
   s558a x i r1 r2.
+
+## 12:35 -- s558b launched (#9360); #9363 WAITS ON THE OWNER (the pack park)
+
+- The CPAN-X3 census filed two new ORDINARY silent wrongs: **#9360** (a package made without a `package` statement
+  is no key of its parent's stash; found in MouseX-AttributeHelpers, 20 files) and **#9363** (`unpack "Z*Z*"`: a
+  `Z*` swallows the rest of the string; found in Palm-TreoPhoneCallDB).
+- **s558b** = #9360 alone (runtime; brief `s558/s558b-prompt.md`; ids 9470-9489; v2-27000 reserved, taken only if
+  needed).  Launched 12:34 at load 8, 10.2 GB available, no waiter.
+- **#9363 is NOT started: pack / unpack is PARKED BY THE OWNER** (DECIDED 2429: the park was lifted once, for the
+  ONE U0 rule, on two conditions -- small, no execution speed cost).  This is a second rule of the same size in the
+  same file (`_unpack_str`: with `*`, a `Z` steps to its first NUL plus one).  ASK THE OWNER for the same lift.
+- IN FLIGHT (eight): s557u p, s558a b x i r1 r2.  MY NEXT FREE ID 9186 (new batches from 9490).
