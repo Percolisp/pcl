@@ -10,7 +10,7 @@
    "id" : "9293",
    "mechanism" : "location-caller-warnings",
    "mechanism_reason" : "the emitted line register of a statement that stands in a fragment",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare): a statement of a block in a signature DEFAULT has its line in the default's text -- `sub f ($x = do { a(); b() })` on line 4 calls a at line 1",
    "triage" : "in",
    "triage_reason" : "caller / die lines are a promise of the supported subset since s543a"

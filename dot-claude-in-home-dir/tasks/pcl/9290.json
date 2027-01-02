@@ -10,7 +10,7 @@
    "id" : "9290",
    "mechanism" : "location-caller-warnings",
    "mechanism_reason" : "no line is written for the expression of a cast block in text",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: one expression in a literal that spans lines reports the STATEMENT's line -- `\"a\\nb\\n@{[ f() ]}\"` on line 2 calls f at line 4 in perl, at line 2 in PCL",
    "triage" : "in",
    "triage_reason" : "caller / die lines are a promise of the supported subset since s543a"

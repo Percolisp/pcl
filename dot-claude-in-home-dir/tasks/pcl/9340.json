@@ -10,7 +10,7 @@
    "id" : "9340",
    "mechanism" : "location-caller-warnings",
    "mechanism_reason" : "the line a statement writes to the register",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: a statement over several lines is at its first line (perl: the line of its first term, counted again after each `{`) -- `return\\n f()`, `f($h{a},\\n g())`, `f(map {\\n ... } @x)`",
    "triage" : "in",
    "triage_reason" : "caller / die lines are a promise of the supported subset since s543a"

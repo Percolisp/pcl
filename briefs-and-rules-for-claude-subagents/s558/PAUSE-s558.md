@@ -310,3 +310,28 @@ Merge order: s557s, s557aa, s557r, s557u, s557p, s558a.  MY NEXT FREE ID 9186 (m
   fresh-draw-cpanr` with `bc6b0e2ba`; the row's text; a new row `sample-cpanre`), where-we-are (e).
   `docs/STATUS.md` has no kind-3 sample line: none added.
 - IN FLIGHT (five): s557p, s558a (joint sweep), s558b, s558h, s558r2.  MY NEXT FREE ID 9187.
+
+## 15:59 -- s558a MERGED = MAIN-READY-222 (`05138564b`, v2-26950): the line a statement is at
+
+- CI of the -221 push GREEN (53302346343, 20 min; read 15:35; calendar `ci-read`).
+- s558a came back 15:2x `TRAIN-READY bfa1074b8` after the rebase over s557u and THE JOINT SWEEP: TOTAL passing
+  18,860 (0 new, drops 5; the one row less than 18,861 is `perl-tests/caller.t` row 50, RT #7165, a TODO row perl
+  itself fails: `pass-baseline.tsv` 40 -> 39 by hand), full gate 396 / 14,585, its table 3,353 of 3,810 equal
+  (base 2,207), no cell worse; corpus-diff 54 of 111 files (line constants and added `p-loc-save`), drops 5;
+  ir-conform 337 / 0; everyday 116.  Left with reasons: #9292 (374 cells: a one-statement body; listed in
+  ns-caller-fidelity), #9342 #9344 #9345 (rare; #9345 is s557r's).
+- **MY PROBE** (`scratchpad/p222/b.pl`, `c.pl`: `caller`'s line in multi-line literals, blocks, signature defaults,
+  `die` / `warn` in a statement over lines, the line after a block in the same statement): perl = tree on all 23
+  lines; main wrong on 6.  ACCEPTED.  Rebased by me over the records (the log's conflict; code diff against the
+  swept tip EMPTY).
+- **MERGE GATE -222: 396 files / 14,592 rows PASS; ROSETTA 630 of 650 on the FIRST run; everyday 116 twice.**
+- Closed: #9290 #9291 #9293 #9340 #9341 #9343.  **ORDINARY SILENT WRONGS: 9** (#6710 owner; #8652 #8656 wait on
+  s557p's table; #8792 #8830 s557p; #9360 s558b; #9363 pack park; #9401 #9408 s558c).
+- Cost flag written (REFERENCE): a hot `map` / `grep` with a block on lines of its own, +7 to +20 %.
+- **LAUNCHED 15:22 s558c** (brief `s558/s558c-prompt.md`; ids 9510-9529; v2-27100): #9401 #9408 #9407 #9409.
+- **LAUNCHED 15:39 s558d** (brief `s558/s558d-prompt.md` = s557s's + nine changes; ids 9530-9549; v2-27150): place
+  lowering STEP 3 (`\`, prototype slots, refaliasing; #4742 #6664, #7813 #1683).  The box then: load 11, 7 GB.
+- Worktrees of s558i and s558r1 removed.  OLD ONES LEFT (185-201 h: `base`, `tip`, `exp`, `mr175`, `m2`, `wt177`
+  and four agent ones): the quiet window's timing runs may need them -- read the resume file before removing.
+- IN FLIGHT (six): s557p, s558b c d h r2.  THE ROUND waits for s557p and s558h.  MY NEXT FREE ID 9187; new
+  batches from 9550; next generation v2-27200.

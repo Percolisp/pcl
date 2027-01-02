@@ -10,7 +10,7 @@
    "id" : "9341",
    "mechanism" : "location-caller-warnings",
    "mechanism_reason" : "the v1 sub body wrote no location registers",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: a named sub with a signature DEFAULT (`sub f ($x, $y = 5) { ... }`) writes no line in its body -- `caller` and every runtime die in it name the line f was CALLED at",
    "triage" : "in",
    "triage_reason" : "caller / die lines are a promise of the supported subset since s543a"

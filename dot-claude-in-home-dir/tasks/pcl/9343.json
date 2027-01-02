@@ -10,7 +10,7 @@
    "id" : "9343",
    "mechanism" : "location-caller-warnings",
    "mechanism_reason" : "an explicit die's constant was the line of the word",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: an explicit `die` / `warn` names the line its WORD stands on, perl the statement's -- `open(...)\\n  or die \"no: $!\"` says line 2, perl line 1",
    "triage" : "in",
    "triage_reason" : "caller / die lines are a promise of the supported subset since s543a"

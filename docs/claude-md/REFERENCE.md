@@ -734,6 +734,11 @@ The measurement behind each line is in `docs/session-log.md` at that batch's mer
   RECORDED -- #9084 asks PPI's tokenizer about the code of an interpolation block only when that code holds a quote,
   a slash or a `#` (the count stays the fast road); its brief asked for the cost over `lib/` and `perl-tests/`, its
   log holds no number.  Owed to the quiet window (base `bc6b0e2ba`, tip `364218058`).  Nothing at run time.
+- s558a (-222, v2-26950; the line register put back after a block, #9291): a HOT `map` / `grep` whose block stands
+  on lines of its own pays one `p-loc-save` a pass -- `map` with a two-statement block 0.153 -> 0.183 s user for 2M
+  passes (+20 %, about 15 ns a pass; perl 0.270), a one-statement `map` 0.138 -> 0.147, `grep` 0.089 -> 0.103 (perl
+  0.250); `sort`, `do` and string blocks within 7 ms.  A block on the statement's own line pays nothing.  Best of 4
+  on a LOADED box: retake in the quiet window.  `PCL_OPT=-line-track` removes it with the register.
 
 ## Key Files to Read: the Semantic Deep-Dives
 
