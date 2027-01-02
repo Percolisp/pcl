@@ -303,7 +303,8 @@
                         (p-line 100)
                         (p-foreach
                           ($c
-                            (p-aslice @linear (p-.. (p-+ $i 1) (p-array-last-index @linear))))
+                            (p-viv-slice
+                              (p-aslice @linear (p-.. (p-+ $i 1) (p-array-last-index @linear)))))
                           :dyn
                           t
                           :my

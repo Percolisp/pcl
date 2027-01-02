@@ -1615,7 +1615,8 @@
                 (p-.
                   (p-join ""
                     (p-map (lambda ($_) (p-line 310) (p-chr (p-bit-or $_ #x80)))
-                      (p-aslice @bytes (p-.. 0 (p-- (p-array-last-index @bytes) 1)))))
+                      (p-viv-slice
+                        (p-aslice @bytes (p-.. 0 (p-- (p-array-last-index @bytes) 1))))))
                   (p-chr (p-aref @bytes -1)))))))))))
 
 (p-sub pl-_unpack_read_int
