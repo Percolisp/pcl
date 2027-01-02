@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "FILED s558r2 (the CPAN-D4 census, 2027-01-02; Opus 5.6 agent, worktree agent-a9a39931d82981b00) from THE ONE RUN of draw round 2 of kind 4 (97e58091b = the code of MAIN-READY-220, generation v2-26800; baselines/cpandd-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.  LABEL: silent wrong (rare)\n\n    package Pa; use constant PROTOTYPE => { a => 1 };\n    package main;\n    print exists $constant::declared{'Pa::PROTOTYPE'} ? 1 : 0, scalar(keys %constant::declared), \"\\n\";        # perl: 11      PCL: 00\n\nFOUND IN: Object-Botox (both files: `next unless $constant::declared{$class.\"::PROTOTYPE\"}`, so no property of any class is made).\n",
+   "found_by" : "s558r2 (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "documented in constant.pm, but read by one of the 1,500 distributions unpacked on this box besides the one that failed (Unicode-LineBreak)",
+   "id" : "9434",
+   "mechanism" : "shipped-module-surface",
+   "mechanism_reason" : "`use constant` is compiled, never run as constant.pm`s import, so the hash that import fills stays empty",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `%constant::declared` is empty -- constant.pm documents `$constant::declared{\"PKG::NAME\"}` as the way to ask whether a constant was declared",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

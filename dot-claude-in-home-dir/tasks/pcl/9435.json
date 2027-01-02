@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "FILED s558r2 (the CPAN-D4 census, 2027-01-02; Opus 5.6 agent, worktree agent-a9a39931d82981b00) from THE ONE RUN of draw round 2 of kind 4 (97e58091b = the code of MAIN-READY-220, generation v2-26800; baselines/cpandd-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.  LABEL: loud (rare)\n\n    # lib/Shin3.pm\n    package Shin3; use Exporter::Shiny; our %EXPORT_TAGS = (ess => [qw/ Blk /], dflt => [qw/ :ess /]);\n    our @EXPORT = map { /^:(.+)$/ ? @{ $EXPORT_TAGS{$1} } : $_ } @{ $EXPORT_TAGS{dflt} };  sub Blk (&) { $_[0]->() }  1;\n    use lib 'lib'; use Shin3 ':dflt';  my $x = Blk { my $y = 3; $y + 1; };  print \"$x\\n\";      # perl: 4     PCL: statement dropped\n\nRIGHT ALREADY: `use Shin3;`, `use Shin3 ':ess'`, and the same tags through Exporter.pm after the module has expanded them itself.\nThe import record of #7300 (Pl/ExportLists.pm, s557p) is the place.\nFOUND IN: LINQ (t/05dsl.t: `use LINQ::DSL ':default_safe'`).\n",
+   "found_by" : "s558r2 (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "met once in the five samples of kinds 3 to 5; Exporter.pm itself has no nested tags",
+   "id" : "9435",
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "a tag whose member is itself a tag is not expanded by the static reader, so the prototypes behind it are unknown",
+   "status" : "pending",
+   "subject" : "LOUD (rare): a module on Exporter::Tiny / Exporter::Shiny whose export tag names OTHER TAGS (`all => [qw(:essential :join)]`) -- the `(&)` subs behind the inner tag are unknown, and `Blk { ...; ... }` is dropped",
+   "triage" : "in",
+   "triage_reason" : "valid perl; PCL drops the statement"
+}

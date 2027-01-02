@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "FILED s558c (the cell tables of #9401; perl 5.40.3 vs PCL).\n\n    BEGIN { print exists &later ? 1 : 0 }  sub later { 1 }        # perl 0    PCL 1 (base and tree)\n    my $r = \\&und;  print defined *und{CODE} ? 1 : 0;              # perl 1    PCL 0\n\nThe stash view's rule is `%p-stash-sub-p` (#6724, namespace::clean's snapshot): a hidden forward stub is no CODE slot; an EARLY REFERENCE has now an object of its own (`p-late-code`), which the second line could answer with.  `exists &later` after the reference is true on both sides.\n",
+   "found_by" : "s558c (cell table)",
+   "frequency" : "rare",
+   "frequency_reason" : "both ask about a sub that has no body; met only by the cell table",
+   "id" : "9511",
+   "mechanism" : "sub-value-model",
+   "mechanism_reason" : "the forward stub and the early reference stand for a sub perl does not have, or has",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): what the stash says of a sub that has no body yet: `exists &f` in a BEGIN above `sub f` is true (perl false), and `*f{CODE}` after `\\&f` of an undefined name is undef (perl: the CODE reference)",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

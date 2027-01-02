@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "FILED s558c (the cell tables of #9408; perl 5.40.3 vs PCL).\n\n    open(my $s, '+<', $f);  open(my $g, '<&=', $s);  print $g \"AB\";     # perl: false, $! 9, file unchanged     PCL: 1, the file begins AB\n\n`<&` (a real dup) is right on both sides.  Base and tree the same.\nSecond face, loud: doio.c skips white space after the `&` and takes a second `&` or `>` as part of the name; PCL answers \"Unknown open() mode\".\n",
+   "found_by" : "s558c (cell table)",
+   "frequency" : "rare",
+   "frequency_reason" : "an fdopen for reading of a read-write handle that is then printed to; met only by the cell table",
+   "id" : "9510",
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "the direction of an fdopen is read from the descriptor and not from the mode",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a `print` to a handle opened `<&=` on a read-write descriptor WRITES; perl refuses it (false, EBADF) -- and the dup spellings `>>& =`, `>>&&`, `>&>` die where perl takes them",
+   "triage" : "in",
+   "triage_reason" : "valid perl; the first face is silent, the program wrote to a handle it opened for reading"
+}

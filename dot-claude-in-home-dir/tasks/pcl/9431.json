@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "FILED s558r2 (the CPAN-D4 census, 2027-01-02; Opus 5.6 agent, worktree agent-a9a39931d82981b00) from THE ONE RUN of draw round 2 of kind 4 (97e58091b = the code of MAIN-READY-220, generation v2-26800; baselines/cpandd-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.  LABEL: silent wrong (ordinary)\n\n    use v5.36;\n    sub f ($e, $o = 2) { my $x = 1; my $c = sub { my $x = 7; $x }; $x = $c->(); return $x }          say f(1);     # perl: 7      PCL: 1\n    sub g ($e, $o = 2) { my $x = 1; my $c = sub { my $x = 7; \"<$x>\" }; my $r = $c->(); \"$r$x\" }      say g(1);     # perl: <7>1   PCL: <1>1\n    sub h ($e, $o = 2) { my @x = (1); my $c = sub { my @x = (7, 8); return @x }; my @r = $c->(); \"@r @x\" }  say h(1);   # perl: 7 8 1   PCL: 7 8 7 8\n    sub k ($s, $t = 0) { my $v = 1; my $c = sub ($k) { my $v = $k; return $v + 1 }; $c->(5) + $v }   say k(1);     # perl: 7      PCL: 3\n\nRIGHT ALREADY: the same sub without the default (`sub f ($e) {...}`, `my ($e) = @_`); an inner BLOCK, `map`, `sort` or `do` with its own `my`.\nEMISSION: the inner lambda binds `(p-let (($ix :box ...)))` and ends `(p-return $g $ix__lex__1)`: the declaration keeps its name, the later reading is given the outer one's.\nThe same kind of sub (a default in the signature) loses `my sub` bindings (#7403, closed) and its line register (#9341): one path of its own.\nFOUND IN: Peta-Synth (t/45-mp3.t: the quantizer of an MP3 encoder dies later, \"Can't use an undefined value as an ARRAY reference\"); behind #9430 for the distribution.\n",
+   "found_by" : "s558r2 (census)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "a sub with an optional parameter and a closure that has a `my` of a common name is plain modern perl; found in a program, not by a probe",
+   "id" : "9431",
+   "mechanism" : "lexical-cell-identity",
+   "mechanism_reason" : "the rename of the outer lexical (`$ix__lex__1`) is applied to the variable in the inner sub`s `return`, although the inner sub declares its own; only the path a sub with a signature DEFAULT takes does it",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: in a sub whose SIGNATURE has a DEFAULT, an inner anonymous sub with its own `my $x` RETURNS THE OUTER `$x` when the outer sub has one too -- `sub f ($e, $o = 2) { my $x = 1; my $c = sub { my $x = 7; return (3, $x) }; ($b, $x) = $c->() }`",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

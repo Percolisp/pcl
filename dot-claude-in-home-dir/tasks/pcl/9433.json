@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "FILED s558r2 (the CPAN-D4 census, 2027-01-02; Opus 5.6 agent, worktree agent-a9a39931d82981b00) from THE ONE RUN of draw round 2 of kind 4 (97e58091b = the code of MAIN-READY-220, generation v2-26800; baselines/cpandd-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.  LABEL: loud (ordinary)\n\n    # lib/IsB.pm: package IsB; sub hi { \"base\" } 1;\n    # lib/Is1.pm: package Is1; use base 'IsB'; sub isa { \"own\" } 1;\n    use lib 'lib'; use Is1; print Is1->isa('x'), \"\\n\";          # perl: own      PCL: Undefined subroutine &Is1::isa called\n\n    package B1; sub hi { \"base\" }\n    package P;  our @ISA; BEGIN { @ISA = ('B1') }  BEGIN { print P->hi, \"\\n\" }  sub hi { \"own\" }  print P->hi, \"\\n\";\n                                                                 # perl: base own  PCL: Undefined subroutine &P::hi called\n    package P;  BEGIN { print P->isa('Q') ? 1 : 0, \"\\n\" }  sub isa { \"own\" }        # perl: 0    PCL: dies\n\n(base.pm asks `$inheritor->isa($base)` in its import.)  RIGHT ALREADY: `use parent`; `P->can('hi')` in the BEGIN block (0, like perl).\n#7854 is the neighbour for a stub the PROGRAM writes, where perl does call AUTOLOAD; here perl has no stub at all.\nFOUND IN: OCBNET-CSS3 (all eleven files: OCBNET::CSS3::DOM::Block).\n",
+   "found_by" : "s558r2 (census)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "`use base` in a class that overrides `isa` is enough, and base.pm is the usual way to inherit in older code",
+   "id" : "9433",
+   "mechanism" : "method-resolution",
+   "mechanism_reason" : "the forward declaration PCL makes for every sub of a file is found by the method lookup before the sub exists; perl has no such entry then and goes on to the parent and UNIVERSAL",
+   "status" : "pending",
+   "subject" : "LOUD: a method called DURING A MODULE'S COMPILE PHASE (a `use` line, a BEGIN block) that the class itself defines further down dies \"Undefined subroutine\" instead of reaching the parent's -- `package P; use base 'B'; sub isa {...}` does not load",
+   "triage" : "in",
+   "triage_reason" : "valid perl; PCL dies"
+}

@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "FILED s558r2 (the CPAN-D4 census, 2027-01-02; Opus 5.6 agent, worktree agent-a9a39931d82981b00) from THE ONE RUN of draw round 2 of kind 4 (97e58091b = the code of MAIN-READY-220, generation v2-26800; baselines/cpandd-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.  LABEL: loud (ordinary)\n\n    my $n = 8; my $r = 0; $r++ while ($n >>= 1);  print \"$r\\n\";       # perl: 3      PCL: Modification of a read-only value attempted\n    my $n = 8; my $r = 0; $r++ while ($n = $n - 1);  print \"$r\\n\";    # perl: 7      PCL: the same death\n    my $n = 8; if (($n >>= 1)) { print \"$n\\n\" }                       # perl: 4      PCL: the same death\n    my $n = 8; while (($n -= 1)) { ... }   my $u = 3; unless (($u -= 3)) { ... }     # the same death\n    sub f { my ($n) = @_; my $r = 0; $r++ while ($n -= 1); $r }  print f(8);         # perl: 7      PCL: the same death\n\nRIGHT ALREADY: the same without the parentheses (`$r++ while $n >>= 1;`), `while ($n >>= 1) {...}`, `until !($n -= 1)`, `if ($n -= 1) {...}` with one pair.\nEMISSION: `(p-let (($n :scalar 8)) ... (p-while (p->>= $n 1) ...))`; without the parentheses the same variable is `:box`.  #8772 (closed) is the neighbour for a `my` DECLARED in the condition.\nNOT A REGRESSION of this week: the same death on the code of MAIN-READY-218 and 4364edb96.\nFOUND IN: Net-Netmask (t/netmasks.t, t/split.t, t/split-ipv6.t: every split and every size in bits), Peta-Synth (t/10-midi.t).\n",
+   "found_by" : "s558r2 (census)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "`$bits++ while ($n >>= 1)` is the usual loop over the bits of a number: Net::Netmask and a MIDI writer of the sample both have it",
+   "id" : "9430",
+   "mechanism" : "raw-slot-verdict",
+   "mechanism_reason" : "parentheses around an assignment hide it from the verdict, so the variable keeps a raw slot and the assignment in the condition writes a place that is no box",
+   "status" : "pending",
+   "subject" : "LOUD: an assignment to a `my` inside PARENTHESES as the condition of a statement modifier (or doubled, `while (($n -= 1)) {...}`) dies \"Modification of a read-only value attempted\" -- `my $n = 8; $r++ while ($n >>= 1);`",
+   "triage" : "in",
+   "triage_reason" : "valid perl; PCL dies"
+}

@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "FILED s558r2 (the CPAN-D4 census, 2027-01-02; Opus 5.6 agent, worktree agent-a9a39931d82981b00) from THE ONE RUN of draw round 2 of kind 4 (97e58091b = the code of MAIN-READY-220, generation v2-26800; baselines/cpandd-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.  LABEL: loud (ordinary)\n\n    sub foo { 1 }\n    my $g = \\*foo;    print defined &$g ? \"d\\n\" : \"u\\n\";        # perl: d      PCL: Not a subroutine reference\n                      print exists &$g ? \"d\\n\" : \"u\\n\";         # perl: d      PCL: the same death\n    my $n = \\*nope;   print defined &$n ? \"d\\n\" : \"u\\n\";        # perl: u      PCL: the same death\n\nRIGHT ALREADY: `$g = *foo` (the glob itself), `defined *$g{CODE}`, `&$g(4)`, `my $o = \\&$g`, `goto &$o`, `*$g = sub {...}`.\nFOUND IN: Sub-Prepend (all four files).\n",
+   "found_by" : "s558r2 (census)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "`defined &$glob` is how a module that wraps a sub asks whether it is there; Symbol::qualify_to_ref gives such a reference",
+   "id" : "9432",
+   "mechanism" : "referent-kind",
+   "mechanism_reason" : "`&$x` with $x a reference to a glob names the glob`s CODE slot; the questions `defined` and `exists` do not take it, the call and `\\&$g` do",
+   "status" : "pending",
+   "subject" : "LOUD: `defined &$g` and `exists &$g` with $g a REFERENCE TO A GLOB (`\\*foo`, Symbol::qualify_to_ref) die \"Not a subroutine reference\" -- perl asks the glob's sub",
+   "triage" : "in",
+   "triage_reason" : "valid perl; PCL dies"
+}
