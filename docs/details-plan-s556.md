@@ -1292,17 +1292,21 @@ fresh draws of the kind (`tools/draw-forecast.pl`, line `rate`); the last column
 | 1 | 4, CPAN pure closure | CPAN-D3 (`docs/rosetta-plan.md` 10i) | MAIN-READY-197 | 63 of 90 (70.0 %) | 6: #8651 .. #8656 | D2 + D3: 10 in 183 = 5.5 (2.6 - 10.1) | 100 with none found, 158 with one: this draw does not count towards it; 9a: NOT met |
 | 1 | 5, XS closure | CPAN-X3 (`docs/rosetta-plan.md` 11h) | MAIN-READY-217 | 79 of 99 (79.8 %) | 2: #9360 #9363 | X2 + X3: 2 in 199 = 1.0 (0.1 - 3.6) | outside the claim (kind 5 is on the stack: 1f) |
 | 2 | 3, CPAN core only | CPAN-R5 (`docs/rosetta-plan.md` 9o) | MAIN-READY-220 | 116 of 143 (81.1 %) | 3: #9400 #9401 #9408 | R2 + R3 + R4 + R5: 15 in 530 = 2.8 (1.6 - 4.7) | 100 with none found, 158 with one: this draw does not count towards it |
+| 2 | 4, CPAN pure closure | CPAN-D4 (`docs/rosetta-plan.md` 10j) | MAIN-READY-220 | 55 of 85 (64.7 %) | 1: #9431 | D2 + D3 + D4: 11 in 268 = 4.1 (2.1 - 7.3) | 158 with this one counted, so 73 more with none (a new count: 100 with none); 9a: NOT met |
 
 After round 1 the three fresh draws of kind 3 read 1.6, 3.9 and 3.0: no fall to be seen.
 After round 2 the four read 1.6, 3.9, 3.8 (#8628 counts since) and 2.1: no fall the error of +- 2 would show; the share of identical distributions rose
 (75.5 % over the first three, 81.1 % on -220).
 After round 1 the two fresh draws of kind 4 read 4.3 and 6.7: no fall to be seen, though the share of identical distributions rose
 (59.1 % on -166, 70.0 % on -197).
+After round 2 the three read 4.3, 6.7 and 1.2: the lowest yet, and inside the error of all three being 4.1.  The share of identical distributions did
+not rise (64.7 % on -220, printed by a loaded box; 74.1 % with the ten files that only timed out): about 69 %, three times measured.
 
 * **Depth** (the walk with stand-ins, 20 failing distributions of CPAN-D3): 14 reach perl's output, 12 of them after the FIRST cause
   alone; five causes met behind a first one, one of them new.  A failing distribution hides little behind its first cause.
 * **DESTROY** (the same draw and walk): 0 of 90 distributions fail by a destructor perl runs at scope exit, 0 more in a walked layer;
   CPAN-D2 had 5 of 93.  Together 5 of 183.
+  Round 2 (CPAN-D4): 1 of 85 (MIME::Parser's header reader; only reference counting answers it).  Together **6 of 268**.
 
 **The round s556z on MAIN-READY-197, against the levels of 1a**.  Kind 1: PWC-A 460 of 472 (458 in 1a), PWC-A2 120 of 124.
 Kind 2: PWC-IN 237 of 242, PWC-FED 290 of 298, both as in 1a.  Kind 4: CPAN-D 67 of 94 (71.3 %; 60 in 1a), but that corpus was fixed against and is no fresh

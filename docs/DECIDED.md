@@ -11,6 +11,13 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s558r2 (2027-01-02, Opus 5.6 agent) -- draw round 2 of kind 4 (CPAN-D4): a measurement, no fix
+
+- **CPAN-D4: 55 of 85 distributions (64.7 %), files 196 of 278, M 18 of 27, O 37 of 58**, on MAIN-READY-220: between the two bounds fixed before the run, so an unread distribution of this kind is at about 69 %, three times measured; eight of the thirty failures are the 60 s limit on a loaded box (63 of 85 with them) -> `docs/rosetta-plan.md` 10j.
+- **1 new ordinary silent wrong in 85 (#9431); kind 4 reads 4.1 per 100 (2.1 - 7.3) over three fresh draws** -> `docs/details-plan-s556.md` 10.
+- **`DESTROY` at scope exit: 6 of 268 fresh distributions of kind 4 fail by it** (5, 0 and 1); the new one is MIME::Parser, which every multipart message needs, and a compile-time proof does not reach it -> 10j "The DESTROY count"; #2370 is the owner's.
+- **Part e of the order is walked to its end for kind 4**; left: f (2,704) and 1,287 of c-d.
+
 ## s558a (2027-01-02, Opus 5.6 agent) -- which line a statement is at, and who puts it back (#9290 #9291 #9293 #9340 #9341 #9343); generation v2-26950
 - **the line `caller`, `die`, `warn` name in a statement over several lines** (keywords: `or die`, `p-line`, `p-loc-save`, `:loc`, `PL_copline`, `closest_cop`, `reg_line`): perl's reading by terms, `Pl::Parser::statement_line`; an explicit die names that line, not its word's; a block in argument position and the code in a literal give the line back through the one writer `Pl::CLForm::loc_saved`; a body of ONE statement stays at its own line, unlike perl's `caller` (#9292, listed) -> ir-spec 6.3b, `docs/caller-implementation.md`, guard `Pl/t/caller-fidelity-02.t`.
 

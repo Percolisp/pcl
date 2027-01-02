@@ -2,6 +2,14 @@
 
 Append new entries at the top. One section per session.
 
+## Session s558r2 (Opus 5.6 agent, 2027-01-02) -- draw round 2 of kind 4: CPAN-D4, 55 of 85 (64.7 %)
+
+A fresh sample of CPAN distributions whose closure is pure Perl (corpus `cpandd`: part e of the order walked to its end, 87 admitted), one
+confined run on MAIN-READY-220 and a census of all 82 differing files.  No fix.  Six tasks filed (#9430 .. #9435), one of them a silent wrong
+of ordinary code (#9431: a closure inside a sub with a signature default returns the outer variable).  26 files timed out on the loaded box, 12 of them give perl's output alone.
+The first walk fell into the outage of the tarball mirror; walked again with s558r1's second mirror, 32 positions changed, all of them fetch verdicts before.
+Records: `docs/rosetta-plan.md` 10j, `docs/details-plan-s556.md` 10, `baselines/cpandd-*.tsv`.
+
 ## Session s558a (Opus agent, 2027-01-02) -- the line a statement is at, and who puts it back (#9290 #9291 #9293 #9340 #9341 #9343); generation v2-26950
 
 A literal's lone expression on a later line runs at its own line (#9290).  A block in argument position that wrote another line is wrapped in `(p-loc-save ...)`, at the one place such blocks are lowered (#9291, `Parser2::_block_loc_saved`).  A signature default's code is at its line in the file (#9293).

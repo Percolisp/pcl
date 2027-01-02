@@ -2488,6 +2488,102 @@ therefore has no case in this draw.  Three facts stand beside it:
 * CPAN-D2 had it as the first cause of 5 of 38 (ns-destroy-gc, 10h), so over the two draws it is 5 of 183.  Thirteen of the 27 are unread
   behind their first cause: the six the walk stopped at and the seven beyond its twenty.
 
+### 10j. Draw round 2 of the budget (CPAN-D4, s558r2, 2027-01-02)
+
+The second of the four draw-and-fix rounds `docs/details-plan-s556.md` 9a allows kind 4.  `tools/rosetta-corpus --corpus cpandd`.
+Brief: `briefs-and-rules-for-claude-subagents/s558/s558r2-prompt.md`.  The walk with stand-ins is not repeated.
+
+**The rule as applied**: 10h's, on the part **B2b1 (first hex digit e)** of the order: the 1,500 positions the CPAN-R4 walk decided, then
+the rest of the part.  Refused by name besides: every CPAN-R, -R2, -R3, -R4 member, and every dependency the kind 4 and 5 manifests list.
+Digit f is not touched.
+
+**The build** (perl only, confined; 3,329 dependency tarballs, 428 of them fetched):
+
+| step | count |
+|---|---:|
+| positions walked (**the part ran out**; the bound is 4,000) | 2,696 |
+| candidates (`non-core-dep`) | 1,597 |
+| refused by name: board / CPAN-R member / seen-as-dep | 0 / 0 / 26 |
+| refused by the closure: xs-dep / needs-build / unresolved / no-meta / dep-fetch | 1,165 / 55 / 52 / 3 / **0** |
+| clean closures holding Moo: admitted / author-cap / perl-fails | **27** / 1 / 1 |
+| other clean closures: admitted / perl-fails / skip-all / author-cap / stratum-full | **60** / 3 / 1 / 1 / 202 |
+| N / test files / authors | **87 / 284 / 81** |
+
+**M is 27, short of 60**, for the fourth time, and here the part itself ended.  156 dependency distributions, 74 of them also in the first
+sample's closures.
+
+**The outage** (9o has the same one): in the first walk `cpan.metacpan.org` answered 503 for tarballs outside its cache, and 32 closures
+read `dep-fetch`.  The build was stopped, s558r1's second mirror taken over, and the part walked again from position 1 before any PCL run.
+Of the 1,308 positions both walks decided **32 changed, and every one of them had been `dep-fetch`** (29 `xs-dep`, 2 `needs-build`,
+1 `stratum-full`); two admitted distributions kept their verdict and hold one test file fewer (`nondeterministic`).
+
+**What is left of the frame**: digit f's 2,704 positions (CPAN-R5 has walked 1,500 of them for kind 3), then the 1,287 of c-d behind
+CPAN-D3's bound.  One round of this size reads one of them; O fills in either, M in neither.
+
+**The road map**, the modules whose absence as pure Perl refuses the most closures: Moose 181, LWP::UserAgent 90, DateTime 66, DBI 53,
+List::MoreUtils 44, Moose::Role 44, HTTP::Request::Common 39, IO::Socket::SSL 31, DBD::SQLite 30, Template 30.
+
+**THE NUMBER** (one confined run, `--jobs 2`, 2027-01-02 13:40 - 15:08, a bounded leg beside other batches at load 12 - 30; the code of
+MAIN-READY-220, generation v2-26800: the term reducer's steps 4 and 5 are in it, the interpolation tail s557u, the import record s557p and
+the line register s558a are not), as printed (the sha is the manifest commit before its rebase):
+
+    CPAN-D4: 55 of 85 distributions identical to perl (64.7 %) -- 97e58091b gen v2-26800
+    files: 196 of 278
+    drifted: 6 files of 3 distributions left F, 2 distributions (every file drifted) left N
+    M: 18 of 27
+    O: 37 of 58
+
+**The reading, by the table fixed before the run** (75 % or more: the fixes since -197 carry; 60 % or less: a regression, or part e differs):
+64.7 % is between, so **the level of a distribution of this kind nobody has read is about 69 %, three times measured.**  95 % (Wilson): all
+54 - 74 %, M 48 - 81 %, O 51 - 75 %.
+
+**The load is in the number.**  26 files timed out at 60 s.  One at a time, 12 of them give perl's output, one differs and 13 time out again.
+**Eight distributions fail by nothing but ten of those 12 files: with them 63 of 85 (74.1 %)**, still between.  The number stays as printed.  Each
+file runs in a tree of its own, so a distribution compiles its own modules once per test file (#6666, #7433).
+
+**The census** (`baselines/cpandd-causes.tsv`, 82 files of 30 distributions, each read from its output and its source), each failing
+distribution by the origin of the first cause of its first differing file:
+
+| origin | CPAN-D4, 30 failing | | CPAN-D3, 27 failing | | CPAN-D2, 38 failing | |
+|---|---:|---:|---:|---:|---:|---:|
+| open-key | 6 | 20 % | 4 | 15 % | 5 | 13 % |
+| fixed-key | **0** | 0 % | 1 | 4 % | 0 | 0 % |
+| listed | 9 | 30 % | 10 | 37 % | 18 | 47 % |
+| new | 6 | 20 % | 11 | 41 % | 15 | 39 % |
+| harness (the time limit: the eight above and MooX-PluginKit) | 9 | 30 % | 1 | 4 % | 0 | 0 % |
+
+**NEW ORDINARY SILENT WRONGS: 1 in 85 distributions = 1.2 per 100 (0.03 - 6.6)** (#9431).  CPAN-D2 filed 4 in 93, CPAN-D3 6 in 90.  Kind 4's three
+fresh draws together: 11 in 268 = 4.1 (2.1 - 7.3).
+
+**THE HEAD** (distributions broken; o = ordinary, r = rare; s = silent, l = loud):
+
+| breaks | cause | key | |
+|---:|---|---|---|
+| 2 | `$r++ while ($n >>= 1)`: an assignment in parentheses as a condition dies "Modification of a read-only value" | **#9430** | o l |
+| 1 | in a sub whose signature has a default, a closure's `return $x` gives the OUTER `$x` | **#9431** | **o s** |
+| 1 | `defined &$g`, $g a reference to a glob, dies | **#9432** | o l |
+| 1 | `use base` in a class with an `isa` of its own (11 files): a sub not yet defined hides the parent's | **#9433** | o l |
+| 1 | `%constant::declared` is empty | #9434 | r s |
+| 1 | an Exporter::Tiny tag that names other tags | #9435 | r l |
+| 2 | each: a block prototype installed by running code; Safe, that is Opcode (XS) | listed | |
+| 1 | each: a destructor; Test::Tester's depth; a file read back before its writer is closed; POSIX::pause; regex recursion; `\p{Line_Break=...}` | listed | |
+| 1 | each, open before the run: #8830 #9340 #9083 (o s, o s, r s), #7432 (r s), #6710 #6308 (o l), #1924 #7433 (r l) | | |
+
+#9430 and #9431 belong to variable binding and the raw-slot verdict (#7302, #8980), #9435 and the two prototypes to the import record (#7300);
+bareword (#7073), place (#7072) and the term reducer (#7670) own none.  #7432 (`map $$_, 1..$#+`, Pegex's parser) was met in CPAN-D2 too: it
+is the one rare silent cause two draws of this kind share.
+
+#### The DESTROY count
+
+**1 of 85 distributions fails by a destructor that runs too late, at depth 1**: Mail-DeliveryStatus-BounceParser, 10 of its 12 differing files.
+MIME::Parser's header reader puts its end marker into a table it shares with its parent and takes it out in DESTROY, which perl runs at
+`$hdr_rdr = undef`.  Here the marker stays, so every later body ends at its first empty line and a multipart message has no parts: a SILENT
+wrong of ordinary code, in a module much mail software loads.  Proved: with that one destructor called by hand all ten files are perl's.
+A compile-time proof would have to follow the object through two method calls (`spawn` stores the parent in the child, `read_chunk` takes the
+child), so in practice **only reference counting answers it**.  One more stands BEHIND a first cause: App-Codeowners' formatters write their
+output from DESTROY (behind #8830).
+Over the three fresh draws it is **6 of 268** (5 of 93, 0 of 90, 1 of 85).
+
 ## 11. The fifth kind: distributions whose closure reaches XS, nothing built (s553x, 2026-12-22)
 
 Kind 4 refused 1,833 of its 2,470 candidates (74 %) as `xs-dep`: a distribution of the closure holds a C file.  That

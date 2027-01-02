@@ -45,13 +45,14 @@ my @DRAWS = map { my %d; @d{qw(label corpus kind sha n date code filed)} = @$_; 
     ['CPAN-D',  'cpand',   4, '85bb51868',  94, '2026-12-18', -148, [[6620, 6647]]],
     ['CPAN-D2', 'cpandb',  4, '9ada301e1',  93, '2026-12-24', -166, [[7420, 7434]]],
     ['CPAN-D3', 'cpandc',  4, 'b22b66125',  90, '2026-12-27', -197, [[8650, 8666]]],
+    ['CPAN-D4', 'cpandd',  4, '0b15e3c9f',  85, '2027-01-02', -220, [[9430, 9435]]],
     ['CPAN-X',  'cpanx',   5, '4bbc1262d', 100, '2026-12-22', -155, [[6991, 7004]]],
     ['CPAN-X2', 'cpanxb',  5, 'b4a957582', 100, '2026-12-24', -166, [[7440, 7446]]],
     ['CPAN-X3', 'cpanxc',  5, '5df9535ca',  99, '2027-01-02', -217, [[9360, 9363]]],
 );
 my %BY = map { $_->{label} => $_ } @DRAWS;
 my @PAIRS = (['PWC-A', 'PWC-A2'], ['PWC-IN', 'PWC-FED'], ['CPAN-R', 'CPAN-R2'], ['CPAN-R2', 'CPAN-R3'], ['CPAN-R3', 'CPAN-R4'], ['CPAN-R4', 'CPAN-R5'],
-             ['CPAN-D', 'CPAN-D2'], ['CPAN-D2', 'CPAN-D3'], ['CPAN-X', 'CPAN-X2'], ['CPAN-X2', 'CPAN-X3']);
+             ['CPAN-D', 'CPAN-D2'], ['CPAN-D2', 'CPAN-D3'], ['CPAN-D3', 'CPAN-D4'], ['CPAN-X', 'CPAN-X2'], ['CPAN-X2', 'CPAN-X3']);
 # one cause under two keys, not said by a duplicate_of field: #6158 is the confirm-row of #2500;
 # #6984 is the task of the entry ns-use-bytes; ns-lvalue-subs the entry that lists #6979.
 my %SAME = ('#6158' => '#2500', 'NS:ns-use-bytes' => '#6984', 'NS:ns-lvalue-subs' => '#6979');
@@ -221,7 +222,7 @@ for my $d (@DRAWS) {
     }
 }
 for my $g (['kind 1, now', 100, 'PWC-A2'], ['kind 2, now', 100, 'PWC-FED'], ['kinds 1 + 2, now', 100, 'PWC-A2', 'PWC-FED'], ['kind 3, now', 128, 'CPAN-R2', 'CPAN-R3', 'CPAN-R4', 'CPAN-R5'],
-           ['kind 4, now', 90, 'CPAN-D2', 'CPAN-D3'], ['kind 5, now', 100, 'CPAN-X2', 'CPAN-X3'], ['kinds 3 to 5, now', 100, 'CPAN-R2', 'CPAN-R3', 'CPAN-R4', 'CPAN-R5', 'CPAN-D2', 'CPAN-D3', 'CPAN-X2', 'CPAN-X3'],
+           ['kind 4, now', 90, 'CPAN-D2', 'CPAN-D3', 'CPAN-D4'], ['kind 5, now', 100, 'CPAN-X2', 'CPAN-X3'], ['kinds 3 to 5, now', 100, 'CPAN-R2', 'CPAN-R3', 'CPAN-R4', 'CPAN-R5', 'CPAN-D2', 'CPAN-D3', 'CPAN-D4', 'CPAN-X2', 'CPAN-X3'],
            ['kinds 3 to 5, first draws', 100, 'CPAN-R', 'CPAN-D', 'CPAN-X']) {
     my ($name, $next, @l) = @$g;
     my ($k, $n) = (0, 0);
@@ -232,7 +233,7 @@ for my $g (['kind 1, now', 100, 'PWC-A2'], ['kind 2, now', 100, 'PWC-FED'], ['ki
 }
 # if the rate falls as 1 / (units read) -- what a long flat tail of causes, each fixed when met, gives -- the k tasks of the
 # units M0 .. M1 fix its one constant; the draws until a draw is as likely clean as not (0.69 expected)
-for my $g (['kind 3', 128, 136, 666, 15], ['kind 4', 90, 94, 277, 10], ['kind 5', 100, 100, 299, 2]) {
+for my $g (['kind 3', 128, 136, 666, 15], ['kind 4', 90, 94, 362, 11], ['kind 5', 100, 100, 299, 2]) {
     my ($name, $next, $m0, $m1, $k) = @$g;
     my @d = map { my $a = $_ / log($m1 / $m0); my ($i, $m) = (0, $m1); while ($a * log(($m + $next) / $m) > log 2) { $m += $next; $i++ } $i + 1 } $k, pois_ci($k);
     row('decline', $name, 'ordinary-silent', "the draw (of $next) that is first as likely clean as not, IF the rate falls as 1/units", @d, "$k tasks between unit $m0 and unit $m1; a rate that does not fall never gets there");
@@ -252,7 +253,7 @@ for my $d (@DRAWS) {
 # (d) where the failing statement stands (baselines/details-plan-s556/forecast-where.tsv, a hand reading) and how many closures load it
 open my $w, '<', "$ROOT/baselines/details-plan-s556/forecast-where.tsv" or die "draw-forecast: no forecast-where.tsv: $!";
 my (%where, %load, $closures);
-for my $l (qw(CPAN-D CPAN-D2 CPAN-D3 CPAN-X CPAN-X2 CPAN-X3)) { for my $c (values %{ $BY{$l}{closure} }) { $closures++; my %s = map { $_ => 1 } @$c; $load{$_}++ for keys %s } }
+for my $l (qw(CPAN-D CPAN-D2 CPAN-D3 CPAN-D4 CPAN-X CPAN-X2 CPAN-X3)) { for my $c (values %{ $BY{$l}{closure} }) { $closures++; my %s = map { $_ => 1 } @$c; $load{$_}++ for keys %s } }
 while (<$w>) {
     chomp; next if /^#/;
     my ($l, $dist, $key, $loc, $culprit) = split /\t/;
@@ -261,7 +262,7 @@ while (<$w>) {
     $where{$l}{"$dist\t" . norm($key)} = [$loc, $culprit];
 }
 my ($agree, $asked) = (0, 0);
-for my $l (qw(CPAN-D CPAN-D2 CPAN-D3 CPAN-X CPAN-X2 CPAN-X3)) {
+for my $l (qw(CPAN-D CPAN-D2 CPAN-D3 CPAN-D4 CPAN-X CPAN-X2 CPAN-X3)) {
     my $d = $BY{$l};
     my (%pairs, %cause, %once, %machine);
     for my $r (@{ $d->{rows} }) {
