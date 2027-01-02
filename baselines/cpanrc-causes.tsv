@@ -41,6 +41,8 @@
 # s555aa (2026-12-25), one-file run, confined: Dir-Self t/Dir-Self.t equals perl (#5101, past #7404), 1 row LEFT by edit.
 # s555ae (2026-12-26; one-file, confined, v2-25400): 2 rows LEFT by edit -- MPGA 02-flow (#7408: eq_hash compares deeply), provide provide.t (#7415: pass is a sub of Test::More, no name of the runtime); Test-Fork failed_fork.t re-keyed #6260 -> #3820.
 # s556j (2026-12-27, v2-25800, one-file confined): Data-Dumper-Concise sugar.t leaves, equal to perl (#8656: a module named Data::Dumper::... is read).
+# s556z (run 2027-01-01/02, THE ROUND on 33a26b53f = MAIN-READY-197, v2-25400, bounded, confined, warmed, a loaded box: 101 of 128, files 314 of 414; 103 with its files run again):
+# no row moves.  DB-Handy's 20 files were TIMEOUT in the run and alone (each compiles the one 8,248-line module anew), identical at 300 s; Test-Magic pod.t identical alone.
 cpanrc/Acme-Crap/t/warnings.t	DIFF	8	LOUD	NS:ns-bigint -- [listed; loud] overload::constant's q (string) handler is ignored, so the literals behind `!` are plain strings
 
 cpanrc/Acme-Magic-Pony/t/00-load.t	TIMEOUT	-	TIMEOUT	NS:ns-xs -- [listed; timeout] `use CPAN` loads Safe and so Opcode, which is XS; 56 s to that death alone, past the 60 s in the run

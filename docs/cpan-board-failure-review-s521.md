@@ -115,7 +115,7 @@ The population grows by one dist on the owner's word (2026-12-07, an exception t
 
 The run on `33a26b53f` (code `4364edb96`, v2-25400), seven chunks, no file at its time limit: **745 PASS / 137 PARTIAL / 18 FAIL / 67 SKIP of 967
 files, 112,321 ok / 1,120 not ok**.  32 files have an aborted form (34 before).
-**One regression, and it is the whole loss: Algorithm-Diff `oo.t`, 969 ok -> 0** (#8690, since MAIN-READY-178, s555w): a loop over an element of an
+**One regression, and it is the whole loss: Algorithm-Diff `oo.t`, 969 ok -> 0** (#8690, since MAIN-READY-178, s555w; fixed on main by s556n, -205): a loop over an element of an
 undef parameter, `for ($opts->{keyGen})`, dies, so `Algorithm::Diff->new` does.  Without it the board reads 113,290 ok.
 Better: Moo `moo.t` is whole (#3631, s555w), HTTP-Message `message.t` 149 -> 150 (s555ae, -197).  Try-Tiny `finally.t` 15 -> 19 is its GC count.
 The five FIXED rows are the kept faces of 0i.  `no method found`: 0 new.  Run: `~/pcl-agent-scratch/s556/round11/board/` (`board-all.tsv`).

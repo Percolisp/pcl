@@ -1299,7 +1299,9 @@ After round 1 the two fresh draws of kind 4 read 4.3 and 6.7: no fall to be seen
 * **DESTROY** (the same draw and walk): 0 of 90 distributions fail by a destructor perl runs at scope exit, 0 more in a walked layer;
   CPAN-D2 had 5 of 93.  Together 5 of 183.
 
-**The round s556z on MAIN-READY-197, against the levels of 1a** (five CPAN samples still to run).  Kind 1: PWC-A 460 of 472 (458 in 1a), PWC-A2 120 of 124.
+**The round s556z on MAIN-READY-197, against the levels of 1a**.  Kind 1: PWC-A 460 of 472 (458 in 1a), PWC-A2 120 of 124.
 Kind 2: PWC-IN 237 of 242, PWC-FED 290 of 298, both as in 1a.  Kind 4: CPAN-D 67 of 94 (71.3 %; 60 in 1a), but that corpus was fixed against and is no fresh
 draw; CPAN-D2 66 of 93 (71.0 %; 63 in 1a).  The scripts do not move, as 1a says.  The board found what no draw did: an ordinary LOUD regression 19 merges old (#8690, `Algorithm::Diff->new`).
+Kind 3: CPAN-R 108 of 135 (109 in 1a), CPAN-R2 96 of 127 (95), CPAN-R3 101 of 128 (98).  Kind 5: CPAN-X 73 of 100 (74), CPAN-X2 74 of 100 (73); with the files the loaded box timed out, 78 and 83.
+Eighteen merges moved kinds 3 and 5 by one to three distributions.  The samples brought one loud regression 15 merges old (#8691) and one old silent wrong of ordinary code (#1206).
 The parse comparer again shows 0 mis-groupings, in 13,926 statements (section 4: 13,683).

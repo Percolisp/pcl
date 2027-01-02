@@ -27,6 +27,8 @@
 # s555ae (2026-12-26; one-file, confined, v2-25400): Test::Tester works (#6260); the two Test-Deep-Type rows re-keyed to NS:ns-caller-fidelity, every row but "checking depth" equals perl.
 # s556k (2026-12-27; one-file, confined, v2-25850): Net-ACME-Crypt.t re-keyed DIFF -> TIMEOUT, #8812 (all 8 rows equal perl at --timeout 900).
 # s556j (2027-01-01; one-file, confined, 400 s limit, v2-26000): 1 row LEFT by edit, equal to perl -- Archive-Any-Lite 40_symlinks.t (equal on MAIN-READY-205 too: a merge before this batch fixed it).
+# s556z (run 2027-01-01/02, THE ROUND on 33a26b53f = MAIN-READY-197, v2-25400, bounded, confined, warmed, a loaded box: 66 of 93, files 300 of 364):
+# 1 row OUT -- Distribution-Cooker run.t (#8055), inside the 60 s in the run and again alone at load 16.  Text-Nunjucks 10-lexer.t identical in the run, TIMEOUT again alone: the row stays.  Geo-CEP 00-load.t (TIMEOUT) identical alone: no row.
 cpandb/Beam-Emitter/t/leak.t	DIFF	1	NOTICE	NS:ns-xs -- [listed; silent] Test::LeakTrace is XS, so the file skips itself where perl runs it
 cpandb/Cn-Util/t/00-load.t	DIFF	18	LOUD	NS:ns-begin-installed-parse -- [listed; loud] `main::p(@data)`: the import installs `p` with the prototype (\[@$%&];%) through a computed glob name, so the call passes the list (third cause; #7528 fixed s555s)
 cpandb/Cn-Util/t/dir.t	DIFF	29	SILENT	NS:ns-begin-installed-parse -- [listed; silent] autodie comes in through another module's import, so opendir was parsed as the built-in and the probe of a locked directory lives (second cause; #7440 fixed s555f)
@@ -37,7 +39,6 @@ cpandb/Data-ObjectStore/t/cache.t	DIFF	10	LOUD	NS:ns-dirhandle-snapshot -- [list
 cpandb/Data-Password-Filter/t/01-new.t	DIFF	2	NOT-SUPPORTED	NS:ns-b -- [listed; tidy] B::Deparse
 cpandb/Data-Resolver/t/10-resolver-asset.t	DIFF	15	LOUD	NS:ns-escaping-filehandle -- [listed; loud] a file written through a dropped handle is read back empty (read in the source, not probed)
 cpandb/Data-Scan/t/printer.t	DIFF	2	MODULE-MISSING	NS:ns-b -- [listed; loud] B::Deparse
-cpandb/Distribution-Cooker/t/run.t	TIMEOUT	-	TIMEOUT	UNREDUCED #8055 -- [new; loud] loads Mojolicious and passes the 60 s limit; identical to perl with 300 s
 cpandb/File-Set-Writer/t/03_print.t	DIFF	1	LOUD	NS:ns-destroy-gc -- [listed; silent] the writer flushes its queue in DESTROY, at undef in perl
 cpandb/Games-Dice/t/basic.t	DIFF	2	LOUD	NS:ns-begin-installed-parse -- [listed; silent] a module's import installs rand and srand over the built-ins (the detector announces it)
 cpandb/IO-Socket-Timeout/t/timeout.t	DIFF	9	LOUD	NS:ns-perlio-layers -- [listed; silent] a :via layer

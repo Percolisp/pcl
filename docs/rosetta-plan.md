@@ -738,6 +738,8 @@ A draw that could answer needs a kind that holds more programs; that rule is the
 
 **Measured again** (the round s555z, 2026-12-25, `95230470d` = the code of MAIN-READY-179, v2-23200; a bounded leg): **PWC-A 458 of 472 (97.0 %)**; the two missing are TIMEOUTs, 02257 and 04122, identical when run alone (some 6,500 string evals each, at the 60 s limit): no rows.
 
+**Measured again** (the round s556z, 2026-12-27, `33a26b53f` = the code of MAIN-READY-197, v2-25400; bounded or in the exclusive window): **PWC-A 460 of 472 (97.5 %)**, no mover.
+
 ### 7j. The fresh draw that can be read (PWC-A2, s556d, 2026-12-26) -- unread scripts of read authors
 
 The first sample's own kind, from the same half, BEHIND its cap of five per author (#8458 part a;
@@ -798,6 +800,8 @@ Origins beside PWC-FED's census (8j):
 | **differing** | **4** | | **13** | |
 
 **What it says.**  No new cause in 124 programs and no fixed one back; three of the four are by design.
+
+**Measured again** (the round s556z, 2026-12-27, `33a26b53f` = the code of MAIN-READY-197, v2-25400; bounded or in the exclusive window): **PWC-A2 120 of 124 (96.8 %)**, no mover.
 
 ## 8. The second kind: scripts that refer to input (s545d, 2026-12-02 .. 12-05)
 
@@ -971,6 +975,8 @@ all listed, and #684 1, the one silent program (an IN task, pre-existing).  The 
 
 **Measured again** (the round s555z, 2026-12-25, `95230470d` = the code of MAIN-READY-179, v2-23200; a bounded leg): **PWC-IN 237 of 242 (97.9 %)**, no mover.
 
+**Measured again** (the round s556z, 2026-12-27, `33a26b53f` = the code of MAIN-READY-197, v2-25400; bounded or in the exclusive window): **PWC-IN 237 of 242 (97.9 %)**, no mover.
+
 ### 8j. The fresh draw of kind 2 (PWC-FED, s554d, 2026-12-24) -- the kind's scripts, each GIVEN input
 
 `pwcin` ran every script with no arguments and an empty STDIN, so most took their built-in example or died of a usage
@@ -1049,6 +1055,8 @@ Both are fixed by s554v (290 of 298: 287 in its cold run, whose three TIMEOUTs m
 **Measured again** (the round s553r, 2026-12-25, `747c1a652` = the code of MAIN-READY-166, v2-21900; a bounded leg): **PWC-FED 290 of 298**.
 
 **Measured again** (the round s555z, 2026-12-25, `95230470d` = the code of MAIN-READY-179, v2-23200; a bounded leg): **PWC-FED 290 of 298 (97.3 %)**, no mover.
+
+**Measured again** (the round s556z, 2026-12-27, `33a26b53f` = the code of MAIN-READY-197, v2-25400; bounded or in the exclusive window): **PWC-FED 290 of 298 (97.3 %)**, no mover.
 
 ## 9. The third kind: a random sample of pure-Perl CPAN distributions' own tests (s547a, 2026-12-05 .. 12-06)
 
@@ -1429,6 +1437,8 @@ table 66 rows of 30 distributions.
 
 **Measured again** (the round s555z, 2026-12-25, `95230470d` = the code of MAIN-READY-179, v2-23200; a bounded leg): **CPAN-R 109 of 135 (80.7 %), files 367 of 426** (110 / 368).  Four files timed out in the run and are identical alone (List-Gen 00-load 01-load 02-load, Test-Harness perl5lib); Object-ArrayType-New basic.t was the regression #7740 of MAIN-READY-178, right again since -181.
 
+**Measured again** (the round s556z, 2027-01-01, `33a26b53f` = the code of MAIN-READY-197, v2-25400; a bounded leg on a box at load 9 to 28): **CPAN-R 108 of 135 (80.0 %), files 363 of 424** (109 / 367); with the files that timed out run again, 110.  In: Template-Direct, the regression #8691 of MAIN-READY-182.  Out: Latin2's four rows (its `(?(?{...})yes|no)` condition compiles now).
+
 ### 9l. The fresh draw (CPAN-R2, s553d, 2026-12-22)
 
 The one measurement that tells "the fixes carry over" from "each draw brings its own causes" is the first run, by the
@@ -1634,6 +1644,8 @@ one distribution each.
 **Measured again** (the round s553r, 2026-12-25, `747c1a652` = the code of MAIN-READY-166, v2-21900; a bounded leg): **CPAN-R2 93 of 127 (73.2 %), files 304 of 364**.
 
 **Measured again** (the round s555z, 2026-12-25, `95230470d` = the code of MAIN-READY-179, v2-23200; a bounded leg): **CPAN-R2 95 of 127 (74.8 %), files 306 of 363**; one cause left the table, 00config.t (#6983, fixed by s555k).  **CPAN-R3 98 of 128 (76.6 %), files 330 of 414** (94 / 319 in 9m); DB-Handy 1012 (TIMEOUT) and Acme-Shining pod.t are identical alone.
+
+**Measured again** (the round s556z, 2027-01-01, `33a26b53f` = the code of MAIN-READY-197, v2-25400; a bounded leg on a box at load 9 to 28): **CPAN-R2 96 of 127 (75.6 %), files 310 of 364** (95 / 306), 97 with UTF2, whose 13 files passed the 60 s limit under load (identical at 300 s).  **CPAN-R3 101 of 128 (78.9 %), files 314 of 414** (98 / 330), 103 with DB-Handy (20 files, each compiling one module of 8,248 lines) and Test-Magic.  No row moved in either.
 
 ### 9n. Draw round 1 of the budget (CPAN-R4, s556r1, 2026-12-27)
 
@@ -2188,6 +2200,8 @@ the batch, v2-20700; `scratch/s552d/excl/cpand.log`): `CPAN-D: 49 of 94 distribu
 
 **Measured again** (the round s555z, 2026-12-25, `0862bb6c9` = the code of MAIN-READY-173, v2-22500; a bounded leg): **CPAN-D 60 of 94 (63.8 %), files 266 of 372** (56 / 259); M 20 of 34, O 40 of 60.  Out: Authorization 01-functional (#7268 through #7011), Fondation error-pages (#7267 through #7423).  HealthCheck-Parallel (26 s in perl), String-Sections 000 and Parallel-Subs timeout.t (it prints elapsed seconds) are identical alone.
 
+**Measured again** (the round s556z, 2026-12-27, `33a26b53f` = the code of MAIN-READY-197, v2-25400; bounded or in the exclusive window): **CPAN-D 67 of 94 (71.3 %), files 279 of 372** (60 / 266); M 24 of 34, O 43 of 60; 70 with the files that timed out run again.  No row moved.
+
 ### 10h. The fresh draw (CPAN-D2, s555d, 2026-12-24 / 25)
 
 Kind 4's first sample went from 40.4 % to 59.6 % under fix batches made from its own census.  This is the first run, by the
@@ -2277,6 +2291,8 @@ source and not probed: Data-Resolver's handle, Text-MicroTemplate-Extended's und
 the other causes that a listed module names itself.
 
 **Measured again** (the round s555z, 2026-12-25, `95230470d` = the code of MAIN-READY-179, v2-23200; a bounded leg): **CPAN-D2 63 of 93 (67.7 %), files 275 of 364** (55 / 233 in 10h); M 24 of 33, O 39 of 60.  New: Collection-Categorized, the regression #7741 of MAIN-READY-176, right again since -185; Beam-Emitter method-modifiers.t at the edge of the heap (#6642, right again since -187).
+
+**Measured again** (the round s556z, 2026-12-27, `33a26b53f` = the code of MAIN-READY-197, v2-25400; bounded or in the exclusive window): **CPAN-D2 66 of 93 (71.0 %), files 300 of 364** (63 / 275); M 24 of 33, O 42 of 60.  Out: Distribution-Cooker (#8055), inside the 60 s now.
 
 ### 10i. Draw round 1 of the budget (CPAN-D3, s556r2, 2026-12-27)
 
@@ -2528,6 +2544,8 @@ split this way, so neither figure here ranks kind 5 against them.
 
 **Measured again** (the round s555z, 2026-12-25, `95230470d` = the code of MAIN-READY-179, v2-23200; a bounded leg): **CPAN-X 74 of 100, files 214 of 253** (73 / 201); the 59 with their own code 38 (64.4 %; files 170 of 204), the other 41: 36 (44 of 49).  New: IIIF magick.t, the regression #7742 of MAIN-READY-178; Date-Holidays-KR 02 (TIMEOUT, also alone: loading DateTime, #7743); Mojo-WebSocket-PubSub 20-plugin.t timed out in the run and is identical alone.
 
+**Measured again** (the round s556z, 2027-01-01, `33a26b53f` = the code of MAIN-READY-197, v2-25400; a bounded leg on a box at load 9 to 28): **CPAN-X 73 of 100, files 211 of 253** (74 / 214); M 7 of 10, O 66 of 90; the 59 with their own code 37 (62.7 %; files 167 of 204), the other 41: 36 (44 of 49).  78 with the files that timed out run again; no row moved.
+
 ### 11e. The census: the causes, by distributions broken (`baselines/cpanx-causes.tsv`)
 
 84 files of 38 distributions differ.  The classes: LOUD 63, NOT-SUPPORTED 7, MODULE-MISSING 7, TIMEOUT 5, DROPPED 1,
@@ -2701,3 +2719,5 @@ optional POD test skips itself because its module dies under PCL.  **How it was 
 probe of a few lines.  No stand-in was run, so a row that a fix clears may have a second cause behind it.
 
 **Measured again** (the round s555z, 2026-12-25, `95230470d` = the code of MAIN-READY-179, v2-23200; a bounded leg): **CPAN-X2 73 of 100, files 172 of 246** (76 / 172); M 15 of 16, O 58 of 84; the 59 with their own code 39 (66.1 %; files 135 of 202), the other 41: 34 (37 of 44).  Ten files timed out NEW in the run; eight, each the only differing file of its distribution, are identical alone (with them 81 of 100).  The two others: DateTime-Format-MSSQL basic.t (#7743), Marlin-XAttribute-Lvalue 00start.t (HARNESS #6666).  Out: CXC-Data-Visitor sort.t (#7444).
+
+**Measured again** (the round s556z, 2027-01-01, `33a26b53f` = the code of MAIN-READY-197, v2-25400; a bounded leg on a box at load 9 to 28): **CPAN-X2 74 of 100, files 170 of 246** (73 / 172); M 14 of 16, O 60 of 84; the 59 with their own code 37 (62.7 %; files 130 of 202), the other 41: 37 (40 of 44).  21 files timed out NEW and are identical again (83 of 100 with them).  New: WWW-PGXN, a slice assignment where a scalar is wanted (#1206, an old silent wrong the Perl Test::More shows).

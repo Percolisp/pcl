@@ -132,6 +132,8 @@
 # On a COLD cache the first file of a distribution still overruns the 60 s limit (File-ChangeNotify all.t: past 240 s cold, 30 s warm); no run exhausted the heap.
 # s555aa (2026-12-25), one-file runs, confined: Mojolicious-Plugin-VHost t/basic.t, Type-TinyX-Facets t/facets.t equal perl (#5101), 2 rows LEFT by edit.
 # s555ae (2026-12-26; one-file, confined, v2-25400): 2 rows LEFT by edit -- MKDoc-Text-Structured 019 (#6632: a string pattern of like), Test-CheckDeps 10-basics (#4886); List-DoubleLinked re-keyed #7562 -> NS:ns-weaken-no-free, the cause behind it.
+# s556z (run 2027-01-01/02, THE ROUND on 33a26b53f = MAIN-READY-197, v2-25400, bounded, confined, warmed, a loaded box: 67 of 94, files 279 of 372; 70 with its files run again):
+# no row moves.  The 12 NEW files (11 TIMEOUTs, Parallel-Subs timeout.t prints elapsed seconds) identical alone or at 300 s; Getopt-Euclid's rows show their second face (the DIFF behind the TIMEOUT); Mooish-Base base.t KEEPS its row (#6710).
 cpand/Algorithm-CheckDigits/t/plugina.t	DIFF	1	LOUD	#6628 -- the plug-in package imported the sub CheckDigits, and Algorithm::CheckDigits->plug_in compiles as that sub's call
 cpand/Algorithm-CheckDigits/t/pluginb.t	DIFF	1	NOT-SUPPORTED	NS:ns-indirect-object-scalar -- the module builds its plug-ins by new with a scalar class name
 cpand/Algorithm-CheckDigits/t/sedol.t	DIFF	3	NOT-SUPPORTED	NS:ns-indirect-object-scalar -- the module builds its plug-ins by new with a scalar class name

@@ -35,6 +35,8 @@
 # s556b (2026-12-26, v2-25100): #7742 fixed; IIIF magick.t re-run one-file confined equals perl on a warm cache (the cold first run hit the time limit under load): its row left.
 # s555ae (2026-12-26; one-file, confined, v2-25400): 25-plugins.t 23 of 25 rows (was 15; #7602), re-keyed to #8300; the two Test-Crontab-Format files re-keyed #6260 -> NS:ns-caller-fidelity (25 of 30 and 15 of 18 rows).
 #   All three are a TIMEOUT on an EMPTY cache, on the base too (first run 85 to 240 s, warm 10 to 15 s).
+# s556z (run 2027-01-01/02, THE ROUND on 33a26b53f = MAIN-READY-197, v2-25400, bounded, confined, warmed, a loaded box: 73 of 100, files 211 of 253; 78 with its files run again):
+# no row moves.  Five NEW TIMEOUTs and Profile-Log 01 (a clock value in the third decimal) identical alone; Date-Holidays-KR 02 identical in the run and KEEPS its row (#7743: with the load).
 cpanx/Async-Template/t/using.t	DIFF	2	LOUD	NS:ns-form-above-64k -- the generated grammar table is one form; origin listed; in-xs-twin no; own-code yes
 cpanx/Banal-Util-Mini/t/00-use.t	DIFF	1	LOUD	#6308 -- the test starts perl with PCL`s @INC, so perl loads PCL`s shims; origin open-key; in-xs-twin no; own-code no
 cpanx/Bio-ConnectDots/t/Dot.t	DIFF	1	LOUD	#7264 -- a qualified bareword in the `*` slot of a user sub is called (Hash::AutoHash::Args line 59; s553h: #6999 fixed); origin new; in-xs-twin yes; own-code yes

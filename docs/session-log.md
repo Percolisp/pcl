@@ -195,9 +195,9 @@ The table is 106 small programs, each run on a cold and on a warm module cache (
 The second half: "now" was given to every undefined time the compiler kept raw.  Perl gives it only for its own undef in both slots; `p-utime` became a macro that reads the operand's form through `open`'s `%p-open-name-form` (#8587).  Unlike `open`, `utime` is wrapped (autodie, Time::HiRes), so a literal undef in `@_` counts too; on main both wrappers set the epoch for `utime(undef, undef, $f)`.
 Tables `t1.pl`, `t2.pl` (126 lines); the siblings `chmod`, `chown`, `unlink`, `kill` were right.
 
-## Session s556z (Opus 5.6 agents, 2026-12-27) -- THE ROUND on MAIN-READY-197 (`33a26b53f`, code `4364edb96`, v2-25400): companion, board, closed sets, parse comparer, six of eleven samples; UNFINISHED: five CPAN samples
+## Session s556z (Opus 5.6 agents, 2026-12-27, resumed 2027-01-01) -- THE ROUND on MAIN-READY-197 (`33a26b53f`, code `4364edb96`, v2-25400): companion, board, closed sets, parse comparer, eleven samples
 
-Killed once with the session (07:31) and resumed; stopped again at 13:20 by the end of the session.  What is left: `~/pcl-agent-scratch/s556/round11/STOP.md`.
+Killed once with the session (07:31), stopped once more by the end of s556, finished in s557.  Every number here is MAIN-READY-197's, not main's at the merge.
 
 **The companion** (one exclusive window, 03:44 - 04:44): `--all --quick` **182 OK / 57 XDIFF / 234 DIFF of 528**, the full run with stamps **183 OK / 57 XDIFF / 238 DIFF** (10 TIMEOUT, 6 TRANSPILE,
 31 NOTAP; the three STALE and one DIFF verdicts of the raw run read on the edited registrations).  Every mover by one-file runs on the merges: s555m (-175) op/inccode.t; s555b (-177) op/studytied.t; s555w (-178) comp/hints.t,
@@ -206,15 +206,21 @@ s555ae (-197) op/fork.t, uni/caller.t, uni/stash.t, and op/my_stash.t LOST whole
 `uni/stash.t` 37 (`HARNESS #7671`) passes; the row stays as the shadow of the form B::CV::STASH ends, re-keyed.  s556l's lines for uni/fold.t, the re/subst files and pos.t (-200) are newer than this measurement and stand.
 
 **The CPAN board**: **745 PASS / 137 PARTIAL / 18 FAIL / 67 SKIP of 967, 112,321 ok / 1,120 not ok**; no file at its time limit.  One regression, 969 rows: `Algorithm::Diff->new` dies since s555w (-178) -- a `for` / `map` / `grep`
-over an element of an undef parameter, #8690, ordinary and loud (`docs/cpan-board-failure-review-s521.md` 0j).
+over an element of an undef parameter, #8690, ordinary and loud (`docs/cpan-board-failure-review-s521.md` 0j); fixed on main by s556n (-205), so no row was written.
 
 **The closed-set tables whole**, ten on this tree: **10,703 of 11,725** on the nine registered ones, NEW 0, FIXED 0; `place-cross` 4,966 of 6,126, cell for cell the study s556p5 (it had no causes file, so `run-all` calls all 1,160 NEW).
 
 **The parse comparer** is `tools/parse-compare/` now: the study's 200 files, **13,926 statements of 191 files compared, 1 differs**, Deparse's own rewriting (HTTP::Request::Common line 277, `index(...) != -1`); 0 are PCL's.
 
 **The samples**: **PWC-A 460 of 472** (458), **PWC-IN 237 of 242**, **PWC-FED 290 of 298**, **PWC-A2 120 of 124**, no mover; **CPAN-D 67 of 94, files 279 of 372** (60 / 266; M 24 of 34, O 43 of 60);
-**CPAN-D2 66 of 93, files 300 of 364** (63 / 275; M 24 of 33, O 42 of 60), its movers not yet read.
-CPAN-D's 12 NEW and 23 MOVED files are read but not yet run again alone: ten NEW are TIMEOUTs of a loaded box, one prints elapsed seconds.
+**CPAN-D2 66 of 93, files 300 of 364** (63 / 275).  On 2027-01-01, one bounded run each, the box at load 9 to 28: **CPAN-R 108 of 135, files 363 of 424** (109 / 367); **CPAN-R2 96 of 127, 310 of 364** (95 / 306);
+**CPAN-R3 101 of 128, 314 of 414** (98 / 330); **CPAN-X 73 of 100, 211 of 253** (74 / 214; own code 37 of 59); **CPAN-X2 74 of 100, 170 of 246** (73 / 172; own code 37 of 59).
+CPAN-R4 and CPAN-D3 were drawn on -197 itself and were not run again.
+**The load, not PCL, took files away.**  Every file that timed out NEW was run again alone, and what timed out again once more at 300 s a file: all identical to perl.  Counted with them the seven samples
+read 70, 67, 110, 97, 103, 78 and 83.  CPU seconds of five such files on -179 and -197 (a warm cache): 81 / 79, 95 / 56, 73 / 60, 87 / 62, 80 / 80; the two trees' runs of UTF2 and Latin2 do not do the same work.
+**What moved by PCL.**  In: Template-Direct (2 files), `use base Class;` with a bare word between classes that load each other, a LOUD regression of -182 (#8691; fixed on main by s557h, -209, so its rows are not in the causes file); WWW-PGXN (1), a slice assignment as a sub's last statement
+where a scalar is wanted gives the list, not the count: #1206, an OLD silent wrong, now marked ordinary, which the Perl Test::More of -197 shows.  Out: Latin2 (4; its `(?(?{...})yes|no)` condition compiles since
+-188 .. -190), Distribution-Cooker (1, #8055).  The six `return X or Y` sites of -196 moved no row.
 
 ## Session s556m (Opus 5.6 agent, 2026-12-27) -- the operator matrix, whole (#8539)
 
