@@ -2572,6 +2572,7 @@ fresh draws together: 11 in 268 = 4.1 (2.1 - 7.3).
 #9430 and #9431 belong to variable binding and the raw-slot verdict (#7302, #8980), #9435 and the two prototypes to the import record (#7300);
 bareword (#7073), place (#7072) and the term reducer (#7670) own none.  #7432 (`map $$_, 1..$#+`, Pegex's parser) was met in CPAN-D2 too: it
 is the one rare silent cause two draws of this kind share.
+Since the run: #9340 (s558a) and this spelling of #9083 (s557u) are fixed, so Test-SubCalls gives perl`s output on MAIN-READY-222 (one file, by hand); the rows left.
 
 #### The DESTROY count
 
