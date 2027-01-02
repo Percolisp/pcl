@@ -616,13 +616,27 @@ sub src_location {
     # another; PCL hands PPI a string, so that default is undef.
     my $top = eval { $node->top };
     if (my $at = $top && $top->{pcl_at}) {
-        my ($in, $line) = $self->src_location($at->[0]);
-        $at->[1] = $at->[1]->() if ref $at->[1];
-        return ($in, $line && $line + $at->[1] + $loc->[3] - 1);
+        my ($in, $line) = $self->place_location($at);
+        return ($in, $line && $line + $loc->[3] - 1);
     }
     my $doc_file = eval { $top->can('filename') ? $top->filename : undef };
     $file = $loc->[4] if defined $loc->[4] && !(defined $doc_file && $loc->[4] eq $doc_file);
     return ($file, $loc->[3] // 0);
+}
+
+=head2 place_location([TOKEN, LINES])
+
+C<($file, $line)> of a PLACE inside a literal: LINES below the line TOKEN
+stands on (C<Pl::Parser::fragment_doc>'s C<at>; LINES a number, or a sub that
+counts them once).
+
+=cut
+
+sub place_location {
+    my ($self, $at) = @_;
+    my ($file, $line) = $self->src_location($at->[0]);
+    $at->[1] = $at->[1]->() if ref $at->[1];
+    return ($file, $line && $line + $at->[1]);
 }
 
 has state_var_renames => (

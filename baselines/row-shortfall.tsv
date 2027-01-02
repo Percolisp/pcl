@@ -131,6 +131,7 @@
 # taken-at: d6d6ec8a 2026-11-01 (3 companion file(s) re-measured)
 # taken-at: 70ff3112 2026-11-02 (1 companion file(s) re-measured)
 # s538b (2026-11-13, Opus, EDITED BY HAND -- comp1.log one-file runs base 53dd73da vs tree): t/op/bless.t 1 LEAVES (118 of 118 rows: the limbo row printed by Bard::DESTROY runs at global destruction, #2371); t/op/ref.t 15 -> 12.
+perl-tests/caller.t	1	s558a (#9340): row 50 `RT #7165: line number should be consistent` is a TODO row perl FAILS: `tagCall\n sub {};' is at the sub's line in perl (10, the row wants 9); PCL answered 9 while a statement was at its first token's line (#9340): perl's `not ok # TODO` now, neither a pass nor a fail
 perl-tests/array.t	7	s555w: 9 -> 7 = #7817 #1306 (the die on a non-creatable index is raised, its rows assert) | UNEXPLAINED -- was 10; ONE row left in s471a (#1273 made test 82 `$a[-1] = 0` ASSERT instead of skip, so it is produced now).  The remaining 9 are skip-registry skips, unaudited
 perl-tests/blocks.t	1	UNEXPLAINED
 perl-tests/bop.t	1	s473t1: STALE PLAN, not a lost row -- `plan tests => 510` but session 245 commented out the `pack "P"` block and left the count, so the file holds 509 assertions.  REAL PERL 5.40.3 runs 509 too ("Looks like you planned 510 tests but ran 509").  PCL produces all 509.  Task #1438.

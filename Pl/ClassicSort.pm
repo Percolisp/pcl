@@ -187,6 +187,10 @@ sub comparator_mode {
   # the store goes with the block (the register keeps the sort statement's own
   # line, which is the block's whenever the block sits on that line).
   my @body = @$body[1 .. $#$body];
+  # A comparator on a later line of the statement stands in the location scope
+  # of a block (#9291): (p-loc-save (p-line N) OP).  It goes the same way.
+  @body = @{ $body[0] }[1 .. $#{ $body[0] }]
+    if @body == 1 && ref $body[0] eq 'ARRAY' && ($body[0][0] // '') eq 'p-loc-save';
   shift @body while @body > 1 && ref $body[0] eq 'ARRAY' && ($body[0][0] // '') eq 'p-line';
   return () unless @body == 1;
   my $op = $body[0];

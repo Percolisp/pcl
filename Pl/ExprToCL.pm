@@ -1446,13 +1446,20 @@ sub _gen_interp_regex_pattern {
        : ['p-string-concat', @parts];
 }
 
-# CODE INSIDE A LITERAL (FORM) whose statements write their lines gives the
-# enclosing statement its location back (#9200, ir-spec 6.3b): the literal may
-# span lines, and what follows it in the statement is at the statement's line.
-# Code that writes none (one expression) is FORM unchanged.
+# CODE INSIDE A LITERAL (FORM) gives the enclosing statement its location back
+# (#9200, ir-spec 6.3b): the literal may span lines, and what follows it in the
+# statement is at the statement's line.  PLACE (Environment::place_location's)
+# is that of a cast block's expression: it runs at its own line (#9290).  Code
+# on the statement's line is FORM unchanged.
 sub _loc_saved {
-  my ($form) = @_;
-  return Pl::CLForm::holds_form($form, 'p-line') ? ['p-loc-save', $form] : $form;
+  my ($self, $form, $place) = @_;
+  my $env = $self->environment or return $form;
+  my $at = $env->{reg_line};
+  if ($place && $at && Pl::Passes::enabled('line-track')) {
+    my (undef, $line) = $env->place_location($place);
+    return ['p-loc-save', ['p-line', $line], $form] if $line && $line != $at;
+  }
+  return (Pl::CLForm::loc_saved($at, $form))[0];
 }
 
 # One scanner event → the CLForm producing its interpolated text.  A plain
@@ -1492,7 +1499,9 @@ sub _interp_ref_form {
   # the pattern as literal text — a wrong VALUE the match then consumes.
   die "PCL: cannot compile interpolated regex reference '$src'\n"
     if !defined $form;
-  $form = _loc_saved($form);
+  my $from = Pl::InterpScan::block_term_at($pattern, $ev);
+  $form = $self->_loc_saved($form, defined $from && !Pl::PExpr::TokenUtils::in_lone_replacement($node)
+    && [$node, sub { Pl::PExpr::TokenUtils::text_lines_down($node, 0, $pattern, $from) }]);
   return $list ? ['p-join', '|$"|', $form] : $form;
 }
 
@@ -2485,7 +2494,7 @@ sub gen_string_concat {
     # Check if this is an array variable (@arr) - needs to be joined
     my $kid_content = (ref($kid_node) eq 'PPI::Token::Symbol' && $kid_node->can('content'))
                       ? ($kid_node->content() // '') : '';
-    $generated = _loc_saved($generated);
+    $generated = $self->_loc_saved($generated, ($self->expr_o->{_block_place} // {})->{$kid_id});
     if ($kid_content =~ /^@/ || $is_slice) {
       # In Perl, "@arr" in string interpolation joins with $" (default space)
       # Use |$"| which is the CL variable for Perl's $" list separator
@@ -4142,6 +4151,9 @@ sub gen_funcall_form {
   if ($cl_func eq 'p-die' || $cl_func eq 'p-warn') {
     my $word = $self->expr_o->get_a_node($kids->[0]);
     my ($file, $line) = $self->_src_location($word);
+    my $xo     = $self->expr_o;
+    my $parser = $xo && $xo->can('has_parser') && $xo->has_parser ? $xo->parser : undef;
+    $line = $parser->word_line($word) if $line && $parser && $parser->can('word_line');
     my $loc = $self->_file_is_runtime($file) ? ['p-loc-text', $line] : undef;
     $file =~ s/(["\\])/\\$1/g;
     $call = [$cl_func, ':loc', $loc // "\"$file line $line\"", @args];
@@ -7390,11 +7402,11 @@ sub gen_substitution_form {
     # them after it, as perl reads it.
     my @hd = $node->can('heredoc_lines') ? $node->heredoc_lines : ();
     $subst .= "\n" . join('', @hd) if @hd;
-    my $body = $self->_compile_subst_e_expr($subst, [$node, scalar Pl::PExpr::TokenUtils::text_lines_down($node, 1, $subst, 0)]);
+    my $body = $self->_compile_subst_e_expr($subst, [$node, Pl::PExpr::TokenUtils::text_lines_down($node, 1, $subst, 0), 1]);
     for (2 .. Pl::PExpr::TokenUtils::subst_e_count($node)) {
       $body = $self->_gen_eval_string_form($body);
     }
-    $body = _loc_saved($body);
+    $body = $self->_loc_saved($body);
     return ['p-subst', ':pat', $match_form, ':rep',
             ['lambda', ['list'], $body], @tail];
   }
@@ -7610,7 +7622,7 @@ sub _compile_subst_e_expr {
     # 2).  Only on a replacement that already failed, so every shape that
     # compiles today keeps its emission byte-for-byte.
     my ($flat, $front) = _splice_interp_heredocs($expr);
-    ($result) = $self->_try_compile_subst_e($flat, [$at->[0], $at->[1] - $front]) if defined $flat;
+    ($result) = $self->_try_compile_subst_e($flat, [$at->[0], $at->[1] - $front, 1]) if defined $flat;
   }
   if (!defined $result) {
     # RETRY as `do { REPLACEMENT }` (task #3855).  perl compiles an /e

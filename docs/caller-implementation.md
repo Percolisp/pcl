@@ -139,11 +139,23 @@ and line are perl's — the call site, through `goto &sub`, a string eval
   fragment in a fragment too.  LINES comes from one function,
   `TokenUtils::text_lines_down` (the newlines before the piece; a here-doc's
   body starts below its tag's line).  Nobody subtracts or adds a line anywhere
-  else.  After the literal the statement's own line is restored by
-  `(p-loc-save …)`, written only around code that writes a line
-  (`ExprToCL::_loc_saved`), so a string without a statement block costs nothing.
-  Still not perl's: #9290 (one expression on a later line of a literal), #9291
-  (the same restore after a block in plain CODE), #9292, #9293.
+  else.  One expression on a later line of a literal has its line written in
+  front of it (s558a, #9290; the place is noted by `InterpScan::block_term_at`).
+* THE LINE THE REGISTER HOLDS while a statement is lowered is the environment's
+  `reg_line`.  `Pl::CLForm::loc_saved(LINE, FORM…)` is the ONE writer of
+  `(p-loc-save …)`: it wraps the forms only when one of them leaves ANOTHER
+  line behind, so a string or a block on the statement's own line costs
+  nothing.  Two callers: `ExprToCL::_loc_saved` (literals) and
+  `Parser2::_block_loc_saved` (a block in argument position, #9291).
+* WHICH LINE A STATEMENT IS AT is `Pl::Parser::statement_line` (#9340): where
+  it spans lines, perl's reading by terms, `_terms_line`, shared with the
+  import line of a `use`.  An explicit `die` / `warn` names that line too
+  (`Pl::Parser::word_line`, #9343).
+* Still not perl's: #9292, a one-statement block or `if` body on a later line
+  than its statement.  `caller` there finds perl's nearest COP, which depends
+  on how the op tree was laid out (`if (C) { c() }` answers the `if` line,
+  `if (C) { c() . c() }` the body's), while a die in the same place names the
+  body's line.  PCL names the body's line for both.
 
 ### What it costs (measured s543a, base c5f618f2 vs the s543a tree)
 

@@ -7111,6 +7111,7 @@ sub _make_string_of_token_word {
   $str          =~ s/^(\w+(?:::\w+)*)::$/$1/;
   my $strobj    = PPI::Token::Quote::Double->new('"' . $str . '"');
   $strobj->{separator} = '"';      # Can't do that in the API?
+  $strobj->{pcl_was_word} = 1;     # in the tree from here on: Pl::Parser::_terms_line asks
   return $strobj;
 }
 

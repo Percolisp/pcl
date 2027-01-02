@@ -11657,11 +11657,18 @@ sub _lower_block {
   local @{ $self->{_goto_fwd} //= {} }{ map { $_->[1] } @labels } = (1) x @labels;
   my $blk = { s => \@s, labels => \@labels, last_goto => _last_goto_before(\@s, \@labels) };
 
+  # THE LINE THE REGISTER HOLDS while a statement runs, for the code inside it
+  # (Pl::CLForm::loc_saved): a literal's, a block's in argument position.
+  my $env = $self->environment;
+  local $env->{reg_line} = $env->{reg_line};
+
   # ONE ITERATION PER STATEMENT (#6720): an arm that puts nothing around the
   # rest of the block ends its forms with $BLK_REST and the loop goes on; an
   # arm that nests the rest lowers it itself (_rest_list) and ends the loop.
-  my (@seg, $k);
+  my (@seg, @line, $k);
   for ($k = 0; $k < @s; $k++) {
+    $line[$k] = $self->fallback_parser->statement_line($s[$k]);
+    $env->{reg_line} = $line[$k] if $line[$k];
     my @f = $self->_lower_block_1($blk, $k, $vi, $tail_ctx);
     my $more = @f && ref $f[-1] && refaddr($f[-1]) == refaddr($BLK_REST);
     pop @f if $more;
@@ -11676,8 +11683,8 @@ sub _lower_block {
     for my $i (reverse 0 .. $#seg) {
       $code ||= @{ $seg[$i] } ? 1 : 0;
       next if !$code;
-      my ($file, $line) = $self->environment->src_location($s[$i]);
-      next if !$line;
+      my $line = $line[$i] or next;
+      my ($file) = $env->src_location($s[$i]);
       unshift @{ $seg[$i] }, $self->_line_directive_file_form($s[$i], $file), ['p-line', $line];
     }
   }
@@ -14934,6 +14941,7 @@ sub lower_embedded_block {
   my $forms = $kind eq 'sub' ? $self->_lower_embedded_anon($block)
                              : $self->_lower_embedded_body($block, $kind);
   if ($forms) {
+    $forms = $self->_block_loc_saved($kind, $forms);
     # do{} is a plain 0-arg lambda; progn — not (block nil) — keeps it
     # loop-transparent (an unlabeled last/next inside reaches the enclosing
     # loop, as in perl).
@@ -14941,6 +14949,16 @@ sub lower_embedded_block {
     return $forms;
   }
   return $self->_embed_via_v1($block, $kind);
+}
+
+# What a block in argument position leaves behind it (#9291, ir-spec 6.3b): its
+# statements wrote their lines, and what follows it in the enclosing statement
+# is at that statement's line (perl's LEAVE).  Every kind of block passes here;
+# `eval' and `sub' have a frame that puts the line back.
+sub _block_loc_saved {
+  my ($self, $kind, $forms) = @_;
+  return $forms if $kind eq 'eval' || $kind eq 'sub';
+  return [Pl::CLForm::loc_saved($self->environment->{reg_line}, @$forms)];
 }
 
 # The v1 route for a block the structural lowering declined: v1's block

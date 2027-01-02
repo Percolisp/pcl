@@ -450,5 +450,5 @@ OUT
     my $cl = transpile($SUBS . q{$x = "$y @{[ c(1) ]} $h{k}
 @{[ c(2), $z ]}"; $x = "@{[ map { c(1); c(2) } 1 ]}";} . "\n");
     my @saves = $cl =~ /\(p-loc-save\b/g;
-    is(scalar(@saves), 1, 'only a literal whose code writes lines restores the location: one expression costs nothing');
+    is(scalar(@saves), 1, 'only the expression on a later line than its statement restores the location (#9290): one on the statement\'s own line, and a block there, cost nothing');
 }

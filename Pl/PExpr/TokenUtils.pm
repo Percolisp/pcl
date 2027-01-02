@@ -1196,6 +1196,23 @@ sub text_lines_down {
   return $place ? $down + (substr($t->content, 0, $place->[0]) =~ tr/\n//) : $down;
 }
 
+# Does the literal T stand in a replacement whose code is ONE statement, with no
+# block between?  perl runs the cast blocks in such a literal at the line of
+# the statement that holds the s///, as it does those of a plain replacement
+# (probed 5.40.3, #9290).
+sub in_lone_replacement {
+  my ($t) = @_;
+  while ($t) {
+    for (my $p = $t->parent; $p; $p = $p->parent) { return 0 if $p->isa('PPI::Structure::Block') }
+    my $doc = $t->top;
+    my $at  = $doc->{pcl_at} or return 0;
+    return 0 if 1 < grep { $_->isa('PPI::Statement') } $doc->children;
+    return 1 if $at->[2];
+    $t = $at->[0];
+  }
+  return 0;
+}
+
 # A here-doc's body starts on the line after its token's, below the bodies of
 # the here-docs opened before it on that line (one inside a quote included).
 sub _heredoc_lines_down {

@@ -1,4 +1,5 @@
 # taken-at: 5323d9e 2026-08-15
+# s558a (2027-01-02, Opus 5.6, EDITED BY HAND): caller.t 40/72 -> 39/72 -- row 50 `RT #7165` is a TODO row perl FAILS: `tagCall\n sub {};' is at the sub's line in perl (10, the row wants 9); PCL answered 9 while a statement was at its first token's line (#9340): perl's `not ok # TODO` now, a row that passed on a wrong answer; it moves to the row shortfall (0 -> 1).
 # s557e (2027-01-01, Opus 5.6, EDITED BY HAND): ref.t 207/8 -> 206/9 and postfixderef.t 103/18 -> 101/20 -- rows 42 43 and 65 66 passed on nothing (fail-baseline's note); TOTAL 18855 -> 18852.
 # s557s (2027-01-01, Opus 5.6, EDITED BY HAND): or.t 11/2 -> 13/0 -- rows 9 and 10 pass (#165: an operand of `||` is a foreach item itself, `pos` too); TOTAL +2.
 # s556k (2026-12-27, Opus 5.6, EDITED BY HAND): sub.t 56/2 -> 55/2 -- row 61 `ref($RT129916::{foo})` is a TODO row perl FAILS (the stash element of a package`s sub is a glob); PCL passed it while the element was a bare CODE reference (#8628): perl's `not ok # TODO` now, a row that passed on a wrong answer; it moves to the row shortfall (7 -> 8).  TOTAL 18863 -> 18862 (scratch/s556k/legs/sweep.log).
@@ -487,7 +488,7 @@ bless.t	OK	106	0	106
 blocks.t	OK	16	9	26
 bool.t	OK	8	0	8
 bop.t	PARTIAL	499	10	510
-caller.t	OK	40	72	112
+caller.t	OK	39	72	112
 chars.t	OK	34	0	34
 chdir.t	OK	25	0	44
 chop.t	OK	144	0	148

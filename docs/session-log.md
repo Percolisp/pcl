@@ -2,6 +2,16 @@
 
 Append new entries at the top. One section per session.
 
+## Session s558a (Opus agent, 2027-01-02) -- the line a statement is at, and who puts it back (#9290 #9291 #9293 #9340 #9341 #9343); generation v2-26950
+
+A literal's lone expression on a later line runs at its own line (#9290).  A block in argument position that wrote another line is wrapped in `(p-loc-save ...)`, at the one place such blocks are lowered (#9291, `Parser2::_block_loc_saved`).  A signature default's code is at its line in the file (#9293).
+Found beside them, all three in everyday code, and fixed: a statement over several lines is at the line of its first TERM, counted again after each `{` (#9340: `return\n f()`, `f($h{a},\n g())`); a named sub with a signature default wrote no line in its body, so every runtime die in it named the call (#9341); an explicit `die` / `warn` named its word's line, so `open(...)\n  or die` was off by one (#9343).
+The rule of #9340 against perl's own COP lines over about 420 real files (11,660 statements): 322 statements move to a line perl has and the first token's line has not, 5 move off a line perl has.
+Table (s557x's, widened): 3,810 cells; equal to perl 2,207 on the base (c51703e03), 3,350 on the tree over main 6bf844b68 (18 of them by s557r's #1952); none worse.  The 460 that differ: 374 a body of one statement (#9292), 24 a cast's block in a string whose undefined value does not die (#9345), 27 a lone expression that holds an anonymous sub and 17 a literal in a string's own subscript (#9344), 3 the step of a C-style `for` (#9342), 15 single quirks.
+Left: #9292 (a body of one statement: no one predicate, and perl's die there names PCL's line; listed), #9342 (the step of a C-style `for`; rare, listed).
+Cost: a hot loop over a block on lines of its own, user seconds, best of 4, base / tree / perl: `map` of 2 statements, 2,000,000 passes, 0.153 / 0.183 / 0.270 (+20 %, about 15 ns a pass); `map` of 1: 0.138 / 0.147 / 0.130; `grep` 0.089 / 0.103 / 0.250; `sort` with a block 0.085 / 0.078 / 0.110; classic sort, `do`, a string with two `@{[ ]}`: within 4 ms.  A block on the statement's own line pays nothing.
+Emission: 54 of the corpus's 111 files, 1 of the 6 shapes and 23 of `lib/`'s modules move, all of them in line constants and the `(p-loc-save ...)` around a block only (`scratch` checker: both texts equal with those taken out); where perl's COPs could be read, no constant moved off a line perl has.  Silent drops unchanged.  caller.t row 50, a TODO row perl fails, fails now as in perl.
+
 ## Session s558r1 (Opus 5.6 agent, 2027-01-02) -- draw round 2 of kind 3: CPAN-R5, 116 of 143 (81.1 %)
 
 A fresh sample of core-only CPAN distributions (corpus `cpanre`: 1,500 names of the order's part f walked, 148 admitted), one

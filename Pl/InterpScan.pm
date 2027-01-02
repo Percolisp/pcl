@@ -414,6 +414,20 @@ sub ref_at {
   return $ev->{gap} ? $ev->{gap}[1] - 1 : $ev->{span}[0];
 }
 
+# Where the code of a cast block (`@{ EXPR }', `${ EXPR }') has its first TERM:
+# the line perl gives the block's statement.  undef for any other reference --
+# a subscript is no block and runs at the statement's line -- for a block that
+# is one plain variable (the dereference comes after it), and for one without a
+# term.
+sub block_term_at {
+  my ($text, $ev) = @_;
+  return undef if $ev->{form} ne 'expr';
+  my ($s, $e) = @{ $ev->{expr_span} };
+  my $guts = substr($text, $s, $e - $s);
+  return undef if $guts =~ /\A\s*\$\w+\s*\z/;
+  return $guts =~ /\A(?:[^\w\$\@%&"'`<#]|#[^\n]*\n)*+(?=[^#])/ ? $s + $+[0] : undef;
+}
+
 # $text with every gap that may stand before a name taken out: for a consumer
 # that only COLLECTS names from a text, deliberately wide (a veto), with a
 # regular expression of its own.  Not for a position, and not for a pattern's

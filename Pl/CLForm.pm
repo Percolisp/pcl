@@ -685,16 +685,37 @@ sub embed_unsafe {
   return 0;
 }
 
-# Does F hold a form headed HEAD, at any depth (raw text included)?
-sub holds_form {
-  my ($f, $head) = @_;
+# THE LOCATION SCOPE OF CODE INSIDE A STATEMENT (ir-spec 6.3b): FORMS, one of
+# them when they can leave the line register at another line than LINE, the
+# statement's own, put in the (p-loc-save ...) that gives it back.  The one
+# writer of that wrapper: a literal's code (#9200) and a block in argument
+# position (#9291) both come here.
+sub loc_saved {
+  my ($line, @forms) = @_;
+  return (grep { _leaves_line($_, $line) } @forms) ? (['p-loc-save', @forms]) : @forms;
+}
+
+# The heads that are location scopes themselves: what runs in them has put the
+# register back when they return.
+my %LOC_SCOPE = map { $_ => 1 } qw(p-loc-save p-sub-frame p-eval-block);
+
+sub _leaves_line {
+  my ($f, $line) = @_;
   return 0 if !defined $f;
-  return $f !~ /\A"/ && $f =~ /\(\Q$head\E[\s)]/ ? 1 : 0 if !ref $f;
-  return $$f =~ /\(\Q$head\E[\s)]/ ? 1 : 0 if is_raw($f);
-  return 1 if is_raw_wrap($f) && $f->{open} =~ /\(\Q$head\E[\s)]/;
-  my @in = is_raw_wrap($f) ? @{ $f->{body} } : @$f;
-  return 1 if ref $f eq 'ARRAY' && defined $in[0] && !ref $in[0] && $in[0] eq $head;
-  for my $sub (@in) { return 1 if holds_form($sub, $head) }
+  if (!ref $f || is_raw($f)) {
+    my $text = ref $f ? $$f : $f;
+    return 0 if $text =~ /\A"/;
+    while ($text =~ /\(p-line (\d+)\)/g) { return 1 if !$line || $1 != $line }
+    return 0;
+  }
+  my $wrap = is_raw_wrap($f);
+  return 1 if $wrap && _leaves_line(raw($f->{open}), $line);
+  my @in = $wrap ? @{ $f->{body} } : @$f;
+  if (!$wrap && defined $in[0] && !ref $in[0]) {
+    return !$line || $in[1] != $line ? 1 : 0 if $in[0] eq 'p-line';
+    return 0 if $LOC_SCOPE{ $in[0] };
+  }
+  for my $sub (@in) { return 1 if _leaves_line($sub, $line) }
   return 0;
 }
 

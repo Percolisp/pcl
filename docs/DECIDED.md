@@ -11,6 +11,9 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s558a (2027-01-02, Opus 5.6 agent) -- which line a statement is at, and who puts it back (#9290 #9291 #9293 #9340 #9341 #9343); generation v2-26950
+- **the line `caller`, `die`, `warn` name in a statement over several lines** (keywords: `or die`, `p-line`, `p-loc-save`, `:loc`, `PL_copline`, `closest_cop`, `reg_line`): perl's reading by terms, `Pl::Parser::statement_line`; an explicit die names that line, not its word's; a block in argument position and the code in a literal give the line back through the one writer `Pl::CLForm::loc_saved`; a body of ONE statement stays at its own line, unlike perl's `caller` (#9292, listed) -> ir-spec 6.3b, `docs/caller-implementation.md`, guard `Pl/t/caller-fidelity-02.t`.
+
 ## s557u (2027-01-01, Opus 5.6 agent) -- the interpolation tail (#9084 #2741 #5232 #7650 #8400 #6639 #9123, #9083 in part); generation v2-26850
 - **which characters behind `$` or `@` are a variable in a literal**: InterpScan's `%PUNCT_NAME`, one table per sigil and kind of text, nowhere else; standing check `tools/closed-set/run-all interp-punct` -> `docs/interp-scan.md` "The punctuation variables".
 - **where does the code of an interpolation end**: `_match_bracket` counts; PPI's tokenizer decides only when the code holds a literal or a comment (`_lexed_close`) -> `docs/interp-scan.md` divergence 11.

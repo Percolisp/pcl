@@ -648,6 +648,13 @@ the cost); `PCL_OPT=-line-track` is the A/B switch that turns them off again
 - **A die or warning in an `elsif` condition** names the `if` line; perl
   names the `elsif` line (#5102).  `caller` in a sub called there answers the
   `if` line in both.
+- **A body of ONE statement** (an `if` body, a `map` / `grep` block) on a later
+  line than its statement: `caller` in a sub called there can answer the
+  enclosing statement's line in perl, whose nearest COP depends on the op
+  tree's layout; PCL answers the line the call stands on.  A die there names
+  that line in both (#9292).
+- **The step and the later tests of a C-style `for`** that calls a sub: perl
+  answers the `for` line, PCL the last line the body ran (#9342).
 - **`DESTROY` at global destruction** sees the main program's last line;
   perl says line 0 there.
 - **A Carp backtrace line** names a sub without its argument list's parens

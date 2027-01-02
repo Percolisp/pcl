@@ -246,7 +246,19 @@ sub parse_interpolated_variable {
     : $ev->{sigil} eq '$'  ? $self->_interp_scalar($parser, $content, $ev)
     :                        $self->_interp_array($parser, $content, $ev);
   return (undef, $pos) unless defined $id;
+  $self->_note_block_place($parser, $id, $content, $ev);
   return ($id, $end);
+}
+
+# The code of a cast block in a literal runs at the block's line in the file
+# (#9290); gen_string_concat writes it where it is not the statement's.
+sub _note_block_place {
+  my ($self, $parser, $id, $content, $ev) = @_;
+  my $from = Pl::InterpScan::block_term_at($content, $ev) // return;
+  my $at   = $self->_site_at($from);
+  $parser->{_block_place}{$id} = $at
+    if !$at->[2] && !Pl::PExpr::TokenUtils::in_lone_replacement($at->[0]);
+  return;
 }
 
 # The reference's own source text — what the ordinary expression pipeline
@@ -362,10 +374,11 @@ sub _interp_reparse {
 sub _site_at {
   my ($self, $from) = @_;
   my ($tok, $text) = @$self{qw(_site_tok _site_text)};
+  my $repl = $tok->isa('PPI::Token::Regexp::Substitute') ? 1 : 0;
   return [$tok, sub {
     require Pl::PExpr::TokenUtils;
-    Pl::PExpr::TokenUtils::text_lines_down($tok, $tok->isa('PPI::Token::Regexp::Substitute') ? 1 : 0, $$text, $from);
-  }];
+    Pl::PExpr::TokenUtils::text_lines_down($tok, $repl, $$text, $from);
+  }, $repl];
 }
 
 # Is SRC (`@{...}`) a braced deref whose block is exactly an identifier and ONE
@@ -787,6 +800,9 @@ sub _wrap_case_func {
   my $name_id = $parser->make_node($func_token);
   $parser->add_child_to_node($funcall_id, $name_id);
   $parser->add_child_to_node($funcall_id, $node_id);
+  # the place of a cast block goes with it: gen_string_concat asks its own kids
+  my $places = $parser->{_block_place};
+  $places->{$funcall_id} = delete $places->{$node_id} if $places && $places->{$node_id};
 
   return $funcall_id;
 }

@@ -5582,6 +5582,9 @@ knows the statement's file and line, so it puts them in the call:
 (p-die :loc "prog.pl line 12" "boom")
 ```
 
+The line is the STATEMENT's, not the one the word stands on (s558a, #9343):
+`open(…)\n  or die "x"` names the line of the `open`, as perl does; in a
+condition it is the line of the `if` / `elsif` keyword.
 The `:loc` keyword is the marker (a user argument is never the keyword `:loc`),
 and the value is already-formatted text.  A message ending in a newline
 suppresses the tail, exactly as perl does.  In the text of a string eval or a
@@ -5640,15 +5643,54 @@ and the run bucket begins with `(p-file …)` and a `(p-line N)`.
 string, a here-doc, a pattern or a replacement is compiled from a fragment of
 its text; its `(p-line N)` is the line in the FILE, as everywhere else, and a
 here-doc's body counts from the line after its tag (below the bodies of the
-here-docs opened before it on that line).  A part of a literal whose code
-writes lines stands in `(p-loc-save …)`, and so does the body of such an
-`s///e`: what follows it in the statement is at the statement's own line.  A
-part that holds no statement (`"@{[ f() ]}"`) writes none and is not wrapped.
+here-docs opened before it on that line).  One expression that stands on a
+later line of the literal than its statement (`@{[ f() ]}`, `${\ f() }`) has
+its line written in front of it (s558a, #9290): perl runs such a block at the
+line of its first term.  A subscript (`$h{f()}`) and a plain `@{$r}` are at the
+statement's line, and so is a literal that is the one statement of an `s///e`,
+or a plain replacement.  A part of a literal whose code writes ANOTHER line
+than the register holds stands in `(p-loc-save …)`, and so does the body of
+such an `s///e`: what follows it in the statement is at the statement's own
+line.  Code on the statement's own line is not wrapped.
 Several statements in an `s///e` replacement each write their line.
 
     $x = "a
     @{[ map { f(); g() } 1 ]}" . h();   # f and g are called at line 2, h at line 1
     ;; (p-. (p-string-concat "a\n" (p-loc-save (p-join … (p-line 2) … (p-line 2) …))) (pl-h))
+
+**A block in argument position (normative, s558a, #9291)** -- of `map`,
+`grep`, `sort`, `do`, of a `(&@)` call's first argument when it is inlined --
+that writes another line than its statement's has its body in
+`(p-loc-save …)`: perl's LEAVE puts PL_curcop back, so what runs after the
+block in the same statement is at the statement's line.  A block whose
+statements all stand on the statement's line is not wrapped.  A backend may
+put the save round the whole loop instead of round each pass.
+
+    $x = join("", map { f();
+      g() } 1, 2) . h();        # f line 1, g line 2, h line 1
+
+**Which line a statement is at (normative, s558a, #9340).**  One that spans
+lines is at the smallest line of a TERM in it, and a `{` of a block or a hash
+subscript starts the count again -- the same reading as the import call's in
+the table above (`Pl::Parser::_terms_line`).  A term is a literal, a variable,
+a list operator, a sub's name, a `]`, an empty `()`; an operator, a named unary
+operator, `my`, `return`, a method's name are none.  A code block counts as a
+term at its first token (`do` / `eval`: at its brace), an anonymous sub as
+none.  With no term left it is the line of the statement's `;`.
+
+    $x = join("", map {
+      f($_) } 1, 2) . h();      # both f and h are called at line 2
+    f($h{a},
+      g());                     # both at line 2
+    f($h[0],
+      g());                     # both at line 1
+    return
+      f();                      # at line 2
+
+**A signature default (s558a, #9293 #9341)** that calls something runs at the
+line of its own terms in the file, a block's statements in it each at theirs.
+A sub whose parameters have defaults writes `(p-file …)` and its lines as any
+sub does.
 
 A string eval has no file: perl calls it `(eval N)` and numbers lines within
 the eval'd text.  `p-eval` sets the file register to that on the way in and the

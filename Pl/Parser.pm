@@ -1074,7 +1074,9 @@ sub _ppi_parse {
 # counts its lines from 1; Pl::Environment::src_location, the one reading of a
 # node's location, adds the place, so every statement in it has its line in
 # the FILE.  TOKEN may stand in a fragment itself.  LINES is a number, or a sub
-# that counts them: most fragments hold no statement and are never asked.
+# that counts them: most fragments hold no statement and are never asked.  A
+# third member, true: the text is a replacement's (TokenUtils::
+# in_lone_replacement).
 sub fragment_doc {
   # ALWAYS through _ppi_new (#1999): the `$)` source repair lives there, and a
   # fragment that built its own document would take PPI's mis-lex — the same
@@ -5021,11 +5023,8 @@ sub _process_block_in_tail_context {
     # Fire the scoped-block hook before each significant statement.
     $self->{_stmt_pre_hook}->($self, $child) if $self->{_stmt_pre_hook};
 
-    if (defined $last_sig && $child == $last_sig) {
-      $self->_process_tail_stmt($child, $ret_var);
-    } else {
-      $self->_process_element($child);
-    }
+    $self->_process_statement_at($child, defined $last_sig && $child == $last_sig
+                                         ? sub { $self->_process_tail_stmt($child, $ret_var) } : undef);
   }
 
   # Flush only the let closes opened within this block's scope.
@@ -5210,7 +5209,7 @@ sub _process_block {
 
     # Intercept last significant child when tail-if is active
     if ($tail_ret_var && defined $tail_last_sig && $child == $tail_last_sig) {
-      $self->_process_tail_stmt($child, $tail_ret_var);
+      $self->_process_statement_at($child, sub { $self->_process_tail_stmt($child, $tail_ret_var) });
       next;
     }
 
@@ -7729,10 +7728,12 @@ sub _process_sub_statement {
 
   if ($block) {
     local $self->environment->{wa_void_active} = 1;
-    # A named sub in a phase block is called from any file, as every sub is:
-    # its body names its own (Parser2::_lower_body_regime does it for the rest).
-    $self->_emit("($_->[0] $_->[1])")
-      for $self->{_phase_loc} ? Pl::Parser2::_body_file_form($self) : ();
+    # A sub is called from any file: its body names its own, and each statement
+    # its line (Parser2::_lower_body_regime does both for the subs lowered
+    # there; here are those with a signature default, #9341, and those in a
+    # phase block).
+    local $self->{_stmt_loc} = 1;
+    $self->_emit("($_->[0] $_->[1])") for Pl::Parser2::_body_file_form($self);
     # Wrap sub body with let for local variable declarations.
     # Pass state_vars so _with_declarations knows to skip them.
     # Also set rename map in environment so ExprToCL remaps $x -> $state--sub--x--N.
@@ -9192,14 +9193,24 @@ sub _emit_value_loc {
   return;
 }
 
-# The line perl gives the import call of `use MODULE LIST' (toke.c's CLINE and
-# perly.y's `block'; probed 5.40.3): the smallest line of a TERM in LIST --
-# not of the module, the VERSION, a comma or a parenthesis.  A `{' that is not
-# an anonymous hash forgets the terms before it; a code block then counts as a
-# term at its brace, an anonymous sub and a subscript as none.  undef when no
-# term is left: the statement's last line.
+# The line perl gives the import call of `use MODULE LIST': _terms_line's of
+# LIST (not of the module or the VERSION), else the statement's last line.
 sub _use_import_line {
   my ($self, $stmt) = @_;
+  return $self->_terms_line($self->_use_import_arg_tokens($stmt));
+}
+
+# The line of a run of sibling NODES as perl's lexer notes it (toke.c's CLINE
+# and perly.y's `block'; probed 5.40.3, s555aa s558a): the smallest line of a
+# TERM -- a literal, a variable, a list operator or a sub's name, a word before
+# `=>', a `]', an empty `()'; not a method's name, a named unary operator, `my'
+# or an operator.  A `{' that is not an anonymous hash forgets the terms before
+# it; a code block then counts as a term at its brace, an anonymous sub (the
+# block of a `(&@)' call is one) as none, a subscript as what stands in it (a
+# bare word there is none).  undef when no term is left: perl is at the
+# statement's last line.
+sub _terms_line {
+  my ($self, @nodes) = @_;
   my $env = $self->environment;
   my $min;
   my $term = sub {
@@ -9216,52 +9227,127 @@ sub _use_import_line {
           while $p && ($p->isa('PPI::Token::Prototype') || $p->isa('PPI::Structure::Signature'));
         my $w = $p && $p->isa('PPI::Token::Word') ? $p->content : '';
         $min = undef;
-        next if $w eq 'sub';
+        next if $w eq 'sub' || $w ne '' && !exists $Pl::PExpr::Config::KEYWORD_TOKE{$w};
         # perl looks past the brace of `map {' / `@{' for a hash before it
-        # notes the line; `do {' and `eval {' it does not.
-        my $in = $w eq 'do' || $w eq 'eval' ? undef : $c->schild(0);
+        # notes the line (the `;' of `map {;' is enough); `do {' and `eval {'
+        # it does not.
+        my ($in) = $w eq 'do' || $w eq 'eval' ? ()
+                 : grep { $_->significant || $_->isa('PPI::Statement::Null') } $c->children;
         $in = $in->schild(0) while $in && $in->isa('PPI::Statement');
         $term->($in // $c);
       }
       elsif ($c->isa('PPI::Structure::Subscript') && $c->start->content eq '{') {
         $min = undef;
+        __SUB__->($c->schildren) if !_is_word_key($c);
       }
       elsif ($c->isa('PPI::Node')) {
-        __SUB__->($c->schildren);
-        # a `]' and a `)' are terms too: they count after a `{' forgot the rest
-        $term->($c->finish)
-          if $c->isa('PPI::Structure') && $c->finish && $c->finish->content =~ /^[\])]\z/;
+        __SUB__->(my @in = $c->schildren);
+        my $end = $c->isa('PPI::Structure') ? $c->finish : undef;
+        $term->($end) if $end && ($end->content eq ']' || !@in && $end->content eq ')');
       }
       elsif (!$c->isa('PPI::Token::Operator') && !$c->isa('PPI::Token::Structure')
              && !$c->isa('PPI::Token::Cast') && !$c->isa('PPI::Token::HereDoc')
-             && $c->content ne 'undef') {
-        $term->($c);
+             && !($c->isa('PPI::Token::Word') && ($c->snext_sibling // '') ne '=>'
+                    && (_no_line_word($c->content) || ($c->sprevious_sibling // '') eq '->'))) {
+        # perl has read past the space after an array's name when it notes it
+        my $at = $c->content =~ /\A\@/ && $c->isa('PPI::Token::Symbol') ? $c->next_token : $c;
+        $at = $at->next_token while $at && !$at->significant;
+        $term->($at || $c);
       }
     }
   };
-  $walk->($self->_use_import_arg_tokens($stmt));
+  $walk->(@nodes);
   return $min;
+}
+
+# THE LINE OF A SIMPLE STATEMENT, for the register and a die's message: where
+# it spans lines, perl's reading by terms (_terms_line) -- `return' with its
+# value on the next line is at the value's, `f(map {' with its block on the
+# lines below at the block's first.  With no term left perl is at the `;', or at
+# the next token where the block's last statement has none.
+sub statement_line {
+  my ($self, $stmt) = @_;
+  # Once: lowering the statement may take its nodes apart.
+  return $stmt->{pcl_line} //= $self->_statement_line($stmt);
+}
+sub _statement_line {
+  my ($self, $stmt) = @_;
+  my $env = $self->environment;
+  my $text = ref($stmt) =~ /\APPI::Statement(?:::(?:Variable|Break|Expression))?\z/ ? $stmt->content : '';
+  if ($text =~ /\n/) {
+    my $line = $self->_terms_line($stmt->schildren);
+    return $line if $line;
+    my $end = $stmt->last_token;
+    if ($end->content ne ';') {
+      my $next = $end->next_token;
+      $next = $next->next_token while $next && !$next->significant;
+      $end = $next || $end;
+    }
+    return ($env->src_location($end))[1];
+  }
+  return ($env->src_location($stmt))[1];
+}
+
+# THE LINE A `die' / `warn' NAMES (WORD is its token): its statement's, perl's
+# PL_curcop, not the line the word stands on -- `open(...)\n or die' names the
+# line of the `open' (#9343).  In a condition it is the keyword's (`elsif' has
+# its own; ir-spec 6.3b).
+sub word_line {
+  my ($self, $word) = @_;
+  my $env = $self->environment;
+  my $of  = sub { ($env->src_location($_[0]))[1] };
+  my $n   = $word;
+  while (my $p = $n->parent) {
+    if ($n->isa('PPI::Statement') && ($p->isa('PPI::Structure::Block') || $p->isa('PPI::Document'))) {
+      last if $n->isa('PPI::Statement::Include') || $n->isa('PPI::Statement::Sub');
+      return $self->statement_line($n) || $of->($word);
+    }
+    my $key = $n->isa('PPI::Structure') && $p->isa('PPI::Statement::Compound') ? $n->sprevious_sibling : undef;
+    return $of->($key) if $key && $key->isa('PPI::Token::Word') && $key->content eq 'elsif';
+    $n = $p;
+  }
+  return $of->($word);
+}
+
+# Is the subscript SUB one bare word, `{word}' or `{-word}'?  An expression
+# parse puts a string token in the word's place.
+sub _is_word_key {
+  my ($sub) = @_;
+  return 1 if $sub->content =~ /\A\{\s*-?[^\W\d]\w*\s*\}\z/;
+  my @in = map { $_->isa('PPI::Statement') ? $_->schildren : $_ } $sub->schildren;
+  return @in == 1 && $in[0]{pcl_was_word} ? 1 : 0;
+}
+
+# A word perl's lexer notes no line at (_terms_line): a declarator, `return',
+# a core operator of at most one argument.
+sub _no_line_word {
+  my ($w) = @_;
+  return $w =~ /\A(?:my|our|state|local|return)\z/ || Pl::PExpr::Config::core_takes_one_arg($w) && $w !~ /\A__/ ? 1 : 0;
 }
 
 # The statements of a phase block's body write their LINE as Parser2's
 # _lower_block writes it for every other statement; both statement loops of v1
 # (_process_children, _process_block) call this around each child, and it is
-# in force only inside a phase block (_process_scheduled_block sets
-# {_phase_loc}).  A statement that emits nothing leaves no form behind.
+# in force where {_stmt_loc} is set: in a phase block (_process_scheduled_block)
+# and in a sub body.  A statement that emits nothing leaves no form behind.
+# PROCESS: how it is processed, where that is not _process_element.
 sub _process_statement_at {
-  my ($self, $child) = @_;
-  return $self->_process_element($child)
-    if !$self->{_phase_loc} || !$child->isa('PPI::Statement')
+  my ($self, $child, $process) = @_;
+  $process //= sub { $self->_process_element($child) };
+  return $process->()
+    if !$self->{_stmt_loc} || !$child->isa('PPI::Statement')
        || $child->isa('PPI::Statement::Sub') || $child->isa('PPI::Statement::Package');
-  my $form = $self->_loc_form($child);
-  return $self->_process_element($child) if $form eq '';
+  my $line = $self->statement_line($child);
+  my $form = $self->_loc_form($child, $line);
+  return $process->() if $form eq '';
+  local $self->environment->{reg_line} = $line;
   # The block's head wrote the unit's file; only a `# line' directive's differs.
-  my ($file, $line) = $self->environment->src_location($child);
+  my ($file) = $self->environment->src_location($child);
   $form = "(p-line $line)" if $file eq ($self->environment->source_file || '-');
   my $out = $self->_sections->[$self->_cur_section]{$self->_cur_bucket};
   my $at  = @$out;
   $self->_emit($form);
-  $self->_process_element($child);
+  $process->();
   splice @$out, $at, 1 if !grep { /\S/ && !/^\s*;/ } @$out[$at + 1 .. $#$out];
   return;
 }
@@ -9319,7 +9405,7 @@ sub _process_scheduled_block {
       $self->indent_level($self->indent_level + 1);
     }
     {
-      local $self->{_phase_loc} = 1;
+      local $self->{_stmt_loc} = 1;
       $self->_process_children($block, subs_first => ($type eq 'BEGIN'));
     }
     my $restore_pkg = sub {
@@ -13068,6 +13154,25 @@ sub _signature_default_length {
 }
 
 
+# The place (fragment_doc's `at') of a default's text in the signature of SUB:
+# found by the text itself (the specs keep no offset), else the signature's
+# first line.  undef where SUB is no node.
+sub _default_place {
+  my ($sub, $expr) = @_;
+  return undef if !ref $sub || !eval { $sub->isa('PPI::Node') };
+  my ($sig) = grep { $_->isa('PPI::Token::Prototype') || $_->isa('PPI::Structure::Signature') } $sub->schildren;
+  return undef if !$sig;
+  my $at = index $sig->content, $expr;
+  return [$sig, $at > 0 ? substr($sig->content, 0, $at) =~ tr/\n// : 0];
+}
+
+# The line a default's expression runs at, or undef: no place, or no registers.
+sub _default_line {
+  my ($self, $doc, $stmt) = @_;
+  return undef if !$doc->{pcl_at} || !Pl::Passes::enabled('line-track');
+  return $self->_terms_line($stmt->schildren) // ($self->environment->src_location($stmt))[1];
+}
+
 # Compile a default expression to CL
 sub _compile_default_expr {
   my $self    = shift;
@@ -13076,7 +13181,7 @@ sub _compile_default_expr {
 
   my $result;
   eval {
-    my $doc = fragment_doc($expr);
+    my $doc = fragment_doc($expr, at => _default_place($context, $expr));
     my @stmts = $doc->children;
     return undef unless @stmts;
 
@@ -13101,7 +13206,12 @@ sub _compile_default_expr {
 
     my $gen = $self->_expr_generator($expr_o);
 
+    my $line = $self->_default_line($doc, $stmts[0]);
+    local $self->environment->{reg_line} = $line;
     $result = $gen->generate($node_id);
+    # A default that calls something runs at its own line, in the sub's file.
+    $result = '(progn ' . join(' ', map { "($_->[0] $_->[1])" } Pl::Parser2::_body_file_form($self), ['p-line', $line])
+            . " $result)" if $line && $result =~ /\(/;
   };
 
   if ($@) {
