@@ -10,7 +10,7 @@
    "id" : "8141",
    "mechanism" : "place-lowering",
    "mechanism_reason" : "the aliasing rewrite of a map / grep / foreach item knows elements and slices, not these three shapes",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare): $_ of a map / grep / foreach is no alias of an item written as a list SLICE `($h{k}, $h{j})[0, 1]` or an ASSIGNMENT `$h{n} = \"x\"`, and of a map / grep item written as a ternary",
    "triage" : "in",
    "triage_reason" : "perl hands the block the element itself"

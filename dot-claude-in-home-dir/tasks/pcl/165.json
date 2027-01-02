@@ -6,7 +6,7 @@
    "id" : "165",
    "mechanism" : "place-lowering",
    "mechanism_reason" : "lvalue-ness not propagated through ",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "|| does not propagate lvalue context to its operands: for (pos $x || pos $y) { $_++ } writes nothing (op/or.t t9/t10)",
    "triage" : "in",
    "triage_reason" : "rare: `||` does not propagate lvalue context"

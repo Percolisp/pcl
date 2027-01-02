@@ -406,14 +406,14 @@ from the review rounds".
 
 ## Test Status -- CURRENT NUMBERS
 
-**s558, 2027-01-02: main = MAIN-READY-217 `2e7fb5178` (generation v2-26650; s543 .. s558 merged -99 .. -217; -217 = s557x).**  Gate
-**394 files / 14,359 rows `Result: PASS`**; full
-sweep **TOTAL passing 18,859**, GATE clean; corpus-diff population 111;
+**s558, 2027-01-02: main = MAIN-READY-219 `d9b5144d2` (generation v2-26750; s543 .. s558 merged -99 .. -219; -219 = s557aa).**  Gate
+**395 files / 14,426 rows `Result: PASS`**; full
+sweep **TOTAL passing 18,861**, GATE clean; corpus-diff population 111;
 ir-conform 337 / 0; ir-host-leak 30; **EVERYDAY 116 of 122
 (95.1 %)**; **ROSETTA 630 of 650 (96.9 %; held out)**; **PWC-A 460 of 472 (97.5 %)** (`docs/rosetta-plan.md` 7); **PWC-A2 120 of 124 (96.8 %)** (its FRESH DRAW; 7j); **PWC-IN 237 of 242 (97.9 %)** (KIND 2; 8); **PWC-FED 290 of 298 (97.3 %)** (its FRESH DRAW; 8j); **CPAN-R 108 of 135 distributions (80.0 %; files 363 of 424)** (KIND 3; 9); **CPAN-R2 96 of 127 (75.6 %)**, **CPAN-R3 101 of 128 (78.9 %)**, **CPAN-R4 95 of 132 (72.0 %)** (its FRESH DRAWS; 9l-9n); **CPAN-D 67 of 94 distributions (71.3 %; files 279 of 372)** (KIND 4; 10); **CPAN-D2 66 of 93 (71.0 %)**, **CPAN-D3 63 of 90 (70.0 %)** (its FRESH DRAWS; 10h, 10i); **CPAN-X 73 of 100 (37 of the 59 whose tests load their own code; 78 with its files that time out only under load)** (KIND 5; 11); **CPAN-X2 74 of 100 (37 of 59; 83 the same way)** (its FRESH DRAW; 11g); **10 live IN silent wrongs of ORDINARY code** (`tools/task-triage.pl`; rare: a LIST, details-plan 1c); **SOAK: criterion 3 MET (s551c)**;
 CPAN board (round s556z, on -197; loads with RECOVERY): **745 PASS / 137 PARTIAL / 18 FAIL / 67 SKIP of 967 files, 112,321 ok / 1,120 not ok**; the companion (s556z, on -197): `--all --quick` 182 OK / 57 XDIFF / 234 DIFF of 528, the full run 183 / 57 / 238; the samples on -197 (R4, D3: -179); PPI `pcl` =
 `d4630fb3` (163 commits over upstream; CLOSED).
-**IN FLIGHT (s558): s557s aa r u p, s558a x i; owed s555ad s553q**  Known default-build limits
+**IN FLIGHT (s558): s557r u p, s558a x i; owed s555ad s553q**  Known default-build limits
 flagged to the USER (each in `docs/not-supported.md`): `DESTROY` runs at program exit only; 8,192 thread-local slots, then ONE tidy die (ns-tls-slots); recursion ends about 15,000 calls deep (ns-deep-recursion); a filehandle that leaves its opening block is written out at the triggers of ns-escaping-filehandle or at exit, never at the block's end (#5407 #5412); `caller`, `croak` and a runtime die name perl's file and line, except a die in an `elsif` condition (#5102).  **Cost flags** (the s536 rule): THE LIST is `docs/claude-md/REFERENCE.md` "Standing rules from the review rounds" -> "The cost flags"; a merge adds its line THERE.
 
 **REPLACED IN PLACE at every merge (one paragraph); the previous paragraph

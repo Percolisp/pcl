@@ -10,7 +10,7 @@
    "id" : 7873,
    "mechanism" : "place-lowering",
    "mechanism_reason" : "the repetition evaluates its operand as a value",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare): an ELEMENT inside a repeated list `(X) x N` that is an argument or a foreach list is copied -- perl repeats the alias, so a write reaches the element",
    "triage" : "in",
    "triage_reason" : "plain Perl 5"

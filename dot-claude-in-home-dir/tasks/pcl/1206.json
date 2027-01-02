@@ -9,7 +9,7 @@
    "id" : 1206,
    "mechanism" : "context-propagation",
    "mechanism_reason" : "slice assignment has no scalar arm",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (ordinary): A slice assignment in SCALAR context yields the source vector, not the COUNT (`my $x = (@a[1..3]=(7,8,9))` prints ARRAY(0x1), perl 3) — PRE-EXISTING, both paths agree; p-hash-= has the two-armed shape to copy",
    "triage" : "in",
    "triage_reason" : "a slice assignment in scalar context"

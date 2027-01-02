@@ -10,7 +10,7 @@
    "id" : "8422",
    "mechanism" : "place-lowering",
    "mechanism_reason" : "the aliasing rewrite of an item does not follow an operator that hands its operand on",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare): $_ of a map / grep over `$h{zz} || $h{a}`, and of a foreach over `sort {...} ($h{a}, $h{b})`, is a copy of the element perl hands on",
    "triage" : "in",
    "triage_reason" : "plain Perl 5"

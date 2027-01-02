@@ -25,6 +25,7 @@
 # s556z (run 2027-01-01/02, THE ROUND on 33a26b53f = MAIN-READY-197, v2-25400, bounded, confined, warmed, a loaded box: 74 of 100, files 170 of 246; 83 with its files run again):
 # 1 row IN -- WWW-PGXN dist.t (#1206, old, shown since -197).  The 21 NEW TIMEOUTs are identical alone or at 300 s a file: no row.
 # s557w (2027-01-01, the rows leg; one-file confined runs on a62f1aced; applied 2027-01-02): Rope 44-each.t and 61-handles-hash-extended.t leave, equal to perl (#7443, fixed by s556s1).
+# s557aa (MAIN-READY-219, v2-26750, applied 2027-01-02; one-file confined run on its tip 2e5f42456, identical to perl at --timeout 400): WWW-PGXN dist.t leaves (#1206 fixed: a slice assignment wanted as one value is the count).
 cpanxb/Bash-Completion-Plugin-Test/t/01-basic.t	DIFF	7	LOUD	NS:ns-caller-fidelity -- "checking depth" of Test::Tester counts call frames and an anonymous sub pushes none (past #6260, s555ae); origin listed; in-xs-twin no; own-code yes
 cpanxb/CXC-Data-Visitor/t/visit.t	DIFF	2	NOT-SUPPORTED	NS:ns-defer -- the visitor module uses a defer block; origin listed; in-xs-twin no; own-code yes
 cpanxb/Dancer-Template-HtmlTemplate/t/01-simple.t	DIFF	3	LOUD	#6664 -- HTML::Template aliases three globs to references of a dereferenced array`s elements; origin open-key; in-xs-twin no; own-code yes
@@ -74,7 +75,6 @@ cpanxb/PHP-Include/t/013.hoh.t	DIFF	2	LOUD	NS:ns-source-filters -- Filter::Simpl
 cpanxb/PHP-Include/t/014.loh.t	DIFF	2	LOUD	NS:ns-source-filters -- Filter::Simple; origin listed; in-xs-twin no; own-code yes
 cpanxb/PHP-Include/t/015.deepstructure.t	DIFF	2	LOUD	NS:ns-source-filters -- Filter::Simple; origin listed; in-xs-twin no; own-code yes
 cpanxb/Template-Extract/t/1-basic.t	DIFF	4	LOUD	NS:ns-regex-code-blocks -- the extraction is a pattern of code blocks built at run time (stripped without a word); origin listed; in-xs-twin no; own-code yes
-cpanxb/WWW-PGXN/t/dist.t	DIFF	61	SILENT	#1206 -- `ok $dist->_merge_meta, NAME`: the sub ends in a hash-slice assignment, whose value where a scalar is wanted is the list, not the count, and its second element becomes the name; old, shown since MAIN-READY-197 (Test::More with its prototypes); origin old; in-xs-twin no; own-code yes
 cpanxb/WWW-PGXN/t/search.t	DIFF	5	LOUD	NS:ns-unicode-semantics -- utf8::is_utf8 answers 1 for a byte string, so URI encodes its query twice (#1389); origin listed; in-xs-twin no; own-code yes
 cpanxb/WebService-Async-CustomerIO/t/rate_limiter.t	DIFF	1	MODULE-MISSING	NS:ns-xs -- core Devel::Peek is XS; origin listed; in-xs-twin no; own-code yes
 cpanxb/WebService-Slack-IncomingWebHook/t/post.t	DIFF	1	LOUD	#5778 -- HTTP::Server::PSGI (Plack) imports alarm from Time::HiRes; origin open-key; in-xs-twin no; own-code yes

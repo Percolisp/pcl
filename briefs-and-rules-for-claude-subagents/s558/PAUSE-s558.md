@@ -92,3 +92,24 @@ Merge order: s557s, s557aa, s557r, s557u, s557p, s558a.  MY NEXT FREE ID 9186 (m
 - s557s's own sweep (its report line): 18,861 clean, 0 new; its place tables run as its last leg.
 - Firefox came up about 10:20 (5.3 GB with its content processes): MemAvailable 6 GB, so slots 5-8 stay closed;
   four legs run, four wait.  No launch while that holds.
+
+## 11:35 -- MAIN-READY-218 = s557s `002bc2a79` (v2-26700), -219 = s557aa `d9b5144d2` (v2-26750): ONE gate, PASSED
+
+- CI of the -217 push GREEN (53270928083, 28 min), read before this merge.
+- s557s MERGE-READY `d321c1445` (its report 10:58): sweep **18,861**, 0 new, drops 5 -- the first sweep of s557x
+  with s557y and with itself; targeted 21 files / 863 rows; `places` 1,303 of 1,405 and `place-cross` 5,180 of
+  6,126 whole, NEW 0; corpus-diff the same 11 of 111 as accepted; ir-conform 337 / 0.  `op/array.t` "arylen_p
+  magic": NOT this batch's -- #1479, fixed by s555m; the baseline row was stale and s556z removed it.
+- The stack (s557s's two commits + s557aa's one) rebased onto main by me: one conflict, `docs/DECIDED.md` (my s558
+  section against s557aa's: both kept); `git diff` of the swept tip against the rebased one over Pl cl lib tools
+  vendor perl-tests: EMPTY.  Fast-forwarded.
+- **`merge-gate-219.log` END rc=0 11:33:55: 395 files / 14,426 rows `Result: PASS`** (1,071 s at load 20); Rosetta
+  629 then **630 of 650** (the second run's `+dirty` is the first run's own history row: so it was at -217 too, not
+  my task edit); **everyday 116 of 122** twice.
+- Records: the cost-flag line of s557s in REFERENCE "The cost flags"; `cpanxb/WWW-PGXN/t/dist.t` OUT of
+  `baselines/cpanxb-causes.tsv` by edit; closed #1206 (s557aa), #165 #1008 #1353 #7873 #7875 #8141 #8422 (s557s);
+  status bumped (sweep 18,861).
+- **ORDINARY SILENT WRONGS: still 10** -- #1206 left, but s558a has filed THREE new ones in the line register
+  (#9340 a statement over several lines is at its first line; #9341 a sub with a signature default writes no line;
+  #9343 `open(...)\n or die` names the line of the word `die`), + #9342 rare.  Its report says which it fixes.
+- IN FLIGHT: s557r u p, s558a x i (six).  Load 17, the queue holds their legs.

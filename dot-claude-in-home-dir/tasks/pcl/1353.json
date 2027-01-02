@@ -7,7 +7,7 @@
    "id" : 1353,
    "mechanism" : "place-lowering",
    "mechanism_reason" : "element in map/grep list is not in the lvalue-context table",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "A single ELEMENT consumed by map/grep (and `sort BLOCK`) does not vivify â `map {1} $h{zz}` leaves the key absent where perl creates it; the ELEMENT twin of #1010, which fixed the SLICE half",
    "triage" : "in",
    "triage_reason" : "rare: autovivification of a single element under map / grep"

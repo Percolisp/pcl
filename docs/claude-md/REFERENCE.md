@@ -726,6 +726,7 @@ The measurement behind each line is in `docs/session-log.md` at that batch's mer
 - s557e (-214, v2-26240; #8871, replaces s556n`s #8690 line): a raw scalar that is dereferenced is tested for undef where a value enters it, and an undef becomes a fresh box; no test at the accesses.  Run time, medians of eight alternating rounds: subs that dereference +1 to +4 %, others unchanged.  COMPILE time of 320 vivifying accesses in one sub 36-47 -> 19-20 s; 107 plain reads in one sub 2.9-3.3 -> 3.3-3.7 s.  (Timings taken on the batch`s earlier tip, not retaken after its last rebase; exact timings are owed to the quiet window.)
 - s557y (-216, no generation; #1427): `local $h{k}` and `local $a[n]` each test the container`s type once more, so that a
   write through what is no reference dies as perl does; no other success path changed (not timed: one type test).
+- s557s (-218, v2-26700; #7072 step 2): an item of a `foreach` / `map` / `grep` / `sort` list is the place its operand is, so `map` over `$x || $y` runs at 1.21 of the time before (the variable now needs a box) and `\($h{a}, $x)` at 1.19; element lists under `foreach`, `map` and `sort` run at 0.72 to 0.92.  Measured on a loaded box: the exact timings are owed to the quiet window.
 
 ## Key Files to Read: the Semantic Deep-Dives
 
