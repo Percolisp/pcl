@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "Left by s558a (20 cells `*.subarg' of its table).  InterpScan::block_term_at finds the first term by a text scan; a statement in code is read by Pl::Parser::_terms_line (#9340), which counts again after each `{'.  A fix asks _terms_line on the block's fragment.\n\n    $x = \"@{[ sub {\n      c(1); c(2) }->(c(3)) ]}\";       # c(3): perl line 2, PCL line 1\n\nAlso left there: a literal inside a string's own subscript (`\"$a[\\n @{[ f() ]}]\"') is at the statement's line (perl: its own).",
+   "found_by" : "s558a (cell table)",
+   "frequency" : "rare",
+   "frequency_reason" : "an anonymous sub or a hash element, and another call after it, in one expression over lines inside a string",
+   "id" : "9344",
+   "mechanism" : "location-caller-warnings",
+   "mechanism_reason" : "the line of a lone expression in a literal",
+   "status" : "pending",
+   "subject" : "a lone expression in a literal that itself holds a `{` is at its first term (perl: counted again after the `{`) -- \"\\@{[ sub {\\n f() }->(g()) ]}\" calls g one line early",
+   "triage" : "in",
+   "triage_reason" : "caller / die lines are a promise of the supported subset since s543a"
+}
