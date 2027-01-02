@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "FILED s558x (the CPAN-X3 census, 2027-01-02; Opus 5.6 agent, worktree agent-af9f05d8cd765c856) from THE ONE RUN of kind 5's second fresh draw (4076cbd74 = the code of MAIN-READY-217, generation v2-26650; baselines/cpanxc-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud (rare), tidy.\n\n    package T; sub new { bless {}, shift } sub txt { \"T!\" } use overload ();\n    overload::OVERLOAD('T', '\"\"' => sub { $_[0]->txt }, fallback => 1);\n    package main; my $t = T->new; print \"$t\\n\"; print overload::Overloaded($t) ? \"ov\\n\" : \"no\\n\";\n    # perl: T! / ov      PCL: Undefined subroutine &overload::OVERLOAD called\n\nperl's overload.pm: import is `$package->overload::OVERLOAD(@_)` in effect with the caller's package put first.\n\nFOUND IN: Backup-Omni t/00-load.t (alone; the recorded run stopped it at its 60 s), through Badger::Class of Badger 0.16.\n",
+   "found_by" : "s558x (census of CPAN-X3)",
+   "frequency" : "rare",
+   "frequency_reason" : "an undocumented sub of overload.pm; found in one module family (Badger)",
+   "id" : "9361",
+   "mechanism" : "shipped-module-surface",
+   "mechanism_reason" : "PCL supplies overload itself and the sub behind its import does not exist by name",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "LOUD (rare): `overload::OVERLOAD($class, KEY => CODE, ...)` -- the sub behind `use overload`, called directly by Badger::Class -- is \"Undefined subroutine &overload::OVERLOAD\"; Badger::Exception does not load",
+   "triage" : "in",
+   "triage_reason" : "a core module's sub, stops the program"
+}

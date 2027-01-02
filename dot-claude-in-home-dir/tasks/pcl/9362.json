@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "FILED s558x (the CPAN-X3 census, 2027-01-02; Opus 5.6 agent, worktree agent-af9f05d8cd765c856) from THE ONE RUN of kind 5's second fresh draw (4076cbd74 = the code of MAIN-READY-217, generation v2-26650; baselines/cpanxc-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud (rare).\n\n    my $r = [1]; my @x = (UNIVERSAL::isa $r, 'ARRAY'); print \"@x\\n\";                                   # perl: 1     PCL: Can't call method \"UNIVERSAL::isa\" on unblessed reference\n    my $s = \\\"x\"; print \"n\\n\" if !((ref $s eq 'GLOB' || UNIVERSAL::isa $s, 'IO::Handle') && 1);          # the same death\n    # RIGHT ALREADY: `print \"y\" if UNIVERSAL::isa $r, 'ARRAY';`, `my $v = UNIVERSAL::isa $r, 'ARRAY';`,\n    #                `if (0 || UNIVERSAL::isa $r, 'ARRAY')`, a user's own sub in the same place, `(UNIVERSAL::isa [1], 'ARRAY')`\n\nSIBLING, the opposite error at the same place: #191 (a real indirect-object call inside ( ) / [ ] is emitted as a function call).\n\nFOUND IN: IPC::Run 20260402.0 (`run` with a reference as input), a SECOND cause: the module stops first at `pack 'P', undef` (ns-pack-pointers; GraphViz-ISA-Multi and Pick-TCL), and behind this one at POSIX::close (ns-posix).  So no row is keyed on it.\n",
+   "found_by" : "s558x (census of CPAN-X3)",
+   "frequency" : "rare",
+   "frequency_reason" : "the parenthesis-less call of a qualified UNIVERSAL sub, in a parenthesised list; one module (IPC::Run)",
+   "id" : "9362",
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "`NAME $x, ...` is taken for the indirect-object method call although NAME is a known sub",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "LOUD (rare): `(UNIVERSAL::isa $r, \"ARRAY\")` -- a parenthesis-less call of UNIVERSAL::isa INSIDE a parenthesised list -- is taken for the indirect-object form and dies `Can't call method \"UNIVERSAL::isa\" on unblessed reference`",
+   "triage" : "in",
+   "triage_reason" : "core language, stops the program"
+}

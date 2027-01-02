@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "FILED s558x (the CPAN-X3 census, 2027-01-02; Opus 5.6 agent, worktree agent-af9f05d8cd765c856) from THE ONE RUN of kind 5's second fresh draw (4076cbd74 = the code of MAIN-READY-217, generation v2-26650; baselines/cpanxc-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: silent wrong (ordinary); the distribution it was found in dies later, in the class loader that asked.\n\n    BEGIN { no strict 'refs'; *{'Ka::f'} = sub { 1 }; @{'Kb::ISA'} = ('Ka'); ${'Kc::v'} = 1; eval 'package Kd; sub f {1} 1'; bless {}, 'Ke'; }\n    sub Kf::f { 1 } $Kg::x = 1; @Kh::ISA = ('Ka');\n    print join(' ', map { \"$_=\" . (exists $::{\"${_}::\"} ? 1 : 0) } qw(Ka Kb Kc Kd Ke Kf Kg Kh Kz)), \"\\n\";\n    # perl: Ka=1 Kb=1 Kc=1 Kd=1 Ke=1 Kf=1 Kg=1 Kh=1 Kz=0\n    # PCL:  Ka=0 Kb=0 Kc=0 Kd=1 Ke=0 Kf=0 Kg=0 Kh=0 Kz=0\n\nThe same for a deeper name (`Ac::Ad::f`: neither `Ac::` in %main:: nor `Ad::` in %Ac::).  RIGHT ALREADY: `keys %Ac::Ad::` (the sub is listed) and `Ac::Ad->can('f')`; a package with a `package` statement, in a string eval too.\n\nWHERE (read, not profiled): `%p-stash-add-child-namespaces` (cl/pcl-runtime.lisp) lists the children from `*pcl-pkg-name-map*`.  Not listed in docs/not-supported.md: ns-live-stash-hashes says a child package's key is there.\n\nCHECKED ON THE MODULE: with a one-sub `package` statement for each of the nine alias classes added in front (our own probe), Mouse finds the class and the counter works as in perl.\nSIBLING: #6311 (closed: the value of such a key).\n\nFOUND IN: MouseX-AttributeHelpers, 20 files.\n",
+   "found_by" : "s558x (census of CPAN-X3)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "a module we hold does it: Mouse::Util::is_class_loaded walks the symbol table, and MouseX::AttributeHelpers makes its alias classes by glob assignment only (20 test files of CPAN-X3)",
+   "id" : "9360",
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "the child-namespace keys of a stash view are read from the table of names that `package` statements fill",
+   "priority" : "medium",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (ordinary): a package made WITHOUT a `package` statement (by `*{\"P::f\"} = sub ...`, `sub P::f {...}`, `$P::x = 1`, `@P::ISA = ...`, `bless {}, \"P\"`) has no `P::` key in its parent's stash -- `exists $::{\"P::\"}` is false, so Mouse::Util::is_class_loaded says such a class is not loaded and `has x => (metaclass => \"Counter\")` dies \"Could not load class\"",
+   "triage" : "in",
+   "triage_reason" : "core language: a wrong answer of `exists`"
+}
