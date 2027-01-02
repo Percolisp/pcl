@@ -2,7 +2,7 @@
    "blockedBy" : [],
    "blocks" : [],
    "created" : "2026-12-25",
-   "description" : "LABEL: silent wrong (rare)\n\n    my %h; for my $x (1 ? $h{y} : 0) { } print join(\",\", keys %h), \"\\n\";      # perl: y      PCL: (nothing)\n    sub w { $_[0] .= 'w' } my %g; w($g{a} || $g{b}); print %g, \"\\n\";          # perl: Modification of a read-only value attempted    PCL: bw\n\nOn the base the second one stored nothing and said nothing.\n\n\nFILED s555y (2026-12-25, Opus 5.6 agent) beside #7810 item 1; perl 5.40.3 vs PCL, the same on the base ee02e626f (v2-23000) and on the s555y tree.\n\n=== DONE (s557s, 2027-01-01, generation v2-26500, 27c6c07ff) ===\ndone: the foreach half (an arm is an item: created); below `||` the missing element is a read-only undef.  Guard: Pl/t/place-list-01.t.\n",
+   "description" : "LABEL: silent wrong (rare)\n\n    my %h; for my $x (1 ? $h{y} : 0) { } print join(\",\", keys %h), \"\\n\";      # perl: y      PCL: (nothing)\n    sub w { $_[0] .= 'w' } my %g; w($g{a} || $g{b}); print %g, \"\\n\";          # perl: Modification of a read-only value attempted    PCL: bw\n\nOn the base the second one stored nothing and said nothing.\n\n\nFILED s555y (2026-12-25, Opus 5.6 agent) beside #7810 item 1; perl 5.40.3 vs PCL, the same on the base ee02e626f (v2-23000) and on the s555y tree.\n\n=== DONE (s557s, 2027-01-01, generation v2-26500, d321c1445) ===\ndone: the foreach half (an arm is an item: created); below `||` the missing element is a read-only undef.  Guard: Pl/t/place-list-01.t.\n",
    "fixed_by" : "s557s",
    "found_by" : "probe, s555y",
    "frequency" : "rare",

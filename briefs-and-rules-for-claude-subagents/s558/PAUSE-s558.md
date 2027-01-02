@@ -77,3 +77,18 @@ Merge order: s557s, s557aa, s557r, s557u, s557p, s558a.  MY NEXT FREE ID 9186 (m
   the ordinary silent wrongs read 10 by `tools/task-triage.pl`: #9200 left, **#9340 and #9341 are NEW, filed today
   by s558a** beside its two).  NOT swept together with s557y yet: s557s's sweep is the first.
 - #7300: the held Exporter alternative (the mechanism-keyed mark on `sub import`) is written into the task.
+
+## 10:48 -- s557aa MERGE-READY `620d2740b` (on s557s's `d321c1445`); my probe ACCEPTS it
+
+- Its report: sweep on the stack (s557y + s557x + s557s + itself) **18,861, 0 new, 0 LOST, drops 5**, GATE clean;
+  ir-conform 337 / 0; host-leak 30; everyday 116 on the third run (the second read 115: Archive-Tar-Compress a
+  TIMEOUT at load 22, identical alone in 21 s); corpus-diff and lib emission against s557s identical; the #1206
+  table 2,490 of 2,515 equal, as before the rebase.  No gate on the rebased tip (mine).
+- MY PROBE (`scratchpad/p218/c.pl`, 24 lines: a slice store wanted as a count, as a list, as lvalues, through a
+  ref, vivified, in a condition, a ternary of slices, chained, under `foreach`, in a `while`): perl = tree on all
+  24; main (-217) prints `ARRAY(0x1)` at line 1 and dies at line 6 (`store into a non-box`).  ACCEPTED.
+  Beside it, not this batch's: `(sub { @_[0,1] = ... })->(5,6,7)` -- perl dies "Modification of a read-only value",
+  PCL writes (the listed literal-argument difference, `docs/not-supported.md` about line 342).
+- s557s's own sweep (its report line): 18,861 clean, 0 new; its place tables run as its last leg.
+- Firefox came up about 10:20 (5.3 GB with its content processes): MemAvailable 6 GB, so slots 5-8 stay closed;
+  four legs run, four wait.  No launch while that holds.

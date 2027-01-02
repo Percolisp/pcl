@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "PRE-EXISTING (c51703e03), perl 5.40.3; found by s558a beside #9340.\n\n    eval { open(my $f, '<', '/nonexistent/x')\n      or die \"no\" };\n    print $@;          # perl: line 1; PCL: line 2\n\nThe text of most such dies goes to STDERR, so no battery saw it.\n\n=== DONE (s558a) ===\nPl::Parser::word_line: the line of the nearest statement around the word (statement_line, #9340), an `elsif' keyword's in its condition.  ExprToCL writes it in :loc.  __LINE__ stays its own line, as in perl.  ir-spec 6.3b.  Guard: Pl/t/caller-fidelity-02.t.",
+   "fixed_by" : "s558a",
+   "found_by" : "s558a (neighbour of #9340)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "`open ... \\n or die` is the commonest idiom of error handling",
+   "id" : "9343",
+   "mechanism" : "location-caller-warnings",
+   "mechanism_reason" : "an explicit die's constant was the line of the word",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: an explicit `die` / `warn` names the line its WORD stands on, perl the statement's -- `open(...)\\n  or die \"no: $!\"` says line 2, perl line 1",
+   "triage" : "in",
+   "triage_reason" : "caller / die lines are a promise of the supported subset since s543a"
+}
