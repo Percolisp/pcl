@@ -353,3 +353,29 @@ Merge order: s557s, s557aa, s557r, s557u, s557p, s558a.  MY NEXT FREE ID 9186 (m
 - **RULED (its question):** #9470 #9471 #9472 stay tasks (rare); #9471's NEW face (a package made only by
   `sub P::f` answers 1 to a BEGIN block above it; perl 0) gets one sentence in `ns-live-stash-hashes`.
 - At its merge: close #9360 and #9271; ordinary silent wrongs then 8.
+
+## 16:28 -- s558r2 MERGED (CPAN-D4, tools and records; no number): 55 of 85 (64.7 %) on the code of -220
+
+- Its report `MERGE-READY dfcf986e9` on `fa5a730f3`; seven commits, nothing under Pl / cl / lib / vendor; its own
+  full gate 396 files / 14,599 rows PASS.  Rebased by me over the notes (no conflict), fast-forwarded; guards and
+  `tools/t/rosetta-corpus.t` pass on main.  `tools/draw-forecast.pl` names the census commit on main (`3b95a534e`);
+  forecast.tsv regenerated (its header line only).
+- **`CPAN-D4: 55 of 85` (64.7 %; files 196 of 278; M 18 of 27, O 37 of 58) on the code of -220** -- by the reading
+  fixed before the run BETWEEN the bounds (75 % or more / under 60 %): an unread distribution of kind 4 stands at
+  about 69 %, three times measured (71.0, 70.0, 64.7).  **LOAD SHAPED IT:** 26 files hit the time limit; alone 12
+  give perl's output, 13 time out again; eight distributions fail ONLY by such time-outs -- 63 of 85 (74.1 %) with
+  them.  The number stays as printed.  (Eight batches ran beside it; kind 3's run the same hour had no time-out.)
+- **NEW ORDINARY SILENT: #9431** (in a sub whose signature has a default, an inner anonymous sub with its own
+  `my $x` returns the OUTER `$x`).  Ordinary and loud: #9430 (breaks 2: `$r++ while ($n >>= 1)` dies "read-only
+  value"), #9432 (`defined &$globref`), #9433 (a method called in a module's compile phase that the class defines
+  further down: 11 files of one distribution).  Rare: #9434, #9435.  Forecast kind 4: 11 in 268 = 4.1 per 100.
+- **DESTROY at depth 1: 1 of 85; together 6 of 268** (Mail-DeliveryStatus-BounceParser through MIME::Parser:
+  multipart messages come back with no parts, SILENTLY).  For the owner's #2370 question.
+- Origins of the 30 failing distributions: open-key 6, listed 9, new 6, harness 9 (the time limit), fixed-key 0.
+- The frame: part e ran out (M 27 of 60); digit f has 2,704 positions for round 3, c-d 1,287 for round 4.
+- Placed: CLAUDE.md (kind 4's draws in one clause, `cpandd`; "distributions" dropped after CPAN-R's count; 39,999),
+  REFERENCE, the calendar (`--done fresh-draw-cpand` with `bc6b0e2ba`; a new row `sample-cpandd`).
+- **ORDINARY SILENT WRONGS: 9 by the tool** (#8652 #8656 #8792 #8830 #9360 #9363 #9401 #9408 #9431; #6710 is
+  triaged `decision` and not counted).
+- **NEXT FIX BATCH (to brief): the head of CPAN-D4 -- #9431 #9430 #9432 #9433.**
+- IN FLIGHT (five): s557p, s558b (stack sweep), s558c, s558d, s558h.  CI of -222 NOT YET READ.
