@@ -253,7 +253,7 @@ Merge order: s557s, s557aa, s557r, s557u, s557p, s558a.  MY NEXT FREE ID 9186 (m
   (2) #2370 scope-exit DESTROY with its count (5 of 183; s558r2 adds a third draw); still unanswered from s557:
   #233 sub frames, the heap cap, #6710; (3) the quiet window.
 
-## 15:15 -- s557u MERGED = MAIN-READY-221 (`364218058`, v2-26850): the interpolation tail
+## 15:12 -- s557u MERGED = MAIN-READY-221 (`364218058`, v2-26850): the interpolation tail
 
 - CI of the CPAN-X3 push GREEN (53287941620).
 - Its report REVIEW-READY `364218058` on main `3180b469d`: full gate 395 / 14,565, sweep 18,861 (0 new, drops 5; held
@@ -284,7 +284,7 @@ Merge order: s557s, s557aa, s557r, s557u, s557p, s558a.  MY NEXT FREE ID 9186 (m
   modules 1.5 -> 2.8 s since s556j, `Pl::Environment::_sited_record`).  s558r1 READY `71b52d885` (CPAN-R5 116 of
   143, 81.1 %).  Both merge next (records only).
 
-## 15:30 -- s558i and s558r1 MERGED (records and sample tools; no number): CPAN-R5 116 of 143 (81.1 %) on -220
+## 15:19 -- s558i and s558r1 MERGED (records and sample tools; no number): CPAN-R5 116 of 143 (81.1 %) on -220
 
 - Pushed -221 (`13e218ccc`); ITS CI RUN IS NOT YET READ.  s557u's worktree removed (13 MB archived).
 - **s558i** (one commit, the session log): rebased by me (the log's conflict: both sections kept), merged; calendar
