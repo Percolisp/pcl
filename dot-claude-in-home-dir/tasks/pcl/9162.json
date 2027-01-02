@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2027-01-02",
+   "description" : "FOUND s557p (s558; its probe file px/k5.pl), the same on the base and on 39d92574f.\n\nLABEL: loud (rare)\n\n    { package O; print \"3 @{[ do { my $x = 10; $x } ]}\\n\"; }     # perl 3 10      PCL: read error, Package $o does not exist\n\nRIGHT: the same with a file-level `package O;`, with no package, and `print \"4 \", do { my $x = 10; $x }` in the block.  EMITTED: (let (($O::x (make-p-box nil))) ...).\nWHERE, read and not measured: Pl/Parser2.pm _requalify_region rewrites the region's names to O's; the text of the literal is rewritten without the binder's answer for the `my` inside it.",
+   "found_by" : "s557p (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "needs a package statement inside a bare block AND a my in a block of statements inside a literal there; no such program is known to us",
+   "id" : "9162",
+   "mechanism" : "symbol-name-mapping",
+   "mechanism_reason" : "the in-block package requalifier does not see the my of a literal's statement block",
+   "status" : "pending",
+   "subject" : "LOUD (rare): `{ package O; print \"@{[ do { my $x = 10; $x } ]}\\n\" }` -- a `my` in a block inside a literal, below an in-block `package` statement, is written as a global of that package and the load dies \"Package $o does not exist\"",
+   "triage" : "in",
+   "triage_reason" : "valid perl"
+}
