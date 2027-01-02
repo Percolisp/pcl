@@ -20,6 +20,7 @@
 # s548b (2026-12-06, Opus 5.5, EDITED BY HAND -- one-file runs --jobs 1, base = the 74de43a1 extraction vs the s548b tree, ~/pcl-agent-scratch/s548/s548b/logs/comp1-{base,tree}.log; the 11 files of the brief, ROW DIFF 0 NEW / 0 LOST on both sides): OUT op/eval.t 9 10 (#1956 FIXED: `+() = LIST` is a list assignment -- `is +()=eval '++', 0` passes ONE argument, as in perl).
 # s548 (2026-12-06, the reviewing session, EDITED BY HAND -- six rows RE-KEYED, no row added or removed): op/bop.t 27 28 29 30 31 32 #1040 -> NS:ns-number-flag.  The owner ruled it NOT SUPPORTED (a bitwise operator on two numeric-looking strings: perl decides by a per-value "used as a number" flag PCL does not carry; `docs/not-supported.md` ns-number-flag, `docs/DECIDED.md` `## s548`).
 # s557r (2027-01-01, Opus 5.6, EDITED BY HAND -- one-file runs --jobs 1, base 56f399c22 vs tree): #1952, a block in term position.  op/lex.t 14/38 -> 15/38: row 9 `${no strict; ...}' OUT, and the *summary* row (the numbering agrees now).  comp/parser.t 51/47 -> 106/78: it stopped at the drop of line 432; 55 rows OUT (right now), 32 rows (missing) -> not ok, each with its cause: #line directives #9201, the line of a block in a here-doc #9200, error texts NS, two of the scatter #1695.
+# s557r on s557x (2027-01-02, Opus 5.6, EDITED BY HAND -- one-file run --jobs 1, ad11f1b7a = over main c51703e03, parallel = serial): comp/parser.t 106/78 -> 110/74: the four rows `first / second line of interp in (second) here-doc' OUT (#9200, s557x: a statement inside a literal is at its line in the file); `line number inside qq/<newline>${...}/' is re-keyed #9200 -> #9290 (ONE expression in a literal has no line of its own).
 # s545a (2026-12-01, Opus 5.5, EDITED BY HAND -- one-file runs --jobs 1, base 98937d05 extraction vs tree: scratch/s545a/logs/m2-accept.log, m3-comp.log): OUT io/utf8.t 16 19 + op/length.t 15 18 21 23 (#5642: `length` under `use bytes` counts octets), op/decl-refs.t 146 148 149 167 169 170 188 190 191 (#332: declared references) + 153 (passes on the base 98937d05 too: a stale row); RE-KEYED op/decl-refs.t -- the 177 never-produced rows `#332 + #1648 + #1649` -> `#1648 + #1649` (the file still aborts at #1648), 159 180 201 -> NS:Error compatibility (perl's compile error), 161 182 203 -> NS:ns-declared-refs (`my \\$i`).  op/lvref.t TRANSPILE-FAIL on base and tree (a refaliased SLICE `\(@a[0,1])`, the loud rule-12 die), op/state.t op/local.t op/my.t op/substr.t op/chr.t op/ver.t op/lc.t identical base = tree.
 # s545a (2026-12-01, Opus 5.5, EDITED BY HAND -- one-file runs --jobs 1, scratch/s545a/logs/m1-comp.log: the base 98937d05 extraction vs the tree d399e54f): uni/eval.t DIFF 2/3 -> OK 5/0, rows 3 4 5 OUT (#5860 FIXED: a string eval's byte text stays octets under the site's unicode_eval and in a no-utf8 block).  The other five files (uni/parser.t op/lex.t op/eval.t uni/lex_utf8.t op/utf8decode.t) identical base = tree.
 # s543ah (THE ROUND on ed478822 = MAIN-READY-128 e0b259bd + one record commit, v2-18000, EDITED BY HAND -- the companion --all --quick, ~/pcl-agent-scratch/s543/round4/comp-quick-all.log: ROW DIFF 4 NEW / 49 FIXED / 639 UNVERIFIED / 1 LOST; every mover attributed by one-file runs --jobs 1 on archive extractions of the merge shas, ~/pcl-agent-scratch/s543/round4/specs/compA.log compB.log compC.log compD.log): OUT op/split_unicode.t 40 #407 rows (s543y, MAIN-READY-121: the Unicode classes, #2440; MR-120 107/40 -> MR-121 OK 147/0), uni/parser.t 53-56 (4 NS rows: s543y member 7, #5645 -- the eval text of octets is decoded at the use-utf8 site), op/lex.t row 25 (#1960: s543y, the unit's name regime, #5470 / #5645), comp/use.t 33 34 (#1690: s543z, MAIN-READY-122, #5502 -- `use 5.39.0` imports perl's builtin bundle), io/inplace.t row 7 (#1710 key: s543aa, MAIN-READY-123, #5503 -- the nested lvalue group `(my (...), our $TODO) = @$test` assigns each; on MR-122 the row read `not ok 7 # TODO die`), op/coreamp.t row 48 (#1577 key: s543ag, MAIN-READY-128, #5752 -- `&CORE::chmod()` answers 0; MR-126 = MR-127 22/49 -> main 23/49); IN uni/eval.t rows 3 4 5 #5860 (FILED: a REGRESSION of s543y member 7, the file OK 5/0 -> DIFF 2/3), op/coreamp.t row 523 #1577 (the 500-row log cap's window moved by one row).
@@ -626,9 +627,7 @@ comp/parser.t	173	ok	not ok	file of Overflow the first small buffer check only	#
 comp/parser.t	163	ok	not ok	file of actually missing a quote is still valid	#9201
 comp/parser.t	165	ok	not ok	file of but spaces aren't allowed without quotes	#9201
 comp/parser.t	167	ok	not ok	file of need a space after the line number	#9201
-comp/parser.t	179	ok	not ok	first line of interp in here-doc	#9200
 comp/parser.t	183	ok	(missing)	first line of interp in here-doc in quotes in eval	#1694
-comp/parser.t	181	ok	not ok	first line of interp in second here-doc on same line	#9200
 comp/parser.t	109	ok	(missing)	format 'foo still works	#1694
 comp/parser.t	110	ok	(missing)	format ::foo still works	#1694
 comp/parser.t	98	ok	(missing)	format inside re-eval	#1694
@@ -639,7 +638,7 @@ comp/parser.t	130	ok	not ok	keys .=	#1695
 comp/parser.t	13	ok	not ok	lexical block discarded by yacc	NS:Error compatibility for invalid Perl input + NS:Error message text and format
 comp/parser.t	190	ok	not ok [PCL #186]	line number after heredoc containing #line	#9201
 comp/parser.t	188	ok	not ok [PCL #184]	line number after qq"${#line}"	#9201
-comp/parser.t	189	ok	not ok [PCL #185]	line number inside qq/<newline>${...}/	#9200
+comp/parser.t	189	ok	not ok [PCL #185]	line number inside qq/<newline>${...}/	#9290
 comp/parser.t	174	ok	not ok	line of Overflow the first small buffer check only	#9201
 comp/parser.t	164	ok	not ok	line of actually missing a quote is still valid	#9201
 comp/parser.t	166	ok	not ok	line of but spaces aren't allowed without quotes	#9201
@@ -651,9 +650,7 @@ comp/parser.t	96	ok	not ok	non-empty sub decl ignored after compilation error	#1
 comp/parser.t	12	ok	not ok	read($var, FILE, 1) segfaults on 5.6.1 [ID 20011025.054 (#7847)]	NS:Error compatibility for invalid Perl input + NS:Error message text and format
 comp/parser.t	48	ok	not ok	readline operator as prototype	NS:Error compatibility for invalid Perl input + NS:Error message text and format
 comp/parser.t	49	ok	not ok	readline operator as prototype	NS:Error compatibility for invalid Perl input + NS:Error message text and format
-comp/parser.t	180	ok	not ok	second line of interp in here-doc	#9200
 comp/parser.t	184	ok	(missing)	second line of interp in here-doc in quotes in eval	#1694
-comp/parser.t	182	ok	not ok	second line of interp in second heredoc on same line	#9200
 comp/parser.t	94	ok	not ok	sub decl w proto ignored after compilation error	#1695
 comp/parser.t	93	ok	not ok	sub decl with attr ignored after compilation error	#1695
 comp/parser.t	95	ok	not ok	sub w attr+proto ignored after compilation error	#1695
