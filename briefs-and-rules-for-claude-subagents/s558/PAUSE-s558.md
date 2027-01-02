@@ -336,7 +336,7 @@ Merge order: s557s, s557aa, s557r, s557u, s557p, s558a.  MY NEXT FREE ID 9186 (m
 - IN FLIGHT (six): s557p, s558b c d h r2.  THE ROUND waits for s557p and s558h.  MY NEXT FREE ID 9187; new
   batches from 9550; next generation v2-27200.
 
-## 16:10 -- s558b reported (#9360 and #9271 fixed; v2-27000): ACCEPTED on my probe, SENT BACK for the stack
+## 16:02 -- s558b reported (#9360 and #9271 fixed; v2-27000): ACCEPTED on my probe, SENT BACK for the stack
 
 - Pushed -222 (`fa5a730f3`); ITS CI RUN IS NOT YET READ (a background watch is on it).  Worktrees of s558a and
   s557x removed.
@@ -349,7 +349,7 @@ Merge order: s557s, s557aa, s557r, s557u, s557p, s558a.  MY NEXT FREE ID 9186 (m
   the kids of a parent, `ref \$::{"Qual::"}`): perl = tree except two lines that differ on main too (`Never::`
   left by a symbolic read = its #9470; `exists $::{"main::"}` 1 in perl, 0 on both -- given to #9470).  Main is
   wrong on five of eight class rows.  ACCEPTED.
-- SENT BACK 16:08: rebase over -222 and run the sweep + gate that hold s558a (THE STACK RULE).
+- SENT BACK 16:01: rebase over -222 and run the sweep + gate that hold s558a (THE STACK RULE).
 - **RULED (its question):** #9470 #9471 #9472 stay tasks (rare); #9471's NEW face (a package made only by
   `sub P::f` answers 1 to a BEGIN block above it; perl 0) gets one sentence in `ns-live-stash-hashes`.
 - At its merge: close #9360 and #9271; ordinary silent wrongs then 8.
