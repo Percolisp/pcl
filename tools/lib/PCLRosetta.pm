@@ -9,7 +9,7 @@ package PCLRosetta;
 # fourth, a third kind -- CPAN distributions' own tests -- s547a;
 # docs/rosetta-plan.md sections 2, 7, 8 and 9).
 # tools/rosetta-corpus is the ONE recipe that applies them (`--corpus
-# rosetta|pwc|pwcin|pwcz|pwcfed|pwcb|cpanr|cpand|cpanrb|cpanrc|cpanrd|cpandb|cpandc|cpanx|cpanxb|cpanxc`, default rosetta); Pl/t/verdict-register-01.t reads the
+# rosetta|pwc|pwcin|pwcz|pwcfed|pwcb|cpanr|cpand|cpanrb|cpanrc|cpanrd|cpanre|cpandb|cpandc|cpanx|cpanxb|cpanxc`, default rosetta); Pl/t/verdict-register-01.t reads the
 # class list, the corpora and their manifests from here; tools/t/rosetta-corpus.t
 # drives them on synthetic trees.
 #
@@ -820,6 +820,18 @@ $CORPUS{cpanrd} = {
     manifest => 'baselines/cpanrd-corpus.tsv', causes => 'baselines/cpanrd-causes.tsv',
     history  => 'baselines/cpanrd-history.tsv', outdir => '.cpanrd',
     title    => 'the MANIFEST of DRAW ROUND 1 of the third kind of program, a random sample of pure-Perl CPAN distributions\' own tests from a part of the order no corpus had read (tools/rosetta-corpus --corpus cpanrd; docs/rosetta-plan.md section 9)',
+};
+# DRAW ROUND 2 OF THE BUDGET, THE THIRD KIND (s558r1;
+# briefs-and-rules-for-claude-subagents/s558/s558r1-prompt.md): cpanrd's rule on
+# the last part, B2b2 = first hex digit f; no part of the order stays reserved
+# (other_first is empty).  The third refusal reads CPAN-D3's dependencies as well.
+$CORPUS{cpanre} = {
+    %{ $CORPUS{cpanrd} },
+    name => 'cpanre', label => 'CPAN-R5', area => 'cpanre', refuse_deps_of => ['cpand', 'cpanx', 'cpandb', 'cpanxb', 'cpandc'],
+    half => { name => 'B2b2', word => 'part', first => 'f', other => 'none', other_first => '' }, dir_fn => 'cpanre_dir',
+    manifest => 'baselines/cpanre-corpus.tsv', causes => 'baselines/cpanre-causes.tsv',
+    history  => 'baselines/cpanre-history.tsv', outdir => '.cpanre',
+    title    => 'the MANIFEST of DRAW ROUND 2 of the third kind of program, a random sample of pure-Perl CPAN distributions\' own tests from a part of the order no corpus had read (tools/rosetta-corpus --corpus cpanre; docs/rosetta-plan.md section 9)',
 };
 # THE FRESH DRAW OF THE FOURTH KIND (s555d; the rule in
 # briefs-and-rules-for-claude-subagents/s555/s555d-prompt.md; docs/rosetta-plan.md

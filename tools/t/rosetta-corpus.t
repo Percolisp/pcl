@@ -431,7 +431,7 @@ ok(!-e "$TMP/huge/corpus/h/huge.expect", 'the runner: and no expectation is writ
 # THE SECOND CORPUS (s544c): `--corpus pwc`, a WALKED sample -- the order of
 # SHA-256("<commit>:<path>"), the author cap, the PREFIX chunks, the stop.
 # =========================================================================
-is_deeply([corpora()], [qw(cpand cpandb cpandc cpanr cpanrb cpanrc cpanrd cpanx cpanxb cpanxc pwc pwcb pwcfed pwcin pwcz rosetta)], 'corpora: the sixteen descriptors (s558x: cpanxc; s556r2: cpandc; s556d: pwcb; s547a: cpanr; s551f: cpand; s553d: cpanrb; s553x: cpanx; s554d: pwcz, pwcfed; s555x: cpanxb; s555c: cpanrc; s555d: cpandb; s556r1: cpanrd)');
+is_deeply([corpora()], [qw(cpand cpandb cpandc cpanr cpanrb cpanrc cpanrd cpanre cpanx cpanxb cpanxc pwc pwcb pwcfed pwcin pwcz rosetta)], 'corpora: the seventeen descriptors (s558r1: cpanre; s558x: cpanxc; s556r2: cpandc; s556d: pwcb; s547a: cpanr; s551f: cpand; s553d: cpanrb; s553x: cpanx; s554d: pwcz, pwcfed; s555x: cpanxb; s555c: cpanrc; s555d: cpandb; s556r1: cpanrd)');
 is(corpus('rosetta')->{label}, 'ROSETTA', 'the rosetta descriptor keeps its label');
 is(corpus('pwc')->{label}, 'PWC-A', 'the pwc descriptor: its result line is PWC-A');
 is(corpus('pwcin')->{label}, 'PWC-IN', 'the pwcin descriptor (s545d): its result line is PWC-IN');
@@ -2226,35 +2226,57 @@ my $CPANRD = corpus('cpanrd');
     local $ENV{PCL_CACHE_DIR} = "$TMP/cache";
     is(PCLPaths::cpanrd_dir(), "$TMP/cache/cpanrd", 'cpanrd_dir: else beside the module cache');
 }
+# DRAW ROUND 2 (s558r1): `--corpus cpanre` -- cpanrd's descriptor on the last part, f; a FIFTH dependency list.
+{
+    my $CPANRE = corpus('cpanre');
+    my %own = map { ($_ => 1) } qw(name label area half refuse_deps_of dir_fn manifest causes history outdir title);
+    is_deeply({ map { ($_ => $CPANRE->{$_}) } grep { !$own{$_} } keys %$CPANRE }, { map { ($_ => $CPANRD->{$_}) } grep { !$own{$_} } keys %$CPANRD },
+              'cpanre: every number and rule of the descriptor is cpanrd\'s (its names, its part of the order and the lists it refuses by differ)');
+    is_deeply([@$CPANRE{qw(name label area refuse_deps_of dir_fn outdir)}],
+              ['cpanre', 'CPAN-R5', 'cpanre', ['cpand', 'cpanx', 'cpandb', 'cpanxb', 'cpandc'], 'cpanre_dir', '.cpanre'], 'cpanre: its own names and home');
+    is_deeply([join('', grep { in_half($CPANRE->{half}, $_) } 0 .. 9, 'a' .. 'f'), $CPANRE->{half}{other_first}], ['f', ''], 'cpanre: B2b2 = f; no part is left reserved');
+    local $ENV{PCL_CPANRE_DIR} = "$TMP/cpanre-elsewhere/";
+    is(PCLPaths::cpanre_dir(), "$TMP/cpanre-elsewhere", 'cpanre_dir: $PCL_CPANRE_DIR wins');
+    local $ENV{PCL_CPANRE_DIR} = '';
+    local $ENV{PCL_CACHE_DIR} = "$TMP/cache";
+    is(PCLPaths::cpanre_dir(), "$TMP/cache/cpanre", 'cpanre_dir: else beside the module cache');
+}
+# CORPUS walks the names of @$deps' dependencies and a free one in DIGIT; the names in @$not are never written anywhere.
+sub draw_build_rows {
+    my ($corpus, $digit, $deps, $not) = @_;
+    my $R5 = "$TMP/$corpus-frame-home";
+    local $ENV{PCL_CPANR_DIR} = $R5;
+    my $name_in = sub {
+        my ($base, $digits) = @_;
+        for my $s ('', 'A' .. 'Z', map { my $a = $_; map { "$a$_" } 'A' .. 'Z' } 'A' .. 'Z') { my $n = "$base$s"; return $n if index($digits, substr(ckey($n), 0, 1)) >= 0 }
+        die "no name for $base in $digits";
+    };
+    # No tarball exists: a name refused before the fetch keeps its reason, any other reads `fetch`.
+    my %N5 = (free => $name_in->('Rd-Free', $digit), (map { ($_ => $name_in->("Rd-\u$_", $digit)) } @$deps),
+              not0 => $name_in->('Rd-Walked', $not->[0]), not1 => $name_in->('Rd-Reserved', $not->[1]));
+    my %P5 = map { ($_ => "R/RD/RD\U$_\E/$N5{$_}-1.0.tar.gz") } keys %N5;
+    my $FT5 = "File:         02packages.details.txt\nLine-Count:   7\nLast-Updated: Sat, 05 Dec 2026 18:29:03 GMT\n\n"
+            . join('', sort map { sprintf("%-40s %s %s\n", $N5{$_} =~ s/-/::/gr, '1.0', $P5{$_}) } keys %N5);
+    make_path("$R5/frame", "$TMP/$corpus-mirror/modules");
+    # (the mirror answers for its index, so a missing tarball is that candidate's `fetch`, not an outage)
+    write_file("$TMP/$corpus-mirror/modules/02packages.details.txt.gz", "x");
+    IO::Compress::Gzip::gzip(\$FT5 => "$R5/frame/02packages.details.txt.gz") or die;
+    write_file("$ROOT/baselines/cpanr-corpus.tsv", '# frame: ' . Digest::SHA->new(256)->addfile("$R5/frame/02packages.details.txt.gz", 'b')->hexdigest
+                                                   . " modules/02packages.details.txt.gz\n");
+    write_file("$ROOT/baselines/$_-corpus.tsv", join("\t", "# dep: $N5{$_}-1.0", $P5{$_}, 'a' x 64, 'b' x 64, 'seen-as-dep') . "\n") for @$deps;
+    my $D5 = "$TMP/$corpus-dir";
+    my ($o5) = tool('--corpus', $corpus, 'build', '--mirror', "file://$TMP/$corpus-mirror", '--admit-timeout', 10, '--dir', $D5);
+    my %V5 = map { my @f = split /\t/; ($f[1] => $f[3]) } grep { !/^#/ } split /\n/, slurp("$D5/WALK.tsv");
+    is_deeply(\%V5, { $N5{free} => 'fetch', map { ($N5{$_} => 'seen-as-dep') } @$deps },
+              "$corpus build: walks $digit alone; a dependency of any of the " . @$deps . ' closure manifests is refused by name, before any fetch') or diag($o5);
+    my $all5 = join('', $o5, map { slurp($_) } "$D5/WALK.tsv", "$D5/BUILD-INFO", "$D5/build.log", "$D5/work/journal.jsonl");
+    is_deeply([grep { $all5 =~ /\Q$_\E/ } @N5{qw(not0 not1)}], [], "$corpus build: no distribution of another part (keys @$not) is named");
+    like(slurp("$D5/BUILD-INFO"), $digit eq 'f' ? qr/; no part of the order is left reserved$/m : qr/; part B2b2 \(keys f\.\.\.\) is reserved, unseen$/m, "$corpus build: BUILD-INFO says what is left reserved");
+}
 SKIP: {
-skip 'bubblewrap is not available: the cpanrd build rows are skipped (the descriptor confines)', 1 if !$CAN_CONFINE;
-my $R5 = "$TMP/cpanrd-frame-home";
-local $ENV{PCL_CPANR_DIR} = $R5;
-my $name_in = sub {
-    my ($base, $digits) = @_;
-    for my $s ('', 'A' .. 'Z', map { my $a = $_; map { "$a$_" } 'A' .. 'Z' } 'A' .. 'Z') { my $n = "$base$s"; return $n if index($digits, substr(ckey($n), 0, 1)) >= 0 }
-    die "no name for $base in $digits";
-};
-# No tarball exists: a name refused before the fetch keeps its reason, any other reads `fetch`.
-my %N5 = (free => $name_in->('Rd-Free', 'e'), (map { ($_ => $name_in->("Rd-\u$_", 'e')) } qw(cpand cpanx cpandb cpanxb)),
-          b2a => $name_in->('Rd-Walked', 'cd'), b2b2 => $name_in->('Rd-Reserved', 'f'));
-my %P5 = map { ($_ => "R/RD/RD\U$_\E/$N5{$_}-1.0.tar.gz") } keys %N5;
-my $FT5 = "File:         02packages.details.txt\nLine-Count:   7\nLast-Updated: Sat, 05 Dec 2026 18:29:03 GMT\n\n"
-        . join('', sort map { sprintf("%-40s %s %s\n", $N5{$_} =~ s/-/::/gr, '1.0', $P5{$_}) } keys %N5);
-make_path("$R5/frame", "$TMP/cpanrd-mirror/modules");
-# (the mirror answers for its index, so a missing tarball is that candidate's `fetch`, not an outage)
-write_file("$TMP/cpanrd-mirror/modules/02packages.details.txt.gz", "x");
-IO::Compress::Gzip::gzip(\$FT5 => "$R5/frame/02packages.details.txt.gz") or die;
-write_file("$ROOT/baselines/cpanr-corpus.tsv", '# frame: ' . Digest::SHA->new(256)->addfile("$R5/frame/02packages.details.txt.gz", 'b')->hexdigest
-                                               . " modules/02packages.details.txt.gz\n");
-write_file("$ROOT/baselines/$_-corpus.tsv", join("\t", "# dep: $N5{$_}-1.0", $P5{$_}, 'a' x 64, 'b' x 64, 'seen-as-dep') . "\n") for qw(cpand cpanx cpandb cpanxb);
-my $D5 = "$TMP/cpanrd-dir";
-my ($o5) = tool('--corpus', 'cpanrd', 'build', '--mirror', "file://$TMP/cpanrd-mirror", '--admit-timeout', 10, '--dir', $D5);
-my %V5 = map { my @f = split /\t/; ($f[1] => $f[3]) } grep { !/^#/ } split /\n/, slurp("$D5/WALK.tsv");
-is_deeply(\%V5, { $N5{free} => 'fetch', map { ($N5{$_} => 'seen-as-dep') } qw(cpand cpanx cpandb cpanxb) },
-          'cpanrd build: walks e alone; a dependency of any of the four closure manifests is refused by name, before any fetch') or diag($o5);
-my $all5 = join('', $o5, map { slurp($_) } "$D5/WALK.tsv", "$D5/BUILD-INFO", "$D5/build.log", "$D5/work/journal.jsonl");
-is_deeply([grep { $all5 =~ /\Q$_\E/ } @N5{qw(b2a b2b2)}], [], 'cpanrd build: no distribution of B2a or of the reserved B2b2 is named');
-}   # SKIP: the cpanrd build rows
+skip 'bubblewrap is not available: the cpanrd and cpanre build rows are skipped (the descriptors confine)', 6 if !$CAN_CONFINE;
+draw_build_rows('cpanrd', 'e', [qw(cpand cpanx cpandb cpanxb)], ['cd', 'f']);
+draw_build_rows('cpanre', 'f', [qw(cpand cpanx cpandb cpanxb cpandc)], ['cd', 'e']);
+}   # SKIP: the cpanrd and cpanre build rows
 
 done_testing();

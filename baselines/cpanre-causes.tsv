@@ -1,0 +1,38 @@
+# cpanre-causes.tsv -- DRAW ROUND 2'S CAUSE TABLE, and the baseline of `tools/rosetta-corpus --corpus cpanre run`
+# (s558r1; docs/rosetta-plan.md section 9, "Draw round 2 of the budget").
+#
+# THIS FILE LISTS WHAT IS WRONG, like baselines/cpanr-causes.tsv: one row per admitted TEST FILE of the CPAN-R5 sample
+# (kind 3's rule over the same pinned frame and the same order, on the part whose key begins f, which no corpus had
+# read; board distributions, perl and the CPAN-D, -D2, -D3, -X and -X2 closures' dependencies refused by name) whose STDOUT or exit status
+# under PCL is not perl's; a file that matches has NO row.  THE NUMBER counts DISTRIBUTIONS: one row makes its
+# distribution differ.  NAMES ONLY: a distribution's files are their authors' text and, with their expected output,
+# never enter this repository (baselines/cpanre-corpus.tsv holds names and digests).  A note is one line written by
+# hand -- never a pasted stderr line: PCL's complaints quote the program.
+#
+#
+# COLUMNS (TAB-separated): the Rosetta cause table's five.
+#   area/Name/t/file  cpanre/<Name>/t/<file>.t, the name in baselines/cpanre-corpus.tsv
+#   verdict           DIFF | RC | TIMEOUT, as tools/everyday-smoke.pl decides it
+#   first-diff-line   the first differing STDOUT line; `-` for RC and TIMEOUT
+#   class             the FIRST-COMPLAINT class (`tools/rosetta-corpus --corpus cpanre classify`;
+#                     docs/rosetta-plan.md section 3), one of: SILENT LOUD NOT-SUPPORTED DROPPED
+#                     MODULE-MISSING NOTICE TIMEOUT EXHAUSTED -- where the narrowing starts, not a cause
+#   cause             the board's grammar (docs/failure-cause-classes.md "The grammar"): `#N ...` an
+#                     OPEN task, `NS:<id> ...` a docs/not-supported.md id, `UNREDUCED #N ...` not
+#                     reduced yet -- task N names the file.  Pl/t/verdict-register-01.t checks every
+#                     KEY, the five fields, the class and the name: a typo fails the gate.
+#
+# ROWS CHANGE OR LEAVE BY EDIT, never by a re-bless (there is no --bless-baseline): the runner's
+# buckets, as for the Rosetta table (NEW exits 1; FIXED: edit the row out, citing the batch; MOVED:
+# re-attribute; UNEXPLAINED and STALE exit 1).
+#
+# THE NOTE of a row (after the key) begins with `[ORIGIN]` or `[ORIGIN; CLASS]` -- the census's two columns the review reads
+# (briefs-and-rules-for-claude-subagents/s553/s553d-prompt.md "The census", s558/s558r1-prompt.md): ORIGIN one of open-key | fixed-key | listed | new | harness,
+# as the task store and docs/not-supported.md stood BEFORE the one run.
+#
+# s556l (2026-12-27, Opus 5.6, EDITED BY HAND -- 4 rows LEAVE, equal to perl in a confined run of these files): #5643: cpanre/Unicode-Diacritic-Strip/t/Unicode-Diacritic-Strip.t cpanre/Unicode-Diacritic-Strip/t/Unicode-StripDiacritics.t cpanre/Unicode-Diacritic-Strip/t/vietnamese.t cpanre/Unicode-Security/t/03_mixed_number.t
+# s556h (2026-12-27; one-file, confined, v2-25750): 1 row LEFT by edit -- Test-More-Strict basic.t (#8622).
+# s556k (2026-12-27; one-file, confined, v2-25850): 4 rows LEFT by edit, equal to perl now -- ExtUtils-Helpers split_like_shell.t (#8620), Class-ClassDecorator 02-decorate.t and Sub-Apply 003 (#8628), Attribute-Default basic.t (#8630, then #8628's assignment through a reference); Test-Inspector test.t moved line 6 -> 14.
+# s556j (2026-12-27, v2-25800, one-file confined; merged as v2-26200): Attribute-Default exsub.t and exsub_defaults.t leave, equal to perl (#8623).
+# s556j (2027-01-01; one-file, confined, 400 s limit, v2-26000): 1 row more LEFT by edit, equal to perl -- Digest-SRI digest_sri.t (equal on MAIN-READY-205 too: a merge before this batch fixed it).
+# s557n (2027-01-01, MAIN-READY-211, v2-26350; its one-file confined runs, CPAN-R5 subset 2 of 2): Lingua-JA-FindDates nengo-to-seireki.t and seireki-to-nengo.t leave, equal to perl (#6601: `\& name` is one reference now).

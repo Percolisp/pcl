@@ -96,6 +96,9 @@
 #        DRAW ROUND 1 OF THE BUDGET (s556r1, `--corpus cpanrd`, label CPAN-R4): the
 #        same on the keys e (f stays reserved), the dependencies of the CPAN-D2 and
 #        CPAN-X2 manifests refused as well.
+#        DRAW ROUND 2 OF THE BUDGET (s558r1, `--corpus cpanre`, label CPAN-R5): the
+#        same on the keys f, the last part (none stays reserved), the dependencies of
+#        the CPAN-D3 manifest refused as well.
 #
 #   tools/rosetta-corpus --corpus cpand  build    [--dir DIR] [--mirror URL] [--slice SECONDS]
 #                                                 [--walk-max N] [--file-cap N] [--admit-timeout S] [--stratum-size N]
@@ -214,7 +217,7 @@
 #        for cpanr $PCL_CPANR_DIR, else <cache root>/cpanr; for cpand
 #        $PCL_CPAND_DIR, else <cache root>/cpand; for cpanrb $PCL_CPANRB_DIR,
 #        else <cache root>/cpanrb; for cpanrc $PCL_CPANRC_DIR, else <cache
-#        root>/cpanrc; for cpanrd $PCL_CPANRD_DIR, else <cache root>/cpanrd; for cpandb $PCL_CPANDB_DIR, else <cache root>/cpandb;
+#        root>/cpanrc; for cpanrd $PCL_CPANRD_DIR, else <cache root>/cpanrd; for cpanre $PCL_CPANRE_DIR, else <cache root>/cpanre; for cpandb $PCL_CPANDB_DIR, else <cache root>/cpandb;
 #        for cpandc $PCL_CPANDC_DIR, else <cache root>/cpandc.
 #        It holds corpus/<area>/ (the programs), refused/ (what the admission
 #        refused, with REASONS.tsv), work/<clone> (the clone), BUILD-INFO,
@@ -1255,6 +1258,8 @@ sub in_reserved {
 }
 sub dep_corpora { return list_of($C->{refuse_deps_of}) }
 sub half_word { return $C->{half}{word} // 'half' }
+# What the messages say of the part that is not walked: nothing is reserved when other_first is empty (cpanre).
+sub reserved_note { my ($yes) = @_; return length $C->{half}{other_first} ? $yes : 'no ' . half_word() . ' of the order is left reserved' }
 
 # The frame read: -> (\%names, \%header, package lines, sha256, the candidates of
 # the half IN THE ORDER [{ name path author packages key pos }], the RESERVED part's count,
@@ -1342,8 +1347,9 @@ sub build_dists {
     my %ha = map { ($_->{author} => 1) } @$c;
     $say->(sprintf("frame: %s (%s), sha256 %s, Last-Updated %s: %d package lines, %d names; the order: sha256 of \"%s:<name>\"\n",
                    $frame, $how, $fsha, $head->{'Last-Updated'}, $lines, scalar keys %$names, $C->{salt}));
-    $say->(sprintf("%s %s (order key %s...): %d candidates of %d authors; %s %s (%d candidates) is RESERVED: never fetched, read or run\n",
-                   half_word(), $C->{half}{name}, _digits($C->{half}{first}), scalar @$c, scalar keys %ha, half_word(), $C->{half}{other}, $n_other));
+    $say->(sprintf("%s %s (order key %s...): %d candidates of %d authors; %s\n",
+                   half_word(), $C->{half}{name}, _digits($C->{half}{first}), scalar @$c, scalar keys %ha,
+                   reserved_note(sprintf('%s %s (%d candidates) is RESERVED: never fetched, read or run', half_word(), $C->{half}{other}, $n_other))));
     $say->("confine: every perl run of a fetched file under bubblewrap, PCL cache " . PCLPaths::confined_dir() . "\n");
     $say->("walk: sample $sample, at most $walk_max walked, at most $cap admitted per author, $file_cap files a distribution,"
            . " admission at --timeout $timeout\n");
@@ -1556,10 +1562,10 @@ sub finish_dists {
     my $freasons = join(', ', map { "$_=$fr{$_}" } sort keys %fr);
     my $sample_line = sprintf("%s -- the %s of the order whose key begins %s: the first %d distributions admitted, or all admitted among"
                               . " the first %d walked (at most %d per author directory, the first %d admitted files a distribution); %d admitted,"
-                              . " the walk ended at position %d of the %s's %d (%s); %s %s (keys %s...) is reserved, unseen",
+                              . " the walk ended at position %d of the %s's %d (%s); %s",
                               $C->{half}{name}, half_word(), _digits($C->{half}{first}), $rule->{sample}, $rule->{walk_max}, $rule->{cap}, $rule->{file_cap},
-                              scalar @$admitted, $stop, half_word(), scalar @$c, $why_end, half_word(), $C->{half}{other},
-                              _digits($C->{half}{other_first}));
+                              scalar @$admitted, $stop, half_word(), scalar @$c, $why_end,
+                              reserved_note(sprintf('%s %s (keys %s...) is reserved, unseen', half_word(), $C->{half}{other}, _digits($C->{half}{other_first}))));
     spew("$dir/BUILD-INFO", join('', map { "$_->[0]\t$_->[1]\n" }
         [source => $mirror], [frame => "$fsha $C->{frame}"], ['frame-updated' => $head->{'Last-Updated'}],
         ['frame-lines' => $lines], [names => scalar keys %$names], ['names-under-several-paths' => $multi],

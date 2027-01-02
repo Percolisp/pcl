@@ -55,6 +55,8 @@ scratch/*/out/
 /.cpanrc/
 # and of --corpus cpanrd (draw round 1 of the budget, s556r1)
 /.cpanrd/
+# and of --corpus cpanre (draw round 2 of the budget, s558r1)
+/.cpanre/
 # tools/rosetta-corpus --corpus cpanx run's results and its reductions (the fifth kind, s553x).
 /.cpanx/
 # tools/rosetta-corpus --corpus cpanxb run's results and its reductions (the fresh draw of the fifth kind, s555x).
