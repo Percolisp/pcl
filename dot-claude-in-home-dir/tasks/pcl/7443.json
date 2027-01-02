@@ -11,7 +11,7 @@
    "mechanism" : "bareword-resolution",
    "mechanism_reason" : "`goto &NAME` resolves a builtin's name to the runtime's function where `&NAME(...)`, `\\&NAME` and the method call find the user's sub",
    "priority" : "low",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD (rare; a raw Lisp backtrace): `goto &each` / `goto &keys` / `goto &push` in a package that defines its OWN sub of that name jumps to the runtime's builtin: \"invalid number of arguments\"",
    "triage" : "in",
    "triage_reason" : "core language, an untidy Lisp backtrace"

@@ -8,7 +8,7 @@
    "id" : "6628",
    "mechanism" : "bareword-resolution",
    "mechanism_reason" : "qualified class word read as an imported sub",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD: `A::B->m(...)` in a package that IMPORTED a sub named `B` (the module A::B exports its own last segment) compiles as the call `A::B()` -- \"Undefined subroutine &A::B called\"; perl calls the class method (no sub A::B exists)",
    "triage" : "in",
    "triage_reason" : "valid perl; a class method call"

@@ -37,11 +37,10 @@
 #   All three are a TIMEOUT on an EMPTY cache, on the base too (first run 85 to 240 s, warm 10 to 15 s).
 # s556z (run 2027-01-01/02, THE ROUND on 33a26b53f = MAIN-READY-197, v2-25400, bounded, confined, warmed, a loaded box: 73 of 100, files 211 of 253; 78 with its files run again):
 # no row moves.  Five NEW TIMEOUTs and Profile-Log 01 (a clock value in the third decimal) identical alone; Date-Holidays-KR 02 identical in the run and KEEPS its row (#7743: with the load).
+# s557w (2027-01-01, the rows leg; one-file confined runs on a62f1aced; applied 2027-01-02): Bio-ConnectDots Dot.t and DotQuery.t leave, equal to perl (#7264's first-slot form fixed); Parser.t now fails on #9274.
 cpanx/Async-Template/t/using.t	DIFF	2	LOUD	NS:ns-form-above-64k -- the generated grammar table is one form; origin listed; in-xs-twin no; own-code yes
 cpanx/Banal-Util-Mini/t/00-use.t	DIFF	1	LOUD	#6308 -- the test starts perl with PCL`s @INC, so perl loads PCL`s shims; origin open-key; in-xs-twin no; own-code no
-cpanx/Bio-ConnectDots/t/Dot.t	DIFF	1	LOUD	#7264 -- a qualified bareword in the `*` slot of a user sub is called (Hash::AutoHash::Args line 59; s553h: #6999 fixed); origin new; in-xs-twin yes; own-code yes
-cpanx/Bio-ConnectDots/t/DotQuery.t	DIFF	1	LOUD	#7264 -- a qualified bareword in the `*` slot of a user sub is called (Hash::AutoHash::Args line 59; s553h: #6999 fixed); origin new; in-xs-twin yes; own-code yes
-cpanx/Bio-ConnectDots/t/Parser.t	DIFF	1	LOUD	#7264 -- a qualified bareword in the `*` slot of a user sub is called (Hash::AutoHash::Args line 59; s553h: #6999 fixed); origin new; in-xs-twin yes; own-code yes
+cpanx/Bio-ConnectDots/t/Parser.t	DIFF	1	LOUD	#9274 -- `my ($x, $r, $r)` (a name twice in one declaration) dies in the compiler (s557w: the #7264 form it had is fixed); origin new; in-xs-twin yes; own-code yes
 cpanx/CGI-Application-Plugin-View-HTML-Template/t/01-simple.t	DIFF	2	LOUD	#6664 -- HTML::Template aliases three globs to references of a dereferenced array`s elements; origin open-key; in-xs-twin no; own-code yes
 cpanx/DJabberd-Plugin-PrivateStorage/t/00-load.t	DIFF	2	MODULE-MISSING	NS:ns-source-filters -- Log::Log4perl :resurrect; origin listed; in-xs-twin no; own-code yes
 cpanx/Data-Couplet/t/000-report-versions-tiny.t	TIMEOUT	-	TIMEOUT	HARNESS #6666 -- a cold module of the closure inside the test`s 60 s; origin harness; in-xs-twin no; own-code no

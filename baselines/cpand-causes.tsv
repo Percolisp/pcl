@@ -134,7 +134,8 @@
 # s555ae (2026-12-26; one-file, confined, v2-25400): 2 rows LEFT by edit -- MKDoc-Text-Structured 019 (#6632: a string pattern of like), Test-CheckDeps 10-basics (#4886); List-DoubleLinked re-keyed #7562 -> NS:ns-weaken-no-free, the cause behind it.
 # s556z (run 2027-01-01/02, THE ROUND on 33a26b53f = MAIN-READY-197, v2-25400, bounded, confined, warmed, a loaded box: 67 of 94, files 279 of 372; 70 with its files run again):
 # no row moves.  The 12 NEW files (11 TIMEOUTs, Parallel-Subs timeout.t prints elapsed seconds) identical alone or at 300 s; Getopt-Euclid's rows show their second face (the DIFF behind the TIMEOUT); Mooish-Base base.t KEEPS its row (#6710).
-cpand/Algorithm-CheckDigits/t/plugina.t	DIFF	1	LOUD	#6628 -- the plug-in package imported the sub CheckDigits, and Algorithm::CheckDigits->plug_in compiles as that sub's call
+# s557w (2027-01-01, the rows leg; one-file confined runs on a62f1aced; applied 2027-01-02): Algorithm-CheckDigits plugina.t re-keyed (#6628 fixed; its next difference is a listed one); Exporter-Handy 02-basic.t / 02-export.t re-keyed to #6710 (#6629 fixed).
+cpand/Algorithm-CheckDigits/t/plugina.t	DIFF	1	LOUD	NS:ns-indirect-object-scalar -- the file's next difference (s557w: #6628, the imported sub called for the class name, is fixed)
 cpand/Algorithm-CheckDigits/t/pluginb.t	DIFF	1	NOT-SUPPORTED	NS:ns-indirect-object-scalar -- the module builds its plug-ins by new with a scalar class name
 cpand/Algorithm-CheckDigits/t/sedol.t	DIFF	3	NOT-SUPPORTED	NS:ns-indirect-object-scalar -- the module builds its plug-ins by new with a scalar class name
 cpand/AnyEvent-Callback/t/010-ae-cb.t	DIFF	5	LOUD	NS:ns-given-when -- cmp_ok with the smartmatch operator ~~
@@ -157,8 +158,8 @@ cpand/Data-Password-zxcvbn-German/t/basic.t	TIMEOUT	-	TIMEOUT	#2610 -- `max_by {
 cpand/DataStore-CAS/t/06-cas-handleobj.t	DIFF	3	MODULE-MISSING	#6637 -- VirtualHandle keeps its store object in its glob's scalar slot; read back through a glob deref it is a number, so _cas is 0 and forwarded calls die
 cpand/DataStore-CAS/t/11-store-simple.t	DIFF	3	MODULE-MISSING	#6637 -- VirtualHandle keeps its store object in its glob's scalar slot; read back through a glob deref it is a number, so _cas is 0 and forwarded calls die
 cpand/Email-FolderType/t/10killeft.t	DIFF	2	LOUD	NS:ns-invalid-perl -- the test checks that a string eval of a call with too few arguments for its prototype fails to compile
-cpand/Exporter-Handy/t/02-basic.t	DIFF	1	LOUD	#6629 -- Exporter::Extensible calls strict->import while Exporter::Handy (which defines a sub strict) loads; the run-time invocant resolves in the loading package
-cpand/Exporter-Handy/t/02-export.t	DIFF	1	LOUD	#6629 -- Exporter::Extensible calls strict->import while Exporter::Handy (which defines a sub strict) loads; the run-time invocant resolves in the loading package
+cpand/Exporter-Handy/t/02-basic.t	DIFF	1	LOUD	#6710 -- the run that BUILDS the module imports twice; identical to perl once it is built (s557w: #6629 is fixed)
+cpand/Exporter-Handy/t/02-export.t	DIFF	1	LOUD	#6710 -- the run that BUILDS the module imports twice; identical to perl once it is built (s557w: #6629 is fixed)
 cpand/Getopt-Euclid/t/00.load.t	TIMEOUT	-	TIMEOUT	NS:ns-encode-codecs -- Perl::Tidy uses core Encode::Guess, which does not load (s555m, on a filled cache); a cold run stops earlier, at the time limit, in the first load of Perl::Tidy::Formatter
 cpand/Getopt-Euclid/t/any_array.t	TIMEOUT	-	TIMEOUT	NS:ns-encode-codecs -- Perl::Tidy uses core Encode::Guess, which does not load (s555m, on a filled cache); a cold run stops earlier, at the time limit, in the first load of Perl::Tidy::Formatter
 cpand/Getopt-Euclid/t/bundle.t	TIMEOUT	-	TIMEOUT	NS:ns-encode-codecs -- Perl::Tidy uses core Encode::Guess, which does not load (s555m, on a filled cache); a cold run stops earlier, at the time limit, in the first load of Perl::Tidy::Formatter

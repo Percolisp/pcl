@@ -9,7 +9,7 @@
    "id" : "8055",
    "mechanism" : "size-limits",
    "mechanism_reason" : "as #7433: the time to transpile and compile a program`s modules",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD (time, rare): Distribution-Cooker t/run.t (CPAN-D2; loads Mojolicious) passes the 60 s limit, and did again after a 300 s run had written its cache; with 300 s its output is perl`s",
    "triage" : "in",
    "triage_reason" : "valid perl; only slow"

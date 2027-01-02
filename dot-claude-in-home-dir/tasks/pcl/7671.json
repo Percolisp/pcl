@@ -10,7 +10,7 @@
    "id" : "7671",
    "mechanism" : "design",
    "mechanism_reason" : "the structural fix of tap-layer",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "DESIGN: `tap-layer` -- Test::More and Test::Builder become MODULES to the program that uses them -- real packages with their own symbols, a real import, a perl calling convention -- either as perl's own files over the Test2 stack that already runs, or as a thin front over the Lisp counter",
    "triage" : "tooling",
    "triage_reason" : "a structural design: it is not itself a bug, the bugs of the cluster are filed one by one"
