@@ -431,7 +431,7 @@ ok(!-e "$TMP/huge/corpus/h/huge.expect", 'the runner: and no expectation is writ
 # THE SECOND CORPUS (s544c): `--corpus pwc`, a WALKED sample -- the order of
 # SHA-256("<commit>:<path>"), the author cap, the PREFIX chunks, the stop.
 # =========================================================================
-is_deeply([corpora()], [qw(cpand cpandb cpandc cpanr cpanrb cpanrc cpanrd cpanre cpanx cpanxb cpanxc pwc pwcb pwcfed pwcin pwcz rosetta)], 'corpora: the seventeen descriptors (s558r1: cpanre; s558x: cpanxc; s556r2: cpandc; s556d: pwcb; s547a: cpanr; s551f: cpand; s553d: cpanrb; s553x: cpanx; s554d: pwcz, pwcfed; s555x: cpanxb; s555c: cpanrc; s555d: cpandb; s556r1: cpanrd)');
+is_deeply([corpora()], [qw(cpand cpandb cpandc cpandd cpanr cpanrb cpanrc cpanrd cpanre cpanx cpanxb cpanxc pwc pwcb pwcfed pwcin pwcz rosetta)], 'corpora: the eighteen descriptors (s558r2: cpandd; s558r1: cpanre; s558x: cpanxc; s556r2: cpandc; s556d: pwcb; s547a: cpanr; s551f: cpand; s553d: cpanrb; s553x: cpanx; s554d: pwcz, pwcfed; s555x: cpanxb; s555c: cpanrc; s555d: cpandb; s556r1: cpanrd)');
 is(corpus('rosetta')->{label}, 'ROSETTA', 'the rosetta descriptor keeps its label');
 is(corpus('pwc')->{label}, 'PWC-A', 'the pwc descriptor: its result line is PWC-A');
 is(corpus('pwcin')->{label}, 'PWC-IN', 'the pwcin descriptor (s545d): its result line is PWC-IN');
@@ -2124,6 +2124,22 @@ my $CPANDB = corpus('cpandb');
     local $ENV{PCL_CPANDC_DIR} = '';
     local $ENV{PCL_CACHE_DIR} = "$TMP/cache";
     is(PCLPaths::cpandc_dir(), "$TMP/cache/cpandc", 'cpandc_dir: else beside the module cache');
+}
+# DRAW ROUND 2 OF THE FOURTH KIND (s558r2): `--corpus cpandd`, the same recipe on the part e.
+{
+    my $CPANDD = corpus('cpandd');
+    my %own = map { ($_ => 1) } qw(name label area half walk_from refuse_dists_of refuse_deps_of kept_from dir_fn manifest causes history outdir title);
+    is_deeply({ map { ($_ => $CPANDD->{$_}) } grep { !$own{$_} } keys %$CPANDD }, { map { ($_ => $CPANDB->{$_}) } grep { !$own{$_} } keys %$CPANDB },
+              'cpandd: every number and rule of the descriptor is cpandb\'s');
+    is_deeply([@$CPANDD{qw(name label area walk_from refuse_dists_of refuse_deps_of dir_fn outdir half)}],
+              ['cpandd', 'CPAN-D4', 'cpandd', 'cpanrd', ['cpanr', 'cpanrb', 'cpanrc', 'cpanrd'], ['cpand', 'cpandb', 'cpandc', 'cpanx', 'cpanxb'], 'cpandd_dir', '.cpandd',
+               { name => 'B2b1', word => 'part', first => 'e', other => 'B2b2', other_first => 'f' }],
+              'cpandd: its own names and home, cpanrd\'s part of the order (f reserved), every earlier corpus in the refusals by name');
+    local $ENV{PCL_CPANDD_DIR} = "$TMP/cpandd-elsewhere/";
+    is(PCLPaths::cpandd_dir(), "$TMP/cpandd-elsewhere", 'cpandd_dir: $PCL_CPANDD_DIR wins');
+    local $ENV{PCL_CPANDD_DIR} = '';
+    local $ENV{PCL_CACHE_DIR} = "$TMP/cache";
+    is(PCLPaths::cpandd_dir(), "$TMP/cache/cpandd", 'cpandd_dir: else beside the module cache');
 }
 SKIP: {
 skip 'bubblewrap is not available: the cpandb build / run rows are skipped (the descriptor confines)', 1 if !$CAN_CONFINE;

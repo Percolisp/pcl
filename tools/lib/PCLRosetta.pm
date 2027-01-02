@@ -9,7 +9,7 @@ package PCLRosetta;
 # fourth, a third kind -- CPAN distributions' own tests -- s547a;
 # docs/rosetta-plan.md sections 2, 7, 8 and 9).
 # tools/rosetta-corpus is the ONE recipe that applies them (`--corpus
-# rosetta|pwc|pwcin|pwcz|pwcfed|pwcb|cpanr|cpand|cpanrb|cpanrc|cpanrd|cpanre|cpandb|cpandc|cpanx|cpanxb|cpanxc`, default rosetta); Pl/t/verdict-register-01.t reads the
+# rosetta|pwc|pwcin|pwcz|pwcfed|pwcb|cpanr|cpand|cpanrb|cpanrc|cpanrd|cpanre|cpandb|cpandc|cpandd|cpanx|cpanxb|cpanxc`, default rosetta); Pl/t/verdict-register-01.t reads the
 # class list, the corpora and their manifests from here; tools/t/rosetta-corpus.t
 # drives them on synthetic trees.
 #
@@ -863,6 +863,20 @@ $CORPUS{cpandc} = {
     manifest => 'baselines/cpandc-corpus.tsv', causes => 'baselines/cpandc-causes.tsv',
     history  => 'baselines/cpandc-history.tsv', outdir => '.cpandc',
     title    => 'the MANIFEST of the SECOND FRESH DRAW of the fourth kind of program, CPAN distributions whose whole dependency closure is pure Perl, from a part of the order no closure walk had read (tools/rosetta-corpus --corpus cpandc; docs/rosetta-plan.md section 10)',
+};
+# DRAW ROUND 2 OF THE BUDGET, THE FOURTH KIND (s558r2;
+# briefs-and-rules-for-claude-subagents/s558/s558r2-prompt.md): cpandb's rule on
+# the part B2b1 (e) cpanrd walked; B2b2 (f) is not touched here.  The refusals by
+# name read every earlier corpus's manifest.
+$CORPUS{cpandd} = {
+    %{ $CORPUS{cpandc} },
+    name => 'cpandd', label => 'CPAN-D4', area => 'cpandd', dir_fn => 'cpandd_dir', half => { %{ $CORPUS{cpanrd}{half} } },
+    walk_from => 'cpanrd', refuse_dists_of => ['cpanr', 'cpanrb', 'cpanrc', 'cpanrd'],
+    refuse_deps_of => ['cpand', 'cpandb', 'cpandc', 'cpanx', 'cpanxb'],
+    kept_from => ['cpanr', 'cpand', 'cpanrb', 'cpandb', 'cpanrc', 'cpandc'],
+    manifest => 'baselines/cpandd-corpus.tsv', causes => 'baselines/cpandd-causes.tsv',
+    history  => 'baselines/cpandd-history.tsv', outdir => '.cpandd',
+    title    => 'the MANIFEST of DRAW ROUND 2 of the fourth kind of program, CPAN distributions whose whole dependency closure is pure Perl, from a part of the order no closure walk had read (tools/rosetta-corpus --corpus cpandd; docs/rosetta-plan.md section 10)',
 };
 
 # THE FIFTH KIND (s553x; the rule in briefs-and-rules-for-claude-subagents/s553/

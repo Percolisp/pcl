@@ -60,13 +60,15 @@ package PCLPaths;
 #   ($PCL_CPANDB_DIR, else beside it; s555d).
 #   cpandc_dir — the draw after that, from the cpanrc walk ($PCL_CPANDC_DIR,
 #   else beside it; s556r2).
+#   cpandd_dir — the draw after that, from the cpanrd walk ($PCL_CPANDD_DIR,
+#   else beside it; s558r2).
 use strict;
 use warnings;
 use Config;
 use Cwd ();
 use File::Basename qw(dirname);
 use Exporter 'import';
-our @EXPORT_OK = qw(perl_suite_t cache_root root root_of program_inc perl_builtin_inc_dirs rosetta_dir pwc_dir pwcin_dir pwcz_dir pwcfed_dir pwcb_dir cpanr_dir cpand_dir cpanrb_dir cpanrc_dir cpanrd_dir cpanre_dir cpandb_dir cpandc_dir cpanx_dir cpanxb_dir cpanxc_dir);
+our @EXPORT_OK = qw(perl_suite_t cache_root root root_of program_inc perl_builtin_inc_dirs rosetta_dir pwc_dir pwcin_dir pwcz_dir pwcfed_dir pwcb_dir cpanr_dir cpand_dir cpanrb_dir cpanrc_dir cpanrd_dir cpanre_dir cpandb_dir cpandc_dir cpandd_dir cpanx_dir cpanxb_dir cpanxc_dir);
 
 # The t/ directory of the perl BUILD tree matching the running perl.
 #   1. $PCL_PERL_SUITE_T                      — explicit, always wins
@@ -369,6 +371,17 @@ sub cpandc_dir {
     my $env = $ENV{PCL_CPANDC_DIR};
     return _trim_slashes($env) if defined $env && length $env;
     return cache_root() . '/cpandc';
+}
+
+# DRAW ROUND 2 of the fourth kind, from the part of the order cpanrd walked
+# (s558r2; docs/rosetta-plan.md section 10): `tools/rosetta-corpus --corpus
+# cpandd`.  It reads the earlier walks' stores in place, as cpandb does.
+#
+#   $PCL_CPANDD_DIR when it is set and non-empty, else <cache_root>/cpandd
+sub cpandd_dir {
+    my $env = $ENV{PCL_CPANDD_DIR};
+    return _trim_slashes($env) if defined $env && length $env;
+    return cache_root() . '/cpandd';
 }
 
 # The fifth KIND of program: CPAN distributions whose closure reaches XS, nothing

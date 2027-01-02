@@ -67,6 +67,8 @@ scratch/*/out/
 /.cpandb/
 # and of --corpus cpandc (the second fresh draw of the fourth kind, s556r2)
 /.cpandc/
+# and of --corpus cpandd (draw round 2 of the fourth kind, s558r2)
+/.cpandd/
 
 # Claude Code's lock file inside the task store, which lives in the repo
 # (dot-claude-in-home-dir/README.md).  The tasks and notes are tracked; the
